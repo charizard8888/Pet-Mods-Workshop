@@ -62,7 +62,7 @@
       width: 260px;
       max-width: 100%;
     }
-   .toolbar-row-break {
+    .toolbar-row-break {
       flex-basis: 100%;
       width: 100%;
       display: flex;
@@ -264,7 +264,6 @@
     .code-box-wrap {
       position: relative;
     }
-    /* 1.7x original 190px min-height (~323px) and 1.7x original 460px max-height (~782px) */
     .code-editor {
       width: 100%;
       min-height: 549px;
@@ -289,8 +288,8 @@
     }
     @media (max-width: 720px) {
       body { padding: 10px; }
-      .toolbar > label { flex: 1 1 100%; }
-      input.main-search, .source-ac-wrap, input.source-search { width: 100%; flex: 1; }
+      .toolbar > label, .source-label { flex: 1 1 100%; min-width: 0; }
+      input.main-search, .source-ac-wrap, input.source-search { width: 100%; min-width: 0; flex: 1; }
     }
   </style>
 </head>
@@ -576,7 +575,6 @@
       return '';
     }
 
-    // Extracts exact raw snippet without leading comma/whitespace
     function extractCleanRawSnippet(rawTs, entryKey, startSearchOffset = 0) {
       if (!rawTs || !entryKey) return '';
       const escapedKey = entryKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -653,55 +651,110 @@
           const blockClean = extractBalancedBraces(cleanScan, blockOpen);
           if (!blockClean || blockClean.length < 2) continue;
 
-          const innerClean = blockClean.slice(1, -1);
-          const entryStartRe = /(?:^|[\n,])\s*(['"]?[a-zA-Z0-9_.-]+['"]?)\s*:\s*\{/g;
-          let em;
-          while ((em = entryStartRe.exec(innerClean)) !== null) {
-            const rawKey = em[1].replace(/^['"]|['"]$/g, '');
-            const id = toId(rawKey);
-            if (!id) continue;
-
-            const entryBraceOpen = innerClean.indexOf('{', em.index);
-            const entryCleanBlock = extractBalancedBraces(innerClean, entryBraceOpen);
-            if (!entryCleanBlock) continue;
-
-            const absStartInClean = blockOpen + 1 + em.index;
-            const rawSnippet = extractCleanRawSnippet(rawTs, rawKey, Math.max(0, absStartInClean - 16));
-            const parsedObj = evalObjectLiteralSafely(entryCleanBlock) || {};
-
-            const extractQuotedField = field => {
-              if (typeof parsedObj[field] === 'string' && parsedObj[field].trim()) return parsedObj[field];
-              const fm = entryCleanBlock.match(new RegExp(`\\b${field}\\s*:\\s*(['"\`])([\\s\\S]*?)\\1`));
-              return fm ? fm[2].replace(/\\(['"`\\])/g, '$1') : '';
-            };
-
-            const resolvedName = extractQuotedField('name') || rawKey;
-            const resolvedShortDesc = extractQuotedField('shortDesc');
-            const resolvedDesc = extractQuotedField('desc');
-
-            // Skip move/ability distribution or removal entries in scripts.ts
-            if (category === 'scripts') {
-              const snippetLower = (rawSnippet || entryCleanBlock).toLowerCase();
-              const isDistOrRemoval =
-                /\b(learnset|teachable|eventdata|randombattlesets)\b/.test(snippetLower) ||
-                /\b(addmove|removemove|delete\s+move|addability|removeability|delete\s+ability)\b/.test(snippetLower) ||
-                /\b(bonus_move_codes|bonus_ability_codes)\b/.test(id);
-              if (isDistOrRemoval) continue;
+          let depth = 0;
+          let i = blockOpen;
+          const len = cleanScan.length;
+          while (i < len) {
+            const ch = cleanScan[i];
+            if (ch === '"' || ch === "'" || ch === '`') {
+              const quote = ch;
+              i++;
+              while (i < len) {
+                if (cleanScan[i] === '\\') { i += 2; continue; }
+                if (cleanScan[i] === quote) { i++; break; }
+                i++;
+              }
+              continue;
+            }
+            if (ch === '{') {
+              depth++;
+              i++;
+              continue;
+            }
+            if (ch === '}') {
+              depth--;
+              i++;
+              if (depth === 0) break;
+              continue;
             }
 
-            entriesMap[id] = {
-              id,
-              rawKey,
-              name: resolvedName,
-              shortDesc: resolvedShortDesc,
-              desc: resolvedDesc,
-              code: rawSnippet || `${rawKey}: ${entryCleanBlock}`
-            };
+            if (depth === 1 && /[a-zA-Z0-9_$'"-]/.test(ch)) {
+              const propStart = i;
+              let keyMatch = null;
+              if (ch === "'" || ch === '"') {
+                const q = ch;
+                let j = i + 1;
+                while (j < len && cleanScan[j] !== q) {
+                  if (cleanScan[j] === '\\') j++;
+                  j++;
+                }
+                const keyStr = cleanScan.slice(i + 1, j);
+                let k = j + 1;
+                while (k < len && /\s/.test(cleanScan[k])) k++;
+                if (cleanScan[k] === ':') {
+                  let vIdx = k + 1;
+                  while (vIdx < len && /\s/.test(cleanScan[vIdx])) vIdx++;
+                  if (cleanScan[vIdx] === '{') keyMatch = { rawKey: keyStr, braceOpen: vIdx };
+                }
+              } else {
+                let j = i;
+                while (j < len && /[a-zA-Z0-9_$-]/.test(cleanScan[j])) j++;
+                const keyStr = cleanScan.slice(i, j);
+                let k = j;
+                while (k < len && /\s/.test(cleanScan[k])) k++;
+                if (cleanScan[k] === ':') {
+                  let vIdx = k + 1;
+                  while (vIdx < len && /\s/.test(cleanScan[vIdx])) vIdx++;
+                  if (cleanScan[vIdx] === '{') keyMatch = { rawKey: keyStr, braceOpen: vIdx };
+                }
+              }
+
+              if (keyMatch) {
+                const entryCleanBlock = extractBalancedBraces(cleanScan, keyMatch.braceOpen);
+                if (entryCleanBlock) {
+                  const id = toId(keyMatch.rawKey);
+                  if (id) {
+                    const rawSnippet = extractCleanRawSnippet(rawTs, keyMatch.rawKey, Math.max(0, propStart - 8));
+                    const parsedObj = evalObjectLiteralSafely(entryCleanBlock) || {};
+
+                    const extractQuotedField = field => {
+                      if (typeof parsedObj[field] === 'string' && parsedObj[field].trim()) return parsedObj[field];
+                      const fm = entryCleanBlock.match(new RegExp(`\\b${field}\\s*:\\s*(['"\`])([\\s\\S]*?)\\1`));
+                      return fm ? fm[2].replace(/\\(['"`\\])/g, '$1') : '';
+                    };
+
+                    const resolvedName = extractQuotedField('name') || keyMatch.rawKey;
+                    const resolvedShortDesc = extractQuotedField('shortDesc');
+                    const resolvedDesc = extractQuotedField('desc');
+
+                    const snippetLower = (rawSnippet || entryCleanBlock).toLowerCase();
+                    const isDistOrRemoval = category === 'scripts' && (
+                      /\b(learnset|teachable|eventdata|randombattlesets)\b/.test(snippetLower) ||
+                      /\b(addmove|removemove|delete\s+move|addability|removeability|delete\s+ability)\b/.test(snippetLower) ||
+                      /\b(bonus_move_codes|bonus_ability_codes)\b/.test(id)
+                    );
+
+                    if (!isDistOrRemoval) {
+                      entriesMap[id] = {
+                        id,
+                        rawKey: keyMatch.rawKey,
+                        name: resolvedName,
+                        shortDesc: resolvedShortDesc,
+                        desc: resolvedDesc,
+                        code: rawSnippet || `${keyMatch.rawKey}: ${entryCleanBlock}`
+                      };
+                    }
+                  }
+                  i = keyMatch.braceOpen + entryCleanBlock.length;
+                  continue;
+                }
+              }
+            }
+            i++;
           }
         }
       }
 
-      // Also handle array-style Formats / Rulesets exports if present
       if ((category === 'formats' || category === 'rulesets') && Object.keys(entriesMap).length === 0) {
         for (const expName of exportNames) {
           const arrRe = new RegExp(`(?:export\\s+)?(?:const|let|var)\\s+${expName}\\b[^=]*=\\s*\\[`, 'gi');
@@ -922,7 +975,7 @@
       const tasks = [];
       for (const r of repos) {
         if (r.basePath) {
-          tasks.push(scanLocationFiles({
+          tasks.push(() => scanLocationFiles({
             key: '__base__',
             label: `${r.owner}/${r.repo} — ${r.basePath}/`,
             owner: r.owner,
@@ -938,10 +991,8 @@
       const allModFolders = modLists.flat();
       rebuildSourceOptions(allModFolders);
 
-      statusBar.textContent = `Scanning base data and all ${allModFolders.length} mod folders...`;
-
       for (const mf of allModFolders) {
-        tasks.push(scanLocationFiles({
+        tasks.push(() => scanLocationFiles({
           key: mf.key,
           label: mf.label,
           owner: mf.owner,
@@ -952,7 +1003,13 @@
         }));
       }
 
-      await Promise.all(tasks);
+      const BATCH_SIZE = 24;
+      for (let idx = 0; idx < tasks.length; idx += BATCH_SIZE) {
+        const chunk = tasks.slice(idx, idx + BATCH_SIZE);
+        await Promise.all(chunk.map(fn => fn()));
+        statusBar.textContent = `Indexing... ${Math.min(idx + BATCH_SIZE, tasks.length)}/${tasks.length} sources scanned (${CODE_INDEX.length} entries so far)`;
+        renderResults();
+      }
 
       statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders.`;
       renderResults();
@@ -1034,7 +1091,6 @@
       });
     }
 
-    // Dynamic typeable Source / Mod dropdown events
     (function wireSourceDropdown() {
       const inp = document.getElementById('sourceSearchInput');
       const menu = document.getElementById('sourceAcMenu');
@@ -1084,7 +1140,6 @@
       });
     })();
 
-    // Add Repo drawer events
     document.getElementById('toggleAddRepoBtn').addEventListener('click', () => {
       document.getElementById('repoDrawer').classList.toggle('open');
     });
