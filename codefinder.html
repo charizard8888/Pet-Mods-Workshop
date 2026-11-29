@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PS &amp; Mods Code Finder</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 14px 16px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sub-note {
+      font-size: 0.78rem;
+      color: #9aa4b2;
+      font-weight: normal;
+    }
+    .toolbar {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      align-items: center;
+    }
+    label {
+      font-size: 0.84rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], select, textarea {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 6px 8px;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #77b5fe;
+    }
+    input.main-search {
+      width: 260px;
+      max-width: 100%;
+    }
+   .toolbar-row-break {
+      flex-basis: 100%;
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      align-items: center;
+      padding-top: 4px;
+    }
+    .source-label {
+      flex: 1 1 420px;
+      min-width: 280px;
+    }
+    .source-ac-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex: 1 1 auto;
+      min-width: 340px;
+    }
+    input.source-search {
+      width: 100%;
+      min-width: 340px;
+      max-width: 100%;
+    }
+    .source-ac-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #191d24;
+      border: 1px solid #555;
+      border-top: none;
+      max-height: 260px;
+      overflow-y: auto;
+      z-index: 1000;
+      display: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+    }
+    .source-ac-menu.open {
+      display: block;
+    }
+    .source-ac-item {
+      padding: 6px 9px;
+      font-size: 0.82rem;
+      color: #e0e0e0;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid #262b35;
+    }
+    .source-ac-item:hover, .source-ac-item.active {
+      background: #2b3847;
+      color: #fff;
+    }
+    .source-ac-sub {
+      font-size: 0.72rem;
+      color: #8ce3a4;
+      white-space: nowrap;
+    }
+    .repo-drawer {
+      background: #161616;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .repo-drawer.open {
+      display: block;
+    }
+    .repo-drawer-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .repo-drawer-row input[type="text"] {
+      flex: 1 1 320px;
+      min-width: 220px;
+    }
+    .repo-list-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .repo-chip {
+      background: #20242c;
+      border: 1px solid #3b4250;
+      padding: 3px 8px;
+      font-size: 0.76rem;
+      color: #c8d3e3;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .repo-chip button {
+      background: none;
+      border: none;
+      color: #e07a7a;
+      padding: 0 2px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    button {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 6px 11px;
+      font-family: monospace;
+      font-size: 0.83rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3b3b3b; }
+    button.active {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    button.copied {
+      background: #234230;
+      border-color: #6fcf8b;
+      color: #9ff2b5;
+    }
+    .status {
+      font-size: 0.84rem;
+      color: #aaa;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .code-card {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 12px 14px;
+    }
+    .card-source-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #21252d;
+      border: 1px solid #363d4a;
+      padding: 5px 9px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    .source-repo {
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    .source-kind {
+      color: #ffcf70;
+      background: #2b2719;
+      border: 1px solid #4d4528;
+      padding: 1px 6px;
+      font-size: 0.74rem;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .elem-name {
+      font-size: 1.02rem;
+      font-weight: bold;
+      color: #fff;
+    }
+    .elem-id {
+      font-size: 0.78rem;
+      color: #9ecbff;
+      background: #1b2430;
+      border: 1px solid #2e3f54;
+      padding: 1px 6px;
+    }
+    .elem-desc {
+      font-size: 0.84rem;
+      color: #c5ccd6;
+      margin-bottom: 8px;
+      line-height: 1.45;
+    }
+    .code-box-wrap {
+      position: relative;
+    }
+    /* 1.7x original 190px min-height (~323px) and 1.7x original 460px max-height (~782px) */
+    .code-editor {
+      width: 100%;
+      min-height: 549px;
+      max-height: 1329px;
+      resize: vertical;
+      background: #121418;
+      color: #e6edf3;
+      border: 1px solid #3b424e;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      tab-size: 2;
+    }
+    .card-footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (max-width: 720px) {
+      body { padding: 10px; }
+      .toolbar > label { flex: 1 1 100%; }
+      input.main-search, .source-ac-wrap, input.source-search { width: 100%; flex: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>
+    <span>PS &amp; Mods Code Finder</span>
+    <span class="sub-note">Searches smogon/pokemon-showdown &amp; scoopapa/DH2</span>
+  </h1>
+
+  <div class="toolbar">
+    <label>Search (name, id, shortDesc, desc):
+      <input type="text" id="searchInput" class="main-search" placeholder="e.g. Freeze Dry, chaosbomb, format...">
+    </label>
+
+    <label>Category:
+      <select id="categorySelect">
+        <option value="all" selected>All</option>
+        <option value="moves">Moves</option>
+        <option value="abilities">Abilities</option>
+        <option value="items">Items</option>
+        <option value="statuses">Statuses</option>
+        <option value="conditions">Conditions</option>
+        <option value="scripts">Scripts</option>
+        <option value="formats">Formats</option>
+        <option value="rulesets">Rulesets</option>
+      </select>
+    </label>
+
+    <div class="toolbar-row-break">
+      <label class="source-label">Source / Mod:
+        <div class="source-ac-wrap" id="sourceAcWrap">
+          <input type="text" id="sourceSearchInput" class="source-search" autocomplete="off" placeholder="All Sources & Mods (type to filter)...">
+          <div class="source-ac-menu" id="sourceAcMenu"></div>
+        </div>
+      </label>
+
+      <button id="toggleAddRepoBtn" type="button">+ Add Repo</button>
+      <button id="refreshBtn" type="button">Refresh Sources</button>
+    </div>
+  </div>
+
+  <div class="repo-drawer" id="repoDrawer">
+    <div class="repo-drawer-row">
+      <input type="text" id="newRepoUrlInput" placeholder="https://github.com/owner/repo or https://github.com/owner/repo/tree/branch/data/mods">
+      <button id="addRepoSubmitBtn" type="button">Add &amp; Scan Repo</button>
+      <button id="closeRepoDrawerBtn" type="button">Close</button>
+    </div>
+    <div class="repo-list-chips" id="repoChipsContainer"></div>
+  </div>
+
+  <div class="status" id="statusBar">Initializing full scan across base Showdown and all mods...</div>
+  <div class="results-list" id="resultsList"></div>
+
+  <script>
+    const CUSTOM_REPOS_STORAGE_KEY = 'ps_code_finder_custom_repos_v1';
+
+    const DEFAULT_REPOS = [
+      { key: 'ps', label: 'smogon/pokemon-showdown', owner: 'smogon', repo: 'pokemon-showdown', branch: 'master', basePath: 'data', modsPath: 'data/mods' },
+      { key: 'dh2', label: 'scoopapa/DH2', owner: 'scoopapa', repo: 'DH2', branch: 'main', basePath: null, modsPath: 'data/mods' }
+    ];
+
+    const TARGET_FILES = [
+      { file: 'moves.ts', category: 'moves', exportNames: ['Moves'] },
+      { file: 'abilities.ts', category: 'abilities', exportNames: ['Abilities'] },
+      { file: 'items.ts', category: 'items', exportNames: ['Items'] },
+      { file: 'statuses.ts', category: 'statuses', exportNames: ['Statuses'] },
+      { file: 'conditions.ts', category: 'conditions', exportNames: ['Conditions'] },
+      { file: 'scripts.ts', category: 'scripts', exportNames: ['Scripts'] },
+      { file: 'formats.ts', category: 'formats', exportNames: ['Formats'] },
+      { file: 'rulesets.ts', category: 'rulesets', exportNames: ['Rulesets'] }
+    ];
+
+    const FALLBACK_JSON_MAP = {
+      moves: 'https://play.pokemonshowdown.com/data/moves.json',
+      abilities: 'https://play.pokemonshowdown.com/data/abilities.json',
+      items: 'https://play.pokemonshowdown.com/data/items.json'
+    };
+
+    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, category, id, name, shortDesc, desc, code, searchBlob }
+    let CODE_INDEX = [];
+    let SOURCE_OPTIONS = [];
+    let SELECTED_SOURCE_KEY = '__all__';
+    let SOURCE_AC_INDEX = -1;
+
+    function toId(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getConfiguredRepos() {
+      let extra = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CUSTOM_REPOS_STORAGE_KEY) || '[]');
+        if (Array.isArray(parsed)) extra = parsed;
+      } catch (_) {}
+      return [...DEFAULT_REPOS, ...extra];
+    }
+
+    function saveCustomRepo(repoObj) {
+      let extra = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CUSTOM_REPOS_STORAGE_KEY) || '[]');
+        if (Array.isArray(parsed)) extra = parsed;
+      } catch (_) {}
+      if (!extra.some(r => r.key === repoObj.key)) {
+        extra.push(repoObj);
+        try {
+          localStorage.setItem(CUSTOM_REPOS_STORAGE_KEY, JSON.stringify(extra));
+        } catch (_) {}
+      }
+    }
+
+    function removeCustomRepo(repoKey) {
+      let extra = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(CUSTOM_REPOS_STORAGE_KEY) || '[]');
+        if (Array.isArray(parsed)) extra = parsed;
+      } catch (_) {}
+      extra = extra.filter(r => r.key !== repoKey);
+      try {
+        localStorage.setItem(CUSTOM_REPOS_STORAGE_KEY, JSON.stringify(extra));
+      } catch (_) {}
+    }
+
+    function parseGitHubRepoInput(rawInput) {
+      const clean = String(rawInput || '').trim().replace(/\/+$/, '');
+      if (!clean) return null;
+
+      let m = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:tree|blob)\/([^/]+)\/(.+)$/);
+      if (m) {
+        const [, owner, repo, branch, subPath] = m;
+        const modsIdx = subPath.indexOf('data/mods');
+        const modsPath = modsIdx !== -1 ? subPath.slice(0, modsIdx + 9) : `${subPath}/data/mods`;
+        return {
+          key: `custom:${owner}/${repo}:${branch}:${modsPath}`,
+          label: `${owner}/${repo} (${subPath})`,
+          owner,
+          repo,
+          branch,
+          basePath: subPath.endsWith('data/mods') ? null : subPath,
+          modsPath,
+          isCustom: true
+        };
+      }
+
+      m = clean.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)(?:\/tree\/([^/]+))?$/);
+      if (m) {
+        const [, owner, repo, branch] = m;
+        const br = branch || 'main';
+        return {
+          key: `custom:${owner}/${repo}:${br}:data/mods`,
+          label: `${owner}/${repo}`,
+          owner,
+          repo,
+          branch: br,
+          basePath: 'data',
+          modsPath: 'data/mods',
+          isCustom: true
+        };
+      }
+
+      m = clean.match(/^([a-zA-Z0-9_.-]+)\/([a-zA-Z0-9_.-]+)$/);
+      if (m) {
+        const [, owner, repo] = m;
+        return {
+          key: `custom:${owner}/${repo}:main:data/mods`,
+          label: `${owner}/${repo}`,
+          owner,
+          repo,
+          branch: 'main',
+          basePath: 'data',
+          modsPath: 'data/mods',
+          isCustom: true
+        };
+      }
+
+      return null;
+    }
+
+    function renderRepoChips() {
+      const container = document.getElementById('repoChipsContainer');
+      if (!container) return;
+      const allRepos = getConfiguredRepos();
+      container.innerHTML = allRepos.map(r => `
+        <span class="repo-chip">
+          <span>${escapeHtml(r.label)}</span>
+          ${r.isCustom ? `<button type="button" data-remove-key="${escapeHtml(r.key)}" title="Remove repo">✕</button>` : ''}
+        </span>
+      `).join('');
+
+      container.querySelectorAll('button[data-remove-key]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          removeCustomRepo(btn.dataset.removeKey);
+          initializeAndIndex(false);
+        });
+      });
+    }
+
+    function stripCommentsPreserveOffsets(code) {
+      let out = '';
+      let i = 0;
+      const len = code.length;
+      while (i < len) {
+        const ch = code[i];
+        const next = code[i + 1];
+        if (ch === '"' || ch === "'" || ch === '`') {
+          const quote = ch;
+          out += ch;
+          i++;
+          while (i < len) {
+            if (code[i] === '\\') {
+              out += code[i] + (code[i + 1] || '');
+              i += 2;
+              continue;
+            }
+            if (code[i] === quote) {
+              out += code[i];
+              i++;
+              break;
+            }
+            out += code[i];
+            i++;
+          }
+          continue;
+        }
+        if (ch === '/' && next === '/') {
+          while (i < len && code[i] !== '\n') {
+            out += ' ';
+            i++;
+          }
+          continue;
+        }
+        if (ch === '/' && next === '*') {
+          out += '  ';
+          i += 2;
+          while (i < len && !(code[i] === '*' && code[i + 1] === '/')) {
+            out += (code[i] === '\n' ? '\n' : ' ');
+            i++;
+          }
+          if (i < len) {
+            out += '  ';
+            i += 2;
+          }
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return out;
+    }
+
+    function extractBalancedBraces(str, openIdx) {
+      let depth = 0;
+      let i = openIdx;
+      const len = str.length;
+      while (i < len) {
+        const ch = str[i];
+        if (ch === '"' || ch === "'" || ch === '`') {
+          const quote = ch;
+          i++;
+          while (i < len) {
+            if (str[i] === '\\') { i += 2; continue; }
+            if (str[i] === quote) { i++; break; }
+            i++;
+          }
+          continue;
+        }
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) return str.slice(openIdx, i + 1);
+        }
+        i++;
+      }
+      return '';
+    }
+
+    // Extracts exact raw snippet without leading comma/whitespace
+    function extractCleanRawSnippet(rawTs, entryKey, startSearchOffset = 0) {
+      if (!rawTs || !entryKey) return '';
+      const escapedKey = entryKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const keyPattern = new RegExp(`(?:^|[\\n,{])\\s*['"]?${escapedKey}['"]?\\s*:\\s*\\{`, 'gi');
+      keyPattern.lastIndex = startSearchOffset;
+      const match = keyPattern.exec(rawTs);
+      if (!match) return '';
+
+      const colonBraceIdx = rawTs.indexOf('{', match.index + match[0].length - 1);
+      if (colonBraceIdx === -1) return '';
+
+      let depth = 0;
+      let i = colonBraceIdx;
+      const len = rawTs.length;
+      while (i < len) {
+        const ch = rawTs[i];
+        const next = rawTs[i + 1];
+        if (ch === '"' || ch === "'" || ch === '`') {
+          const quote = ch;
+          i++;
+          while (i < len) {
+            if (rawTs[i] === '\\') { i += 2; continue; }
+            if (rawTs[i] === quote) { i++; break; }
+            i++;
+          }
+          continue;
+        }
+        if (ch === '/' && next === '/') {
+          while (i < len && rawTs[i] !== '\n') i++;
+          continue;
+        }
+        if (ch === '/' && next === '*') {
+          i += 2;
+          while (i < len && !(rawTs[i] === '*' && rawTs[i + 1] === '/')) i++;
+          i += 2;
+          continue;
+        }
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) {
+            const rawSlice = rawTs.slice(match.index, i + 1);
+            return rawSlice.replace(/^[\s,]+/, '');
+          }
+        }
+        i++;
+      }
+      return '';
+    }
+
+    function evalObjectLiteralSafely(objStr) {
+      if (!objStr) return null;
+      try {
+        const sanitized = objStr
+          .replace(/\bas\s+const\b/g, '')
+          .replace(/(\b[a-zA-Z0-9_$]+)\s*\([^()]*\)\s*(?::\s*[^{]+)?\{/g, (_, fnName) => `${fnName}: (function() {`);
+        const evaluated = (new Function(`return (${sanitized});`))();
+        return (evaluated && typeof evaluated === 'object') ? evaluated : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function parseTopLevelEntries(rawTs, exportNames, category) {
+      const cleanScan = stripCommentsPreserveOffsets(rawTs);
+      const entriesMap = {};
+
+      for (const expName of exportNames) {
+        const re = new RegExp(`(?:export\\s+)?(?:const|let|var)\\s+${expName}\\b[^=]*=\\s*\\{`, 'gi');
+        let m;
+        while ((m = re.exec(cleanScan)) !== null) {
+          const blockOpen = cleanScan.indexOf('{', m.index + m[0].length - 1);
+          if (blockOpen === -1) continue;
+          const blockClean = extractBalancedBraces(cleanScan, blockOpen);
+          if (!blockClean || blockClean.length < 2) continue;
+
+          const innerClean = blockClean.slice(1, -1);
+          const entryStartRe = /(?:^|[\n,])\s*(['"]?[a-zA-Z0-9_.-]+['"]?)\s*:\s*\{/g;
+          let em;
+          while ((em = entryStartRe.exec(innerClean)) !== null) {
+            const rawKey = em[1].replace(/^['"]|['"]$/g, '');
+            const id = toId(rawKey);
+            if (!id) continue;
+
+            const entryBraceOpen = innerClean.indexOf('{', em.index);
+            const entryCleanBlock = extractBalancedBraces(innerClean, entryBraceOpen);
+            if (!entryCleanBlock) continue;
+
+            const absStartInClean = blockOpen + 1 + em.index;
+            const rawSnippet = extractCleanRawSnippet(rawTs, rawKey, Math.max(0, absStartInClean - 16));
+            const parsedObj = evalObjectLiteralSafely(entryCleanBlock) || {};
+
+            const extractQuotedField = field => {
+              if (typeof parsedObj[field] === 'string' && parsedObj[field].trim()) return parsedObj[field];
+              const fm = entryCleanBlock.match(new RegExp(`\\b${field}\\s*:\\s*(['"\`])([\\s\\S]*?)\\1`));
+              return fm ? fm[2].replace(/\\(['"`\\])/g, '$1') : '';
+            };
+
+            const resolvedName = extractQuotedField('name') || rawKey;
+            const resolvedShortDesc = extractQuotedField('shortDesc');
+            const resolvedDesc = extractQuotedField('desc');
+
+            // Skip move/ability distribution or removal entries in scripts.ts
+            if (category === 'scripts') {
+              const snippetLower = (rawSnippet || entryCleanBlock).toLowerCase();
+              const isDistOrRemoval =
+                /\b(learnset|teachable|eventdata|randombattlesets)\b/.test(snippetLower) ||
+                /\b(addmove|removemove|delete\s+move|addability|removeability|delete\s+ability)\b/.test(snippetLower) ||
+                /\b(bonus_move_codes|bonus_ability_codes)\b/.test(id);
+              if (isDistOrRemoval) continue;
+            }
+
+            entriesMap[id] = {
+              id,
+              rawKey,
+              name: resolvedName,
+              shortDesc: resolvedShortDesc,
+              desc: resolvedDesc,
+              code: rawSnippet || `${rawKey}: ${entryCleanBlock}`
+            };
+          }
+        }
+      }
+
+      // Also handle array-style Formats / Rulesets exports if present
+      if ((category === 'formats' || category === 'rulesets') && Object.keys(entriesMap).length === 0) {
+        for (const expName of exportNames) {
+          const arrRe = new RegExp(`(?:export\\s+)?(?:const|let|var)\\s+${expName}\\b[^=]*=\\s*\\[`, 'gi');
+          let am;
+          while ((am = arrRe.exec(cleanScan)) !== null) {
+            const arrStart = cleanScan.indexOf('[', am.index + am[0].length - 1);
+            if (arrStart === -1) continue;
+            let depth = 0;
+            let i = arrStart;
+            while (i < cleanScan.length) {
+              if (cleanScan[i] === '[') depth++;
+              else if (cleanScan[i] === ']') {
+                depth--;
+                if (depth === 0) break;
+              }
+              i++;
+            }
+            const arrClean = cleanScan.slice(arrStart, i + 1);
+            const objRe = /\{/g;
+            let om;
+            while ((om = objRe.exec(arrClean)) !== null) {
+              const objBlock = extractBalancedBraces(arrClean, om.index);
+              if (!objBlock) continue;
+              const parsed = evalObjectLiteralSafely(objBlock);
+              if (parsed && typeof parsed.name === 'string') {
+                const id = toId(parsed.id || parsed.name);
+                if (!id || entriesMap[id]) continue;
+                const rawSnippet = extractCleanRawSnippet(rawTs, parsed.name, 0) || objBlock;
+                entriesMap[id] = {
+                  id,
+                  rawKey: parsed.name,
+                  name: parsed.name,
+                  shortDesc: typeof parsed.shortDesc === 'string' ? parsed.shortDesc : '',
+                  desc: typeof parsed.desc === 'string' ? parsed.desc : '',
+                  code: rawSnippet
+                };
+                om.lastIndex = om.index + objBlock.length;
+              }
+            }
+          }
+        }
+      }
+
+      return entriesMap;
+    }
+
+    function addEntriesToIndex(entriesMap, { category, sourceLabel, sourceFilterKey, folderPath }) {
+      let added = 0;
+      for (const entry of Object.values(entriesMap)) {
+        const cleanCode = String(entry.code || '').replace(/^[\s,]+/, '');
+        CODE_INDEX.push({
+          uid: `${sourceFilterKey}::${category}::${entry.id}::${added}`,
+          sourceLabel,
+          sourceFilterKey,
+          folderPath,
+          category,
+          id: entry.id,
+          name: entry.name,
+          shortDesc: entry.shortDesc || '',
+          desc: entry.desc || '',
+          code: cleanCode,
+          searchBlob: `${entry.name} ${entry.id} ${entry.shortDesc || ''} ${entry.desc || ''}`
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim()
+        });
+        added++;
+      }
+      return added;
+    }
+
+    async function fetchModFoldersForRepo(repoCfg, forceRefresh = false) {
+      const cacheKey = `ps_code_finder_folders_${repoCfg.owner}_${repoCfg.repo}_${repoCfg.branch}_${repoCfg.modsPath}`;
+      if (!forceRefresh) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (cached && Array.isArray(cached.folders) && (Date.now() - cached.ts) < 3600000) {
+            return cached.folders;
+          }
+        } catch (_) {}
+      }
+
+      try {
+        const apiUrl = `https://api.github.com/repos/${repoCfg.owner}/${repoCfg.repo}/contents/${repoCfg.modsPath}?ref=${encodeURIComponent(repoCfg.branch)}`;
+        const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github.v3+json' } });
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (!Array.isArray(data)) return [];
+
+        const folders = data
+          .filter(item => item.type === 'dir')
+          .map(item => ({
+            key: `${repoCfg.key}:mod:${item.name}`,
+            label: `${repoCfg.owner}/${repoCfg.repo} — data/mods/${item.name}`,
+            owner: repoCfg.owner,
+            repo: repoCfg.repo,
+            branch: repoCfg.branch,
+            path: item.path
+          }))
+          .sort((a, b) => a.label.localeCompare(b.label));
+
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), folders }));
+        } catch (_) {}
+        return folders;
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function scanLocationFiles({ key, label, owner, repo, branch, path, isBase = false }) {
+      await Promise.all(TARGET_FILES.map(async spec => {
+        const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}/${spec.file}`;
+        try {
+          const res = await fetch(rawUrl);
+          if (res.ok) {
+            const rawTs = await res.text();
+            const parsedEntries = parseTopLevelEntries(rawTs, spec.exportNames, spec.category);
+            addEntriesToIndex(parsedEntries, {
+              category: spec.category,
+              sourceLabel: label,
+              sourceFilterKey: key,
+              folderPath: `${path}/${spec.file}`
+            });
+            return;
+          }
+        } catch (_) {}
+
+        if (isBase && FALLBACK_JSON_MAP[spec.category]) {
+          try {
+            const jRes = await fetch(FALLBACK_JSON_MAP[spec.category]);
+            if (jRes.ok) {
+              const jsonMap = await jRes.json();
+              const normalized = {};
+              for (const [k, v] of Object.entries(jsonMap || {})) {
+                const id = toId(v?.id || k);
+                if (!id || !v || typeof v !== 'object') continue;
+                normalized[id] = {
+                  id,
+                  name: v.name || k,
+                  shortDesc: v.shortDesc || '',
+                  desc: v.desc || '',
+                  code: `${id}: ${JSON.stringify(v, null, 2)}`
+                };
+              }
+              addEntriesToIndex(normalized, {
+                category: spec.category,
+                sourceLabel: label,
+                sourceFilterKey: key,
+                folderPath: `data/${spec.category}.json`
+              });
+            }
+          } catch (_) {}
+        }
+      }));
+    }
+
+    function rebuildSourceOptions(modFolders) {
+      const options = [
+        { key: '__all__', label: 'All Sources & Mods', sub: 'Everything' },
+        { key: '__base__', label: 'smogon/pokemon-showdown — data/', sub: 'Base PS' }
+      ];
+      modFolders.forEach(mf => {
+        options.push({
+          key: mf.key,
+          label: mf.label,
+          sub: `${mf.owner}/${mf.repo}`
+        });
+      });
+      SOURCE_OPTIONS = options;
+    }
+
+    function renderSourceDropdownMenu(filterText = '') {
+      const menu = document.getElementById('sourceAcMenu');
+      if (!menu) return;
+      const q = String(filterText || '').trim().toLowerCase();
+
+      const matches = SOURCE_OPTIONS.filter(opt =>
+        !q || opt.label.toLowerCase().includes(q) || opt.sub.toLowerCase().includes(q)
+      );
+
+      if (!matches.length) {
+        menu.classList.remove('open');
+        menu.innerHTML = '';
+        SOURCE_AC_INDEX = -1;
+        return;
+      }
+
+      menu.innerHTML = matches.map((opt, idx) => `
+        <div class="source-ac-item ${idx === SOURCE_AC_INDEX ? 'active' : ''}" data-key="${escapeHtml(opt.key)}" data-label="${escapeHtml(opt.label)}">
+          <span>${escapeHtml(opt.label)}</span>
+          <span class="source-ac-sub">${escapeHtml(opt.sub)}</span>
+        </div>
+      `).join('');
+      menu.classList.add('open');
+
+      menu.querySelectorAll('.source-ac-item').forEach(el => {
+        el.addEventListener('mousedown', e => {
+          e.preventDefault();
+          SELECTED_SOURCE_KEY = el.dataset.key;
+          document.getElementById('sourceSearchInput').value =
+            SELECTED_SOURCE_KEY === '__all__' ? '' : el.dataset.label;
+          menu.classList.remove('open');
+          SOURCE_AC_INDEX = -1;
+          renderResults();
+        });
+      });
+    }
+
+    async function initializeAndIndex(forceRefresh = false) {
+      const statusBar = document.getElementById('statusBar');
+      renderRepoChips();
+      statusBar.textContent = 'Discovering repositories and all mod folders...';
+
+      CODE_INDEX = [];
+      const repos = getConfiguredRepos();
+
+      const tasks = [];
+      for (const r of repos) {
+        if (r.basePath) {
+          tasks.push(scanLocationFiles({
+            key: '__base__',
+            label: `${r.owner}/${r.repo} — ${r.basePath}/`,
+            owner: r.owner,
+            repo: r.repo,
+            branch: r.branch,
+            path: r.basePath,
+            isBase: r.owner === 'smogon' && r.repo === 'pokemon-showdown'
+          }));
+        }
+      }
+
+      const modLists = await Promise.all(repos.map(r => fetchModFoldersForRepo(r, forceRefresh)));
+      const allModFolders = modLists.flat();
+      rebuildSourceOptions(allModFolders);
+
+      statusBar.textContent = `Scanning base data and all ${allModFolders.length} mod folders...`;
+
+      for (const mf of allModFolders) {
+        tasks.push(scanLocationFiles({
+          key: mf.key,
+          label: mf.label,
+          owner: mf.owner,
+          repo: mf.repo,
+          branch: mf.branch,
+          path: mf.path,
+          isBase: false
+        }));
+      }
+
+      await Promise.all(tasks);
+
+      statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders.`;
+      renderResults();
+    }
+
+    function renderResults() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const cat = document.getElementById('categorySelect').value;
+      const listEl = document.getElementById('resultsList');
+
+      const normalizedQuery = q.replace(/[^a-z0-9]+/g, ' ').trim();
+      const queryTokens = normalizedQuery ? normalizedQuery.split(/\s+/) : [];
+
+      const filtered = CODE_INDEX.filter(item => {
+        if (cat !== 'all' && item.category !== cat) return false;
+        if (SELECTED_SOURCE_KEY !== '__all__' && item.sourceFilterKey !== SELECTED_SOURCE_KEY) return false;
+        if (!queryTokens.length) return true;
+        return queryTokens.every(tok => item.searchBlob.includes(tok));
+      });
+      const capped = filtered.slice(0, 80);
+
+      if (!capped.length) {
+        listEl.innerHTML = `<div class="code-card"><div class="elem-desc">No matching code entries found.</div></div>`;
+        return;
+      }
+
+      const headerNote = filtered.length > 80
+        ? `<div class="status">Showing top 80 of ${filtered.length} matches. Refine your search or filter to narrow down.</div>`
+        : '';
+
+      listEl.innerHTML = headerNote + capped.map((item, idx) => {
+        const descLine = item.shortDesc || item.desc || '';
+        const fullDescLine = (item.shortDesc && item.desc && item.desc !== item.shortDesc)
+          ? `<div class="elem-desc" style="color:#9aa4b2;"><strong>desc:</strong> ${escapeHtml(item.desc)}</div>`
+          : '';
+        return `
+          <div class="code-card" data-uid="${escapeHtml(item.uid)}">
+            <div class="card-source-bar">
+              <span class="source-repo">${escapeHtml(item.sourceLabel)}</span>
+              <span class="source-kind">${escapeHtml(item.category.toUpperCase())} · ${escapeHtml(item.folderPath)}</span>
+            </div>
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="elem-name">${escapeHtml(item.name)}</span>
+                <span class="elem-id">id: ${escapeHtml(item.id)}</span>
+              </div>
+              <button type="button" class="copy-code-btn" data-idx="${idx}">Click to Copy</button>
+            </div>
+            ${descLine ? `<div class="elem-desc">${escapeHtml(descLine)}</div>` : ''}
+            ${fullDescLine}
+            <div class="code-box-wrap">
+              <textarea class="code-editor" spellcheck="false" aria-label="Editable code for ${escapeHtml(item.name)}">${escapeHtml(item.code)}</textarea>
+            </div>
+            <div class="card-footer-actions">
+              <button type="button" class="copy-code-btn" data-idx="${idx}">Copy Code</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.copy-code-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.code-card');
+          const textarea = card?.querySelector('.code-editor');
+          if (!textarea) return;
+          const textToCopy = textarea.value;
+          navigator.clipboard?.writeText(textToCopy).catch(() => {
+            textarea.select();
+            document.execCommand('copy');
+          });
+          const prevText = btn.textContent;
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = prevText;
+            btn.classList.remove('copied');
+          }, 1200);
+        });
+      });
+    }
+
+    // Dynamic typeable Source / Mod dropdown events
+    (function wireSourceDropdown() {
+      const inp = document.getElementById('sourceSearchInput');
+      const menu = document.getElementById('sourceAcMenu');
+
+      inp.addEventListener('focus', () => {
+        renderSourceDropdownMenu(inp.value);
+      });
+
+      inp.addEventListener('input', () => {
+        SOURCE_AC_INDEX = -1;
+        if (!inp.value.trim()) {
+          SELECTED_SOURCE_KEY = '__all__';
+          renderResults();
+        }
+        renderSourceDropdownMenu(inp.value);
+      });
+
+      inp.addEventListener('keydown', e => {
+        const items = menu.querySelectorAll('.source-ac-item');
+        if (!menu.classList.contains('open') || !items.length) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          SOURCE_AC_INDEX = (SOURCE_AC_INDEX + 1) % items.length;
+          renderSourceDropdownMenu(inp.value);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          SOURCE_AC_INDEX = (SOURCE_AC_INDEX - 1 + items.length) % items.length;
+          renderSourceDropdownMenu(inp.value);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const chosen = SOURCE_AC_INDEX >= 0 ? items[SOURCE_AC_INDEX] : items[0];
+          if (chosen) {
+            SELECTED_SOURCE_KEY = chosen.dataset.key;
+            inp.value = SELECTED_SOURCE_KEY === '__all__' ? '' : chosen.dataset.label;
+            menu.classList.remove('open');
+            SOURCE_AC_INDEX = -1;
+            renderResults();
+          }
+        } else if (e.key === 'Escape') {
+          menu.classList.remove('open');
+          SOURCE_AC_INDEX = -1;
+        }
+      });
+
+      inp.addEventListener('blur', () => {
+        setTimeout(() => menu.classList.remove('open'), 150);
+      });
+    })();
+
+    // Add Repo drawer events
+    document.getElementById('toggleAddRepoBtn').addEventListener('click', () => {
+      document.getElementById('repoDrawer').classList.toggle('open');
+    });
+    document.getElementById('closeRepoDrawerBtn').addEventListener('click', () => {
+      document.getElementById('repoDrawer').classList.remove('open');
+    });
+    document.getElementById('addRepoSubmitBtn').addEventListener('click', async () => {
+      const rawUrl = document.getElementById('newRepoUrlInput').value;
+      const parsedRepo = parseGitHubRepoInput(rawUrl);
+      if (!parsedRepo) {
+        document.getElementById('statusBar').textContent = 'Enter a valid GitHub repo URL (e.g., https://github.com/owner/repo or .../tree/branch/data/mods).';
+        return;
+      }
+      saveCustomRepo(parsedRepo);
+      document.getElementById('newRepoUrlInput').value = '';
+      await initializeAndIndex(true);
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderResults);
+    document.getElementById('categorySelect').addEventListener('change', renderResults);
+    document.getElementById('refreshBtn').addEventListener('click', () => initializeAndIndex(true));
+
+    initializeAndIndex(false);
+  </script>
+</body>
+</html>
