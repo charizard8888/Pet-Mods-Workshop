@@ -59,7 +59,7 @@
       border-color: #77b5fe;
     }
     input.main-search {
-      width: 560px;
+      width: 460px;
       max-width: 100%;
     }
     .toolbar-row-break {
@@ -124,25 +124,40 @@
       color: #8ce3a4;
       white-space: nowrap;
     }
-    .repo-drawer {
+    .repo-drawer, .scratchpad-drawer {
       background: #161616;
       border: 1px solid #333;
       padding: 10px 12px;
       margin-bottom: 10px;
       display: none;
     }
-    .repo-drawer.open {
+    .repo-drawer.open, .scratchpad-drawer.open {
       display: block;
     }
-    .repo-drawer-row {
+    .repo-drawer-row, .scratchpad-header {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+      justify-content: space-between;
     }
     .repo-drawer-row input[type="text"] {
       flex: 1 1 320px;
       min-width: 220px;
+    }
+    .scratchpad-textarea {
+      width: 100%;
+      min-height: 240px;
+      max-height: 520px;
+      resize: vertical;
+      background: #121418;
+      color: #e6edf3;
+      border: 1px solid #3b424e;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      margin-top: 8px;
     }
     .repo-list-chips {
       display: flex;
@@ -222,6 +237,14 @@
       color: #8ce3a4;
       font-weight: bold;
     }
+    .source-link {
+      color: #8ce3a4;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    .source-link:hover {
+      text-decoration: underline;
+    }
     .source-kind {
       color: #ffcf70;
       background: #2b2719;
@@ -286,6 +309,13 @@
       gap: 8px;
       margin-top: 8px;
     }
+    .match-tier-badge {
+      font-size: 0.72rem;
+      color: #a9b6c7;
+      background: #1e222a;
+      border: 1px solid #343b48;
+      padding: 1px 6px;
+    }
     @media (max-width: 720px) {
       body { padding: 10px; }
       .toolbar > label, .source-label { flex: 1 1 100%; min-width: 0; }
@@ -301,8 +331,8 @@
   </h1>
 
   <div class="toolbar">
-    <label>Search (name, id, shortDesc, desc):
-      <input type="text" id="searchInput" class="main-search" placeholder="e.g. Freeze Dry, chaosbomb, format...">
+    <label>Search (name, id, shortDesc, desc, code):
+      <input type="text" id="searchInput" class="main-search" placeholder="e.g. Freeze Dry, chaosbomb, onModifyType...">
     </label>
 
     <label>Category:
@@ -327,11 +357,26 @@
         </div>
       </label>
 
+      <button id="toggleScratchpadBtn" type="button">Scratchpad (<span id="scratchpadCount">0</span>)</button>
       <button id="toggleAddRepoBtn" type="button">+ Add Repo</button>
       <button id="refreshBtn" type="button">Refresh Sources</button>
     </div>
   </div>
 
+  <!-- Scratchpad / Multi-Snippet Combiner Drawer -->
+  <div class="scratchpad-drawer" id="scratchpadDrawer">
+    <div class="scratchpad-header">
+      <strong style="color:#ffcc66;">Code Scratchpad (Combined Snippets)</strong>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="copyScratchpadBtn" type="button">Copy All</button>
+        <button id="clearScratchpadBtn" type="button">Clear Scratchpad</button>
+        <button id="closeScratchpadBtn" type="button">Close</button>
+      </div>
+    </div>
+    <textarea id="scratchpadTextarea" class="scratchpad-textarea" spellcheck="false" placeholder="Click '+ Pin to Scratchpad' on any result card to combine snippets here..."></textarea>
+  </div>
+
+  <!-- Add Repo Drawer -->
   <div class="repo-drawer" id="repoDrawer">
     <div class="repo-drawer-row">
       <input type="text" id="newRepoUrlInput" placeholder="https://github.com/owner/repo or https://github.com/owner/repo/tree/branch/data/mods">
@@ -346,6 +391,10 @@
 
   <script>
     const CUSTOM_REPOS_STORAGE_KEY = 'ps_code_finder_custom_repos_v1';
+    const SCRATCHPAD_STORAGE_KEY = 'ps_code_finder_scratchpad_v1';
+    const IDB_DB_NAME = 'ps_code_finder_idb_v1';
+    const IDB_STORE_NAME = 'index_cache';
+    const IDB_CACHE_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
     const DEFAULT_REPOS = [
       { key: 'ps', label: 'smogon/pokemon-showdown', owner: 'smogon', repo: 'pokemon-showdown', branch: 'master', basePath: 'data', modsPath: 'data/mods' },
@@ -369,11 +418,12 @@
       items: 'https://play.pokemonshowdown.com/data/items.json'
     };
 
-    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, category, id, name, shortDesc, desc, code, searchBlob }
+    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, githubUrl, category, id, name, shortDesc, desc, code, metaBlob, codeBlob }
     let CODE_INDEX = [];
     let SOURCE_OPTIONS = [];
     let SELECTED_SOURCE_KEY = '__all__';
     let SOURCE_AC_INDEX = -1;
+    let SCRATCHPAD_SNIPPETS = [];
 
     function toId(str) {
       return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -387,6 +437,108 @@
         .replace(/"/g, '&quot;');
     }
 
+    function normalizeSearchTokens(raw) {
+      return String(raw || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+    }
+
+    function offsetToLineNumber(text, charIdx) {
+      if (!text || charIdx <= 0) return 1;
+      let line = 1;
+      const limit = Math.min(charIdx, text.length);
+      for (let i = 0; i < limit; i++) {
+        if (text[i] === '\n') line++;
+      }
+      return line;
+    }
+
+    // ==================== INDEXEDDB CACHE (OPTION 2) ====================
+    function openIndexDb() {
+      return new Promise((resolve, reject) => {
+        if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
+        const req = indexedDB.open(IDB_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+            db.createObjectStore(IDB_STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function readIdbSnapshot(snapshotKey) {
+      try {
+        const db = await openIndexDb();
+        return await new Promise(resolve => {
+          const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+          const store = tx.objectStore(IDB_STORE_NAME);
+          const req = store.get(snapshotKey);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function writeIdbSnapshot(snapshotKey, payload) {
+      try {
+        const db = await openIndexDb();
+        await new Promise(resolve => {
+          const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(IDB_STORE_NAME);
+          store.put({ id: snapshotKey, ...payload });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_) {}
+    }
+
+    // ==================== SCRATCHPAD / COMBINER (OPTION 6) ====================
+    function loadScratchpadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY) || 'null');
+        if (saved && Array.isArray(saved.snippets)) {
+          SCRATCHPAD_SNIPPETS = saved.snippets;
+        }
+      } catch (_) {}
+    }
+
+    function persistScratchpadState() {
+      const ta = document.getElementById('scratchpadTextarea');
+      const rawText = ta ? ta.value : SCRATCHPAD_SNIPPETS.join('\n\n');
+      try {
+        localStorage.setItem(SCRATCHPAD_STORAGE_KEY, JSON.stringify({
+          snippets: SCRATCHPAD_SNIPPETS,
+          customText: rawText
+        }));
+      } catch (_) {}
+      const cntEl = document.getElementById('scratchpadCount');
+      if (cntEl) cntEl.textContent = String(SCRATCHPAD_SNIPPETS.length);
+    }
+
+    function appendToScratchpad(headerComment, snippetText) {
+      const cleanSnippet = String(snippetText || '').trim();
+      if (!cleanSnippet) return;
+      const entry = `${headerComment}\n${cleanSnippet}`;
+      SCRATCHPAD_SNIPPETS.push(entry);
+
+      const ta = document.getElementById('scratchpadTextarea');
+      if (ta) {
+        const current = ta.value.trim();
+        ta.value = current ? `${current}\n\n${entry}` : entry;
+      }
+      persistScratchpadState();
+      document.getElementById('scratchpadDrawer').classList.add('open');
+    }
+
+    // ==================== REPO MANAGEMENT ====================
     function getConfiguredRepos() {
       let extra = [];
       try {
@@ -491,11 +643,12 @@
       container.querySelectorAll('button[data-remove-key]').forEach(btn => {
         btn.addEventListener('click', () => {
           removeCustomRepo(btn.dataset.removeKey);
-          initializeAndIndex(false);
+          initializeAndIndex(true);
         });
       });
     }
 
+    // ==================== TYPESCRIPT PARSER ====================
     function stripCommentsPreserveOffsets(code) {
       let out = '';
       let i = 0;
@@ -575,16 +728,16 @@
       return '';
     }
 
-    function extractCleanRawSnippet(rawTs, entryKey, startSearchOffset = 0) {
-      if (!rawTs || !entryKey) return '';
+    function extractCleanRawSnippetWithLine(rawTs, entryKey, startSearchOffset = 0) {
+      if (!rawTs || !entryKey) return { code: '', line: 1 };
       const escapedKey = entryKey.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const keyPattern = new RegExp(`(?:^|[\\n,{])\\s*['"]?${escapedKey}['"]?\\s*:\\s*\\{`, 'gi');
       keyPattern.lastIndex = startSearchOffset;
       const match = keyPattern.exec(rawTs);
-      if (!match) return '';
+      if (!match) return { code: '', line: 1 };
 
       const colonBraceIdx = rawTs.indexOf('{', match.index + match[0].length - 1);
-      if (colonBraceIdx === -1) return '';
+      if (colonBraceIdx === -1) return { code: '', line: 1 };
 
       let depth = 0;
       let i = colonBraceIdx;
@@ -617,12 +770,17 @@
           depth--;
           if (depth === 0) {
             const rawSlice = rawTs.slice(match.index, i + 1);
-            return rawSlice.replace(/^[\s,]+/, '');
+            const leadingTrim = rawSlice.match(/^[\s,]*/)?.[0].length || 0;
+            const startOffset = match.index + leadingTrim;
+            return {
+              code: rawSlice.slice(leadingTrim),
+              line: offsetToLineNumber(rawTs, startOffset)
+            };
           }
         }
         i++;
       }
-      return '';
+      return { code: '', line: 1 };
     }
 
     function evalObjectLiteralSafely(objStr) {
@@ -714,7 +872,8 @@
                 if (entryCleanBlock) {
                   const id = toId(keyMatch.rawKey);
                   if (id) {
-                    const rawSnippet = extractCleanRawSnippet(rawTs, keyMatch.rawKey, Math.max(0, propStart - 8));
+                    const extracted = extractCleanRawSnippetWithLine(rawTs, keyMatch.rawKey, Math.max(0, propStart - 8));
+                    const rawSnippet = extracted.code;
                     const parsedObj = evalObjectLiteralSafely(entryCleanBlock) || {};
 
                     const extractQuotedField = field => {
@@ -741,8 +900,30 @@
                         name: resolvedName,
                         shortDesc: resolvedShortDesc,
                         desc: resolvedDesc,
+                        line: extracted.line,
                         code: rawSnippet || `${keyMatch.rawKey}: ${entryCleanBlock}`
                       };
+                    }
+
+                    const condMatch = /\bcondition\s*:\s*\{/.exec(entryCleanBlock);
+                    if (condMatch) {
+                      const condOpenInEntry = condMatch.index + condMatch[0].length - 1;
+                      const condCleanBlock = extractBalancedBraces(entryCleanBlock, condOpenInEntry);
+                      if (condCleanBlock && condCleanBlock.length > 10) {
+                        const condId = `${id}condition`;
+                        const condAbsIdx = keyMatch.braceOpen + condMatch.index;
+                        const condLine = offsetToLineNumber(rawTs, condAbsIdx);
+                        const rawCondSnippet = rawTs.slice(condAbsIdx, condAbsIdx + condCleanBlock.length + (condMatch[0].length - 1));
+                        entriesMap[condId] = {
+                          id: condId,
+                          rawKey: `${keyMatch.rawKey}.condition`,
+                          name: `${resolvedName} (condition)`,
+                          shortDesc: resolvedShortDesc ? `Nested condition for ${resolvedName}: ${resolvedShortDesc}` : `Nested condition for ${resolvedName}`,
+                          desc: resolvedDesc,
+                          line: condLine,
+                          code: rawCondSnippet || `condition: ${condCleanBlock}`
+                        };
+                      }
                     }
                   }
                   i = keyMatch.braceOpen + entryCleanBlock.length;
@@ -752,6 +933,41 @@
             }
             i++;
           }
+        }
+      }
+
+      if (category === 'scripts' || category === 'formats' || category === 'conditions') {
+        const fnRe = /(?:export\s+)?function\s+([a-zA-Z0-9_$]+)\s*\([^)]*\)\s*(?::\s*[^{]+)?\{/g;
+        let fm;
+        while ((fm = fnRe.exec(cleanScan)) !== null) {
+          const fnName = fm[1];
+          const fnBraceOpen = cleanScan.indexOf('{', fm.index + fm[0].length - 1);
+          if (fnBraceOpen === -1) continue;
+          const fnBodyClean = extractBalancedBraces(cleanScan, fnBraceOpen);
+          if (!fnBodyClean) continue;
+
+          const fnStart = fm.index;
+          const fnEnd = fnBraceOpen + fnBodyClean.length;
+          const fnCode = rawTs.slice(fnStart, fnEnd).trim();
+          const fnId = toId(fnName);
+          if (fnId && !entriesMap[fnId]) {
+            const fnLower = fnCode.toLowerCase();
+            const isDistOrRemoval = category === 'scripts' && (
+              /\b(learnset|addmove|removemove|addability|removeability)\b/.test(fnLower)
+            );
+            if (!isDistOrRemoval) {
+              entriesMap[fnId] = {
+                id: fnId,
+                rawKey: fnName,
+                name: `${fnName}()`,
+                shortDesc: `Helper function in ${category}`,
+                desc: '',
+                line: offsetToLineNumber(rawTs, fnStart),
+                code: fnCode
+              };
+            }
+          }
+          fnRe.lastIndex = fnEnd;
         }
       }
 
@@ -782,14 +998,15 @@
               if (parsed && typeof parsed.name === 'string') {
                 const id = toId(parsed.id || parsed.name);
                 if (!id || entriesMap[id]) continue;
-                const rawSnippet = extractCleanRawSnippet(rawTs, parsed.name, 0) || objBlock;
+                const extracted = extractCleanRawSnippetWithLine(rawTs, parsed.name, 0);
                 entriesMap[id] = {
                   id,
                   rawKey: parsed.name,
                   name: parsed.name,
                   shortDesc: typeof parsed.shortDesc === 'string' ? parsed.shortDesc : '',
                   desc: typeof parsed.desc === 'string' ? parsed.desc : '',
-                  code: rawSnippet
+                  line: extracted.line || 1,
+                  code: extracted.code || objBlock
                 };
                 om.lastIndex = om.index + objBlock.length;
               }
@@ -801,25 +1018,26 @@
       return entriesMap;
     }
 
-    function addEntriesToIndex(entriesMap, { category, sourceLabel, sourceFilterKey, folderPath }) {
+    function addEntriesToIndex(entriesMap, { category, sourceLabel, sourceFilterKey, folderPath, githubBaseBlobUrl }) {
       let added = 0;
       for (const entry of Object.values(entriesMap)) {
         const cleanCode = String(entry.code || '').replace(/^[\s,]+/, '');
+        const lineNum = entry.line || 1;
+        const githubUrl = githubBaseBlobUrl ? `${githubBaseBlobUrl}#L${lineNum}` : '';
         CODE_INDEX.push({
           uid: `${sourceFilterKey}::${category}::${entry.id}::${added}`,
           sourceLabel,
           sourceFilterKey,
           folderPath,
+          githubUrl,
           category,
           id: entry.id,
           name: entry.name,
           shortDesc: entry.shortDesc || '',
           desc: entry.desc || '',
           code: cleanCode,
-          searchBlob: `${entry.name} ${entry.id} ${entry.shortDesc || ''} ${entry.desc || ''}`
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, ' ')
-            .trim()
+          metaBlob: normalizeSearchTokens(`${entry.name} ${entry.id} ${entry.shortDesc || ''} ${entry.desc || ''}`).join(' '),
+          codeBlob: normalizeSearchTokens(cleanCode).join(' ')
         });
         added++;
       }
@@ -868,6 +1086,7 @@
     async function scanLocationFiles({ key, label, owner, repo, branch, path, isBase = false }) {
       await Promise.all(TARGET_FILES.map(async spec => {
         const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${path}/${spec.file}`;
+        const blobUrl = `https://github.com/${owner}/${repo}/blob/${branch}/${path}/${spec.file}`;
         try {
           const res = await fetch(rawUrl);
           if (res.ok) {
@@ -877,7 +1096,8 @@
               category: spec.category,
               sourceLabel: label,
               sourceFilterKey: key,
-              folderPath: `${path}/${spec.file}`
+              folderPath: `${path}/${spec.file}`,
+              githubBaseBlobUrl: blobUrl
             });
             return;
           }
@@ -897,6 +1117,7 @@
                   name: v.name || k,
                   shortDesc: v.shortDesc || '',
                   desc: v.desc || '',
+                  line: 1,
                   code: `${id}: ${JSON.stringify(v, null, 2)}`
                 };
               }
@@ -904,7 +1125,8 @@
                 category: spec.category,
                 sourceLabel: label,
                 sourceFilterKey: key,
-                folderPath: `data/${spec.category}.json`
+                folderPath: `data/${spec.category}.json`,
+                githubBaseBlobUrl: `https://github.com/${owner}/${repo}/blob/${branch}/data/${spec.file}`
               });
             }
           } catch (_) {}
@@ -967,10 +1189,28 @@
     async function initializeAndIndex(forceRefresh = false) {
       const statusBar = document.getElementById('statusBar');
       renderRepoChips();
-      statusBar.textContent = 'Discovering repositories and all mod folders...';
 
-      CODE_INDEX = [];
       const repos = getConfiguredRepos();
+      const snapshotKey = `snapshot_${repos.map(r => `${r.key}:${r.branch}:${r.modsPath}`).join('|')}`;
+
+      if (!forceRefresh) {
+        const cachedSnap = await readIdbSnapshot(snapshotKey);
+        if (
+          cachedSnap &&
+          Array.isArray(cachedSnap.entries) &&
+          cachedSnap.entries.length > 0 &&
+          (Date.now() - cachedSnap.ts) < IDB_CACHE_TTL_MS
+        ) {
+          CODE_INDEX = cachedSnap.entries;
+          rebuildSourceOptions(cachedSnap.modFolders || []);
+          statusBar.textContent = `Loaded ${CODE_INDEX.length} cached entries from IndexedDB (${(cachedSnap.modFolders || []).length} mod folders). Click "Refresh Sources" to re-fetch from GitHub.`;
+          renderResults();
+          return;
+        }
+      }
+
+      statusBar.textContent = 'Discovering repositories and all mod folders...';
+      CODE_INDEX = [];
 
       const tasks = [];
       for (const r of repos) {
@@ -1011,52 +1251,110 @@
         renderResults();
       }
 
-      statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders.`;
+      await writeIdbSnapshot(snapshotKey, {
+        ts: Date.now(),
+        modFolders: allModFolders,
+        entries: CODE_INDEX
+      });
+
+      statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders (cached in IndexedDB).`;
       renderResults();
     }
 
+    // Code body is always searched as last-priority fallback when metadata doesn't match all tokens
+    function evaluateSearchMatch(item, tokens, compactQuery) {
+      if (!tokens.length) {
+        return { matched: true, score: 100, tier: 'All' };
+      }
+
+      const nameLower = item.name.toLowerCase();
+      const nameCompact = toId(item.name);
+      const idLower = item.id.toLowerCase();
+
+      const allInMeta = tokens.every(tok => item.metaBlob.includes(tok));
+      if (allInMeta) {
+        let score = 200;
+        let tier = 'Meta Match';
+        if (compactQuery && (idLower === compactQuery || nameCompact === compactQuery)) {
+          score = 1000;
+          tier = 'Exact Name/ID';
+        } else if (compactQuery && (nameCompact.startsWith(compactQuery) || idLower.startsWith(compactQuery))) {
+          score = 700;
+          tier = 'Prefix Match';
+        } else if (nameLower.includes(tokens.join(' '))) {
+          score = 450;
+          tier = 'Name Match';
+        }
+        return { matched: true, score, tier };
+      }
+
+      // Last priority: every token appears across meta + code body (and at least one token is in code)
+      const allInMetaOrCode = tokens.every(tok => item.metaBlob.includes(tok) || item.codeBlob.includes(tok));
+      const anyInCode = tokens.some(tok => item.codeBlob.includes(tok));
+      if (allInMetaOrCode && anyInCode) {
+        return { matched: true, score: 10, tier: 'Code Body Match' };
+      }
+
+      return { matched: false, score: -1, tier: '' };
+    }
+
     function renderResults() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const rawInput = document.getElementById('searchInput').value.trim();
       const cat = document.getElementById('categorySelect').value;
       const listEl = document.getElementById('resultsList');
 
-      const normalizedQuery = q.replace(/[^a-z0-9]+/g, ' ').trim();
-      const queryTokens = normalizedQuery ? normalizedQuery.split(/\s+/) : [];
+      const tokens = normalizeSearchTokens(rawInput);
+      const compactQuery = toId(rawInput);
 
-      const filtered = CODE_INDEX.filter(item => {
-        if (cat !== 'all' && item.category !== cat) return false;
-        if (SELECTED_SOURCE_KEY !== '__all__' && item.sourceFilterKey !== SELECTED_SOURCE_KEY) return false;
-        if (!queryTokens.length) return true;
-        return queryTokens.every(tok => item.searchBlob.includes(tok));
-      });
-      const capped = filtered.slice(0, 80);
+      const scored = [];
+      for (const item of CODE_INDEX) {
+        if (cat !== 'all' && item.category !== cat) continue;
+        if (SELECTED_SOURCE_KEY !== '__all__' && item.sourceFilterKey !== SELECTED_SOURCE_KEY) continue;
+
+        const res = evaluateSearchMatch(item, tokens, compactQuery);
+        if (res.matched) {
+          scored.push({ item, score: res.score, tier: res.tier });
+        }
+      }
+
+      scored.sort((a, b) => (b.score - a.score) || a.item.name.localeCompare(b.item.name));
+      const capped = scored.slice(0, 80);
 
       if (!capped.length) {
         listEl.innerHTML = `<div class="code-card"><div class="elem-desc">No matching code entries found.</div></div>`;
         return;
       }
 
-      const headerNote = filtered.length > 80
-        ? `<div class="status">Showing top 80 of ${filtered.length} matches. Refine your search or filter to narrow down.</div>`
+      const headerNote = scored.length > 80
+        ? `<div class="status">Showing top 80 of ${scored.length} matches (metadata matches first, code-body matches last).</div>`
         : '';
 
-      listEl.innerHTML = headerNote + capped.map((item, idx) => {
+      listEl.innerHTML = headerNote + capped.map((entry, idx) => {
+        const { item, tier } = entry;
         const descLine = item.shortDesc || item.desc || '';
         const fullDescLine = (item.shortDesc && item.desc && item.desc !== item.shortDesc)
           ? `<div class="elem-desc" style="color:#9aa4b2;"><strong>desc:</strong> ${escapeHtml(item.desc)}</div>`
           : '';
+        const sourceBadgeHtml = item.githubUrl
+          ? `<a class="source-link" href="${escapeHtml(item.githubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.sourceLabel)} ↗</a>`
+          : `<span class="source-repo">${escapeHtml(item.sourceLabel)}</span>`;
+
         return `
           <div class="code-card" data-uid="${escapeHtml(item.uid)}">
             <div class="card-source-bar">
-              <span class="source-repo">${escapeHtml(item.sourceLabel)}</span>
+              ${sourceBadgeHtml}
               <span class="source-kind">${escapeHtml(item.category.toUpperCase())} · ${escapeHtml(item.folderPath)}</span>
             </div>
             <div class="card-header">
               <div class="card-title-group">
                 <span class="elem-name">${escapeHtml(item.name)}</span>
                 <span class="elem-id">id: ${escapeHtml(item.id)}</span>
+                ${tokens.length ? `<span class="match-tier-badge">${escapeHtml(tier)}</span>` : ''}
               </div>
-              <button type="button" class="copy-code-btn" data-idx="${idx}">Click to Copy</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="pin-scratchpad-btn" data-idx="${idx}">+ Pin to Scratchpad</button>
+                <button type="button" class="copy-code-btn" data-idx="${idx}">Click to Copy</button>
+              </div>
             </div>
             ${descLine ? `<div class="elem-desc">${escapeHtml(descLine)}</div>` : ''}
             ${fullDescLine}
@@ -1069,6 +1367,25 @@
           </div>
         `;
       }).join('');
+
+      listEl.querySelectorAll('.pin-scratchpad-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.code-card');
+          const textarea = card?.querySelector('.code-editor');
+          const idx = Number(btn.dataset.idx);
+          const item = capped[idx]?.item;
+          if (!textarea || !item) return;
+          const commentHeader = `// [${item.sourceLabel} | ${item.folderPath}] ${item.name} (${item.id})`;
+          appendToScratchpad(commentHeader, textarea.value);
+          const prev = btn.textContent;
+          btn.textContent = 'Pinned!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = prev;
+            btn.classList.remove('copied');
+          }, 1000);
+        });
+      });
 
       listEl.querySelectorAll('.copy-code-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1140,6 +1457,29 @@
       });
     })();
 
+    // Scratchpad controls
+    document.getElementById('toggleScratchpadBtn').addEventListener('click', () => {
+      document.getElementById('scratchpadDrawer').classList.toggle('open');
+    });
+    document.getElementById('closeScratchpadBtn').addEventListener('click', () => {
+      document.getElementById('scratchpadDrawer').classList.remove('open');
+    });
+    document.getElementById('scratchpadTextarea').addEventListener('input', persistScratchpadState);
+    document.getElementById('copyScratchpadBtn').addEventListener('click', () => {
+      const ta = document.getElementById('scratchpadTextarea');
+      navigator.clipboard?.writeText(ta.value).catch(() => {
+        ta.select();
+        document.execCommand('copy');
+      });
+    });
+    document.getElementById('clearScratchpadBtn').addEventListener('click', () => {
+      SCRATCHPAD_SNIPPETS = [];
+      const ta = document.getElementById('scratchpadTextarea');
+      if (ta) ta.value = '';
+      persistScratchpadState();
+    });
+
+    // Add Repo drawer events
     document.getElementById('toggleAddRepoBtn').addEventListener('click', () => {
       document.getElementById('repoDrawer').classList.toggle('open');
     });
@@ -1161,6 +1501,15 @@
     document.getElementById('searchInput').addEventListener('input', renderResults);
     document.getElementById('categorySelect').addEventListener('change', renderResults);
     document.getElementById('refreshBtn').addEventListener('click', () => initializeAndIndex(true));
+
+    loadScratchpadState();
+    try {
+      const savedPad = JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY) || 'null');
+      if (savedPad && typeof savedPad.customText === 'string') {
+        document.getElementById('scratchpadTextarea').value = savedPad.customText;
+      }
+      document.getElementById('scratchpadCount').textContent = String(SCRATCHPAD_SNIPPETS.length);
+    } catch (_) {}
 
     initializeAndIndex(false);
   </script>
