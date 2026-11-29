@@ -387,11 +387,6 @@
     .ts-cmt { color: #8b949e; font-style: italic; }
     .ts-num { color: #79c0ff; }
     .ts-hook { color: #d2a8ff; }
-    .ts-search-hit {
-      background: rgba(255, 208, 0, 0.34);
-      color: #fff8c5;
-      border-radius: 2px;
-    }
     .syntax-check-msg {
       margin-top: 8px;
       width: 95%;
@@ -458,7 +453,7 @@
       white-space: pre-wrap;
       word-break: break-word;
     }
-.diff-ln {
+    .diff-ln {
       width: 30px;
       min-width: 30px;
       max-width: 30px;
@@ -694,7 +689,6 @@
     let SOURCE_AC_INDEX = -1;
     let SCRATCHPAD_SNIPPETS = [];
     let RENDER_LIMIT = 20;
-    let CURRENT_SEARCH_TOKENS = [];
 
     function toId(str) {
       return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -706,10 +700,6 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-    }
-
-    function escapeRegex(str) {
-      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     function normalizeSearchTokens(raw) {
@@ -761,38 +751,8 @@
       ln.scrollTop = ta.scrollTop;
     }
 
-    function buildSearchHighlightRegex(tokens) {
-      const clean = (tokens || [])
-        .map(t => String(t || '').trim())
-        .filter(t => t.length >= 2);
-      if (!clean.length) return null;
-      const uniqueSorted = [...new Set(clean)].sort((a, b) => b.length - a.length);
-      return new RegExp(`(${uniqueSorted.map(escapeRegex).join('|')})`, 'gi');
-    }
-
-    function escapeWithSearchHits(rawText, searchRe) {
-      if (!searchRe || !rawText) return escapeHtml(rawText);
-      searchRe.lastIndex = 0;
-      let out = '';
-      let lastIdx = 0;
-      let m;
-      while ((m = searchRe.exec(rawText)) !== null) {
-        if (m.index > lastIdx) {
-          out += escapeHtml(rawText.slice(lastIdx, m.index));
-        }
-        out += `<mark class="ts-search-hit">${escapeHtml(m[0])}</mark>`;
-        lastIdx = m.index + m[0].length;
-        if (m[0].length === 0) searchRe.lastIndex++;
-      }
-      if (lastIdx < rawText.length) {
-        out += escapeHtml(rawText.slice(lastIdx));
-      }
-      return out;
-    }
-
-    function highlightTypeScriptCode(code, searchTokens = CURRENT_SEARCH_TOKENS) {
+    function highlightTypeScriptCode(code) {
       const text = String(code || '');
-      const searchRe = buildSearchHighlightRegex(searchTokens);
       const tokenRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:export|const|let|var|function|return|if|else|switch|case|break|continue|new|typeof|instanceof|in|of|true|false|null|undefined|this|async|await)\b|\b(?:on[A-Z][a-zA-Z0-9_]*)\b|\b\d+(?:\.\d+)?\b)/g;
 
       let out = '';
@@ -800,25 +760,24 @@
       let m;
       while ((m = tokenRe.exec(text)) !== null) {
         if (m.index > lastIndex) {
-          out += escapeWithSearchHits(text.slice(lastIndex, m.index), searchRe);
+          out += escapeHtml(text.slice(lastIndex, m.index));
         }
         const tok = m[0];
-        const inner = escapeWithSearchHits(tok, searchRe);
         if (tok.startsWith('//') || tok.startsWith('/*')) {
-          out += `<span class="ts-cmt">${inner}</span>`;
+          out += `<span class="ts-cmt">${escapeHtml(tok)}</span>`;
         } else if (tok.startsWith('"') || tok.startsWith("'") || tok.startsWith('`')) {
-          out += `<span class="ts-str">${inner}</span>`;
+          out += `<span class="ts-str">${escapeHtml(tok)}</span>`;
         } else if (/^\d/.test(tok)) {
-          out += `<span class="ts-num">${inner}</span>`;
+          out += `<span class="ts-num">${escapeHtml(tok)}</span>`;
         } else if (/^on[A-Z]/.test(tok)) {
-          out += `<span class="ts-hook">${inner}</span>`;
+          out += `<span class="ts-hook">${escapeHtml(tok)}</span>`;
         } else {
-          out += `<span class="ts-kw">${inner}</span>`;
+          out += `<span class="ts-kw">${escapeHtml(tok)}</span>`;
         }
         lastIndex = m.index + tok.length;
       }
       if (lastIndex < text.length) {
-        out += escapeWithSearchHits(text.slice(lastIndex), searchRe);
+        out += escapeHtml(text.slice(lastIndex));
       }
       return out;
     }
@@ -949,7 +908,7 @@
         </tr>`;
       }).join('');
 
-     return `
+      return `
         <table class="diff-split-table">
           <colgroup>
             <col style="width:30px;">
@@ -2068,7 +2027,6 @@
       const listEl = document.getElementById('resultsList');
 
       const tokens = normalizeSearchTokens(rawInput);
-      CURRENT_SEARCH_TOKENS = tokens;
       const compactQuery = toId(rawInput);
 
       const scored = [];
@@ -2139,7 +2097,7 @@
             <div class="code-box-wrap">
               <div class="line-numbers" aria-hidden="true">${buildLineNumbersText(item.code)}</div>
               <div class="code-surface-wrap">
-                <pre class="code-highlight" aria-hidden="true">${highlightTypeScriptCode(item.code, tokens)}</pre>
+                <pre class="code-highlight" aria-hidden="true">${highlightTypeScriptCode(item.code)}</pre>
                 <textarea class="code-editor" data-idx="${idx}" spellcheck="false" aria-label="Editable code for ${escapeHtml(item.name)}">${escapeHtml(item.code)}</textarea>
               </div>
             </div>
@@ -2171,7 +2129,7 @@
         const lnEl = wrap?.querySelector('.line-numbers');
         const syncOverlay = () => {
           if (pre) {
-            pre.innerHTML = highlightTypeScriptCode(ta.value, CURRENT_SEARCH_TOKENS);
+            pre.innerHTML = highlightTypeScriptCode(ta.value);
             pre.scrollTop = ta.scrollTop;
             pre.scrollLeft = ta.scrollLeft;
           }
@@ -2211,7 +2169,7 @@
 
           const orig = item.originalCode ?? item.code;
           textarea.value = orig;
-          if (pre) pre.innerHTML = highlightTypeScriptCode(orig, CURRENT_SEARCH_TOKENS);
+          if (pre) pre.innerHTML = highlightTypeScriptCode(orig);
           if (lnEl) lnEl.textContent = buildLineNumbersText(orig);
 
           const panel = document.getElementById(`origDiffPanel-${idx}`);
