@@ -387,6 +387,11 @@
     .ts-cmt { color: #8b949e; font-style: italic; }
     .ts-num { color: #79c0ff; }
     .ts-hook { color: #d2a8ff; }
+    .ts-search-hit {
+      background: rgba(255, 208, 0, 0.34);
+      color: #fff8c5;
+      border-radius: 2px;
+    }
     .syntax-check-msg {
       margin-top: 8px;
       width: 95%;
@@ -405,8 +410,8 @@
       display: none;
       margin-top: 10px;
       width: 95%;
-      background: #14171c;
-      border: 1px solid #384152;
+      background: #0d1117;
+      border: 1px solid #30363d;
       padding: 8px 10px;
     }
     .orig-diff-panel.open {
@@ -422,23 +427,78 @@
       gap: 8px;
       flex-wrap: wrap;
     }
-    .orig-diff-pre {
-      margin: 0;
-      max-height: 340px;
+    .diff-split-wrap {
+      max-height: 400px;
       overflow: auto;
-      background: #0f1115;
       border: 1px solid #2b313c;
-      padding: 8px 10px;
-      font-family: monospace;
-      font-size: 0.79rem;
-      line-height: 1.45;
-      color: #d6deeb;
-      white-space: pre;
+      background: #0d1117;
     }
-    .diff-line-changed {
-      background: rgba(255, 207, 112, 0.16);
-      color: #ffe29a;
-      display: block;
+    .diff-split-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-family: monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+    .diff-split-table th {
+      background: #161b22;
+      color: #8b949e;
+      font-weight: bold;
+      text-align: left;
+      padding: 4px 8px;
+      border-bottom: 1px solid #30363d;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    .diff-split-table td {
+      padding: 1px 6px;
+      vertical-align: top;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+.diff-ln {
+      width: 30px;
+      min-width: 30px;
+      max-width: 30px;
+      padding: 1px 4px;
+      text-align: right;
+      color: #6e7681;
+      background: #11151c;
+      user-select: none;
+      border-right: 1px solid #21262d;
+    }
+    .diff-sign {
+      width: 14px;
+      min-width: 14px;
+      max-width: 14px;
+      padding: 1px 0;
+      text-align: center;
+      user-select: none;
+      font-weight: bold;
+    }
+    .diff-code-left {
+      border-right: 1px solid #30363d;
+    }
+    .diff-del {
+      background: rgba(248, 81, 73, 0.18);
+      color: #ffdcd7;
+    }
+    .diff-del-ln {
+      background: rgba(248, 81, 73, 0.28);
+      color: #ffa198;
+    }
+    .diff-add {
+      background: rgba(46, 160, 67, 0.20);
+      color: #aff5b4;
+    }
+    .diff-add-ln {
+      background: rgba(46, 160, 67, 0.30);
+      color: #7ee787;
+    }
+    .diff-empty {
+      background: #13171e;
     }
     .card-footer-actions {
       display: flex;
@@ -634,6 +694,7 @@
     let SOURCE_AC_INDEX = -1;
     let SCRATCHPAD_SNIPPETS = [];
     let RENDER_LIMIT = 20;
+    let CURRENT_SEARCH_TOKENS = [];
 
     function toId(str) {
       return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -645,6 +706,10 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function escapeRegex(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
     function normalizeSearchTokens(raw) {
@@ -696,8 +761,38 @@
       ln.scrollTop = ta.scrollTop;
     }
 
-    function highlightTypeScriptCode(code) {
+    function buildSearchHighlightRegex(tokens) {
+      const clean = (tokens || [])
+        .map(t => String(t || '').trim())
+        .filter(t => t.length >= 2);
+      if (!clean.length) return null;
+      const uniqueSorted = [...new Set(clean)].sort((a, b) => b.length - a.length);
+      return new RegExp(`(${uniqueSorted.map(escapeRegex).join('|')})`, 'gi');
+    }
+
+    function escapeWithSearchHits(rawText, searchRe) {
+      if (!searchRe || !rawText) return escapeHtml(rawText);
+      searchRe.lastIndex = 0;
+      let out = '';
+      let lastIdx = 0;
+      let m;
+      while ((m = searchRe.exec(rawText)) !== null) {
+        if (m.index > lastIdx) {
+          out += escapeHtml(rawText.slice(lastIdx, m.index));
+        }
+        out += `<mark class="ts-search-hit">${escapeHtml(m[0])}</mark>`;
+        lastIdx = m.index + m[0].length;
+        if (m[0].length === 0) searchRe.lastIndex++;
+      }
+      if (lastIdx < rawText.length) {
+        out += escapeHtml(rawText.slice(lastIdx));
+      }
+      return out;
+    }
+
+    function highlightTypeScriptCode(code, searchTokens = CURRENT_SEARCH_TOKENS) {
       const text = String(code || '');
+      const searchRe = buildSearchHighlightRegex(searchTokens);
       const tokenRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:export|const|let|var|function|return|if|else|switch|case|break|continue|new|typeof|instanceof|in|of|true|false|null|undefined|this|async|await)\b|\b(?:on[A-Z][a-zA-Z0-9_]*)\b|\b\d+(?:\.\d+)?\b)/g;
 
       let out = '';
@@ -705,38 +800,174 @@
       let m;
       while ((m = tokenRe.exec(text)) !== null) {
         if (m.index > lastIndex) {
-          out += escapeHtml(text.slice(lastIndex, m.index));
+          out += escapeWithSearchHits(text.slice(lastIndex, m.index), searchRe);
         }
         const tok = m[0];
+        const inner = escapeWithSearchHits(tok, searchRe);
         if (tok.startsWith('//') || tok.startsWith('/*')) {
-          out += `<span class="ts-cmt">${escapeHtml(tok)}</span>`;
+          out += `<span class="ts-cmt">${inner}</span>`;
         } else if (tok.startsWith('"') || tok.startsWith("'") || tok.startsWith('`')) {
-          out += `<span class="ts-str">${escapeHtml(tok)}</span>`;
+          out += `<span class="ts-str">${inner}</span>`;
         } else if (/^\d/.test(tok)) {
-          out += `<span class="ts-num">${escapeHtml(tok)}</span>`;
+          out += `<span class="ts-num">${inner}</span>`;
         } else if (/^on[A-Z]/.test(tok)) {
-          out += `<span class="ts-hook">${escapeHtml(tok)}</span>`;
+          out += `<span class="ts-hook">${inner}</span>`;
         } else {
-          out += `<span class="ts-kw">${escapeHtml(tok)}</span>`;
+          out += `<span class="ts-kw">${inner}</span>`;
         }
         lastIndex = m.index + tok.length;
       }
       if (lastIndex < text.length) {
-        out += escapeHtml(text.slice(lastIndex));
+        out += escapeWithSearchHits(text.slice(lastIndex), searchRe);
       }
       return out;
     }
 
-    function renderHighlightedBaseDiff(baseCode, modCode) {
-      const baseLines = String(baseCode || '').replace(/\r\n/g, '\n').split('\n');
-      const modSet = new Set(
-        String(modCode || '').replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean)
-      );
-      return baseLines.map(line => {
-        const isDiff = line.trim() && !modSet.has(line.trim());
-        const cls = isDiff ? ' class="diff-line-changed"' : '';
-        return `<span${cls}>${escapeHtml(line)}</span>`;
-      }).join('\n');
+    // GitHub-style side-by-side LCS line diff (Original left, Edited right; removals red, additions green)
+    function computeLineDiffOps(origLines, editLines) {
+      const m = origLines.length;
+      const n = editLines.length;
+
+      // Fallback for very large snippets to avoid O(m*n) memory spikes
+      if (m * n > 250000) {
+        const ops = [];
+        const maxLen = Math.max(m, n);
+        for (let i = 0; i < maxLen; i++) {
+          if (i < m && i < n && origLines[i] === editLines[i]) {
+            ops.push({ type: 'eq', origLine: origLines[i], editLine: editLines[i], origNo: i + 1, editNo: i + 1 });
+          } else {
+            if (i < m) ops.push({ type: 'del', origLine: origLines[i], origNo: i + 1 });
+            if (i < n) ops.push({ type: 'add', editLine: editLines[i], editNo: i + 1 });
+          }
+        }
+        return ops;
+      }
+
+      const dp = Array.from({ length: m + 1 }, () => new Uint32Array(n + 1));
+      for (let i = m - 1; i >= 0; i--) {
+        for (let j = n - 1; j >= 0; j--) {
+          if (origLines[i] === editLines[j]) {
+            dp[i][j] = dp[i + 1][j + 1] + 1;
+          } else {
+            dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+          }
+        }
+      }
+
+      const ops = [];
+      let i = 0;
+      let j = 0;
+      while (i < m && j < n) {
+        if (origLines[i] === editLines[j]) {
+          ops.push({ type: 'eq', origLine: origLines[i], editLine: editLines[j], origNo: i + 1, editNo: j + 1 });
+          i++;
+          j++;
+        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+          ops.push({ type: 'del', origLine: origLines[i], origNo: i + 1 });
+          i++;
+        } else {
+          ops.push({ type: 'add', editLine: editLines[j], editNo: j + 1 });
+          j++;
+        }
+      }
+      while (i < m) {
+        ops.push({ type: 'del', origLine: origLines[i], origNo: i + 1 });
+        i++;
+      }
+      while (j < n) {
+        ops.push({ type: 'add', editLine: editLines[j], editNo: j + 1 });
+        j++;
+      }
+      return ops;
+    }
+
+    function renderSideBySideGitHubDiff(origCode, editedCode) {
+      const origLines = String(origCode || '').replace(/\r\n/g, '\n').split('\n');
+      const editLines = String(editedCode || '').replace(/\r\n/g, '\n').split('\n');
+      const ops = computeLineDiffOps(origLines, editLines);
+
+      const rows = [];
+      let idx = 0;
+      while (idx < ops.length) {
+        if (ops[idx].type === 'eq') {
+          const op = ops[idx];
+          rows.push({
+            leftNo: op.origNo,
+            leftSign: ' ',
+            leftText: op.origLine,
+            leftType: 'eq',
+            rightNo: op.editNo,
+            rightSign: ' ',
+            rightText: op.editLine,
+            rightType: 'eq'
+          });
+          idx++;
+          continue;
+        }
+
+        const dels = [];
+        const adds = [];
+        while (idx < ops.length && ops[idx].type !== 'eq') {
+          if (ops[idx].type === 'del') dels.push(ops[idx]);
+          else adds.push(ops[idx]);
+          idx++;
+        }
+
+        const pairCount = Math.max(dels.length, adds.length);
+        for (let k = 0; k < pairCount; k++) {
+          const d = dels[k];
+          const a = adds[k];
+          rows.push({
+            leftNo: d ? d.origNo : '',
+            leftSign: d ? '-' : '',
+            leftText: d ? d.origLine : '',
+            leftType: d ? 'del' : 'empty',
+            rightNo: a ? a.editNo : '',
+            rightSign: a ? '+' : '',
+            rightText: a ? a.editLine : '',
+            rightType: a ? 'add' : 'empty'
+          });
+        }
+      }
+
+      const bodyHtml = rows.map(r => {
+        const lLnCls = r.leftType === 'del' ? 'diff-ln diff-del-ln' : (r.leftType === 'empty' ? 'diff-ln diff-empty' : 'diff-ln');
+        const lCodeCls = r.leftType === 'del' ? 'diff-del diff-code-left' : (r.leftType === 'empty' ? 'diff-empty diff-code-left' : 'diff-code-left');
+        const lSignCls = r.leftType === 'del' ? 'diff-sign diff-del' : (r.leftType === 'empty' ? 'diff-sign diff-empty' : 'diff-sign');
+
+        const rLnCls = r.rightType === 'add' ? 'diff-ln diff-add-ln' : (r.rightType === 'empty' ? 'diff-ln diff-empty' : 'diff-ln');
+        const rCodeCls = r.rightType === 'add' ? 'diff-add' : (r.rightType === 'empty' ? 'diff-empty' : '');
+        const rSignCls = r.rightType === 'add' ? 'diff-sign diff-add' : (r.rightType === 'empty' ? 'diff-sign diff-empty' : 'diff-sign');
+
+        return `<tr>
+          <td class="${lLnCls}">${r.leftNo}</td>
+          <td class="${lSignCls}">${r.leftSign}</td>
+          <td class="${lCodeCls}">${escapeHtml(r.leftText)}</td>
+          <td class="${rLnCls}">${r.rightNo}</td>
+          <td class="${rSignCls}">${r.rightSign}</td>
+          <td class="${rCodeCls}">${escapeHtml(r.rightText)}</td>
+        </tr>`;
+      }).join('');
+
+     return `
+        <table class="diff-split-table">
+          <colgroup>
+            <col style="width:30px;">
+            <col style="width:14px;">
+            <col>
+            <col style="width:30px;">
+            <col style="width:14px;">
+            <col>
+          </colgroup>
+          <thead>
+            <tr>
+              <th colspan="3" style="border-right:1px solid #30363d;">Original</th>
+              <th colspan="3">Edited</th>
+            </tr>
+          </thead>
+          <tbody>${bodyHtml}</tbody>
+        </table>
+      `;
     }
 
     function runLocalSyntaxCheck(code) {
@@ -1837,6 +2068,7 @@
       const listEl = document.getElementById('resultsList');
 
       const tokens = normalizeSearchTokens(rawInput);
+      CURRENT_SEARCH_TOKENS = tokens;
       const compactQuery = toId(rawInput);
 
       const scored = [];
@@ -1907,16 +2139,16 @@
             <div class="code-box-wrap">
               <div class="line-numbers" aria-hidden="true">${buildLineNumbersText(item.code)}</div>
               <div class="code-surface-wrap">
-                <pre class="code-highlight" aria-hidden="true">${highlightTypeScriptCode(item.code)}</pre>
-                <textarea class="code-editor" spellcheck="false" aria-label="Editable code for ${escapeHtml(item.name)}">${escapeHtml(item.code)}</textarea>
+                <pre class="code-highlight" aria-hidden="true">${highlightTypeScriptCode(item.code, tokens)}</pre>
+                <textarea class="code-editor" data-idx="${idx}" spellcheck="false" aria-label="Editable code for ${escapeHtml(item.name)}">${escapeHtml(item.code)}</textarea>
               </div>
             </div>
             <div class="orig-diff-panel" id="origDiffPanel-${idx}">
               <div class="orig-diff-title">
-                <span>Original vs Edited — lines differing from original are highlighted</span>
+                <span>Side-by-Side Diff (Original vs Edited — <span style="color:#ffa198;">removals in red</span>, <span style="color:#7ee787;">additions in green</span>)</span>
                 <button type="button" class="close-orig-diff-btn" data-idx="${idx}">Hide Diff</button>
               </div>
-              <pre class="orig-diff-pre" id="origDiffPre-${idx}"></pre>
+              <div class="diff-split-wrap" id="origDiffWrap-${idx}"></div>
             </div>
             <div class="syntax-check-msg" id="syntaxCheckMsg-${idx}"></div>
             <div class="card-footer-actions">
@@ -1932,18 +2164,25 @@
       });
 
       listEl.querySelectorAll('.code-editor').forEach(ta => {
+        const idx = Number(ta.dataset.idx);
+        const item = capped[idx]?.item;
         const wrap = ta.closest('.code-box-wrap');
         const pre = wrap?.querySelector('.code-highlight');
         const lnEl = wrap?.querySelector('.line-numbers');
         const syncOverlay = () => {
           if (pre) {
-            pre.innerHTML = highlightTypeScriptCode(ta.value);
+            pre.innerHTML = highlightTypeScriptCode(ta.value, CURRENT_SEARCH_TOKENS);
             pre.scrollTop = ta.scrollTop;
             pre.scrollLeft = ta.scrollLeft;
           }
           if (lnEl) {
             lnEl.textContent = buildLineNumbersText(ta.value);
             lnEl.scrollTop = ta.scrollTop;
+          }
+          const panel = document.getElementById(`origDiffPanel-${idx}`);
+          const diffWrap = document.getElementById(`origDiffWrap-${idx}`);
+          if (item && panel?.classList.contains('open') && diffWrap) {
+            diffWrap.innerHTML = renderSideBySideGitHubDiff(item.originalCode ?? item.code, ta.value);
           }
         };
         ta.addEventListener('input', syncOverlay);
@@ -1972,8 +2211,14 @@
 
           const orig = item.originalCode ?? item.code;
           textarea.value = orig;
-          if (pre) pre.innerHTML = highlightTypeScriptCode(orig);
+          if (pre) pre.innerHTML = highlightTypeScriptCode(orig, CURRENT_SEARCH_TOKENS);
           if (lnEl) lnEl.textContent = buildLineNumbersText(orig);
+
+          const panel = document.getElementById(`origDiffPanel-${idx}`);
+          const diffWrap = document.getElementById(`origDiffWrap-${idx}`);
+          if (panel?.classList.contains('open') && diffWrap) {
+            diffWrap.innerHTML = renderSideBySideGitHubDiff(orig, orig);
+          }
 
           const prev = btn.textContent;
           btn.textContent = 'Reloaded!';
@@ -1986,13 +2231,13 @@
           const idx = Number(btn.dataset.idx);
           const item = capped[idx]?.item;
           const panel = document.getElementById(`origDiffPanel-${idx}`);
-          const pre = document.getElementById(`origDiffPre-${idx}`);
+          const diffWrap = document.getElementById(`origDiffWrap-${idx}`);
           const textarea = btn.closest('.code-card')?.querySelector('.code-editor');
-          if (!item || !panel || !pre || !textarea) return;
+          if (!item || !panel || !diffWrap || !textarea) return;
 
           const willOpen = !panel.classList.contains('open');
           if (willOpen) {
-            pre.innerHTML = renderHighlightedBaseDiff(item.originalCode ?? item.code, textarea.value);
+            diffWrap.innerHTML = renderSideBySideGitHubDiff(item.originalCode ?? item.code, textarea.value);
           }
           panel.classList.toggle('open', willOpen);
           btn.classList.toggle('active', willOpen);
