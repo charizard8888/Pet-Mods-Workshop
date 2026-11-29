@@ -220,6 +220,8 @@
       background: #181818;
       border: 1px solid #333;
       padding: 12px 14px;
+      content-visibility: auto;
+      contain-intrinsic-size: 360px;
     }
     .card-source-bar {
       display: flex;
@@ -289,8 +291,8 @@
     }
     .code-editor {
       width: 100%;
-      min-height: 549px;
-      max-height: 1329px;
+      min-height: 260px;
+      max-height: 760px;
       resize: vertical;
       background: #121418;
       color: #e6edf3;
@@ -332,7 +334,7 @@
 
   <div class="toolbar">
     <label>Search (name, id, shortDesc, desc, code):
-      <input type="text" id="searchInput" class="main-search" placeholder="e.g. Freeze Dry, chaosbomb, onModifyType...">
+      <input type="text" id="searchInput" class="main-search" placeholder="e.g. Freeze Dry, chaosbomb, moxie, onModifyType...">
     </label>
 
     <label>Category:
@@ -392,7 +394,7 @@
   <script>
     const CUSTOM_REPOS_STORAGE_KEY = 'ps_code_finder_custom_repos_v1';
     const SCRATCHPAD_STORAGE_KEY = 'ps_code_finder_scratchpad_v1';
-    const IDB_DB_NAME = 'ps_code_finder_idb_v1';
+    const IDB_DB_NAME = 'ps_code_finder_idb_v2';
     const IDB_STORE_NAME = 'index_cache';
     const IDB_CACHE_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
 
@@ -418,12 +420,13 @@
       items: 'https://play.pokemonshowdown.com/data/items.json'
     };
 
-    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, githubUrl, category, id, name, shortDesc, desc, code, metaBlob, codeBlob }
+    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, line, githubUrl, category, id, name, shortDesc, desc, code, metaBlob, codeBlob }
     let CODE_INDEX = [];
     let SOURCE_OPTIONS = [];
     let SELECTED_SOURCE_KEY = '__all__';
     let SOURCE_AC_INDEX = -1;
     let SCRATCHPAD_SNIPPETS = [];
+    let RENDER_LIMIT = 30;
 
     function toId(str) {
       return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -456,7 +459,7 @@
       return line;
     }
 
-    // ==================== INDEXEDDB CACHE (OPTION 2) ====================
+    // ==================== INDEXEDDB CACHE ====================
     function openIndexDb() {
       return new Promise((resolve, reject) => {
         if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
@@ -500,7 +503,7 @@
       } catch (_) {}
     }
 
-    // ==================== SCRATCHPAD / COMBINER (OPTION 6) ====================
+    // ==================== SCRATCHPAD / COMBINER ====================
     function loadScratchpadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY) || 'null');
@@ -800,7 +803,7 @@
       const entriesMap = {};
 
       for (const expName of exportNames) {
-        const re = new RegExp(`(?:export\\s+)?(?:const|let|var)\\s+${expName}\\b[^=]*=\\s*\\{`, 'gi');
+        const re = new RegExp(`(?:export\\s+)?(?:const|let|var)\\s+${expName}\\b(?:\\s*:\\s*(?:[^{=;]|\\{[^{}]*\\}|\\([^()]*\\))+)?=\\s*\\{`, 'gi');
         let m;
         while ((m = re.exec(cleanScan)) !== null) {
           const blockOpen = cleanScan.indexOf('{', m.index + m[0].length - 1);
@@ -1028,6 +1031,7 @@
           sourceLabel,
           sourceFilterKey,
           folderPath,
+          line: lineNum,
           githubUrl,
           category,
           id: entry.id,
@@ -1091,14 +1095,14 @@
           if (res.ok) {
             const rawTs = await res.text();
             const parsedEntries = parseTopLevelEntries(rawTs, spec.exportNames, spec.category);
-            addEntriesToIndex(parsedEntries, {
+            const addedCount = addEntriesToIndex(parsedEntries, {
               category: spec.category,
               sourceLabel: label,
               sourceFilterKey: key,
               folderPath: `${path}/${spec.file}`,
               githubBaseBlobUrl: blobUrl
             });
-            return;
+            if (addedCount > 0) return;
           }
         } catch (_) {}
 
@@ -1180,7 +1184,7 @@
             SELECTED_SOURCE_KEY === '__all__' ? '' : el.dataset.label;
           menu.classList.remove('open');
           SOURCE_AC_INDEX = -1;
-          renderResults();
+          renderResults(true);
         });
       });
     }
@@ -1202,8 +1206,9 @@
         ) {
           CODE_INDEX = cachedSnap.entries;
           rebuildSourceOptions(cachedSnap.modFolders || []);
-          statusBar.textContent = `Loaded ${CODE_INDEX.length} cached entries from IndexedDB (${(cachedSnap.modFolders || []).length} mod folders). Click "Refresh Sources" to re-fetch from GitHub.`;
-          renderResults();
+          const checkedTime = cachedSnap.discoveredAt || new Date(cachedSnap.ts).toLocaleTimeString();
+          statusBar.textContent = `Loaded ${CODE_INDEX.length} cached entries from IndexedDB (${(cachedSnap.modFolders || []).length} mod folders; folders checked at ${checkedTime}). Click "Refresh Sources" to re-fetch from GitHub.`;
+          renderResults(true);
           return;
         }
       }
@@ -1247,21 +1252,24 @@
       for (let idx = 0; idx < tasks.length; idx += BATCH_SIZE) {
         const chunk = tasks.slice(idx, idx + BATCH_SIZE);
         await Promise.all(chunk.map(fn => fn()));
-        statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders (folders checked at ${discoveredAtStr}; cached in IndexedDB).`;
-        renderResults();
+        statusBar.textContent = `Indexing... ${Math.min(idx + BATCH_SIZE, tasks.length)}/${tasks.length} sources scanned (${CODE_INDEX.length} entries so far; folders checked at ${discoveredAtStr})`;
+        if (idx === 0 || document.getElementById('searchInput').value.trim()) {
+          renderResults(true);
+        }
       }
 
       await writeIdbSnapshot(snapshotKey, {
         ts: Date.now(),
+        discoveredAt: discoveredAtStr,
         modFolders: allModFolders,
         entries: CODE_INDEX
       });
 
-      statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders (cached in IndexedDB).`;
-      renderResults();
+      statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders (folders checked at ${discoveredAtStr}; cached in IndexedDB).`;
+      renderResults(true);
     }
 
-    // Code body is always searched as last-priority fallback when metadata doesn't match all tokens
+    // Code body is searched as last-priority fallback when metadata doesn't match all tokens
     function evaluateSearchMatch(item, tokens, compactQuery) {
       if (!tokens.length) {
         return { matched: true, score: 100, tier: 'All' };
@@ -1288,7 +1296,6 @@
         return { matched: true, score, tier };
       }
 
-      // Last priority: every token appears across meta + code body (and at least one token is in code)
       const allInMetaOrCode = tokens.every(tok => item.metaBlob.includes(tok) || item.codeBlob.includes(tok));
       const anyInCode = tokens.some(tok => item.codeBlob.includes(tok));
       if (allInMetaOrCode && anyInCode) {
@@ -1298,7 +1305,19 @@
       return { matched: false, score: -1, tier: '' };
     }
 
-    function renderResults() {
+    function getGenPriority(item) {
+      if (item.sourceFilterKey === '__base__') return 95;
+      const pathLower = `${item.folderPath} ${item.id} ${item.name}`.toLowerCase();
+      const genMatch = pathLower.match(/\bgen([1-9])\b|data\/mods\/gen([1-9])/);
+      if (genMatch) {
+        const g = Number(genMatch[1] || genMatch[2]);
+        return g * 10;
+      }
+      return 90;
+    }
+
+    function renderResults(resetLimit = true) {
+      if (resetLimit) RENDER_LIMIT = 30;
       const rawInput = document.getElementById('searchInput').value.trim();
       const cat = document.getElementById('categorySelect').value;
       const listEl = document.getElementById('resultsList');
@@ -1317,33 +1336,43 @@
         }
       }
 
-      scored.sort((a, b) => (b.score - a.score) || a.item.name.localeCompare(b.item.name));
-      const capped = scored.slice(0, 80);
+      scored.sort((a, b) =>
+        (b.score - a.score) ||
+        (getGenPriority(b.item) - getGenPriority(a.item)) ||
+        a.item.name.localeCompare(b.item.name)
+      );
+      const capped = scored.slice(0, RENDER_LIMIT);
 
       if (!capped.length) {
         listEl.innerHTML = `<div class="code-card"><div class="elem-desc">No matching code entries found.</div></div>`;
         return;
       }
 
-      const headerNote = scored.length > 80
-        ? `<div class="status">Showing top 80 of ${scored.length} matches (metadata matches first, code-body matches last).</div>`
+      const headerNote = scored.length > RENDER_LIMIT
+        ? `<div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches (metadata matches first, Gen 9 → Gen 1 descending, code-body matches last).</div>`
+        : '';
+
+      const footerLoadMore = scored.length > RENDER_LIMIT
+        ? `<div class="card-footer-actions" style="justify-content:center;padding:8px 0;"><button type="button" id="showMoreResultsBtn">Show +30 More (${scored.length - RENDER_LIMIT} remaining)</button></div>`
         : '';
 
       listEl.innerHTML = headerNote + capped.map((entry, idx) => {
         const { item, tier } = entry;
+        const lineNum = item.line || 1;
+        const fullJumpLabel = `${item.folderPath}#L${lineNum}`;
         const descLine = item.shortDesc || item.desc || '';
         const fullDescLine = (item.shortDesc && item.desc && item.desc !== item.shortDesc)
           ? `<div class="elem-desc" style="color:#9aa4b2;"><strong>desc:</strong> ${escapeHtml(item.desc)}</div>`
           : '';
         const sourceBadgeHtml = item.githubUrl
-          ? `<a class="source-link" href="${escapeHtml(item.githubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.sourceLabel)} ↗</a>`
-          : `<span class="source-repo">${escapeHtml(item.sourceLabel)}</span>`;
+          ? `<a class="source-link" href="${escapeHtml(item.githubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(fullJumpLabel)} ↗</a>`
+          : `<span class="source-repo">${escapeHtml(fullJumpLabel)}</span>`;
 
         return `
           <div class="code-card" data-uid="${escapeHtml(item.uid)}">
             <div class="card-source-bar">
               ${sourceBadgeHtml}
-              <span class="source-kind">${escapeHtml(item.category.toUpperCase())} · ${escapeHtml(item.folderPath)}</span>
+              <span class="source-kind">${escapeHtml(item.category.toUpperCase())}</span>
             </div>
             <div class="card-header">
               <div class="card-title-group">
@@ -1366,7 +1395,12 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + footerLoadMore;
+
+      document.getElementById('showMoreResultsBtn')?.addEventListener('click', () => {
+        RENDER_LIMIT += 30;
+        renderResults(false);
+      });
 
       listEl.querySelectorAll('.pin-scratchpad-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1375,7 +1409,7 @@
           const idx = Number(btn.dataset.idx);
           const item = capped[idx]?.item;
           if (!textarea || !item) return;
-          const commentHeader = `// [${item.sourceLabel} | ${item.folderPath}] ${item.name} (${item.id})`;
+          const commentHeader = `// [${item.sourceLabel} | ${item.folderPath}#L${item.line || 1}] ${item.name} (${item.id})`;
           appendToScratchpad(commentHeader, textarea.value);
           const prev = btn.textContent;
           btn.textContent = 'Pinned!';
@@ -1420,7 +1454,7 @@
         SOURCE_AC_INDEX = -1;
         if (!inp.value.trim()) {
           SELECTED_SOURCE_KEY = '__all__';
-          renderResults();
+          renderResults(true);
         }
         renderSourceDropdownMenu(inp.value);
       });
@@ -1444,7 +1478,7 @@
             inp.value = SELECTED_SOURCE_KEY === '__all__' ? '' : chosen.dataset.label;
             menu.classList.remove('open');
             SOURCE_AC_INDEX = -1;
-            renderResults();
+            renderResults(true);
           }
         } else if (e.key === 'Escape') {
           menu.classList.remove('open');
@@ -1498,8 +1532,12 @@
       await initializeAndIndex(true);
     });
 
-    document.getElementById('searchInput').addEventListener('input', renderResults);
-    document.getElementById('categorySelect').addEventListener('change', renderResults);
+    let searchDebounceTimer = null;
+    document.getElementById('searchInput').addEventListener('input', () => {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => renderResults(true), 35);
+    });
+    document.getElementById('categorySelect').addEventListener('change', () => renderResults(true));
     document.getElementById('refreshBtn').addEventListener('click', () => initializeAndIndex(true));
 
     loadScratchpadState();
