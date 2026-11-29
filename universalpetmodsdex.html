@@ -69,9 +69,51 @@
       font-family: monospace;
       font-size: 0.86rem;
     }
-    input.url-input {
+input.url-input {
       width: 100%;
       min-width: 0;
+    }
+    .mod-ac-wrap {
+      position: relative;
+      flex: 1 1 220px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+    }
+    .mod-ac-menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #1a1d23;
+      border: 1px solid #555;
+      border-top: none;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65);
+    }
+    .mod-ac-menu.open {
+      display: block;
+    }
+    .mod-ac-item {
+      padding: 6px 9px;
+      font-size: 0.84rem;
+      color: #e0e0e0;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #262a33;
+    }
+    .mod-ac-item:hover, .mod-ac-item.active {
+      background: #2b3847;
+      color: #fff;
+    }
+    .mod-ac-tag {
+      font-size: 0.72rem;
+      color: #8ce3a4;
     }
     input.search-input {
       width: 190px;
@@ -877,9 +919,13 @@
       <button id="btnTeambuilder" type="button">Teambuilder</button>
     </div>
     <div class="toolbar-right">
-      <label class="url-label">Mod URL:
-        <input type="text" id="repoUrl" class="url-input" placeholder="https://github.com/owner/repo/tree/main/data/mods/modname" value="https://github.com/scoopapa/DH2/tree/main/data/mods/worldbuilding">
+      <label class="url-label">Mod:
+        <div class="mod-ac-wrap" id="modAcWrap">
+          <input type="text" id="repoUrl" class="url-input" autocomplete="off" placeholder="Select mod folder or paste GitHub URL..." value="https://github.com/scoopapa/DH2/tree/main/data/mods/worldbuilding">
+          <div class="mod-ac-menu" id="modAcMenu"></div>
+        </div>
       </label>
+      <button id="refreshModsBtn" type="button" title="Refresh folder list from GitHub">↻</button>
       <button id="loadBtn" type="button">Load Mod</button>
       <button id="togglePasteTsBtn" type="button">Paste .ts</button>
       <button id="exportSpreadsheetBtn" type="button">Export Sheets</button>
@@ -3001,6 +3047,162 @@
         document.getElementById('statusBar').textContent = 'Imported team text into Teambuilder slots.';
       });
     }
+
+    // ==================== EVENT LISTENERS ====================
+   // ==================== AUTOMATED GITHUB MOD FOLDER LISTING ====================
+let DISCOVERED_MOD_FOLDERS = [];
+    let MOD_AC_INDEX = -1;
+
+    const DEFAULT_MOD_SOURCES = [
+      { owner: 'scoopapa', repo: 'DH2', branch: 'main', parentPath: 'data/mods' }
+    ];
+
+    const PINNED_MOD_FOLDERS = [
+      {
+        name: 'chatbats',
+        tag: 'smogon/pokemon-showdown',
+        url: 'https://github.com/smogon/pokemon-showdown/tree/master/data/mods/chatbats'
+      }
+    ];
+
+    async function fetchSingleRepoFolders({ owner, repo, branch, parentPath }, forceRefresh = false) {
+      const cacheKey = `petmod_folders_${owner}_${repo}_${branch}_${parentPath}`;
+      if (!forceRefresh) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (cached && Array.isArray(cached.folders) && (Date.now() - cached.ts) < 3600000) {
+            return cached.folders;
+          }
+        } catch (_) {}
+      }
+
+      try {
+        const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${parentPath}?ref=${encodeURIComponent(branch)}`;
+        const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github.v3+json' } });
+        if (!res.ok) return [];
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const folders = data
+            .filter(item => item.type === 'dir')
+            .map(item => ({
+              name: item.name,
+              tag: `${owner}/${repo}`,
+              url: `https://github.com/${owner}/${repo}/tree/${branch}/${item.path}`
+            }));
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), folders }));
+          } catch (_) {}
+          return folders;
+        }
+      } catch (_) {}
+      return [];
+    }
+
+    async function fetchModFolderList(forceRefresh = false) {
+      const results = await Promise.all(DEFAULT_MOD_SOURCES.map(src => fetchSingleRepoFolders(src, forceRefresh)));
+      const mergedMap = new Map();
+
+      PINNED_MOD_FOLDERS.forEach(item => mergedMap.set(item.url, item));
+      results.flat().forEach(item => mergedMap.set(item.url, item));
+
+      DISCOVERED_MOD_FOLDERS = [...mergedMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+      return DISCOVERED_MOD_FOLDERS;
+    }
+
+    function renderModAutocomplete(filterText = '') {
+      const menu = document.getElementById('modAcMenu');
+      if (!menu) return;
+      const q = String(filterText || '').trim().toLowerCase();
+      const isFullUrl = /^https?:\/\//i.test(q);
+      const slugQuery = isFullUrl ? (q.split('/').filter(Boolean).pop() || '') : q;
+
+      const matches = DISCOVERED_MOD_FOLDERS.filter(f =>
+        !slugQuery || isFullUrl || f.name.toLowerCase().includes(slugQuery)
+      );
+
+      if (!matches.length) {
+        menu.classList.remove('open');
+        menu.innerHTML = '';
+        MOD_AC_INDEX = -1;
+        return;
+      }
+
+menu.innerHTML = matches.map((f, idx) => `
+        <div class="mod-ac-item ${idx === MOD_AC_INDEX ? 'active' : ''}" data-url="${f.url}" data-idx="${idx}">
+          <span>${f.name}</span>
+          <span class="mod-ac-tag">${f.tag || `data/mods/${f.name}`}</span>
+        </div>
+      `).join('');
+      menu.classList.add('open');
+
+      menu.querySelectorAll('.mod-ac-item').forEach(el => {
+        el.addEventListener('mousedown', e => {
+          e.preventDefault();
+          document.getElementById('repoUrl').value = el.dataset.url;
+          menu.classList.remove('open');
+          MOD_AC_INDEX = -1;
+          loadModData();
+        });
+      });
+    }
+
+    (function wireModAutocomplete() {
+      const inp = document.getElementById('repoUrl');
+      const menu = document.getElementById('modAcMenu');
+      if (!inp || !menu) return;
+
+      inp.addEventListener('focus', async () => {
+        if (!DISCOVERED_MOD_FOLDERS.length) await fetchModFolderList(false);
+        renderModAutocomplete(inp.value);
+      });
+
+      inp.addEventListener('input', () => {
+        MOD_AC_INDEX = -1;
+        renderModAutocomplete(inp.value);
+      });
+
+      inp.addEventListener('keydown', e => {
+        const items = menu.querySelectorAll('.mod-ac-item');
+        if (!menu.classList.contains('open') || !items.length) {
+          if (e.key === 'Enter') loadModData();
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          MOD_AC_INDEX = (MOD_AC_INDEX + 1) % items.length;
+          renderModAutocomplete(inp.value);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          MOD_AC_INDEX = (MOD_AC_INDEX - 1 + items.length) % items.length;
+          renderModAutocomplete(inp.value);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (MOD_AC_INDEX >= 0 && items[MOD_AC_INDEX]) {
+            inp.value = items[MOD_AC_INDEX].dataset.url;
+          }
+          menu.classList.remove('open');
+          MOD_AC_INDEX = -1;
+          loadModData();
+        } else if (e.key === 'Escape') {
+          menu.classList.remove('open');
+          MOD_AC_INDEX = -1;
+        }
+      });
+
+      inp.addEventListener('blur', () => {
+        setTimeout(() => menu.classList.remove('open'), 150);
+      });
+
+      document.getElementById('refreshModsBtn')?.addEventListener('click', async () => {
+        document.getElementById('statusBar').textContent = 'Refreshing mod folders from GitHub...';
+        const list = await fetchModFolderList(true);
+        document.getElementById('statusBar').textContent = `Found ${list.length} mod folders.`;
+        renderModAutocomplete('');
+        inp.focus();
+      });
+
+      fetchModFolderList(false);
+    })();
 
     // ==================== EVENT LISTENERS ====================
     document.getElementById('loadBtn').addEventListener('click', loadModData);
