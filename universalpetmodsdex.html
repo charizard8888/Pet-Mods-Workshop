@@ -2,18 +2,22 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Universal Pokémon Showdown Pet Mods Dex</title>
   <style>
     body {
       font-family: monospace;
       margin: 0;
-      padding: 18px 22px;
+      padding: 14px 16px;
       background: #121212;
       color: #e0e0e0;
       box-sizing: border-box;
     }
+    *, *::before, *::after {
+      box-sizing: inherit;
+    }
     h1 {
-      font-size: 1.3rem;
+      font-size: 1.25rem;
       margin: 0 0 12px 0;
       padding-bottom: 8px;
       border-bottom: 1px solid #333;
@@ -25,25 +29,33 @@
       margin-bottom: 10px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px 10px;
+      align-items: center;
+    }
+    .toolbar-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
       align-items: center;
     }
     .toolbar-right {
       margin-left: auto;
-      flex: 1 1 52%;
-      min-width: 340px;
+      flex: 1 1 420px;
+      min-width: 0;
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       gap: 8px;
       align-items: center;
     }
     .url-label {
-      flex: 1 1 auto;
+      flex: 1 1 220px;
       min-width: 0;
-      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     label {
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       color: #ccc;
       display: inline-flex;
       align-items: center;
@@ -53,23 +65,25 @@
       background: #1e1e1e;
       color: #fff;
       border: 1px solid #444;
-      padding: 5px 8px;
+      padding: 6px 8px;
       font-family: monospace;
-      font-size: 0.88rem;
-      box-sizing: border-box;
+      font-size: 0.86rem;
     }
     input.url-input {
       width: 100%;
-      min-width: 240px;
+      min-width: 0;
     }
-    input.search-input { width: 200px; }
+    input.search-input {
+      width: 190px;
+      max-width: 100%;
+    }
     button {
       background: #2b2b2b;
       color: #fff;
       border: 1px solid #555;
-      padding: 5px 11px;
+      padding: 6px 10px;
       font-family: monospace;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -81,6 +95,41 @@
       color: #8ce3a4;
       font-weight: bold;
     }
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      .toolbar {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+      .toolbar > label {
+        flex: 1 1 100%;
+      }
+      input.search-input {
+        width: 100%;
+        flex: 1;
+      }
+      .toolbar-nav {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .toolbar-right {
+        flex: 1 1 100%;
+        margin-left: 0;
+      }
+      .url-label {
+        flex: 1 1 100%;
+      }
+      .toolbar-right button {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+    }
+
     .drawer-box {
       background: #161616;
       border: 1px solid #333;
@@ -117,24 +166,24 @@
       line-height: 1.45;
     }
     .status {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #aaa;
       margin-bottom: 12px;
     }
     .layout {
       display: grid;
-      grid-template-columns: 300px minmax(0, 1fr);
+      grid-template-columns: 330px minmax(0, 1fr);
       gap: 14px;
       align-items: start;
     }
-    @media (max-width: 820px) {
-      .layout { grid-template-columns: 1fr; }
-      .toolbar-right { flex: 1 1 100%; min-width: 0; }
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr !important; }
+      .mon-list { max-height: 46vh; }
     }
     .mon-list {
       background: #181818;
       border: 1px solid #333;
-      max-height: 78vh;
+      max-height: 80vh;
       overflow-y: auto;
     }
     .group-header {
@@ -146,22 +195,53 @@
       border-bottom: 1px solid #333;
       text-transform: uppercase;
       letter-spacing: 0.5px;
+      position: sticky;
+      top: 0;
+      z-index: 2;
     }
     .mon-item {
-      padding: 7px 10px;
+      padding: 8px 10px;
       border-bottom: 1px solid #262626;
       cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.85rem;
+    }
+    .mon-item-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 0.86rem;
     }
     .mon-left {
       display: flex;
       align-items: center;
       gap: 8px;
       min-width: 0;
+    }
+    .mon-item-sub {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 2px;
+      font-size: 0.75rem;
+      color: #b4bcc8;
+      line-height: 1.35;
+    }
+    .mon-item-abils {
+      color: #9ecbff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mon-item-stats {
+      color: #c5c5c5;
+      font-size: 0.74rem;
+    }
+    .mon-item-bst {
+      color: #ffcf70;
+      font-weight: bold;
     }
     .sprite-slot {
       width: 34px;
@@ -378,6 +458,68 @@
       color: #d0d0d0;
     }
 
+    /* Speed Tiers View */
+    .speed-combined-list {
+      background: #151515;
+      border: 1px solid #2b2b2b;
+      padding: 10px 12px;
+      max-height: 360px;
+      overflow-y: auto;
+      font-size: 0.84rem;
+      line-height: 1.55;
+    }
+    .speed-combined-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 3px 0;
+      border-bottom: 1px solid #202020;
+    }
+    .speed-val-badge {
+      min-width: 44px;
+      font-weight: bold;
+      color: #6fcf8b;
+      text-align: right;
+    }
+    .speed-tag-pill {
+      font-size: 0.75rem;
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: #232830;
+      border: 1px solid #3c4452;
+      color: #ffcf70;
+      min-width: 64px;
+      text-align: center;
+    }
+    .speed-table-wrap {
+      overflow-x: auto;
+      border: 1px solid #2b2b2b;
+      background: #151515;
+    }
+    .speed-tiers-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .speed-tiers-table th, .speed-tiers-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #252525;
+      text-align: left;
+    }
+    .speed-tiers-table th {
+      background: #202020;
+      color: #ffcc66;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .speed-tiers-table th:hover {
+      background: #2a2a2a;
+    }
+    .speed-tiers-table tr:hover td {
+      background: #1d2126;
+    }
+
     /* Pokémon Showdown-style Teambuilder */
     .ps-tb-wrap {
       font-family: Verdana, Geneva, Tahoma, sans-serif;
@@ -433,7 +575,7 @@
       border-radius: 4px;
       padding: 10px 12px;
       display: grid;
-      grid-template-columns: 165px 255px 190px minmax(195px, 1fr);
+      grid-template-columns: 165px 255px 205px minmax(195px, 1fr);
       gap: 12px;
       align-items: stretch;
     }
@@ -454,7 +596,9 @@
       color: #c2c9d6;
       font-weight: bold;
       margin-bottom: 2px;
-      display: block;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .ps-inp, .ps-sel {
       width: 100%;
@@ -567,6 +711,7 @@
       border: 1px solid #454c59;
       border-radius: 4px;
       padding: 10px 14px;
+      overflow-x: auto;
     }
     .ps-evs-banner {
       background: #2b303a;
@@ -723,18 +868,21 @@
         <option value="new">New Pokémon Only</option>
       </select>
     </label>
-    <button id="btnPokemon" type="button" class="mode-active">Pokémon</button>
-    <button id="btnCustomMoves" type="button">Custom Moves</button>
-    <button id="btnAbilities" type="button">Custom Abilities</button>
-    <button id="btnItems" type="button">Custom Items</button>
-    <button id="btnTeambuilder" type="button">Teambuilder</button>
+    <div class="toolbar-nav">
+      <button id="btnPokemon" type="button" class="mode-active">Pokémon</button>
+      <button id="btnCustomMoves" type="button">Custom Moves</button>
+      <button id="btnAbilities" type="button">Custom Abilities</button>
+      <button id="btnItems" type="button">Custom Items</button>
+      <button id="btnSpeedTiers" type="button">Speed Tiers</button>
+      <button id="btnTeambuilder" type="button">Teambuilder</button>
+    </div>
     <div class="toolbar-right">
-      <label class="url-label">Mod Base URL:
+      <label class="url-label">Mod URL:
         <input type="text" id="repoUrl" class="url-input" placeholder="https://github.com/owner/repo/tree/main/data/mods/modname" value="https://github.com/scoopapa/DH2/tree/main/data/mods/worldbuilding">
       </label>
-      <button id="loadBtn" type="button">Load Mod Data</button>
-      <button id="togglePasteTsBtn" type="button">Paste Raw .ts</button>
-      <button id="exportSpreadsheetBtn" type="button">Export Data to Spreadsheet</button>
+      <button id="loadBtn" type="button">Load Mod</button>
+      <button id="togglePasteTsBtn" type="button">Paste .ts</button>
+      <button id="exportSpreadsheetBtn" type="button">Export Sheets</button>
     </div>
   </div>
 
@@ -785,6 +933,7 @@
   <datalist id="tbMonOptions"></datalist>
   <datalist id="tbItemOptions"></datalist>
   <datalist id="tbMoveOptions"></datalist>
+  <datalist id="tbLegalMoveOptions"></datalist>
 
   <div class="layout" id="mainLayout">
     <div class="mon-list" id="monList"></div>
@@ -863,6 +1012,8 @@
 
     let ACTIVE_MODE = 'pokemon';
     let SELECTED_ID = null;
+    let SPEED_SORT_COL = 'spe252Plus';
+    let SPEED_SORT_ASC = false;
 
     function createEmptySlot() {
       return {
@@ -885,6 +1036,7 @@
     let TEAM_SLOTS = Array.from({ length: 6 }, createEmptySlot);
     let ACTIVE_TB_SLOT = 0;
     let TB_IMPORT_EXPORT_OPEN = false;
+    let TB_SHOW_ALL_MOVES = false;
 
     function toId(str) {
       return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -1016,7 +1168,7 @@
       refreshTeambuilderDatalists();
     }
 
-    // ==================== FLEXIBLE TYPESCRIPT OPENING LINE & BLOCK PARSER ====================
+    // ==================== TYPESCRIPT BLOCK PARSER ====================
     function stripTsComments(code) {
       let out = '';
       let i = 0;
@@ -1105,17 +1257,6 @@
       return rawName;
     }
 
-    // Matches any Showdown / Pet Mod opening export line:
-    // export const Pokedex: {[k: string]: ModdedSpeciesData} = {
-    // export const Pokedex: import('../../../sim/dex-species').SpeciesDataTable = {
-    // export const Pokedex: {[speciesid: string]: SpeciesData} = {
-    // export const Moves: {[k: string]: ModdedMoveData} = {
-    // export const Moves: {[moveid: string]: MoveData} = {
-    // export const Abilities: {[k: string]: ModdedAbilityData} = {
-    // export const Items: {[k: string]: ModdedItemData} = {
-    // export const Learnsets: {[k: string]: ModdedLearnsetData} = {
-    // export const Scripts: ModdedBattleScriptsData = {
-    // Also supports `export let` / `export var` / `const` / `Record<string, ...>` / `Partial<Record<...>>`
     function parseExportedTsBlocks(rawTsText) {
       const noComments = stripTsComments(rawTsText);
       const exportNamesPattern = '(Pokedex|Moves|Abilities|Items|Learnsets|Scripts|ModdedPokedex|ModdedMoves|ModdedAbilities|ModdedItems|ModdedLearnsets|ModdedScripts)';
@@ -1348,7 +1489,7 @@
       const statusBar = document.getElementById('statusBar');
       const rawBase = normalizeModBaseUrl(document.getElementById('repoUrl').value);
       if (!rawBase) {
-        statusBar.textContent = 'Enter a Mod Base URL (GitHub folder or raw.githubusercontent.com base URL) or use Paste Raw .ts.';
+        statusBar.textContent = 'Enter a Mod URL (GitHub folder or raw.githubusercontent.com base URL) or use Paste .ts.';
         return;
       }
 
@@ -1379,7 +1520,7 @@
       const itemCount = Object.keys(MOD_ITEMS).length;
 
       if (!loadedFiles.length) {
-        statusBar.textContent = 'Could not fetch .ts files from that URL. Verify the path/branch or use Paste Raw .ts.';
+        statusBar.textContent = 'Could not fetch .ts files from that URL. Verify the path/branch or use Paste .ts.';
       } else {
         statusBar.textContent = `Loaded [${loadedFiles.join(', ')}]: ${newMons} new Pokémon, ${totalMons - newMons} modded Pokémon, ${moveCount} custom moves, ${ablCount} custom abilities, ${itemCount} custom items.`;
       }
@@ -1424,8 +1565,9 @@
 
     // ==================== LEARNSETS & DEX RENDERING ====================
     function getLearnsetDiff(monId) {
-      const mon = MOD_DEX[monId];
-      const baseLearnObj = (mon?.isInherited && BASE_LEARNSETS[monId]?.learnset) ? BASE_LEARNSETS[monId].learnset : {};
+      const mon = MOD_DEX[monId] || BASE_DEX[monId];
+      const isInherited = Boolean(MOD_DEX[monId]?.isInherited ?? Boolean(BASE_DEX[monId]));
+      const baseLearnObj = (isInherited && BASE_LEARNSETS[monId]?.learnset) ? BASE_LEARNSETS[monId].learnset : {};
       const modLearnEntry = MOD_LEARNSETS[monId];
       const modLearnObj = modLearnEntry?.learnset || {};
 
@@ -1434,7 +1576,7 @@
       const removedIds = new Set();
       const activeIds = new Set();
 
-      if (mon?.isInherited) {
+      if (isInherited) {
         baseSet.forEach(mId => activeIds.add(mId));
         for (const [mId, sources] of Object.entries(modLearnObj)) {
           if (sources === null || (Array.isArray(sources) && sources.length === 0)) {
@@ -1517,6 +1659,7 @@
         moves: 'btnCustomMoves',
         abilities: 'btnAbilities',
         items: 'btnItems',
+        speedtiers: 'btnSpeedTiers',
         teambuilder: 'btnTeambuilder'
       };
       Object.entries(map).forEach(([mode, btnId]) => {
@@ -1524,9 +1667,10 @@
       });
 
       const isPokemonMode = ACTIVE_MODE === 'pokemon';
-      document.getElementById('scopeLabel').style.display = isPokemonMode ? 'inline-flex' : 'none';
+      const showScope = ACTIVE_MODE === 'pokemon' || ACTIVE_MODE === 'speedtiers';
+      document.getElementById('scopeLabel').style.display = showScope ? 'inline-flex' : 'none';
       document.getElementById('monList').style.display = isPokemonMode ? 'block' : 'none';
-      document.getElementById('mainLayout').style.gridTemplateColumns = isPokemonMode ? '300px minmax(0, 1fr)' : '1fr';
+      document.getElementById('mainLayout').style.gridTemplateColumns = isPokemonMode ? '330px minmax(0, 1fr)' : '1fr';
     }
 
     function renderView() {
@@ -1661,12 +1805,137 @@
         return;
       }
 
+      if (ACTIVE_MODE === 'speedtiers') {
+        renderSpeedTiersPane();
+        return;
+      }
+
       if (ACTIVE_MODE === 'teambuilder') {
         renderTeambuilderPane();
         return;
       }
 
       renderList();
+    }
+
+    function renderSpeedTiersPane() {
+      const pane = document.getElementById('detailPane');
+      const { flat } = getOrderedMons();
+
+      const rows = flat.map(([id, mon]) => {
+        const baseSpe = Number(mon.baseStats?.spe) || 0;
+        const s252Plus = calcLevel100Speed(baseSpe, 252, 1.1) ?? 0;
+        const sBoost252Plus = Math.floor(s252Plus * 1.5);
+        const s252 = calcLevel100Speed(baseSpe, 252, 1.0) ?? 0;
+        const s0 = calcLevel100Speed(baseSpe, 0, 1.0) ?? 0;
+        const s0Minus = calcLevel100Speed(baseSpe, 0, 0.9) ?? 0;
+        return {
+          id,
+          name: mon.name,
+          types: (mon.types || []).join('/'),
+          baseSpe,
+          sBoost252Plus,
+          s252Plus,
+          s252,
+          s0,
+          s0Minus
+        };
+      });
+
+      if (!rows.length) {
+        pane.innerHTML = `
+          <div class="detail-header">
+            <div><strong style="font-size:1.15rem;">Speed Tiers</strong></div>
+          </div>
+          <div class="section"><div class="desc-text">No Pokémon loaded to compute speed tiers.</div></div>
+        `;
+        return;
+      }
+
+      // 1. Combined Speed Tiers list first
+      const combinedEntries = [];
+      rows.forEach(r => {
+        combinedEntries.push({ speed: r.sBoost252Plus, tag: '+1 252+', name: r.name, baseSpe: r.baseSpe });
+        combinedEntries.push({ speed: r.s252Plus, tag: '252+', name: r.name, baseSpe: r.baseSpe });
+        combinedEntries.push({ speed: r.s252, tag: '252', name: r.name, baseSpe: r.baseSpe });
+        combinedEntries.push({ speed: r.s0, tag: '0 EVs', name: r.name, baseSpe: r.baseSpe });
+      });
+
+      combinedEntries.sort((a, b) => (b.speed - a.speed) || a.name.localeCompare(b.name));
+
+      const combinedHtml = combinedEntries.map(item => `
+        <div class="speed-combined-row">
+          <span class="speed-val-badge">${item.speed}</span>
+          <span class="speed-tag-pill">${item.tag}</span>
+          <span><strong>${item.name}</strong> <span class="desc-text">(Base ${item.baseSpe})</span></span>
+        </div>
+      `).join('');
+
+      // 2. Sortable Speed Tiers table second
+      const sortedTableRows = [...rows].sort((a, b) => {
+        let cmp = 0;
+        if (SPEED_SORT_COL === 'name') cmp = a.name.localeCompare(b.name);
+        else cmp = (a[SPEED_SORT_COL] ?? 0) - (b[SPEED_SORT_COL] ?? 0);
+        return SPEED_SORT_ASC ? cmp : -cmp;
+      });
+
+      const sortIndicator = col => SPEED_SORT_COL === col ? (SPEED_SORT_ASC ? ' ▲' : ' ▼') : '';
+
+      const tableRowsHtml = sortedTableRows.map(r => `
+        <tr>
+          <td><strong>${r.name}</strong> <span class="desc-text">(${r.types})</span></td>
+          <td>${r.baseSpe}</td>
+          <td style="color:#6fcf8b;font-weight:bold;">${r.sBoost252Plus}</td>
+          <td style="color:#ffcf70;font-weight:bold;">${r.s252Plus}</td>
+          <td>${r.s252}</td>
+          <td>${r.s0}</td>
+          <td class="desc-text">${r.s0Minus}</td>
+        </tr>
+      `).join('');
+
+      pane.innerHTML = `
+        <div class="detail-header">
+          <div><strong style="font-size:1.15rem;">Speed Tiers (${rows.length} Pokémon)</strong></div>
+        </div>
+
+        <div class="section">
+          <h2>Combined Speed Tiers (Level 100, 31 IVs)</h2>
+          <div class="speed-combined-list">${combinedHtml}</div>
+        </div>
+
+        <div class="section">
+          <h2>Speed Tiers Table (Click column headers to sort)</h2>
+          <div class="speed-table-wrap">
+            <table class="speed-tiers-table">
+              <thead>
+                <tr>
+                  <th data-sort-col="name">Pokémon${sortIndicator('name')}</th>
+                  <th data-sort-col="baseSpe">Base Spe${sortIndicator('baseSpe')}</th>
+                  <th data-sort-col="sBoost252Plus">+1 252+${sortIndicator('sBoost252Plus')}</th>
+                  <th data-sort-col="s252Plus">252+${sortIndicator('s252Plus')}</th>
+                  <th data-sort-col="s252">252${sortIndicator('s252')}</th>
+                  <th data-sort-col="s0">0 EVs${sortIndicator('s0')}</th>
+                  <th data-sort-col="s0Minus">0- (Min)${sortIndicator('s0Minus')}</th>
+                </tr>
+              </thead>
+              <tbody>${tableRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      pane.querySelectorAll('.speed-tiers-table th[data-sort-col]').forEach(th => {
+        th.addEventListener('click', () => {
+          const col = th.dataset.sortCol;
+          if (SPEED_SORT_COL === col) {
+            SPEED_SORT_ASC = !SPEED_SORT_ASC;
+          } else {
+            SPEED_SORT_COL = col;
+            SPEED_SORT_ASC = col === 'name';
+          }
+          renderSpeedTiersPane();
+        });
+      });
     }
 
     function renderList() {
@@ -1694,12 +1963,26 @@
           const row = document.createElement('div');
           row.className = 'mon-item' + (id === SELECTED_ID ? ' active' : '');
           const typesLabel = (mon.types || []).join('/');
+          const abilList = Object.entries(mon.abilities || {})
+            .filter(([, v]) => Boolean(v))
+            .map(([slot, name]) => slot === 'H' ? `${name} (HA)` : name)
+            .join(' / ');
+          const s = mon.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+          const bst = (s.hp || 0) + (s.atk || 0) + (s.def || 0) + (s.spa || 0) + (s.spd || 0) + (s.spe || 0);
+          const statsStr = `${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe}`;
+
           row.innerHTML = `
-            <div class="mon-left">
-              ${renderSpriteHtml(id, mon, mon.isInherited)}
-              <span><strong>${mon.name}</strong></span>
+            <div class="mon-item-top">
+              <div class="mon-left">
+                ${renderSpriteHtml(id, mon, mon.isInherited)}
+                <span><strong>${mon.name}</strong></span>
+              </div>
+              <span class="mon-meta">${typesLabel || (mon.isInherited ? 'Modded' : 'New')}</span>
             </div>
-            <span class="mon-meta">${typesLabel || (mon.isInherited ? 'Modded' : 'New')}</span>
+            <div class="mon-item-sub">
+              ${abilList ? `<div class="mon-item-abils" title="${abilList}">${abilList}</div>` : ''}
+              <div class="mon-item-stats">${statsStr} <span class="mon-item-bst">(${bst})</span></div>
+            </div>
           `;
           row.addEventListener('click', () => {
             SELECTED_ID = id;
@@ -2046,6 +2329,17 @@
       return Object.assign({}, BASE_MOVES, MOD_MOVES);
     }
 
+    function getLegalMoveNamesForSpecies(speciesId) {
+      if (!speciesId) return [];
+      const diff = getLearnsetDiff(speciesId);
+      const allMoves = getAllMergedMoves();
+      const legalIds = diff.activeIds.filter(mId => !diff.removedIds.has(mId));
+      const names = legalIds
+        .map(mId => allMoves[mId]?.name || mId)
+        .filter(Boolean);
+      return [...new Set(names)].sort((a, b) => a.localeCompare(b));
+    }
+
     function refreshTeambuilderDatalists() {
       const moddedNames = Object.values(MOD_DEX)
         .map(m => m?.name)
@@ -2080,6 +2374,13 @@
       if (monDl) monDl.innerHTML = orderedMonNames.map(n => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
       if (itemDl) itemDl.innerHTML = [...moddedItemNames, ...baseItemNames].map(n => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
       if (moveDl) moveDl.innerHTML = [...moddedMoveNames, ...baseMoveNames].map(n => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
+    }
+
+    function updateLegalMovesDatalist(speciesId) {
+      const legalDl = document.getElementById('tbLegalMoveOptions');
+      if (!legalDl) return;
+      const legalMoves = getLegalMoveNamesForSpecies(speciesId);
+      legalDl.innerHTML = legalMoves.map(n => `<option value="${n.replace(/"/g, '&quot;')}"></option>`).join('');
     }
 
     function calcActualStat(statKey, base, iv, ev, level, natureName) {
@@ -2245,17 +2546,24 @@
       const mon = slot.speciesId ? allDex[slot.speciesId] : null;
       const baseStats = mon?.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 
+      updateLegalMovesDatalist(slot.speciesId);
+
       if (mon && (!slot.teraType || slot.teraType === 'Normal') && mon.types?.[0]) {
         slot.teraType = mon.types[0];
       }
 
       const abilityOptions = mon
-        ? Object.values(mon.abilities || {}).filter(Boolean)
+        ? [...new Set(Object.values(mon.abilities || {}).filter(Boolean))]
         : Object.values(MOD_ABILITIES).map(a => a.name);
 
       if (mon && abilityOptions.length && !abilityOptions.includes(slot.ability)) {
         slot.ability = abilityOptions[0];
       }
+
+      const legalMoves = mon ? getLegalMoveNamesForSpecies(slot.speciesId) : [];
+      const activeMoveListId = (mon && legalMoves.length > 0 && !TB_SHOW_ALL_MOVES)
+        ? 'tbLegalMoveOptions'
+        : 'tbMoveOptions';
 
       const slug = mon ? getMinispriteSlug(mon.name, slot.speciesId) : '';
       const spriteUrl = slug ? `${BW_SPRITE_BASE}/${slug}.png` : '';
@@ -2422,9 +2730,12 @@
 
             <div class="ps-col">
               <div class="ps-moves-col">
-                <label class="ps-lbl">Moves</label>
+                <div class="ps-lbl">
+                  <span>Moves ${mon && legalMoves.length ? `(${legalMoves.length} legal)` : ''}</span>
+                  ${mon && legalMoves.length ? `<label style="font-size:0.68rem;font-weight:normal;color:#aab2c0;cursor:pointer;"><input type="checkbox" id="psAllMovesChk" ${TB_SHOW_ALL_MOVES ? 'checked' : ''}> All</label>` : ''}
+                </div>
                 ${[0, 1, 2, 3].map(idx => `
-                  <input type="text" class="ps-inp ps-move-inp" data-move-idx="${idx}" list="tbMoveOptions" value="${slot.moves[idx] || ''}" placeholder="Move ${idx + 1}">
+                  <input type="text" class="ps-inp ps-move-inp" data-move-idx="${idx}" list="${activeMoveListId}" value="${slot.moves[idx] || ''}" placeholder="Move ${idx + 1}">
                 `).join('')}
               </div>
             </div>
@@ -2507,6 +2818,11 @@
           ACTIVE_TB_SLOT = Number(btn.dataset.slotIdx);
           renderTeambuilderPane();
         });
+      });
+
+      document.getElementById('psAllMovesChk')?.addEventListener('change', e => {
+        TB_SHOW_ALL_MOVES = e.target.checked;
+        renderTeambuilderPane();
       });
 
       document.getElementById('psCopySlotBtn').addEventListener('click', () => {
@@ -2700,6 +3016,7 @@
     document.getElementById('btnCustomMoves').addEventListener('click', () => setMode('moves'));
     document.getElementById('btnAbilities').addEventListener('click', () => setMode('abilities'));
     document.getElementById('btnItems').addEventListener('click', () => setMode('items'));
+    document.getElementById('btnSpeedTiers').addEventListener('click', () => setMode('speedtiers'));
     document.getElementById('btnTeambuilder').addEventListener('click', () => setMode('teambuilder'));
 
     document.getElementById('togglePasteTsBtn').addEventListener('click', () => {
@@ -2738,7 +3055,7 @@
 
     syncModeButtons();
     ensureBaseShowdownData().then(() => {
-      document.getElementById('statusBar').textContent = 'Enter a Mod Base URL (or Paste Raw .ts) and click Load Mod Data.';
+      document.getElementById('statusBar').textContent = 'Enter a Mod URL (or Paste .ts) and click Load Mod.';
     });
   </script>
 </body>
