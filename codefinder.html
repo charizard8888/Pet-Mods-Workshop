@@ -145,19 +145,35 @@
       flex: 1 1 320px;
       min-width: 220px;
     }
-    .scratchpad-textarea {
+    .scratchpad-box-wrap {
+      position: relative;
+      display: flex;
+      width: 95%;
+      min-height: 540px;
+      max-height: 1120px;
+      background: #121418;
+      border: 1px solid #3b424e;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .scratchpad-box-wrap .scratchpad-textarea {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
       width: 100%;
-      min-height: 240px;
-      max-height: 520px;
+      height: 100%;
+      min-height: 540px;
+      max-height: 1120px;
       resize: vertical;
       background: #121418;
       color: #e6edf3;
-      border: 1px solid #3b424e;
+      border: none;
       padding: 8px 10px;
       font-family: monospace;
       font-size: 0.81rem;
       line-height: 1.45;
-      margin-top: 8px;
+      margin-top: 0;
+      display: block;
     }
     .repo-list-chips {
       display: flex;
@@ -194,6 +210,15 @@
       white-space: nowrap;
     }
     button:hover { background: #3b3b3b; }
+    button.copy-code-btn {
+      background: #363d49;
+      border-color: #6d7b91;
+      color: #f4f7fb;
+    }
+    button.copy-code-btn:hover {
+      background: #434c5b;
+      border-color: #8898b3;
+    }
     button.active {
       background: #25382a;
       border-color: #6fcf8b;
@@ -268,6 +293,12 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    .card-btn-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
     .elem-name {
       font-size: 1.02rem;
       font-weight: bold;
@@ -288,24 +319,130 @@
     }
     .code-box-wrap {
       position: relative;
-    }
-    .code-editor {
-      width: 90%;
+      display: flex;
+      width: 95%;
       min-height: 360px;
       max-height: 860px;
-      resize: vertical;
-      background: #121418;
-      color: #e6edf3;
+      background: #0d1117;
       border: 1px solid #3b424e;
+      overflow: hidden;
+    }
+    .line-numbers {
+      flex: 0 0 auto;
+      min-width: 44px;
+      padding: 8px 8px;
+      background: #11151c;
+      color: #6e7681;
+      border-right: 1px solid #262c36;
+      font-family: monospace;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      text-align: right;
+      user-select: none;
+      white-space: pre;
+      overflow: hidden;
+    }
+    .code-surface-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .code-highlight {
+      position: absolute;
+      inset: 0;
+      margin: 0;
       padding: 8px 10px;
       font-family: monospace;
       font-size: 0.81rem;
       line-height: 1.45;
       tab-size: 2;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #e6edf3;
+      background: #0d1117;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .code-surface-wrap .code-editor {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 360px;
+      max-height: 860px;
+      resize: vertical;
+      background: transparent;
+      color: transparent;
+      caret-color: #e6edf3;
+      border: none;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.81rem;
+      line-height: 1.45;
+      tab-size: 2;
+      display: block;
+    }
+    .ts-kw { color: #ff7b72; }
+    .ts-str { color: #a5d6ff; }
+    .ts-cmt { color: #8b949e; font-style: italic; }
+    .ts-num { color: #79c0ff; }
+    .ts-hook { color: #d2a8ff; }
+    .syntax-check-msg {
+      margin-top: 8px;
+      width: 95%;
+      padding: 7px 10px;
+      font-size: 0.8rem;
+      border: 1px solid #3b424e;
+      background: #141820;
+      display: none;
+      white-space: pre-wrap;
+    }
+    .syntax-check-msg.open { display: block; }
+    .syntax-check-msg.ok { border-color: #3fb950; color: #7ee787; }
+    .syntax-check-msg.warn { border-color: #d29922; color: #e3b341; background: rgba(210, 153, 34, 0.08); }
+    .syntax-check-msg.err { border-color: #f85149; color: #ffa198; background: rgba(248, 81, 73, 0.08); }
+    .orig-diff-panel {
+      display: none;
+      margin-top: 10px;
+      width: 95%;
+      background: #14171c;
+      border: 1px solid #384152;
+      padding: 8px 10px;
+    }
+    .orig-diff-panel.open {
+      display: block;
+    }
+    .orig-diff-title {
+      font-size: 0.78rem;
+      color: #9ecbff;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .orig-diff-pre {
+      margin: 0;
+      max-height: 340px;
+      overflow: auto;
+      background: #0f1115;
+      border: 1px solid #2b313c;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.79rem;
+      line-height: 1.45;
+      color: #d6deeb;
+      white-space: pre;
+    }
+    .diff-line-changed {
+      background: rgba(255, 207, 112, 0.16);
+      color: #ffe29a;
+      display: block;
     }
     .card-footer-actions {
       display: flex;
-      justify-content: flex-end;
+      justify-content: flex-start;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
@@ -329,7 +466,7 @@
 
   <h1>
     <span>PS &amp; Mods Code Finder</span>
-    <span class="sub-note">Searches <a href="https://github.com/smogon/pokemon-showdown/tree/master/data" class="source-link">smogon/pokemon-showdown</a> &amp; <a href="https://github.com/scoopapa/DH2/data/mods" class="source-link">scoopapa/DH2</a></span>
+    <span class="sub-note">Searches <a href="https://github.com/scoopapa/DH2/data/mods" class="source-link">scoopapa/DH2</a> &amp; <a href="https://github.com/smogon/pokemon-showdown/tree/master/data" class="source-link">smogon/pokemon-showdown</a> </span>
   </h1>
 
   <div class="toolbar">
@@ -370,12 +507,18 @@
     <div class="scratchpad-header">
       <strong style="color:#ffcc66;">Code Scratchpad (Combined Snippets)</strong>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
-        <button id="copyScratchpadBtn" type="button">Copy All</button>
+        <button id="checkScratchpadSyntaxBtn" type="button">Check Syntax</button>
+        <button id="groupScratchpadByFileBtn" type="button">Group by File</button>
+        <button id="copyScratchpadBtn" type="button" class="copy-code-btn">Copy All</button>
         <button id="clearScratchpadBtn" type="button">Clear Scratchpad</button>
         <button id="closeScratchpadBtn" type="button">Close</button>
       </div>
     </div>
-    <textarea id="scratchpadTextarea" class="scratchpad-textarea" spellcheck="false" placeholder="Click '+ Pin to Scratchpad' on any result card to combine snippets here..."></textarea>
+    <div class="scratchpad-box-wrap">
+      <div class="line-numbers" id="scratchpadLineNumbers" aria-hidden="true">1</div>
+      <textarea id="scratchpadTextarea" class="scratchpad-textarea" spellcheck="false" placeholder="Click '+ Pin to Scratchpad' on any result card to combine snippets here..."></textarea>
+    </div>
+    <div class="syntax-check-msg" id="scratchpadSyntaxMsg"></div>
   </div>
 
   <!-- Add Repo Drawer -->
@@ -420,13 +563,77 @@
       items: 'https://play.pokemonshowdown.com/data/items.json'
     };
 
-    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, line, githubUrl, category, id, name, shortDesc, desc, code, metaBlob, codeBlob }
+    const VALID_SHOWDOWN_TYPES = new Set([
+      'normal', 'fire', 'water', 'electric', 'grass', 'ice', 'fighting', 'poison',
+      'ground', 'flying', 'psychic', 'bug', 'rock', 'ghost', 'dragon', 'dark', 'steel',
+      'fairy', 'stellar', '???'
+    ]);
+
+    const KNOWN_SHOWDOWN_KEYS = new Set([
+      'num', 'name', 'id', 'basePower', 'accuracy', 'category', 'pp', 'priority', 'type',
+      'target', 'flags', 'secondary', 'secondaries', 'boosts', 'self', 'drain', 'recoil',
+      'multihit', 'volatileStatus', 'sideCondition', 'slotCondition', 'weather', 'terrain',
+      'pseudoWeather', 'condition', 'zMove', 'maxMove', 'rating', 'desc', 'shortDesc',
+      'isNonstandard', 'gen', 'inherit', 'contestType', 'critRatio', 'ignoreImmunity',
+      'onStart', 'onEnd', 'onRestart', 'onUpdate', 'onSwitchIn', 'onSwitchOut',
+      'onDamagingHit', 'onAfterMoveSecondarySelf', 'onAfterMoveSecondary', 'onModifyAtk',
+      'onModifySpA', 'onModifyDef', 'onModifySpD', 'onModifySpe', 'onModifyMove',
+      'onModifyType', 'onModifyPriority', 'onBasePower', 'onTryMove', 'onBeforeMove',
+      'onResidual', 'onFaint', 'onSourceAfterFaint', 'onImmunity', 'onTryHit',
+      'onTryHitSide', 'onTryHitField', 'onDamage', 'onHeal', 'onSetAbility', 'onTakeItem',
+      'onEatItem', 'onCheckShow', 'onAnyModifyAtk', 'onAnyModifySpA', 'onAnyModifyDef',
+      'onAnyModifySpD', 'onAnyModifySpe', 'onAnyBasePower', 'onAnyTryMove', 'onAnyDamage',
+      'onAnyFaint', 'onEffectiveness', 'onSourceModifyAtk', 'onSourceModifySpA',
+      'onSourceModifyDamage', 'onDamagePriority', 'onFoeTrapPokemon', 'onFoeMaybeTrapPokemon',
+      'onAllyModifyAtk', 'onAllyModifySpA', 'onAllyBasePower', 'onRedirectTarget', 'onHit',
+      'onAfterHit', 'onPrepareHit', 'onMoveFail', 'onModifyCritRatio', 'onModifyDamage',
+      'onStab', 'onInvulnerability', 'onSourceHit', 'onSourceDamagingHit',
+      'onSourceModifyAccuracy', 'onModifyAccuracy', 'onTrapPokemon', 'onMaybeTrapPokemon',
+      'onModifyBoost', 'onAllyModifyDef', 'onAllyModifySpD', 'onAllyModifySpe',
+      'onFoeRedirectTarget', 'onAllyRedirectTarget', 'onSourceInvulnerability',
+      'onModifySecondaries', 'onAfterMove', 'onDisableMove', 'onLockMove', 'onDragOut',
+      'onChargeMove', 'onTryHeal', 'onSetStatus', 'onTryAddVolatile', 'onCopyVolatile',
+      'onWeatherModifyDamage', 'onFieldStart', 'onFieldRestart', 'onFieldResidual',
+      'onFieldEnd', 'onSideStart', 'onSideRestart', 'onSideResidual', 'onSideEnd',
+      'onWeatherStart', 'onWeatherResidual', 'onWeatherEnd', 'onTerrainStart',
+      'onTerrainResidual', 'onTerrainEnd', 'onPseudoWeatherStart', 'onPseudoWeatherResidual',
+      'onPseudoWeatherEnd', 'onSlotStart', 'onSlotResidual', 'onSlotEnd'
+    ]);
+
+    const SHOWDOWN_TYPO_SUGGESTIONS = {
+      shortdesc: 'shortDesc',
+      basepower: 'basePower',
+      critratio: 'critRatio',
+      ignoreimmunity: 'ignoreImmunity',
+      contesttype: 'contestType',
+      onmodifyattack: 'onModifyAtk',
+      onmodifyspecialattack: 'onModifySpA',
+      onmodifydefense: 'onModifyDef',
+      onmodifyspecialdefense: 'onModifySpD',
+      onmodifyspeed: 'onModifySpe',
+      ondamagehit: 'onDamagingHit',
+      onswitchin: 'onSwitchIn',
+      onswitchout: 'onSwitchOut',
+      ontrymove: 'onTryMove',
+      onbeforemove: 'onBeforeMove',
+      onbasepower: 'onBasePower',
+      onmodifytype: 'onModifyType',
+      onmodifypriority: 'onModifyPriority',
+      onresidual: 'onResidual',
+      onfaint: 'onFaint',
+      volatilestatus: 'volatileStatus',
+      sidecondition: 'sideCondition'
+    };
+
+    let LEARNED_PROP_KEYS = new Set();
+
+    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, line, githubUrl, category, id, name, shortDesc, desc, code, originalCode, metaBlob, codeBlob }
     let CODE_INDEX = [];
     let SOURCE_OPTIONS = [];
     let SELECTED_SOURCE_KEY = '__all__';
     let SOURCE_AC_INDEX = -1;
     let SCRATCHPAD_SNIPPETS = [];
-    let RENDER_LIMIT = 30;
+    let RENDER_LIMIT = 20;
 
     function toId(str) {
       return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -457,6 +664,260 @@
         if (text[i] === '\n') line++;
       }
       return line;
+    }
+
+    function rebuildLearnedPropKeys() {
+      const learned = new Set();
+      const sampleLimit = Math.min(CODE_INDEX.length, 4000);
+      for (let idx = 0; idx < sampleLimit; idx++) {
+        const snippet = CODE_INDEX[idx]?.code || '';
+        const matches = snippet.matchAll(/(?:^|[\n,{])\s*['"]?([a-zA-Z_$][a-zA-Z0-9_$]*)['"]?\s*:/g);
+        for (const m of matches) {
+          learned.add(m[1]);
+        }
+      }
+      LEARNED_PROP_KEYS = learned;
+    }
+
+    function buildLineNumbersText(code) {
+      const count = String(code || '').split('\n').length;
+      const nums = [];
+      for (let i = 1; i <= Math.max(1, count); i++) {
+        nums.push(String(i));
+      }
+      return nums.join('\n');
+    }
+
+    function syncScratchpadLineNumbers() {
+      const ta = document.getElementById('scratchpadTextarea');
+      const ln = document.getElementById('scratchpadLineNumbers');
+      if (!ta || !ln) return;
+      ln.textContent = buildLineNumbersText(ta.value);
+      ln.scrollTop = ta.scrollTop;
+    }
+
+    function highlightTypeScriptCode(code) {
+      const text = String(code || '');
+      const tokenRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b(?:export|const|let|var|function|return|if|else|switch|case|break|continue|new|typeof|instanceof|in|of|true|false|null|undefined|this|async|await)\b|\b(?:on[A-Z][a-zA-Z0-9_]*)\b|\b\d+(?:\.\d+)?\b)/g;
+
+      let out = '';
+      let lastIndex = 0;
+      let m;
+      while ((m = tokenRe.exec(text)) !== null) {
+        if (m.index > lastIndex) {
+          out += escapeHtml(text.slice(lastIndex, m.index));
+        }
+        const tok = m[0];
+        if (tok.startsWith('//') || tok.startsWith('/*')) {
+          out += `<span class="ts-cmt">${escapeHtml(tok)}</span>`;
+        } else if (tok.startsWith('"') || tok.startsWith("'") || tok.startsWith('`')) {
+          out += `<span class="ts-str">${escapeHtml(tok)}</span>`;
+        } else if (/^\d/.test(tok)) {
+          out += `<span class="ts-num">${escapeHtml(tok)}</span>`;
+        } else if (/^on[A-Z]/.test(tok)) {
+          out += `<span class="ts-hook">${escapeHtml(tok)}</span>`;
+        } else {
+          out += `<span class="ts-kw">${escapeHtml(tok)}</span>`;
+        }
+        lastIndex = m.index + tok.length;
+      }
+      if (lastIndex < text.length) {
+        out += escapeHtml(text.slice(lastIndex));
+      }
+      return out;
+    }
+
+    function renderHighlightedBaseDiff(baseCode, modCode) {
+      const baseLines = String(baseCode || '').replace(/\r\n/g, '\n').split('\n');
+      const modSet = new Set(
+        String(modCode || '').replace(/\r\n/g, '\n').split('\n').map(l => l.trim()).filter(Boolean)
+      );
+      return baseLines.map(line => {
+        const isDiff = line.trim() && !modSet.has(line.trim());
+        const cls = isDiff ? ' class="diff-line-changed"' : '';
+        return `<span${cls}>${escapeHtml(line)}</span>`;
+      }).join('\n');
+    }
+
+    function runLocalSyntaxCheck(code) {
+      const errors = [];
+      const warnings = [];
+      const src = String(code || '').replace(/\r\n/g, '\n');
+      if (!src.trim()) return { errors: ['Empty code snippet'], warnings: [] };
+      const lines = src.split('\n');
+
+      let activeQuote = null;
+      let quoteStartLine = 1;
+      for (let l = 0; l < lines.length; l++) {
+        const line = lines[l];
+        for (let c = 0; c < line.length; c++) {
+          const ch = line[c];
+          if (ch === '\\') { c++; continue; }
+          if (!activeQuote && (ch === '/' && line[c + 1] === '/')) break;
+          if (!activeQuote && (ch === '"' || ch === "'" || ch === '`')) {
+            activeQuote = ch;
+            quoteStartLine = l + 1;
+          } else if (activeQuote === ch && ch !== '`') {
+            activeQuote = null;
+          } else if (activeQuote === '`') {
+            if (ch === '`') activeQuote = null;
+          }
+        }
+        if (activeQuote && activeQuote !== '`') {
+          errors.push(`Line ${l + 1}: Unclosed ${activeQuote} quote on line`);
+          activeQuote = null;
+        }
+      }
+      if (activeQuote === '`') {
+        errors.push(`Line ${quoteStartLine}: Unclosed template literal backtick (\`)`);
+      }
+
+      const stripped = stripCommentsPreserveOffsets(src);
+      const stack = [];
+      const pairs = { '{': '}', '(': ')', '[': ']' };
+      const closers = { '}': '{', ')': '(', ']': '[' };
+
+      let lineNo = 1;
+      for (let i = 0; i < stripped.length; i++) {
+        const ch = stripped[i];
+        if (ch === '\n') { lineNo++; continue; }
+        if (pairs[ch]) {
+          stack.push({ ch, line: lineNo });
+        } else if (closers[ch]) {
+          const top = stack[stack.length - 1];
+          if (!top || top.ch !== closers[ch]) {
+            errors.push(`Line ${lineNo}: Unexpected closing '${ch}'`);
+          } else {
+            stack.pop();
+          }
+        }
+      }
+      for (const unclosed of stack) {
+        errors.push(`Line ${unclosed.line}: Unclosed '${unclosed.ch}' (missing '${pairs[unclosed.ch]}')`);
+      }
+
+      const strippedLines = stripped.split('\n');
+
+      const outerKeyMatch = stripped.match(/^\s*['"]?([a-zA-Z0-9_$-]+)['"]?\s*:\s*\{/);
+      const nameFieldMatch = stripped.match(/\bname\s*:\s*(['"`])(.*?)\1/);
+      if (outerKeyMatch && nameFieldMatch) {
+        const outerId = toId(outerKeyMatch[1]);
+        const nameId = toId(nameFieldMatch[2]);
+        if (outerId && nameId && outerId !== nameId) {
+          warnings.push(`Line 1: Entry key '${outerKeyMatch[1]}' (${outerId}) does not match toId(name) '${nameId}'`);
+        }
+      }
+
+      let depthTracker = 0;
+      const depthKeySets = {};
+      let hasSecondary = false;
+      let hasSecondaries = false;
+
+      for (let l = 0; l < strippedLines.length; l++) {
+        const rawLine = strippedLines[l];
+        const trimmed = rawLine.trim();
+        if (!trimmed) continue;
+
+        const propMatch = trimmed.match(/^(?:['"]([a-zA-Z0-9_$-]+)['"]|([a-zA-Z0-9_$-]+))\s*:(.*)$/);
+        if (propMatch) {
+          const key = propMatch[1] || propMatch[2];
+          const valPart = (propMatch[3] || '').trim();
+          const keyLower = key.toLowerCase();
+
+          if (!depthKeySets[depthTracker]) depthKeySets[depthTracker] = new Set();
+          if (depthKeySets[depthTracker].has(key)) {
+            errors.push(`Line ${l + 1}: Duplicate key '${key}' in same object block`);
+          } else {
+            depthKeySets[depthTracker].add(key);
+          }
+
+          const suggested = SHOWDOWN_TYPO_SUGGESTIONS[keyLower];
+          if (suggested && suggested !== key) {
+            warnings.push(`Line ${l + 1}: Possible typo '${key}' — did you mean '${suggested}'?`);
+          } else if (
+            !suggested &&
+            depthTracker === 1 &&
+            !KNOWN_SHOWDOWN_KEYS.has(key) &&
+            !LEARNED_PROP_KEYS.has(key) &&
+            !key.startsWith('on') &&
+            !/^[a-z0-9]+$/.test(key)
+          ) {
+            warnings.push(`Line ${l + 1}: Unrecognized property/hook '${key}'`);
+          }
+
+          if (key === 'secondary') hasSecondary = true;
+          if (key === 'secondaries') hasSecondaries = true;
+
+          if (key === 'category') {
+            const cm = valPart.match(/^(['"`])([a-zA-Z]+)\1/);
+            if (cm && !['Physical', 'Special', 'Status'].includes(cm[2])) {
+              warnings.push(`Line ${l + 1}: Invalid category '${cm[2]}' (must be 'Physical', 'Special', or 'Status')`);
+            }
+          }
+
+          if (key === 'type') {
+            const tm = valPart.match(/^(['"`])([a-zA-Z?]+)\1/);
+            if (tm && !VALID_SHOWDOWN_TYPES.has(tm[2].toLowerCase())) {
+              warnings.push(`Line ${l + 1}: Unknown Pokémon type '${tm[2]}'`);
+            }
+          }
+
+          if (key === 'accuracy') {
+            const cleanVal = valPart.replace(/,\s*$/, '');
+            if (cleanVal === 'false' || /^['"`]/.test(cleanVal)) {
+              warnings.push(`Line ${l + 1}: accuracy should be a number (1–100) or true, not '${cleanVal}'`);
+            }
+          }
+
+          if (key === 'flags' && valPart.startsWith('[')) {
+            warnings.push(`Line ${l + 1}: flags should be an object like { protect: 1 }, not an array`);
+          }
+
+          if (/^(?:on[A-Z][a-zA-Z0-9_]*)\s*\([^)]*\)\s*\{\s*\}\s*,?$/.test(trimmed)) {
+            warnings.push(`Line ${l + 1}: Empty callback '${key}'`);
+          }
+        }
+
+        if (/(?:[=+\-*/&|?:]|&&|\|\|)\s*$/.test(trimmed) && !/,\s*$/.test(trimmed)) {
+          const isMethStart = /\)\s*\{\s*$/.test(trimmed);
+          const isObjStart = /\{\s*$/.test(trimmed);
+          if (!isMethStart && !isObjStart) {
+            errors.push(`Line ${l + 1}: Dangling operator at end of line`);
+          }
+        }
+
+        if (l < strippedLines.length - 1) {
+          const nxt = strippedLines[l + 1].trim();
+          if (
+            nxt &&
+            !trimmed.endsWith(',') && !trimmed.endsWith('{') && !trimmed.endsWith('[') &&
+            !trimmed.endsWith('(') && !trimmed.endsWith(':') && !trimmed.endsWith('+') &&
+            !trimmed.endsWith('&&') && !trimmed.endsWith('||') &&
+            !nxt.startsWith('}') && !nxt.startsWith(']') && !nxt.startsWith(')') &&
+            !nxt.startsWith(',') && !nxt.startsWith(':') && !nxt.startsWith('.')
+          ) {
+            const curEndsValue = /[}\]"'`0-9a-zA-Z_$)]$/.test(trimmed);
+            const nextStartsPropOrEntry = /^(['"]?[a-zA-Z0-9_$]+['"]?\s*:|['"`{\[]|function\b|[a-zA-Z0-9_$]+\s*\()/.test(nxt);
+            if (curEndsValue && nextStartsPropOrEntry) {
+              errors.push(`Line ${l + 1}: Missing comma ',' before '${nxt.slice(0, 28)}'`);
+            }
+          }
+        }
+
+        for (const ch of trimmed) {
+          if (ch === '{') depthTracker++;
+          else if (ch === '}') {
+            delete depthKeySets[depthTracker];
+            depthTracker = Math.max(0, depthTracker - 1);
+          }
+        }
+      }
+
+      if (hasSecondary && hasSecondaries) {
+        warnings.push('Both secondary and secondaries are defined — Showdown ignores secondary when secondaries is set');
+      }
+
+      return { errors, warnings };
     }
 
     // ==================== INDEXEDDB CACHE ====================
@@ -516,6 +977,7 @@
     function persistScratchpadState() {
       const ta = document.getElementById('scratchpadTextarea');
       const rawText = ta ? ta.value : SCRATCHPAD_SNIPPETS.join('\n\n');
+      syncScratchpadLineNumbers();
       try {
         localStorage.setItem(SCRATCHPAD_STORAGE_KEY, JSON.stringify({
           snippets: SCRATCHPAD_SNIPPETS,
@@ -537,6 +999,32 @@
         const current = ta.value.trim();
         ta.value = current ? `${current}\n\n${entry}` : entry;
       }
+      persistScratchpadState();
+    }
+
+    function groupScratchpadByFile() {
+      const ta = document.getElementById('scratchpadTextarea');
+      if (!ta) return;
+      const raw = ta.value.trim();
+      if (!raw) return;
+
+      const blocks = raw.split(/\n{2,}(?=\/\/\s*\[)/);
+      const groups = new Map();
+
+      for (const blk of blocks) {
+        const cleanBlk = blk.trim();
+        if (!cleanBlk) continue;
+        const fileMatch = cleanBlk.match(/\|\s*([^\]]+?)(?:#L\d+)?\]/);
+        const groupKey = fileMatch ? fileMatch[1].trim() : 'other';
+        if (!groups.has(groupKey)) groups.set(groupKey, []);
+        groups.get(groupKey).push(cleanBlk);
+      }
+
+      const sections = [];
+      for (const [fileKey, items] of groups.entries()) {
+        sections.push(`// ===== ${fileKey} =====\n${items.join('\n\n')}`);
+      }
+      ta.value = sections.join('\n\n');
       persistScratchpadState();
     }
 
@@ -1039,6 +1527,7 @@
           shortDesc: entry.shortDesc || '',
           desc: entry.desc || '',
           code: cleanCode,
+          originalCode: cleanCode,
           metaBlob: normalizeSearchTokens(`${entry.name} ${entry.id} ${entry.shortDesc || ''} ${entry.desc || ''}`).join(' '),
           codeBlob: normalizeSearchTokens(cleanCode).join(' ')
         });
@@ -1204,7 +1693,8 @@
           cachedSnap.entries.length > 0 &&
           (Date.now() - cachedSnap.ts) < IDB_CACHE_TTL_MS
         ) {
-          CODE_INDEX = cachedSnap.entries;
+          CODE_INDEX = cachedSnap.entries.map(e => ({ ...e, originalCode: e.originalCode || e.code }));
+          rebuildLearnedPropKeys();
           rebuildSourceOptions(cachedSnap.modFolders || []);
           const checkedTime = cachedSnap.discoveredAt || new Date(cachedSnap.ts).toLocaleTimeString();
           statusBar.textContent = `Loaded ${CODE_INDEX.length} cached entries from IndexedDB (${(cachedSnap.modFolders || []).length} mod folders; folders checked at ${checkedTime}). Click "Refresh Sources" to re-fetch from GitHub.`;
@@ -1258,6 +1748,7 @@
         }
       }
 
+      rebuildLearnedPropKeys();
       await writeIdbSnapshot(snapshotKey, {
         ts: Date.now(),
         discoveredAt: discoveredAtStr,
@@ -1316,8 +1807,31 @@
       return 90;
     }
 
+    function renderSyntaxCheckResult(msgEl, result, okText) {
+      if (!msgEl) return;
+      const { errors, warnings } = result;
+      msgEl.classList.remove('ok', 'warn', 'err');
+      msgEl.classList.add('open');
+
+      if (!errors.length && !warnings.length) {
+        msgEl.classList.add('ok');
+        msgEl.textContent = okText;
+        return;
+      }
+
+      const parts = [];
+      if (errors.length) {
+        parts.push(`✕ ${errors.length} Syntax Error(s):\n${errors.join('\n')}`);
+      }
+      if (warnings.length) {
+        parts.push(`⚠ ${warnings.length} Warning(s):\n${warnings.join('\n')}`);
+      }
+      msgEl.classList.add(errors.length ? 'err' : 'warn');
+      msgEl.textContent = parts.join('\n\n');
+    }
+
     function renderResults(resetLimit = true) {
-      if (resetLimit) RENDER_LIMIT = 30;
+      if (resetLimit) RENDER_LIMIT = 20;
       const rawInput = document.getElementById('searchInput').value.trim();
       const cat = document.getElementById('categorySelect').value;
       const listEl = document.getElementById('resultsList');
@@ -1349,11 +1863,11 @@
       }
 
       const headerNote = scored.length > RENDER_LIMIT
-        ? `<div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches (metadata matches first, Gen 9 → Gen 1 descending, code-body matches last).</div>`
+        ? `<div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches (metadata matches first, Gen 9 → Gen 1 descending, code-body matches last).<br>You can edit the code in the text area, check syntax and click to copy.</div>`
         : '';
 
       const footerLoadMore = scored.length > RENDER_LIMIT
-        ? `<div class="card-footer-actions" style="justify-content:center;padding:8px 0;"><button type="button" id="showMoreResultsBtn">Show +30 More (${scored.length - RENDER_LIMIT} remaining)</button></div>`
+        ? `<div class="card-footer-actions" style="justify-content:center;padding:8px 0;"><button type="button" id="showMoreResultsBtn">Show +20 More (${scored.length - RENDER_LIMIT} remaining)</button></div>`
         : '';
 
       listEl.innerHTML = headerNote + capped.map((entry, idx) => {
@@ -1380,26 +1894,132 @@
                 <span class="elem-id">id: ${escapeHtml(item.id)}</span>
                 ${tokens.length ? `<span class="match-tier-badge">${escapeHtml(tier)}</span>` : ''}
               </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="pin-scratchpad-btn" data-idx="${idx}">+ Pin to Scratchpad</button>
+              <div class="card-btn-row">
                 <button type="button" class="copy-code-btn" data-idx="${idx}">Click to Copy</button>
+                <button type="button" class="check-syntax-btn" data-idx="${idx}">Check Syntax</button>
+                <button type="button" class="diff-orig-btn" data-idx="${idx}">Diff Original</button>
+                <button type="button" class="pin-scratchpad-btn" data-idx="${idx}">+ Pin to Scratchpad</button>
+                <button type="button" class="reload-code-btn" data-idx="${idx}">Reload Code</button>
               </div>
             </div>
             ${descLine ? `<div class="elem-desc">${escapeHtml(descLine)}</div>` : ''}
             ${fullDescLine}
             <div class="code-box-wrap">
-              <textarea class="code-editor" spellcheck="false" aria-label="Editable code for ${escapeHtml(item.name)}">${escapeHtml(item.code)}</textarea>
+              <div class="line-numbers" aria-hidden="true">${buildLineNumbersText(item.code)}</div>
+              <div class="code-surface-wrap">
+                <pre class="code-highlight" aria-hidden="true">${highlightTypeScriptCode(item.code)}</pre>
+                <textarea class="code-editor" spellcheck="false" aria-label="Editable code for ${escapeHtml(item.name)}">${escapeHtml(item.code)}</textarea>
+              </div>
             </div>
+            <div class="orig-diff-panel" id="origDiffPanel-${idx}">
+              <div class="orig-diff-title">
+                <span>Original vs Edited — lines differing from original are highlighted</span>
+                <button type="button" class="close-orig-diff-btn" data-idx="${idx}">Hide Diff</button>
+              </div>
+              <pre class="orig-diff-pre" id="origDiffPre-${idx}"></pre>
+            </div>
+            <div class="syntax-check-msg" id="syntaxCheckMsg-${idx}"></div>
             <div class="card-footer-actions">
-              <button type="button" class="copy-code-btn" data-idx="${idx}">Copy Code</button>
+              <button type="button" class="copy-code-btn" data-idx="${idx}">Click to Copy</button>
             </div>
           </div>
         `;
       }).join('') + footerLoadMore;
 
       document.getElementById('showMoreResultsBtn')?.addEventListener('click', () => {
-        RENDER_LIMIT += 30;
+        RENDER_LIMIT += 20;
         renderResults(false);
+      });
+
+      listEl.querySelectorAll('.code-editor').forEach(ta => {
+        const wrap = ta.closest('.code-box-wrap');
+        const pre = wrap?.querySelector('.code-highlight');
+        const lnEl = wrap?.querySelector('.line-numbers');
+        const syncOverlay = () => {
+          if (pre) {
+            pre.innerHTML = highlightTypeScriptCode(ta.value);
+            pre.scrollTop = ta.scrollTop;
+            pre.scrollLeft = ta.scrollLeft;
+          }
+          if (lnEl) {
+            lnEl.textContent = buildLineNumbersText(ta.value);
+            lnEl.scrollTop = ta.scrollTop;
+          }
+        };
+        ta.addEventListener('input', syncOverlay);
+        ta.addEventListener('scroll', syncOverlay);
+        ta.addEventListener('keydown', e => {
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = ta.selectionStart;
+            const end = ta.selectionEnd;
+            ta.value = `${ta.value.slice(0, start)}  ${ta.value.slice(end)}`;
+            ta.selectionStart = ta.selectionEnd = start + 2;
+            syncOverlay();
+          }
+        });
+      });
+
+      listEl.querySelectorAll('.reload-code-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const item = capped[idx]?.item;
+          const card = btn.closest('.code-card');
+          const textarea = card?.querySelector('.code-editor');
+          const pre = card?.querySelector('.code-highlight');
+          const lnEl = card?.querySelector('.line-numbers');
+          if (!item || !textarea) return;
+
+          const orig = item.originalCode ?? item.code;
+          textarea.value = orig;
+          if (pre) pre.innerHTML = highlightTypeScriptCode(orig);
+          if (lnEl) lnEl.textContent = buildLineNumbersText(orig);
+
+          const prev = btn.textContent;
+          btn.textContent = 'Reloaded!';
+          setTimeout(() => { btn.textContent = prev; }, 900);
+        });
+      });
+
+      listEl.querySelectorAll('.diff-orig-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const item = capped[idx]?.item;
+          const panel = document.getElementById(`origDiffPanel-${idx}`);
+          const pre = document.getElementById(`origDiffPre-${idx}`);
+          const textarea = btn.closest('.code-card')?.querySelector('.code-editor');
+          if (!item || !panel || !pre || !textarea) return;
+
+          const willOpen = !panel.classList.contains('open');
+          if (willOpen) {
+            pre.innerHTML = renderHighlightedBaseDiff(item.originalCode ?? item.code, textarea.value);
+          }
+          panel.classList.toggle('open', willOpen);
+          btn.classList.toggle('active', willOpen);
+        });
+      });
+
+      listEl.querySelectorAll('.close-orig-diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const panel = document.getElementById(`origDiffPanel-${idx}`);
+          const diffBtn = panel?.closest('.code-card')?.querySelector('.diff-orig-btn');
+          panel?.classList.remove('open');
+          diffBtn?.classList.remove('active');
+        });
+      });
+
+      listEl.querySelectorAll('.check-syntax-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          const card = btn.closest('.code-card');
+          const textarea = card?.querySelector('.code-editor');
+          const msgEl = document.getElementById(`syntaxCheckMsg-${idx}`);
+          if (!textarea || !msgEl) return;
+
+          const res = runLocalSyntaxCheck(textarea.value);
+          renderSyntaxCheckResult(msgEl, res, '✓ No syntax errors or warnings detected.');
+        });
       });
 
       listEl.querySelectorAll('.pin-scratchpad-btn').forEach(btn => {
@@ -1494,11 +2114,21 @@
     // Scratchpad controls
     document.getElementById('toggleScratchpadBtn').addEventListener('click', () => {
       document.getElementById('scratchpadDrawer').classList.toggle('open');
+      syncScratchpadLineNumbers();
     });
     document.getElementById('closeScratchpadBtn').addEventListener('click', () => {
       document.getElementById('scratchpadDrawer').classList.remove('open');
     });
     document.getElementById('scratchpadTextarea').addEventListener('input', persistScratchpadState);
+    document.getElementById('scratchpadTextarea').addEventListener('scroll', syncScratchpadLineNumbers);
+    document.getElementById('checkScratchpadSyntaxBtn').addEventListener('click', () => {
+      const ta = document.getElementById('scratchpadTextarea');
+      const msgEl = document.getElementById('scratchpadSyntaxMsg');
+      if (!ta || !msgEl) return;
+      const res = runLocalSyntaxCheck(ta.value);
+      renderSyntaxCheckResult(msgEl, res, '✓ Scratchpad check passed with no errors or warnings.');
+    });
+    document.getElementById('groupScratchpadByFileBtn').addEventListener('click', groupScratchpadByFile);
     document.getElementById('copyScratchpadBtn').addEventListener('click', () => {
       const ta = document.getElementById('scratchpadTextarea');
       navigator.clipboard?.writeText(ta.value).catch(() => {
@@ -1510,6 +2140,11 @@
       SCRATCHPAD_SNIPPETS = [];
       const ta = document.getElementById('scratchpadTextarea');
       if (ta) ta.value = '';
+      const msgEl = document.getElementById('scratchpadSyntaxMsg');
+      if (msgEl) {
+        msgEl.classList.remove('open', 'ok', 'warn', 'err');
+        msgEl.textContent = '';
+      }
       persistScratchpadState();
     });
 
@@ -1540,6 +2175,37 @@
     document.getElementById('categorySelect').addEventListener('change', () => renderResults(true));
     document.getElementById('refreshBtn').addEventListener('click', () => initializeAndIndex(true));
 
+    document.addEventListener('keydown', e => {
+      const activeTag = document.activeElement?.tagName?.toLowerCase();
+      const isTyping = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+
+      if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        document.getElementById('searchInput')?.focus();
+      } else if (e.key === 'Escape') {
+        const repoDrawer = document.getElementById('repoDrawer');
+        const padDrawer = document.getElementById('scratchpadDrawer');
+        const sourceMenu = document.getElementById('sourceAcMenu');
+        if (sourceMenu?.classList.contains('open')) {
+          sourceMenu.classList.remove('open');
+          return;
+        }
+        if (repoDrawer?.classList.contains('open')) {
+          repoDrawer.classList.remove('open');
+          return;
+        }
+        if (padDrawer?.classList.contains('open')) {
+          padDrawer.classList.remove('open');
+          return;
+        }
+        const searchInp = document.getElementById('searchInput');
+        if (searchInp && searchInp.value) {
+          searchInp.value = '';
+          renderResults(true);
+        }
+      }
+    });
+
     loadScratchpadState();
     try {
       const savedPad = JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY) || 'null');
@@ -1547,6 +2213,7 @@
         document.getElementById('scratchpadTextarea').value = savedPad.customText;
       }
       document.getElementById('scratchpadCount').textContent = String(SCRATCHPAD_SNIPPETS.length);
+      syncScratchpadLineNumbers();
     } catch (_) {}
 
     initializeAndIndex(false);
