@@ -535,7 +535,6 @@
         ta.value = current ? `${current}\n\n${entry}` : entry;
       }
       persistScratchpadState();
-      document.getElementById('scratchpadDrawer').classList.add('open');
     }
 
     // ==================== REPO MANAGEMENT ====================
@@ -1227,6 +1226,7 @@
         }
       }
 
+      const discoveredAtStr = new Date().toLocaleTimeString();
       const modLists = await Promise.all(repos.map(r => fetchModFoldersForRepo(r, forceRefresh)));
       const allModFolders = modLists.flat();
       rebuildSourceOptions(allModFolders);
@@ -1247,7 +1247,7 @@
       for (let idx = 0; idx < tasks.length; idx += BATCH_SIZE) {
         const chunk = tasks.slice(idx, idx + BATCH_SIZE);
         await Promise.all(chunk.map(fn => fn()));
-        statusBar.textContent = `Indexing... ${Math.min(idx + BATCH_SIZE, tasks.length)}/${tasks.length} sources scanned (${CODE_INDEX.length} entries so far)`;
+        statusBar.textContent = `Indexed ${CODE_INDEX.length} entries across base data and all ${allModFolders.length} mod folders (folders checked at ${discoveredAtStr}; cached in IndexedDB).`;
         renderResults();
       }
 
