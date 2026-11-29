@@ -108,15 +108,9 @@
     .code-output-box { width: 100%; height: 390px; background: #101216; color: #d8e6f8; border: 1px solid #3a4659; padding: 10px; font-family: monospace; font-size: 0.82rem; line-height: 1.45; resize: vertical; box-sizing: border-box; tab-size: 2; }
     .code-output-small { width: 100%; height: 62px; background: #101216; color: #d8e6f8; border: 1px solid #3a4659; padding: 8px 10px; font-family: monospace; font-size: 0.82rem; line-height: 1.45; resize: vertical; box-sizing: border-box; }
     .code-sub-label { font-size: 0.82rem; font-weight: bold; color: #ffcc66; margin: 12px 0 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-/* Teambuilder Live Dex Picker + Compact EVs */
-.tb-compact-evs {
-      background: #1c2026;
-      border: 1px solid #474e5c;
-      border-radius: 3px;
-      padding: 6px 8px;
-      font-size: 0.72rem;
-    }
-.tb-compact-evs-outer {
+
+    /* Teambuilder Live Dex Picker + Compact EVs */
+    .tb-compact-evs-outer {
       width: 60%;
       min-width: 165px;
       margin-left: auto;
@@ -201,33 +195,12 @@
     @media (max-width: 640px) {
       .tb-right-side-grid { grid-template-columns: 1fr; }
     }
-    .tb-speed-side-card {
-      background: #1c2026;
-      border: 1px solid #474e5c;
-      border-radius: 3px;
-      padding: 6px 8px;
-      font-size: 0.72rem;
-    }
-    .tb-speed-side-card .speed-tier-box {
-      margin-top: 0;
-      padding-top: 0;
-      border-top: none;
-      font-size: 0.72rem;
-      line-height: 1.4;
-    }
     .tb-picker-wrap {
       margin-top: 10px;
       background: #16181d;
       border: 1px solid #3d4452;
       border-radius: 4px;
       padding: 10px;
-    }
-    .tb-picker-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 8px;
     }
     .tb-picker-grid {
       display: grid;
@@ -330,34 +303,6 @@
       color: #77b5fe;
       text-decoration: underline;
     }
-    .tb-move-line-row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 5px 8px;
-      margin: 3px 0;
-      background: #151515;
-      border: 1px solid #262626;
-      font-size: 0.82rem;
-    }
-    .tb-move-name-btn {
-      font-weight: bold;
-      color: #e6e6e6;
-      cursor: pointer;
-    }
-    .tb-move-name-btn:hover {
-      color: #8ab4f8;
-      text-decoration: underline;
-    }
-    .tb-move-stat-meta {
-      margin-left: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: #ffcf70;
-      font-size: 0.78rem;
-    }
     /* Showdown-style Teambuilder */
     .ps-tb-wrap { font-family: Verdana, Geneva, Tahoma, sans-serif; color: #e6e6e6; }
     .ps-tb-topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #252930; border: 1px solid #434954; padding: 6px 10px; margin-bottom: 10px; }
@@ -379,35 +324,7 @@
     .ps-det-cell span { display: block; font-size: 0.66rem; color: #aab2c0; margin-bottom: 2px; }
     .ps-det-cell input, .ps-det-cell select { width: 100%; padding: 2px 3px; font-size: 0.76rem; text-align: center; background: #14161a; border: 1px solid #3c424d; color: #fff; }
     .ps-mid-row { display: flex; justify-content: space-between; align-items: center; min-height: 24px; padding: 2px 0; }
-    .ps-equip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .ps-moves-col { display: flex; flex-direction: column; gap: 5px; }
-    .ps-mini-stats { background: #1c2026; border: 1px solid #474e5c; border-radius: 3px; padding: 6px 8px; font-size: 0.74rem; }
-    .ps-mini-stats-hdr { display: flex; justify-content: space-between; color: #aab2c0; font-size: 0.7rem; margin-bottom: 4px; }
-    .ps-mini-row { display: grid; grid-template-columns: 32px 1fr 38px; align-items: center; gap: 6px; margin: 3px 0; }
-    .ps-mini-bar-wrap { background: #121417; height: 7px; border-radius: 2px; overflow: hidden; }
-    .ps-mini-bar { height: 100%; }
-    .ps-mini-ev { text-align: right; color: #d6deeb; font-size: 0.72rem; }
-    .ps-evs-panel { margin-top: 10px; background: #1b1e24; border: 1px solid #454c59; border-radius: 4px; padding: 10px 14px; }
-    .ps-evs-banner { background: #2b303a; border: 1px solid #495160; padding: 4px 10px; font-weight: bold; font-size: 0.84rem; color: #fff; margin-bottom: 8px; }
-    .ps-ev-top-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 0.8rem; }
-    .ps-guessed-pill { background: #262b33; border: 1px solid #4b5362; border-radius: 4px; padding: 5px 10px; color: #e4eaf5; font-size: 0.8rem; cursor: pointer; }
-    .ps-guessed-pill:hover { background: #323945; }
-    .ps-ev-table { width: 100%; max-width: 780px; border-collapse: collapse; font-size: 0.82rem; }
-    .ps-ev-table th { color: #b7c0cf; font-weight: bold; font-size: 0.76rem; padding: 3px 6px; text-align: left; }
-    .ps-ev-table td { padding: 5px 6px; vertical-align: middle; }
-    .ps-ev-stat-name { width: 78px; text-align: right; color: #d0d7e3; font-weight: bold; }
-    .ps-ev-base-num { width: 38px; text-align: right; font-weight: bold; color: #fff; }
-    .ps-ev-bar-cell { width: 140px; }
-    .ps-ev-bar-track { width: 130px; height: 10px; background: #121418; border: 1px solid #2d323b; overflow: hidden; }
-    .ps-ev-bar-fill { height: 100%; }
-    .ps-ev-box-cell { width: 64px; }
-    .ps-ev-text-inp { width: 56px; padding: 3px 5px; background: #12151a; border: 1px solid #565f70; color: #fff; text-align: left; font-size: 0.8rem; }
-    .ps-ev-slider-cell { width: 245px; }
-    .ps-ev-slider { width: 235px; accent-color: #77d4fc; cursor: pointer; }
-    .ps-iv-cell { width: 54px; }
-    .ps-iv-inp { width: 46px; padding: 3px 5px; background: #12151a; border: 1px solid #565f70; color: #fff; text-align: left; font-size: 0.8rem; }
-    .ps-final-stat { width: 48px; text-align: right; font-weight: bold; font-size: 0.86rem; color: #fff; }
-    .ps-ev-footer { margin-top: 10px; padding-top: 8px; border-top: 1px solid #323844; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 780px; font-size: 0.82rem; }
     .ps-import-export-box { margin-top: 12px; background: #15181e; border: 1px solid #3c424f; padding: 10px 12px; display: none; }
     .ps-import-export-box.open { display: block; }
     .ps-import-export-box textarea { width: 100%; height: 175px; margin: 6px 0; font-family: monospace; font-size: 0.82rem; }
@@ -506,6 +423,8 @@
       <label class="map-field">Target: <input type="text" id="hdr_target" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Priority (Opt): <input type="text" id="hdr_priority" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Flags (Opt): <input type="text" id="hdr_flags" class="map-input" value="" placeholder=""></label>
+      <label class="map-field">Z Move Power (Opt): <input type="text" id="hdr_zmove_power" class="map-input" value="" placeholder="Z-Power / Z BP"></label>
+      <label class="map-field">Z Move Effect (Opt): <input type="text" id="hdr_zmove_effect" class="map-input" value="" placeholder="Z-Effect / Z Status"></label>
       <label class="map-field">Effect: <input type="text" id="hdr_move_effect" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Learned By: <input type="text" id="hdr_move_learnedby" class="map-input" value="" placeholder=""></label>
 
@@ -577,7 +496,6 @@
 
   <div class="status" id="statusBar">Enter a public Google Sheets link (or paste TSV/CSV) and click Initial Load or Final Load.</div>
 
-
   <div class="layout" id="mainLayout">
     <div class="mon-list" id="monList"></div>
     <div class="detail-pane" id="detailPane">Load a Pet Mod Google Sheet or paste spreadsheet rows to inspect Pokémon, stats, abilities, moves, items, build teams, or generate Showdown <code>.ts</code> code.</div>
@@ -607,6 +525,30 @@
       Sassy: { plus: 'spd', minus: 'spe' }, Serious: {}, Timid: { plus: 'spe', minus: 'atk' }
     };
 
+    // Standard Pokémon Showdown Z-Move Base Power conversion table (from sim/battle-actions.ts)
+    const Z_MOVE_BP_TABLE = [
+      { maxBp: 55, zBp: 100 },
+      { maxBp: 65, zBp: 120 },
+      { maxBp: 75, zBp: 140 },
+      { maxBp: 85, zBp: 160 },
+      { maxBp: 95, zBp: 175 },
+      { maxBp: 100, zBp: 180 }, // e.g., Earthquake (100 BP -> 180 BP)
+      { maxBp: 110, zBp: 185 },
+      { maxBp: 115, zBp: 190 }, // e.g., Close Combat / Outrage (120+ BP -> 190-200 BP)
+      { maxBp: 125, zBp: 195 },
+      { maxBp: 130, zBp: 200 }
+    ];
+
+    function getStandardZMovePower(bp) {
+      const power = Number(bp) || 0;
+      if (power <= 0) return 0;
+      if (power >= 120) return 200; // Outrage (120 BP) -> 200 BP Z-Move
+      for (const tier of Z_MOVE_BP_TABLE) {
+        if (power <= tier.maxBp) return tier.zBp;
+      }
+      return 200;
+    }
+
     const BUILTIN_PRESETS = {
       "Fusion Revolution": {
         "name": "Fusion Revolution",
@@ -618,7 +560,8 @@
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "Atk", "hdr_def": "Def", "hdr_spa": "SpA", "hdr_spd": "SpD", "hdr_spe": "Spe",
           "hdr_weight": "", "hdr_learnset": "", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "", "hdr_move_type": "", "hdr_bp": "", "hdr_pp": "", "hdr_acc": "", "hdr_category": "",
-          "hdr_target": "", "hdr_priority": "", "hdr_flags": "", "hdr_move_effect": "", "hdr_move_learnedby": "",
+          "hdr_target": "", "hdr_priority": "", "hdr_flags": "", "hdr_zmove_power": "", "hdr_zmove_effect": "",
+          "hdr_move_effect": "", "hdr_move_learnedby": "",
           "hdr_abilityname": "Fused Ability", "hdr_ability_effect": "Ability Effect", "hdr_ability_learnedby": "",
           "hdr_item_name": "", "hdr_item_effect": "", "hdr_item_fling": ""
         }
@@ -633,7 +576,8 @@
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "Atk", "hdr_def": "Def", "hdr_spa": "SpA", "hdr_spd": "SpD", "hdr_spe": "Spe",
           "hdr_weight": "", "hdr_learnset": "Movepool", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "Move Name", "hdr_move_type": "Type", "hdr_bp": "Power", "hdr_pp": "Base PP", "hdr_acc": "Accuracy", "hdr_category": "Category",
-          "hdr_target": "Target", "hdr_priority": "", "hdr_flags": "Properties", "hdr_move_effect": "Effect", "hdr_move_learnedby": "Learned By",
+          "hdr_target": "Target", "hdr_priority": "", "hdr_flags": "Properties", "hdr_zmove_power": "", "hdr_zmove_effect": "",
+          "hdr_move_effect": "Effect", "hdr_move_learnedby": "Learned By",
           "hdr_abilityname": "Name", "hdr_ability_effect": "Effect", "hdr_ability_learnedby": "Learned By",
           "hdr_item_name": "Name", "hdr_item_effect": "Effect", "hdr_item_fling": "Fling Power"
         }
@@ -648,7 +592,8 @@
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "ATK", "hdr_def": "DEF", "hdr_spa": "SPA", "hdr_spd": "SPD", "hdr_spe": "SPE",
           "hdr_weight": "kg", "hdr_learnset": "Moves", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "", "hdr_move_type": "", "hdr_bp": "", "hdr_pp": "", "hdr_acc": "", "hdr_category": "",
-          "hdr_target": "", "hdr_priority": "", "hdr_flags": "", "hdr_move_effect": "", "hdr_move_learnedby": "",
+          "hdr_target": "", "hdr_priority": "", "hdr_flags": "", "hdr_zmove_power": "", "hdr_zmove_effect": "",
+          "hdr_move_effect": "", "hdr_move_learnedby": "",
           "hdr_abilityname": "", "hdr_ability_effect": "", "hdr_ability_learnedby": "",
           "hdr_item_name": "", "hdr_item_effect": "", "hdr_item_fling": ""
         }
@@ -662,7 +607,8 @@
       'hdr_stats_combined', 'hdr_hp', 'hdr_atk', 'hdr_def', 'hdr_spa', 'hdr_spd', 'hdr_spe',
       'hdr_weight', 'hdr_learnset', 'hdr_movepool_add', 'hdr_movepool_rem',
       'hdr_movename', 'hdr_move_type', 'hdr_bp', 'hdr_pp', 'hdr_acc', 'hdr_category',
-      'hdr_target', 'hdr_priority', 'hdr_flags', 'hdr_move_effect', 'hdr_move_learnedby',
+      'hdr_target', 'hdr_priority', 'hdr_flags', 'hdr_zmove_power', 'hdr_zmove_effect',
+      'hdr_move_effect', 'hdr_move_learnedby',
       'hdr_abilityname', 'hdr_ability_effect', 'hdr_ability_learnedby',
       'hdr_item_name', 'hdr_item_effect', 'hdr_item_fling'
     ];
@@ -1208,6 +1154,8 @@
         setValIfEmpty('hdr_target', findCol(['Target']));
         setValIfEmpty('hdr_priority', findCol(['Priority', 'Prio']));
         setValIfEmpty('hdr_flags', findCol(['Flags', 'Properties']));
+        setValIfEmpty('hdr_zmove_power', findCol(['Z Move Power', 'Z-Move Power', 'Z-Power', 'Z Power', 'Z BP']));
+        setValIfEmpty('hdr_zmove_effect', findCol(['Z Move Effect', 'Z-Move Effect', 'Z-Effect', 'Z Effect', 'Z Status']));
         setValIfEmpty('hdr_move_effect', findCol(['Effect', 'shortDesc', 'Description', 'Desc']));
         setValIfEmpty('hdr_move_learnedby', findCol(['Learned By', 'Distribution', 'User', 'Pokemon']));
       } else if (section === 'abilities') {
@@ -1408,6 +1356,8 @@
         const targetR = resolveField(row, strictManual ? [valOf('hdr_target')] : [valOf('hdr_target'), 'Target'], !strictManual);
         const prioR = resolveField(row, strictManual ? [valOf('hdr_priority')] : [valOf('hdr_priority'), 'Priority', 'Prio'], !strictManual);
         const flagsR = resolveField(row, strictManual ? [valOf('hdr_flags')] : [valOf('hdr_flags'), 'Flags', 'Properties'], !strictManual);
+        const zPowR = resolveField(row, strictManual ? [valOf('hdr_zmove_power')] : [valOf('hdr_zmove_power'), 'Z Move Power', 'Z-Move Power', 'Z-Power', 'Z Power', 'Z BP'], !strictManual);
+        const zEffR = resolveField(row, strictManual ? [valOf('hdr_zmove_effect')] : [valOf('hdr_zmove_effect'), 'Z Move Effect', 'Z-Move Effect', 'Z-Effect', 'Z Effect', 'Z Status'], !strictManual);
         const effR = resolveField(row, strictManual ? [valOf('hdr_move_effect')] : [valOf('hdr_move_effect'), 'Effect', 'shortDesc', 'Short Description', 'Description', 'Desc'], !strictManual);
 
         if (typeR.source) recordFieldSource('moves', 'Type', tabLabel, typeR.source);
@@ -1418,6 +1368,8 @@
         if (targetR.source) recordFieldSource('moves', 'Target', tabLabel, targetR.source);
         if (prioR.source) recordFieldSource('moves', 'Priority', tabLabel, prioR.source);
         if (flagsR.source) recordFieldSource('moves', 'Flags', tabLabel, flagsR.source);
+        if (zPowR.source) recordFieldSource('moves', 'Z Move Power', tabLabel, zPowR.source);
+        if (zEffR.source) recordFieldSource('moves', 'Z Move Effect', tabLabel, zEffR.source);
         if (effR.source) recordFieldSource('moves', 'Effect', tabLabel, effR.source);
 
         MOD_MOVES[id] = {
@@ -1430,6 +1382,8 @@
           target: targetR.value || (strictManual ? '' : (baseM?.target || '')),
           priority: prioR.value || (strictManual ? '' : (baseM?.priority ?? '')),
           flags: flagsR.value || (strictManual ? '' : (baseM?.flags ? Object.keys(baseM.flags).join(', ') : '')),
+          zMovePower: zPowR.value || '',
+          zMoveEffect: zEffR.value || '',
           effect: effR.value,
           sourceLabel: `${tabLabel} → ${effR.source || nameR.source || 'Moves'}`
         };
@@ -1636,8 +1590,6 @@
       renderView();
     }
 
-    // === PART 2 STARTS HERE ===
-    
     function getLearnsetDiff(monId) {
       const mon = MOD_DEX[monId];
       const lookupKey = mon?.baseId || monId;
@@ -1716,6 +1668,135 @@
       return matched;
     }
 
+    // ==================== MEGA EVOLUTION & MEGA STONE DETECTION ====================
+    function detectMegaEvolutionInfo(id, mon) {
+      const rawName = String(mon?.name || '').trim();
+      if (!rawName) return null;
+
+      let baseSpeciesName = '';
+      let megaVariant = ''; // '' | 'X' | 'Y'
+
+      let m = rawName.match(/^Mega\s+(.+?)(?:\s+([XY]))?$/i);
+      if (m) {
+        baseSpeciesName = m[1].trim();
+        megaVariant = (m[2] || '').toUpperCase();
+      } else {
+        m = rawName.match(/^(.+?)[-\s]Mega(?:[-\s]([XY]))?$/i);
+        if (m) {
+          baseSpeciesName = m[1].trim();
+          megaVariant = (m[2] || '').toUpperCase();
+        }
+      }
+
+      if (!baseSpeciesName) return null;
+      const baseId = toId(baseSpeciesName);
+      if (!baseId || baseId === id) return null;
+
+      const baseDexEntry = MOD_DEX[baseId] || BASE_DEX[baseId] || null;
+      const canonicalBaseName = baseDexEntry?.name || baseSpeciesName;
+      const formeSuffix = megaVariant ? `Mega-${megaVariant}` : 'Mega';
+      const canonicalMegaName = `${canonicalBaseName}-${formeSuffix}`;
+
+      // Look for a matching Mega Stone in MOD_ITEMS or BASE_ITEMS
+      let matchedStoneName = '';
+      const allItemEntries = [...Object.values(MOD_ITEMS), ...Object.values(BASE_ITEMS)];
+      for (const it of allItemEntries) {
+        if (!it?.name) continue;
+        const effLow = pickEffectFirstDescription(it).toLowerCase();
+        const itemId = toId(it.name);
+        if (
+          effLow.includes(canonicalMegaName.toLowerCase()) ||
+          effLow.includes(rawName.toLowerCase()) ||
+          (itemId.startsWith(baseId) && itemId.includes('ite') && (!megaVariant || itemId.endsWith(megaVariant.toLowerCase())))
+        ) {
+          matchedStoneName = it.name;
+          break;
+        }
+      }
+
+      if (!matchedStoneName) {
+        const stem = canonicalBaseName.replace(/[^a-zA-Z0-9]/g, '');
+        const defaultStoneBase = /[aeiou]$/i.test(stem) ? `${stem}te` : `${stem}ite`;
+        matchedStoneName = megaVariant ? `${defaultStoneBase} ${megaVariant}` : defaultStoneBase;
+      }
+
+      return {
+        megaId: id,
+        megaName: canonicalMegaName,
+        baseId,
+        baseSpecies: canonicalBaseName,
+        forme: formeSuffix,
+        requiredItem: matchedStoneName,
+        baseDexEntry
+      };
+    }
+
+    function detectMegaStoneInfo(id, item) {
+      const itemName = String(item?.name || '').trim();
+      const desc = pickEffectFirstDescription(item);
+      const descLow = desc.toLowerCase();
+      const nameLow = itemName.toLowerCase();
+
+      const looksLikeMegaStone =
+        descLow.includes('mega evolve') ||
+        descLow.includes('mega-evolve') ||
+        descLow.includes('mega evolution') ||
+        (/ite(?:\s+[xy])?$/i.test(itemName) && (descLow.includes('held by') || descLow.includes('allows') || descLow.includes('mega')));
+
+      if (!looksLikeMegaStone) return null;
+
+      let baseSpecies = '';
+      let megaTarget = '';
+
+      // Try extracting target Mega form & holder species from effect description first
+      const effMatch = desc.match(/(?:held by|if held by|allows)\s+([A-Z][a-zA-Z0-9' .-]+?)\s+to\s+Mega\s+Evolve(?:\s+into\s+(Mega\s+[A-Z][a-zA-Z0-9' .-]+|[A-Z][a-zA-Z0-9' .-]+?-Mega(?:-[XY])?))?/i);
+      if (effMatch) {
+        baseSpecies = effMatch[1].trim();
+        if (effMatch[2]) {
+          const rawTarget = effMatch[2].trim();
+          const mPrefix = rawTarget.match(/^Mega\s+(.+?)(?:\s+([XY]))?$/i);
+          if (mPrefix) {
+            megaTarget = `${mPrefix[1].trim()}-Mega${mPrefix[2] ? `-${mPrefix[2].toUpperCase()}` : ''}`;
+          } else {
+            megaTarget = rawTarget;
+          }
+        }
+      }
+
+      // Cross-reference against detected Mega Evolutions in MOD_DEX
+      if (!megaTarget) {
+        for (const [monId, mon] of Object.entries(MOD_DEX)) {
+          const megaInfo = detectMegaEvolutionInfo(monId, mon);
+          if (megaInfo && (toId(megaInfo.requiredItem) === id || descLow.includes(mon.name.toLowerCase()) || nameLow.startsWith(megaInfo.baseId))) {
+            baseSpecies = megaInfo.baseSpecies;
+            megaTarget = megaInfo.megaName;
+            break;
+          }
+        }
+      }
+
+      // Fallback derivation from "<Species>ite" / "<Species>ite X"
+      if (!baseSpecies) {
+        const stemMatch = itemName.match(/^([a-zA-Z0-9' -]+?)(?:i?te)(?:\s+([XY]))?$/i);
+        if (stemMatch) {
+          const rawStem = stemMatch[1].trim();
+          const variant = stemMatch[2] ? `-${stemMatch[2].toUpperCase()}` : '';
+          const hit = findBaseMonMatch(toId(rawStem), rawStem) ||
+            Object.entries(MOD_DEX).map(([k, v]) => ({ key: k, mon: v })).find(x => x.key.startsWith(toId(rawStem)));
+          baseSpecies = hit?.mon?.name || rawStem;
+          megaTarget = `${baseSpecies}-Mega${variant}`;
+        }
+      }
+
+      if (!baseSpecies || !megaTarget) return null;
+
+      return {
+        megaStone: megaTarget,
+        megaEvolves: baseSpecies,
+        itemUser: [baseSpecies]
+      };
+    }
+
     // ==================== TYPESCRIPT CODE GENERATORS ====================
     function generatePokedexTsCode() {
       let dexNum = parseInt(CODE_STATE.pokedexStartDex, 10);
@@ -1724,10 +1805,46 @@
       const fallbackWeight = !isNaN(parsedW) && parsedW > 0 ? parsedW : 50;
 
       const sorted = Object.entries(MOD_DEX).sort((a, b) => (a[1].sheetOrder ?? 0) - (b[1].sheetOrder ?? 0));
+
+      // Pre-scan Mega Evolutions so base species get otherFormes / formeOrder wired up automatically
+      const megaByEntryId = {};
+      const megasByBaseId = {};
+      sorted.forEach(([id, mon]) => {
+        if (!mon.isInherited) {
+          const megaInfo = detectMegaEvolutionInfo(id, mon);
+          if (megaInfo) {
+            megaByEntryId[id] = megaInfo;
+            if (!megasByBaseId[megaInfo.baseId]) megasByBaseId[megaInfo.baseId] = [];
+            megasByBaseId[megaInfo.baseId].push(megaInfo);
+          }
+        }
+      });
+
       const lines = ['export const Pokedex: {[k: string]: ModdedSpeciesData} = {'];
+      const emittedIds = new Set();
+
+      // Inject inherit: true base entries if a Mega Evolution was added for a base mon not explicitly listed in the sheet
+      Object.entries(megasByBaseId).forEach(([baseId, megaList]) => {
+        if (!MOD_DEX[baseId] && BASE_DEX[baseId]) {
+          emittedIds.add(baseId);
+          const baseMon = BASE_DEX[baseId];
+          const existingOther = Array.isArray(baseMon.otherFormes) ? baseMon.otherFormes : [];
+          const mergedOther = [...new Set([...existingOther, ...megaList.map(m => m.megaName)])];
+          const formeOrder = [baseMon.name, ...mergedOther];
+          lines.push(`\t${baseId}: {`);
+          lines.push(`\t\tinherit: true,`);
+          lines.push(`\t\totherFormes: [${mergedOther.map(f => `"${escapeTsDoubleQuotes(f)}"`).join(', ')}],`);
+          lines.push(`\t\tformeOrder: [${formeOrder.map(f => `"${escapeTsDoubleQuotes(f)}"`).join(', ')}],`);
+          lines.push(`\t},`);
+        }
+      });
 
       sorted.forEach(([id, mon]) => {
+        if (emittedIds.has(id)) return;
         const baseMatch = BASE_DEX[mon.baseId || id] || null;
+        const megaInfo = megaByEntryId[id] || null;
+        const childMegas = megasByBaseId[id] || [];
+
         lines.push(`\t${id}: {`);
         if (mon.isInherited && baseMatch) {
           lines.push(`\t\tinherit: true,`);
@@ -1750,6 +1867,29 @@
           if (mon.explicitWeightKg !== null && mon.explicitWeightKg !== baseMatch.weightkg) {
             lines.push(`\t\tweightkg: ${mon.explicitWeightKg},`);
           }
+          if (childMegas.length) {
+            const existingOther = Array.isArray(baseMatch.otherFormes) ? baseMatch.otherFormes : [];
+            const mergedOther = [...new Set([...existingOther, ...childMegas.map(m => m.megaName)])];
+            const formeOrder = [baseMatch.name, ...mergedOther];
+            lines.push(`\t\totherFormes: [${mergedOther.map(f => `"${escapeTsDoubleQuotes(f)}"`).join(', ')}],`);
+            lines.push(`\t\tformeOrder: [${formeOrder.map(f => `"${escapeTsDoubleQuotes(f)}"`).join(', ')}],`);
+          }
+        } else if (megaInfo) {
+          const baseNum = megaInfo.baseDexEntry?.num || dexNum++;
+          lines.push(`\t\tnum: ${baseNum},`);
+          lines.push(`\t\tname: "${escapeTsDoubleQuotes(megaInfo.megaName)}",`);
+          lines.push(`\t\tbaseSpecies: "${escapeTsDoubleQuotes(megaInfo.baseSpecies)}",`);
+          lines.push(`\t\tforme: "${escapeTsDoubleQuotes(megaInfo.forme)}",`);
+          const typesArr = (mon.types && mon.types.length) ? mon.types : (megaInfo.baseDexEntry?.types || ['Normal']);
+          lines.push(`\t\ttypes: [${typesArr.map(t => `"${escapeTsDoubleQuotes(t)}"`).join(', ')}],`);
+          const s = mon.baseStats || {};
+          lines.push(`\t\tbaseStats: {hp: ${s.hp || 50}, atk: ${s.atk || 50}, def: ${s.def || 50}, spa: ${s.spa || 50}, spd: ${s.spd || 50}, spe: ${s.spe || 50}},`);
+          const curAbils = mon.abilities || {};
+          const megaAbility = curAbils['0'] || curAbils['1'] || curAbils['H'] || 'Pressure';
+          lines.push(`\t\tabilities: {0: "${escapeTsDoubleQuotes(megaAbility)}"},`);
+          const wKg = mon.explicitWeightKg !== null ? mon.explicitWeightKg : (megaInfo.baseDexEntry?.weightkg ?? fallbackWeight);
+          lines.push(`\t\tweightkg: ${wKg},`);
+          lines.push(`\t\trequiredItem: "${escapeTsDoubleQuotes(megaInfo.requiredItem)}",`);
         } else {
           lines.push(`\t\tnum: ${dexNum++},`);
           lines.push(`\t\tname: "${escapeTsDoubleQuotes(mon.name)}",`);
@@ -1763,6 +1903,12 @@
           if (curAbils['H']) parts.push(`H: "${escapeTsDoubleQuotes(curAbils['H'])}"`);
           lines.push(`\t\tabilities: {${parts.join(', ')}},`);
           lines.push(`\t\tweightkg: ${mon.explicitWeightKg !== null ? mon.explicitWeightKg : fallbackWeight},`);
+          if (childMegas.length) {
+            const mergedOther = childMegas.map(m => m.megaName);
+            const formeOrder = [mon.name, ...mergedOther];
+            lines.push(`\t\totherFormes: [${mergedOther.map(f => `"${escapeTsDoubleQuotes(f)}"`).join(', ')}],`);
+            lines.push(`\t\tformeOrder: [${formeOrder.map(f => `"${escapeTsDoubleQuotes(f)}"`).join(', ')}],`);
+          }
         }
         lines.push(`\t},`);
       });
@@ -1779,6 +1925,7 @@
       Object.entries(MOD_ITEMS).forEach(([id, it]) => {
         const baseI = BASE_ITEMS[id] || null;
         const shortDesc = pickEffectFirstDescription(it);
+        const megaStoneInfo = detectMegaStoneInfo(id, it);
         const flingBp = it.explicitFlingPower !== null && it.explicitFlingPower !== undefined
           ? it.explicitFlingPower : (baseI?.fling?.basePower ?? fallbackFling);
 
@@ -1786,12 +1933,23 @@
         if (baseI) {
           lines.push(`\t\tinherit: true,`);
           if (it.name && it.name !== baseI.name) lines.push(`\t\tname: "${escapeTsDoubleQuotes(it.name)}",`);
-          if (it.explicitFlingPower !== null && it.explicitFlingPower !== baseI.fling?.basePower) {
+          if (!megaStoneInfo && it.explicitFlingPower !== null && it.explicitFlingPower !== baseI.fling?.basePower) {
             lines.push(`\t\tfling: {`, `\t\t\tbasePower: ${flingBp},`, `\t\t},`);
           }
         } else {
           lines.push(`\t\tname: "${escapeTsDoubleQuotes(it.name)}",`);
-          lines.push(`\t\tfling: {`, `\t\t\tbasePower: ${flingBp},`, `\t\t},`);
+          if (megaStoneInfo) {
+            lines.push(`\t\tspritenum: 578,`);
+            lines.push(`\t\tmegaStone: "${escapeTsDoubleQuotes(megaStoneInfo.megaStone)}",`);
+            lines.push(`\t\tmegaEvolves: "${escapeTsDoubleQuotes(megaStoneInfo.megaEvolves)}",`);
+            lines.push(`\t\titemUser: [${megaStoneInfo.itemUser.map(u => `"${escapeTsDoubleQuotes(u)}"`).join(', ')}],`);
+            lines.push(`\t\tonTakeItem(item, source) {`);
+            lines.push(`\t\t\tif (item.megaEvolves === source.baseSpecies.baseSpecies) return false;`);
+            lines.push(`\t\t\treturn true;`);
+            lines.push(`\t\t},`);
+          } else {
+            lines.push(`\t\tfling: {`, `\t\t\tbasePower: ${flingBp},`, `\t\t},`);
+          }
         }
         if (shortDesc) lines.push(`\t\tshortDesc: "${escapeTsDoubleQuotes(shortDesc)}",`);
         lines.push(`\t},`);
@@ -1858,13 +2016,21 @@
         const baseM = BASE_MOVES[id] || null;
         const cleanType = (m.type && m.type !== '?') ? m.type.trim() : 'Normal';
         const cleanCat = m.category ? m.category.trim() : 'Status';
-        const bpNum = cleanCat.toLowerCase() === 'status' ? 0 : parseNumericOrDefault(m.basePower, 0);
+        const isStatusMove = cleanCat.toLowerCase() === 'status';
+        const bpNum = isStatusMove ? 0 : parseNumericOrDefault(m.basePower, 0);
         const accCode = parseMoveAccuracyForCode(m.accuracy);
         const ppNum = parseNumericOrDefault(m.pp, 10);
         const prioNum = parseNumericOrDefault(m.priority, 0);
         const shortDesc = pickEffectFirstDescription(m);
         const flagsStr = buildMoveFlagsObjectString(m);
         const targetVal = (m.target && String(m.target).trim() && String(m.target).trim() !== '-') ? String(m.target).trim() : 'normal';
+
+        // Z-Move Power & Effect handling per Showdown moves.ts schema
+        const explicitZBpMatch = String(m.zMovePower || '').trim().match(/\d+/);
+        const resolvedZBp = explicitZBpMatch
+          ? Number(explicitZBpMatch[0])
+          : (!isStatusMove && bpNum > 0 ? getStandardZMovePower(bpNum) : null);
+        const rawZEffect = String(m.zMoveEffect || '').trim();
 
         lines.push(`\t${id}: {`);
         if (baseM) {
@@ -1887,6 +2053,26 @@
         lines.push(`\t\t},*/`);
         lines.push(`\t\tsecondary: null,`);
         lines.push(`\t\ttarget: "${escapeTsDoubleQuotes(targetVal)}",`);
+
+        if (resolvedZBp !== null || rawZEffect) {
+          lines.push(`\t\tzMove: {`);
+          if (resolvedZBp !== null) {
+            lines.push(`\t\t\tbasePower: ${resolvedZBp},`);
+          }
+          if (rawZEffect) {
+            if (isStatusMove) {
+              lines.push(`\t\t\teffect: "${escapeTsDoubleQuotes(rawZEffect)}",`);
+            } else {
+              lines.push(`\t\t\t// effect: "${escapeTsDoubleQuotes(rawZEffect)}", // if applicable or for status moves`);
+            }
+          } else {
+            lines.push(`\t\t\t// effect: "", // if applicable or for status moves`);
+          }
+          lines.push(`\t\t},`);
+        } else {
+          lines.push(`\t\t// zMove: { effect: "" }, // if applicable or for status moves`);
+        }
+
         lines.push(`\t},`);
       });
       lines.push('};');
@@ -2130,29 +2316,16 @@
     }
 
     // ==================== SHOWDOWN-STYLE TEAMBUILDER ====================
-    function getStatBarColor(val) {
-      const v = Number(val) || 0;
-      if (v >= 150) return '#00c2b8'; if (v >= 120) return '#23cd5e'; if (v >= 90) return '#a0e515';
-      if (v >= 60) return '#ffdd57'; if (v >= 30) return '#ff7f0f'; return '#f34444';
-    }
-
     function getAllMergedDex() { return Object.assign({}, BASE_DEX, MOD_DEX); }
 
     function refreshTeambuilderDatalists() {
-      const moddedMons = Object.values(MOD_DEX).sort((a, b) => (a.sheetOrder ?? 0) - (b.sheetOrder ?? 0)).map(m => m?.name).filter(Boolean);
-      const moddedSet = new Set(moddedMons.map(n => n.toLowerCase()));
-      const baseMons = Object.values(BASE_DEX).map(m => m?.name).filter(n => n && !moddedSet.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b));
-
       const moddedItems = Object.values(MOD_ITEMS).map(it => it?.name).filter(Boolean);
       const moddedItemSet = new Set(moddedItems.map(n => n.toLowerCase()));
       const baseItems = Object.values(BASE_ITEMS).map(it => it?.name).filter(n => n && !moddedItemSet.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b));
 
       const moddedMoves = Object.values(MOD_MOVES).map(mv => mv?.name).filter(Boolean);
       const moddedMoveSet = new Set(moddedMoves.map(n => n.toLowerCase()));
-      const baseMoves = Object.values(BASE_MOVES)
-        .map(mv => mv?.name)
-        .filter(n => n && !moddedMoveSet.has(n.toLowerCase()))
-        .sort((a, b) => a.localeCompare(b));
+      const baseMoves = Object.values(BASE_MOVES).map(mv => mv?.name).filter(n => n && !moddedMoveSet.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b));
 
       const itemDl = document.getElementById('tbItemOptions'), moveDl = document.getElementById('tbMoveOptions');
       if (itemDl) itemDl.innerHTML = [...moddedItems, ...baseItems].map(n => `<option value="${escHtml(n)}"></option>`).join('');
@@ -2167,15 +2340,6 @@
       if (nat.plus === statKey) raw = Math.floor(raw * 1.1);
       else if (nat.minus === statKey) raw = Math.floor(raw * 0.9);
       return raw;
-    }
-
-    function guessShowdownSpread(baseStats) {
-      const s = baseStats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 };
-      const isPhys = (s.atk || 0) >= (s.spa || 0), isFast = (s.spe || 0) >= 85;
-      if (isFast && isPhys) return { label: 'Fast Physical Sweeper: 252 Atk / 4 SpD / 252 Spe (+Spe, -SpA)', evs: { hp: 0, atk: 252, def: 0, spa: 0, spd: 4, spe: 252 }, nature: 'Jolly' };
-      if (isFast && !isPhys) return { label: 'Fast Special Sweeper: 252 SpA / 4 SpD / 252 Spe (+Spe, -Atk)', evs: { hp: 0, atk: 0, def: 0, spa: 252, spd: 4, spe: 252 }, nature: 'Timid' };
-      if (!isFast && isPhys) return { label: 'Bulky Physical Attacker: 252 HP / 252 Atk / 4 SpD (+Atk, -SpA)', evs: { hp: 252, atk: 252, def: 0, spa: 0, spd: 4, spe: 0 }, nature: 'Adamant' };
-      return { label: 'Bulky Special Attacker: 252 HP / 252 SpA / 4 SpD (+SpA, -Atk)', evs: { hp: 252, atk: 0, def: 0, spa: 252, spd: 4, spe: 0 }, nature: 'Modest' };
     }
 
     function generateShowdownTeamExport() {
@@ -2238,7 +2402,7 @@
       TEAM_SLOTS = nextSlots; ACTIVE_TB_SLOT = 0;
     }
 
-   function getTbOrderedPool(queryText) {
+    function getTbOrderedPool(queryText) {
       const allDex = getAllMergedDex();
       const q = String(queryText || '').trim().toLowerCase();
       const modEntries = [];
@@ -2264,7 +2428,7 @@
       return { modEntries, baseEntries, flat: [...modEntries, ...baseEntries] };
     }
 
-let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
+    let TB_ACTIVE_FOCUS = 'pokemon';
     let TB_PREVIEW_MON_ID = '';
 
     function renderTbDexPreview(monId) {
@@ -2276,7 +2440,6 @@ let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
       const mon = targetId ? allDex[targetId] : null;
       const qRaw = String(document.getElementById('psSpeciesInp')?.value || '').trim().toLowerCase();
 
-      // 1) POKEMON FOCUS: show Pokémon list/table like image_235801.png
       if (TB_ACTIVE_FOCUS === 'pokemon') {
         const { modEntries, baseEntries } = getTbOrderedPool(qRaw);
         const allRows = [
@@ -2350,7 +2513,6 @@ let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
         return;
       }
 
-      // 2) ITEM FOCUS: Custom items -> Modded items -> Rest of the items (image_23587d.jpg)
       if (TB_ACTIVE_FOCUS === 'item') {
         const itemQ = String(slot.item || '').trim().toLowerCase();
         const mergedItems = Object.assign({}, BASE_ITEMS, MOD_ITEMS);
@@ -2410,7 +2572,6 @@ let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
         return;
       }
 
-      // 3) ABILITY FOCUS: show abilities & descriptions (image_2358fe.png)
       if (TB_ACTIVE_FOCUS === 'ability') {
         const abilEntries = [];
         if (mon && mon.abilities) {
@@ -2454,7 +2615,6 @@ let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
         return;
       }
 
-      // 4) MOVES FOCUS: Custom -> Modded -> Newly learnt -> STAB useful -> Useful -> STAB less useful -> Less useful (image_235c04.jpg)
       const monTypesSet = new Set(mon?.types || []);
       const hasSheetDiff = Boolean(targetId && MOD_DEX[targetId]);
       const { activeIds, addedIds, removedIds } = hasSheetDiff
@@ -2628,7 +2788,6 @@ let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
 
             <div class="ps-col">
               <div class="tb-right-side-grid">
-               
                 <div class="tb-compact-evs-outer">
                   <div class="tb-compact-evs">
                     <div class="tb-compact-evs-top">
@@ -2840,9 +2999,9 @@ let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
       document.getElementById('psCopyFullTeamBtn')?.addEventListener('click', () => { const ta = document.getElementById('psTeamTextArea'); ta.select(); navigator.clipboard?.writeText(ta.value); document.getElementById('statusBar').textContent = 'Copied full team text to clipboard.'; });
       document.getElementById('psApplyImportBtn')?.addEventListener('click', () => { parseShowdownTeamImport(document.getElementById('psTeamTextArea').value); renderTeambuilderPane(); document.getElementById('statusBar').textContent = 'Imported team text into Teambuilder.'; });
     }
-//```[cite: 6, 7, 8, 9]
+
     // ==================== SPEED TIERS ====================
-    let SPEED_TIER_VIEW = 'combined'; // 'table' | 'combined'
+    let SPEED_TIER_VIEW = 'combined';
 
     function renderSpeedTiersPane() {
       const pane = document.getElementById('detailPane');
@@ -2918,7 +3077,7 @@ let TB_ACTIVE_FOCUS = 'pokemon'; // 'pokemon' | 'item' | 'ability' | 'moves'
         });
         benchmarks.sort((a, b) => (b.stat - a.stat) || (b.baseSpe - a.baseSpe) || a.mon.name.localeCompare(b.mon.name));
 
-const rowsHtml = benchmarks.map(b => `
+        const rowsHtml = benchmarks.map(b => `
           <tr>
             <td class="st-num-col" style="width:64px; color:#ffcf70;">${b.stat}</td>
             <td><span class="st-tier-tag ${b.cls}">${b.label}</span></td>
@@ -2993,7 +3152,8 @@ const rowsHtml = benchmarks.map(b => `
           getPokemonWithMove(m.id).some(p => p.toLowerCase().includes(q))
         );
         const cardsHtml = moves.length ? moves.map(m => {
-          const tfParts = [m.target ? `Target: ${escHtml(m.target)}` : '', m.flags ? `Flags: ${escHtml(m.flags)}` : ''].filter(Boolean).join(' / ');
+          const zBits = [m.zMovePower ? `Z-Power: ${escHtml(m.zMovePower)}` : '', m.zMoveEffect ? `Z-Effect: ${escHtml(m.zMoveEffect)}` : ''].filter(Boolean).join(' / ');
+          const tfParts = [m.target ? `Target: ${escHtml(m.target)}` : '', m.flags ? `Flags: ${escHtml(m.flags)}` : '', zBits].filter(Boolean).join(' / ');
           return `<div class="custom-card"><div class="custom-card-header"><div><strong>${escHtml(m.name)}</strong><span class="move-meta-inline">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}<span>${escHtml(formatBpLabel(m.basePower))}</span><span>${escHtml(formatAccLabel(m.accuracy))}</span><span>${escHtml(formatPpLabel(m.pp))}</span>${m.priority !== '' && m.priority !== undefined ? `<span>Priority: ${escHtml(m.priority)}</span>` : ''}</span></div>${m.sourceLabel ? `<span class="inline-source-tag">${escHtml(m.sourceLabel)}</span>` : ''}</div>${tfParts ? `<div class="move-target-flags">${tfParts}</div>` : ''}${m.descText ? `<div class="desc-text">${escHtml(m.descText)}</div>` : ''}${renderCollapsibleMonList('Distribution', getPokemonWithMove(m.id))}</div>`;
         }).join('') : '<div class="desc-text">No custom moves found.</div>';
         pane.innerHTML = `${renderSourceStripHtml('moves')}<div class="detail-header"><div><strong style="font-size:1.15rem;">Custom Moves (${moves.length})</strong></div></div><div class="section">${cardsHtml}</div>`;
@@ -3041,14 +3201,13 @@ const rowsHtml = benchmarks.map(b => `
       renderDetail();
     }
 
-function isUsefulMove(moveId, m) {
+    function isUsefulMove(moveId, m) {
       if (m.isNonstandard || m.isZ || m.isMax || LOW_UTILITY_MOVES.has(moveId)) return false;
       if (m.category === 'Status') return HIGH_UTILITY_STATUS.has(moveId);
       const bp = Number(m.basePower) || 0;
       return bp >= 60 || bp === 0 || Boolean(m.multihit) || ((m.priority || 0) > 0 && bp >= 40);
     }
 
-    // Order: Custom moves -> Modded moves -> Newly learnt moves in this mod -> STAB useful -> Useful -> STAB less useful -> Less useful
     function getMoveRank(moveId, m, addedSet, monTypesSet) {
       const isCustomMove = Boolean(MOD_MOVES[moveId] && !MOD_MOVES[moveId].isInherited);
       const isModdedMove = Boolean(MOD_MOVES[moveId] && MOD_MOVES[moveId].isInherited);
