@@ -9,11 +9,18 @@
     .top-url-bar { background: #181818; border: 1px solid #333; padding: 8px 10px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .url-label { flex: 1 1 auto; min-width: 260px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
     .mapping-panel { background: #161616; border: 1px solid #2e2e2e; padding: 7px 9px; margin-bottom: 8px; }
-    .mapping-header-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: bold; color: #ffcc66; margin-bottom: 6px; gap: 8px; }
-    .mapping-actions-right { display: inline-flex; gap: 6px; align-items: center; }
+    .mapping-header-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; font-weight: bold; color: #ffcc66; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
+    .mapping-actions-right { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .preset-bar { background: #141414; border: 1px solid #262626; padding: 6px 8px; margin-bottom: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.74rem; }
     .preset-io-box { width: 100%; height: 64px; margin-top: 5px; font-size: 0.72rem; resize: vertical; display: none; }
     .preset-io-box.open { display: block; }
+    .discovered-tabs-drawer { background: #13171e; border: 1px solid #2c3849; padding: 7px 9px; margin-bottom: 6px; display: none; font-size: 0.75rem; }
+    .discovered-tabs-drawer.open { display: block; }
+    .discovered-tab-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0; border-bottom: 1px solid #222a36; }
+    .discovered-tab-row:last-child { border-bottom: none; }
+    .discovered-tab-meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .discovered-tab-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .discovered-tab-btns button { padding: 2px 6px; font-size: 0.7rem; }
     .mapping-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 3px 6px; }
     .map-group-title { grid-column: 1 / -1; font-size: 0.7rem; font-weight: bold; color: #8ab4f8; text-transform: uppercase; border-bottom: 1px solid #262626; padding-bottom: 2px; margin-top: 3px; }
     .map-hint-note { grid-column: 1 / -1; font-size: 0.72rem; color: #9aa0a6; margin: 2px 0 3px 0; }
@@ -362,6 +369,7 @@
     <div class="mapping-header-bar">
       <span>Tab &amp; Header Mapping Settings</span>
       <div class="mapping-actions-right">
+        <button id="discoverTabsBtn" type="button">Discover Tabs / GIDs</button>
         <button id="topInitialLoadBtn" type="button">Initial Load</button>
         <button id="topFinalLoadBtn" type="button">Final Load</button>
       </div>
@@ -383,13 +391,15 @@
       <textarea id="presetIoBox" class="preset-io-box" placeholder="Paste exported JSON here and click Import JSON to load it into saved browser combos..."></textarea>
     </div>
 
+    <div class="discovered-tabs-drawer" id="discoveredTabsDrawer"></div>
+
     <div class="mapping-grid">
-      <div class="map-group-title">Sheet Tab Names (Same tab can be reused across sections)</div>
-      <label class="map-field">Pokémon Tab: <input type="text" id="tab_pokemon" class="map-input" value="" placeholder="Pokedex / List of Fusions"></label>
+      <div class="map-group-title">Sheet Tab Names (Supports comma-separated tabs or gid:123 e.g. Pokedex, Megas)</div>
+      <label class="map-field">Pokémon Tab: <input type="text" id="tab_pokemon" class="map-input" value="" placeholder="Pokedex, Megas"></label>
       <label class="map-field">Moves Tab: <input type="text" id="tab_moves" class="map-input" value="" placeholder="Moves / Custom Moves"></label>
       <label class="map-field">Abilities Tab: <input type="text" id="tab_abilities" class="map-input" value="" placeholder="Abilities / List of Fusions"></label>
       <label class="map-field">Items Tab: <input type="text" id="tab_items" class="map-input" value="" placeholder="Items"></label>
-      <div class="map-hint-note">Tabs = Sheets like Sheet 1 or Pokedex, Sheet 2 or Custom Moves</div>
+      <div class="map-hint-note">Click "Discover Tabs / GIDs" above to detect all sheet tabs and assign them in one click.</div>
 
       <div class="map-group-title">Pokémon Headers (Header Name or Column Letter e.g. K, L, M)</div>
       <label class="map-field">Pokemon: <input type="text" id="hdr_pokemon" class="map-input" value="" placeholder="Name or A"></label>
@@ -423,8 +433,6 @@
       <label class="map-field">Target: <input type="text" id="hdr_target" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Priority (Opt): <input type="text" id="hdr_priority" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Flags (Opt): <input type="text" id="hdr_flags" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Z Move Power (Opt): <input type="text" id="hdr_zmove_power" class="map-input" value="" placeholder="Z-Power / Z BP"></label>
-      <label class="map-field">Z Move Effect (Opt): <input type="text" id="hdr_zmove_effect" class="map-input" value="" placeholder="Z-Effect / Z Status"></label>
       <label class="map-field">Effect: <input type="text" id="hdr_move_effect" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Learned By: <input type="text" id="hdr_move_learnedby" class="map-input" value="" placeholder=""></label>
 
@@ -525,30 +533,6 @@
       Sassy: { plus: 'spd', minus: 'spe' }, Serious: {}, Timid: { plus: 'spe', minus: 'atk' }
     };
 
-    // Standard Pokémon Showdown Z-Move Base Power conversion table (from sim/battle-actions.ts)
-    const Z_MOVE_BP_TABLE = [
-      { maxBp: 55, zBp: 100 },
-      { maxBp: 65, zBp: 120 },
-      { maxBp: 75, zBp: 140 },
-      { maxBp: 85, zBp: 160 },
-      { maxBp: 95, zBp: 175 },
-      { maxBp: 100, zBp: 180 }, // e.g., Earthquake (100 BP -> 180 BP)
-      { maxBp: 110, zBp: 185 },
-      { maxBp: 115, zBp: 190 }, // e.g., Close Combat / Outrage (120+ BP -> 190-200 BP)
-      { maxBp: 125, zBp: 195 },
-      { maxBp: 130, zBp: 200 }
-    ];
-
-    function getStandardZMovePower(bp) {
-      const power = Number(bp) || 0;
-      if (power <= 0) return 0;
-      if (power >= 120) return 200; // Outrage (120 BP) -> 200 BP Z-Move
-      for (const tier of Z_MOVE_BP_TABLE) {
-        if (power <= tier.maxBp) return tier.zBp;
-      }
-      return 200;
-    }
-
     const BUILTIN_PRESETS = {
       "Fusion Revolution": {
         "name": "Fusion Revolution",
@@ -560,7 +544,7 @@
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "Atk", "hdr_def": "Def", "hdr_spa": "SpA", "hdr_spd": "SpD", "hdr_spe": "Spe",
           "hdr_weight": "", "hdr_learnset": "", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "", "hdr_move_type": "", "hdr_bp": "", "hdr_pp": "", "hdr_acc": "", "hdr_category": "",
-          "hdr_target": "", "hdr_priority": "", "hdr_flags": "", "hdr_zmove_power": "", "hdr_zmove_effect": "",
+          "hdr_target": "", "hdr_priority": "", "hdr_flags": "",
           "hdr_move_effect": "", "hdr_move_learnedby": "",
           "hdr_abilityname": "Fused Ability", "hdr_ability_effect": "Ability Effect", "hdr_ability_learnedby": "",
           "hdr_item_name": "", "hdr_item_effect": "", "hdr_item_fling": ""
@@ -576,7 +560,7 @@
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "Atk", "hdr_def": "Def", "hdr_spa": "SpA", "hdr_spd": "SpD", "hdr_spe": "Spe",
           "hdr_weight": "", "hdr_learnset": "Movepool", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "Move Name", "hdr_move_type": "Type", "hdr_bp": "Power", "hdr_pp": "Base PP", "hdr_acc": "Accuracy", "hdr_category": "Category",
-          "hdr_target": "Target", "hdr_priority": "", "hdr_flags": "Properties", "hdr_zmove_power": "", "hdr_zmove_effect": "",
+          "hdr_target": "Target", "hdr_priority": "", "hdr_flags": "Properties",
           "hdr_move_effect": "Effect", "hdr_move_learnedby": "Learned By",
           "hdr_abilityname": "Name", "hdr_ability_effect": "Effect", "hdr_ability_learnedby": "Learned By",
           "hdr_item_name": "Name", "hdr_item_effect": "Effect", "hdr_item_fling": "Fling Power"
@@ -592,7 +576,7 @@
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "ATK", "hdr_def": "DEF", "hdr_spa": "SPA", "hdr_spd": "SPD", "hdr_spe": "SPE",
           "hdr_weight": "kg", "hdr_learnset": "Moves", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "", "hdr_move_type": "", "hdr_bp": "", "hdr_pp": "", "hdr_acc": "", "hdr_category": "",
-          "hdr_target": "", "hdr_priority": "", "hdr_flags": "", "hdr_zmove_power": "", "hdr_zmove_effect": "",
+          "hdr_target": "", "hdr_priority": "", "hdr_flags": "",
           "hdr_move_effect": "", "hdr_move_learnedby": "",
           "hdr_abilityname": "", "hdr_ability_effect": "", "hdr_ability_learnedby": "",
           "hdr_item_name": "", "hdr_item_effect": "", "hdr_item_fling": ""
@@ -607,17 +591,17 @@
       'hdr_stats_combined', 'hdr_hp', 'hdr_atk', 'hdr_def', 'hdr_spa', 'hdr_spd', 'hdr_spe',
       'hdr_weight', 'hdr_learnset', 'hdr_movepool_add', 'hdr_movepool_rem',
       'hdr_movename', 'hdr_move_type', 'hdr_bp', 'hdr_pp', 'hdr_acc', 'hdr_category',
-      'hdr_target', 'hdr_priority', 'hdr_flags', 'hdr_zmove_power', 'hdr_zmove_effect',
+      'hdr_target', 'hdr_priority', 'hdr_flags',
       'hdr_move_effect', 'hdr_move_learnedby',
       'hdr_abilityname', 'hdr_ability_effect', 'hdr_ability_learnedby',
       'hdr_item_name', 'hdr_item_effect', 'hdr_item_fling'
     ];
 
     const TAB_CANDIDATE_ALIASES = {
-      pokemon: ['Pokedex', 'New Pokemon', 'New Pokémon', 'Custom Pokemon', 'Custom Pokémon', 'Pokemon', 'Pokémon', 'Mons', 'Roster', 'Dex', 'Slates', 'List of Fusions', 'Sheet1'],
+      pokemon: ['Pokedex', 'New Pokemon', 'New Pokémon', 'Custom Pokemon', 'Custom Pokémon', 'Pokemon', 'Pokémon', 'Mons', 'Roster', 'Dex', 'Slates', 'List of Fusions', 'Megas', 'Mega Evolutions', 'Sheet1'],
       moves: ['Moves', 'New Moves', 'Custom Moves', 'Signature Moves', 'Move Changes'],
       abilities: ['Abilities', 'New Abilities', 'Custom Abilities', 'Ability Changes'],
-      items: ['Items', 'New Items', 'Custom Items']
+      items: ['Items', 'New Items', 'Custom Items', 'Mega Stones']
     };
 
     const HIGH_UTILITY_STATUS = new Set([
@@ -733,6 +717,23 @@
       if (el && newVal && !el.value.trim()) el.value = newVal;
     }
 
+    function splitTabSpecifiers(rawStr) {
+      return String(rawStr || '')
+        .split(/[,;\n]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function appendUniqueTabToken(inputId, token) {
+      const el = document.getElementById(inputId);
+      if (!el || !token) return;
+      const existing = splitTabSpecifiers(el.value);
+      if (!existing.some(x => x.toLowerCase() === token.toLowerCase())) {
+        existing.push(token);
+      }
+      el.value = existing.join(', ');
+    }
+
     function columnLetterToIndex(str) {
       const clean = String(str || '').trim().toUpperCase();
       if (!/^[A-Z]{1,2}$/.test(clean)) return -1;
@@ -753,7 +754,11 @@
 
     function recordFieldSource(section, fieldLabel, tabName, headerLabel) {
       if (!SECTION_SOURCES[section] || !headerLabel) return;
-      if (tabName) SECTION_SOURCES[section].tab = tabName;
+      if (tabName) {
+        const curTabs = SECTION_SOURCES[section].tab ? SECTION_SOURCES[section].tab.split(', ') : [];
+        if (!curTabs.includes(tabName)) curTabs.push(tabName);
+        SECTION_SOURCES[section].tab = curTabs.join(', ');
+      }
       SECTION_SOURCES[section].fields[fieldLabel] = headerLabel;
     }
 
@@ -1070,10 +1075,170 @@
     async function fetchSheetTab(sheetId, { sheetName = null, gid = null } = {}) {
       const params = new URLSearchParams({ tqx: 'out:json' });
       if (sheetName) params.set('sheet', sheetName);
-      else if (gid) params.set('gid', gid);
+      else if (gid !== null && gid !== undefined && gid !== '') params.set('gid', String(gid));
       const res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?${params.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return parseGvizResponse(await res.text());
+    }
+
+    async function fetchSheetTabBySpecifier(sheetId, spec) {
+      const clean = String(spec || '').trim();
+      if (!clean) return null;
+      const gidMatch = clean.match(/^gid\s*:\s*(\d+)$/i);
+      if (gidMatch) {
+        return fetchSheetTab(sheetId, { gid: gidMatch[1] }).catch(() => null);
+      }
+      return fetchSheetTab(sheetId, { sheetName: clean }).catch(() => null);
+    }
+
+    // ==================== GID / TAB DISCOVERY ====================
+    async function discoverSpreadsheetTabs(sheetId, urlGid = null) {
+      const discovered = [];
+      const seenGids = new Set();
+      const seenNames = new Set();
+
+      const addTabCandidate = (name, gid) => {
+        const cleanName = String(name || '').trim();
+        const cleanGid = gid !== null && gid !== undefined && gid !== '' ? String(gid).trim() : null;
+        if (cleanGid && seenGids.has(cleanGid)) return;
+        if (!cleanGid && cleanName && seenNames.has(cleanName.toLowerCase())) return;
+        if (cleanGid) seenGids.add(cleanGid);
+        if (cleanName) seenNames.add(cleanName.toLowerCase());
+        discovered.push({ name: cleanName, gid: cleanGid });
+      };
+
+      // 1) Scrape /htmlview or /pubhtml tab switcher metadata
+      for (const endpoint of ['htmlview', 'pubhtml']) {
+        try {
+          const res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/${endpoint}`);
+          if (!res.ok) continue;
+          const html = await res.text();
+
+          // Pattern A: items.push({name: "...", pageUrl: "...", gid: "...", ...})
+          const pushRe = /items\.push\(\s*\{[\s\S]*?name\s*:\s*(['"])((?:\\.|(?!\1).)*)\1[\s\S]*?gid\s*:\s*(['"]?)(\d+)\3/g;
+          let m;
+          while ((m = pushRe.exec(html)) !== null) {
+            const unescapedName = m[2].replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\(['"\\])/g, '$1');
+            addTabCandidate(unescapedName, m[4]);
+          }
+
+          // Pattern B: id="sheet-button-12345">Tab Name</li>
+          const btnRe = /id=["']sheet-button-(\d+)["'][^>]*>([\s\S]*?)<\/(?:li|a|div)>/gi;
+          while ((m = btnRe.exec(html)) !== null) {
+            const label = m[2].replace(/<[^>]+>/g, '').trim();
+            if (label) addTabCandidate(label, m[1]);
+          }
+
+          if (discovered.length > 0) break;
+        } catch (_) {}
+      }
+
+      // 2) Ensure URL's #gid is included if present
+      if (urlGid) addTabCandidate('', urlGid);
+
+      // 3) Fallback: probe common alias names if HTML view returned nothing
+      if (discovered.length === 0) {
+        const allAliases = [...new Set([
+          ...TAB_CANDIDATE_ALIASES.pokemon,
+          ...TAB_CANDIDATE_ALIASES.moves,
+          ...TAB_CANDIDATE_ALIASES.abilities,
+          ...TAB_CANDIDATE_ALIASES.items
+        ])];
+        await Promise.all(allAliases.map(async alias => {
+          const rows = await fetchSheetTab(sheetId, { sheetName: alias }).catch(() => null);
+          if (rows && rows.length) addTabCandidate(alias, null);
+        }));
+      }
+
+      // Inspect rows and auto-classify each discovered tab
+      const results = await Promise.all(discovered.map(async tab => {
+        const rows = tab.name
+          ? await fetchSheetTab(sheetId, { sheetName: tab.name }).catch(() => null)
+          : (tab.gid ? await fetchSheetTab(sheetId, { gid: tab.gid }).catch(() => null) : null);
+        if (!rows || !rows.length) return null;
+        const kind = classifyTableType(rows);
+        const cols = Object.keys(rows[0]).filter(k => k !== '__rawCells' && k !== '__rawHeaders' && !k.startsWith('__col_')).slice(0, 6);
+        const token = tab.name || `gid:${tab.gid}`;
+        return {
+          name: tab.name || `gid:${tab.gid}`,
+          gid: tab.gid,
+          token,
+          rowCount: rows.length,
+          kind,
+          sampleCols: cols
+        };
+      }));
+
+      return results.filter(Boolean);
+    }
+
+    async function handleDiscoverTabs() {
+      const parsed = parseSheetUrl(document.getElementById('sheetUrl').value);
+      const statusBar = document.getElementById('statusBar');
+      const drawer = document.getElementById('discoveredTabsDrawer');
+      if (!parsed) {
+        statusBar.textContent = 'Please enter a valid Google Sheets URL or Spreadsheet ID before discovering tabs.';
+        return;
+      }
+
+      statusBar.textContent = 'Probing spreadsheet tabs and GIDs...';
+      const tabs = await discoverSpreadsheetTabs(parsed.sheetId, parsed.gid);
+      if (!tabs.length) {
+        drawer.classList.remove('open');
+        statusBar.textContent = 'Could not discover tabs. Make sure the Google Sheet is shared as "Anyone with the link can view".';
+        return;
+      }
+
+      // Auto-populate empty tab boxes with discovered matches
+      const pokeTabs = tabs.filter(t => t.kind === 'pokemon').map(t => t.token);
+      const moveTabs = tabs.filter(t => t.kind === 'moves').map(t => t.token);
+      const ablTabs = tabs.filter(t => t.kind === 'abilities').map(t => t.token);
+      const itemTabs = tabs.filter(t => t.kind === 'items').map(t => t.token);
+
+      if (pokeTabs.length && !valOf('tab_pokemon')) document.getElementById('tab_pokemon').value = pokeTabs.join(', ');
+      if (moveTabs.length && !valOf('tab_moves')) document.getElementById('tab_moves').value = moveTabs.join(', ');
+      if (ablTabs.length && !valOf('tab_abilities')) document.getElementById('tab_abilities').value = ablTabs.join(', ');
+      if (itemTabs.length && !valOf('tab_items')) document.getElementById('tab_items').value = itemTabs.join(', ');
+
+      drawer.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <strong style="color:#8ab4f8;">Discovered Sheet Tabs (${tabs.length})</strong>
+          <button type="button" id="closeDiscoveredTabsBtn" style="padding:2px 6px;font-size:0.7rem;">Hide</button>
+        </div>
+        ${tabs.map(t => `
+          <div class="discovered-tab-row">
+            <div class="discovered-tab-meta">
+              <strong style="color:#fff;">${escHtml(t.name)}</strong>
+              ${t.gid ? `<span class="source-pill">gid: ${escHtml(t.gid)}</span>` : ''}
+              <span class="custom-badge">${escHtml(t.kind.toUpperCase())} (${t.rowCount} rows)</span>
+              ${t.sampleCols.length ? `<span class="desc-text">[${escHtml(t.sampleCols.join(', '))}]</span>` : ''}
+            </div>
+            <div class="discovered-tab-btns">
+              <button type="button" data-set-target="tab_pokemon" data-token="${escHtml(t.token)}">→ Pokémon</button>
+              <button type="button" data-append-target="tab_pokemon" data-token="${escHtml(t.token)}">+ Append Pokémon</button>
+              <button type="button" data-set-target="tab_moves" data-token="${escHtml(t.token)}">→ Moves</button>
+              <button type="button" data-set-target="tab_abilities" data-token="${escHtml(t.token)}">→ Abilities</button>
+              <button type="button" data-set-target="tab_items" data-token="${escHtml(t.token)}">→ Items</button>
+            </div>
+          </div>
+        `).join('')}
+      `;
+      drawer.classList.add('open');
+
+      document.getElementById('closeDiscoveredTabsBtn')?.addEventListener('click', () => drawer.classList.remove('open'));
+      drawer.querySelectorAll('button[data-set-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById(btn.dataset.setTarget);
+          if (inp) inp.value = btn.dataset.token;
+        });
+      });
+      drawer.querySelectorAll('button[data-append-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appendUniqueTabToken(btn.dataset.appendTarget, btn.dataset.token);
+        });
+      });
+
+      statusBar.textContent = `Discovered ${tabs.length} tab(s). Review tab assignments above and click Initial Load or Final Load.`;
     }
 
     function normalizeHeaderKey(k) { return String(k || '').replace(/__\d+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
@@ -1154,8 +1319,6 @@
         setValIfEmpty('hdr_target', findCol(['Target']));
         setValIfEmpty('hdr_priority', findCol(['Priority', 'Prio']));
         setValIfEmpty('hdr_flags', findCol(['Flags', 'Properties']));
-        setValIfEmpty('hdr_zmove_power', findCol(['Z Move Power', 'Z-Move Power', 'Z-Power', 'Z Power', 'Z BP']));
-        setValIfEmpty('hdr_zmove_effect', findCol(['Z Move Effect', 'Z-Move Effect', 'Z-Effect', 'Z Effect', 'Z Status']));
         setValIfEmpty('hdr_move_effect', findCol(['Effect', 'shortDesc', 'Description', 'Desc']));
         setValIfEmpty('hdr_move_learnedby', findCol(['Learned By', 'Distribution', 'User', 'Pokemon']));
       } else if (section === 'abilities') {
@@ -1268,7 +1431,7 @@
 
     function ingestPokemonRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'pokemon');
-      SECTION_SOURCES.pokemon.tab = tabLabel;
+      recordFieldSource('pokemon', 'Name', tabLabel, '');
       for (const row of rows) {
         const nameR = resolveField(row, strictManual ? [valOf('hdr_pokemon')] : [valOf('hdr_pokemon'), 'Fusion Name', 'Name', 'Pokemon', 'Pokémon', 'Species', 'Mon'], !strictManual);
         const rawName = nameR.value;
@@ -1339,7 +1502,7 @@
 
     function ingestMoveRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'moves');
-      SECTION_SOURCES.moves.tab = tabLabel;
+      recordFieldSource('moves', 'Move Name', tabLabel, '');
       for (const row of rows) {
         const nameR = resolveField(row, strictManual ? [valOf('hdr_movename')] : [valOf('hdr_movename'), 'Move Name', 'Name', 'Move'], !strictManual);
         if (!nameR.value) continue;
@@ -1356,8 +1519,6 @@
         const targetR = resolveField(row, strictManual ? [valOf('hdr_target')] : [valOf('hdr_target'), 'Target'], !strictManual);
         const prioR = resolveField(row, strictManual ? [valOf('hdr_priority')] : [valOf('hdr_priority'), 'Priority', 'Prio'], !strictManual);
         const flagsR = resolveField(row, strictManual ? [valOf('hdr_flags')] : [valOf('hdr_flags'), 'Flags', 'Properties'], !strictManual);
-        const zPowR = resolveField(row, strictManual ? [valOf('hdr_zmove_power')] : [valOf('hdr_zmove_power'), 'Z Move Power', 'Z-Move Power', 'Z-Power', 'Z Power', 'Z BP'], !strictManual);
-        const zEffR = resolveField(row, strictManual ? [valOf('hdr_zmove_effect')] : [valOf('hdr_zmove_effect'), 'Z Move Effect', 'Z-Move Effect', 'Z-Effect', 'Z Effect', 'Z Status'], !strictManual);
         const effR = resolveField(row, strictManual ? [valOf('hdr_move_effect')] : [valOf('hdr_move_effect'), 'Effect', 'shortDesc', 'Short Description', 'Description', 'Desc'], !strictManual);
 
         if (typeR.source) recordFieldSource('moves', 'Type', tabLabel, typeR.source);
@@ -1368,8 +1529,6 @@
         if (targetR.source) recordFieldSource('moves', 'Target', tabLabel, targetR.source);
         if (prioR.source) recordFieldSource('moves', 'Priority', tabLabel, prioR.source);
         if (flagsR.source) recordFieldSource('moves', 'Flags', tabLabel, flagsR.source);
-        if (zPowR.source) recordFieldSource('moves', 'Z Move Power', tabLabel, zPowR.source);
-        if (zEffR.source) recordFieldSource('moves', 'Z Move Effect', tabLabel, zEffR.source);
         if (effR.source) recordFieldSource('moves', 'Effect', tabLabel, effR.source);
 
         MOD_MOVES[id] = {
@@ -1382,8 +1541,6 @@
           target: targetR.value || (strictManual ? '' : (baseM?.target || '')),
           priority: prioR.value || (strictManual ? '' : (baseM?.priority ?? '')),
           flags: flagsR.value || (strictManual ? '' : (baseM?.flags ? Object.keys(baseM.flags).join(', ') : '')),
-          zMovePower: zPowR.value || '',
-          zMoveEffect: zEffR.value || '',
           effect: effR.value,
           sourceLabel: `${tabLabel} → ${effR.source || nameR.source || 'Moves'}`
         };
@@ -1401,8 +1558,9 @@
 
     function ingestAbilityRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'abilities');
-      SECTION_SOURCES.abilities.tab = tabLabel;
-      const isSharedWithPokemonTab = tabLabel && SECTION_SOURCES.pokemon.tab && tabLabel.toLowerCase() === SECTION_SOURCES.pokemon.tab.toLowerCase();
+      recordFieldSource('abilities', 'Ability Name', tabLabel, '');
+      const pokemonTabs = splitTabSpecifiers(SECTION_SOURCES.pokemon.tab).map(t => t.toLowerCase());
+      const isSharedWithPokemonTab = tabLabel && pokemonTabs.includes(tabLabel.toLowerCase());
       for (const row of rows) {
         const nameR = resolveField(row, strictManual ? [valOf('hdr_abilityname')] : [valOf('hdr_abilityname'), 'Ability Name', 'Fused Ability', 'Name', 'Ability'], !strictManual);
         if (!nameR.value) continue;
@@ -1435,7 +1593,7 @@
 
     function ingestItemRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'items');
-      SECTION_SOURCES.items.tab = tabLabel;
+      recordFieldSource('items', 'Item', tabLabel, '');
       for (const row of rows) {
         const nameR = resolveField(row, strictManual ? [valOf('hdr_item_name')] : [valOf('hdr_item_name'), 'Item', 'Name', 'Item Name'], !strictManual);
         if (!nameR.value) continue;
@@ -1477,26 +1635,45 @@
       resetModState();
 
       const tabRowsCache = new Map();
-      const getTabRowsCached = async tabName => {
-        const key = tabName.toLowerCase();
+      const getTabRowsCached = async spec => {
+        const key = String(spec || '').trim().toLowerCase();
         if (tabRowsCache.has(key)) return tabRowsCache.get(key);
-        const promise = fetchSheetTab(parsed.sheetId, { sheetName: tabName }).catch(() => null);
+        const promise = fetchSheetTabBySpecifier(parsed.sheetId, spec);
         tabRowsCache.set(key, promise);
         return promise;
       };
 
       const tryTabSection = async (tabInputId, sectionKey, ingestFn) => {
-        const configuredName = valOf(tabInputId);
-        const candidates = isManualFinalLoad
-          ? (configuredName ? [configuredName] : [])
-          : (configuredName ? [configuredName] : (sectionKey ? (TAB_CANDIDATE_ALIASES[sectionKey] || []) : []));
+        const configuredSpecs = splitTabSpecifiers(valOf(tabInputId));
+        if (configuredSpecs.length > 0) {
+          let loadedAny = false;
+          for (const spec of configuredSpecs) {
+            const rows = await getTabRowsCached(spec);
+            if (rows && rows.length) {
+              ingestFn(rows, spec, isManualFinalLoad);
+              loadedAny = true;
+            }
+          }
+          return loadedAny;
+        }
+
+        if (isManualFinalLoad) return false;
+
+        const candidates = sectionKey ? (TAB_CANDIDATE_ALIASES[sectionKey] || []) : [];
+        const matchedTokens = [];
         for (const tabName of candidates) {
           const rows = await getTabRowsCached(tabName);
           if (rows && rows.length) {
-            if (!isManualFinalLoad) { const tabEl = document.getElementById(tabInputId); if (tabEl && !tabEl.value.trim()) tabEl.value = tabName; }
-            ingestFn(rows, tabName, isManualFinalLoad);
-            return true;
+            ingestFn(rows, tabName, false);
+            matchedTokens.push(tabName);
+            // For Pokémon, allow picking up both Pokedex + Megas if both exist
+            if (sectionKey !== 'pokemon') break;
           }
+        }
+        if (matchedTokens.length > 0) {
+          const tabEl = document.getElementById(tabInputId);
+          if (tabEl && !tabEl.value.trim()) tabEl.value = matchedTokens.join(', ');
+          return true;
         }
         return false;
       };
@@ -1532,7 +1709,7 @@
       const loadModeLabel = isManualFinalLoad ? 'Final Load' : 'Initial Load';
 
       statusBar.textContent = (loadedTabsCount === 0 && totalMons === 0 && moveCount === 0 && ablCount === 0 && itemCount === 0)
-        ? `${loadModeLabel}: Could not read tabs. Ensure the sheet is shared as "Anyone with the link can view", check tab names, or use Paste TSV/CSV.`
+        ? `${loadModeLabel}: Could not read tabs. Try "Discover Tabs / GIDs", ensure the sheet is shared as "Anyone with the link can view", or use Paste TSV/CSV.`
         : `${loadModeLabel}: Loaded ${newMons} new Pokémon and ${totalMons - newMons} modded Pokémon (${moveCount} custom moves, ${ablCount} abilities, ${itemCount} items).`;
 
       renderView();
@@ -1697,7 +1874,6 @@
       const formeSuffix = megaVariant ? `Mega-${megaVariant}` : 'Mega';
       const canonicalMegaName = `${canonicalBaseName}-${formeSuffix}`;
 
-      // Look for a matching Mega Stone in MOD_ITEMS or BASE_ITEMS
       let matchedStoneName = '';
       const allItemEntries = [...Object.values(MOD_ITEMS), ...Object.values(BASE_ITEMS)];
       for (const it of allItemEntries) {
@@ -1748,7 +1924,6 @@
       let baseSpecies = '';
       let megaTarget = '';
 
-      // Try extracting target Mega form & holder species from effect description first
       const effMatch = desc.match(/(?:held by|if held by|allows)\s+([A-Z][a-zA-Z0-9' .-]+?)\s+to\s+Mega\s+Evolve(?:\s+into\s+(Mega\s+[A-Z][a-zA-Z0-9' .-]+|[A-Z][a-zA-Z0-9' .-]+?-Mega(?:-[XY])?))?/i);
       if (effMatch) {
         baseSpecies = effMatch[1].trim();
@@ -1763,7 +1938,6 @@
         }
       }
 
-      // Cross-reference against detected Mega Evolutions in MOD_DEX
       if (!megaTarget) {
         for (const [monId, mon] of Object.entries(MOD_DEX)) {
           const megaInfo = detectMegaEvolutionInfo(monId, mon);
@@ -1775,7 +1949,6 @@
         }
       }
 
-      // Fallback derivation from "<Species>ite" / "<Species>ite X"
       if (!baseSpecies) {
         const stemMatch = itemName.match(/^([a-zA-Z0-9' -]+?)(?:i?te)(?:\s+([XY]))?$/i);
         if (stemMatch) {
@@ -1797,6 +1970,185 @@
       };
     }
 
+    // ==================== COMMENTED MOVE EFFECT PARSER FROM SHORTDESC ====================
+    function inferCommentedMoveEffects(move, isStatusMove, bpNum) {
+      const text = pickEffectFirstDescription(move);
+      if (!text) return [];
+      const low = text.toLowerCase();
+      const lines = [];
+
+      const STAT_WORD_MAP = [
+        { re: /\b(?:attack|atk)\b/i, key: 'atk' },
+        { re: /\b(?:sp\.?\s*atk|special\s+attack|spa)\b/i, key: 'spa' },
+        { re: /\b(?:sp\.?\s*def|special\s+defense|spd)\b/i, key: 'spd' },
+        { re: /\b(?:defense|def)\b/i, key: 'def' },
+        { re: /\b(?:speed|spe)\b/i, key: 'spe' },
+        { re: /\b(?:accuracy|acc)\b/i, key: 'accuracy' },
+        { re: /\b(?:evasion|evasiveness)\b/i, key: 'evasion' }
+      ];
+
+      const parseStatChanges = fragment => {
+        const changes = {};
+        if (/\ball\s+stats\b/i.test(fragment)) {
+          const deltaM = fragment.match(/([+-]\d+)|(?:by|raises?|boosts?|lowers?|drops?|falls?)\s+(\d+)/i);
+          let amt = 1;
+          if (deltaM) amt = deltaM[1] ? Number(deltaM[1]) : Number(deltaM[2]);
+          if (/\b(?:lowers?|drops?|falls?|reduces?|-\d)\b/i.test(fragment) && amt > 0) amt = -amt;
+          return { atk: amt, def: amt, spa: amt, spd: amt, spe: amt };
+        }
+        const chunks = fragment.split(/,|and|\./i);
+        for (const chunk of chunks) {
+          for (const st of STAT_WORD_MAP) {
+            if (st.re.test(chunk)) {
+              let delta = 0;
+              const signed = chunk.match(/([+-]\d+)/);
+              if (signed) {
+                delta = Number(signed[1]);
+              } else {
+                const numM = chunk.match(/\b(\d+)\b/);
+                const mag = numM ? Number(numM[1]) : (/\b(?:sharply|drastically|harshly|severely)\b/i.test(chunk) ? 2 : 1);
+                const isNeg = /\b(?:lowers?|drops?|falls?|reduces?|decreases?)\b/i.test(chunk);
+                delta = isNeg ? -mag : mag;
+              }
+              if (delta !== 0) changes[st.key] = delta;
+            }
+          }
+        }
+        return changes;
+      };
+
+      const formatStatObj = obj => `{${Object.entries(obj).map(([k, v]) => `${k}: ${v}`).join(', ')}}`;
+
+      // 1) Drain / Recovery of damage dealt (e.g., "User recovers 50% of damage dealt.")
+      const drainMatch = low.match(/(?:recovers?|heals?|drains?)\s+(\d+)%\s+of\s+(?:the\s+)?damage\s+dealt/);
+      if (drainMatch) {
+        const pct = Number(drainMatch[1]);
+        const frac = pct === 50 ? '[1, 2]' : pct === 75 ? '[3, 4]' : pct === 25 ? '[1, 4]' : `[${pct}, 100]`;
+        lines.push(`// drain: ${frac},`);
+      }
+
+      // 2) Max HP Heal (e.g., "User heals 50% of max HP.")
+      const maxHpHealMatch = low.match(/(?:user\s+)?(?:recovers?|heals?|restores?)\s+(\d+)%\s+of\s+(?:their\s+|its\s+)?max(?:imum)?\s+hp/);
+      if (maxHpHealMatch) {
+        const pct = Number(maxHpHealMatch[1]);
+        const frac = pct === 50 ? '[1, 2]' : pct === 25 ? '[1, 4]' : pct === 33 ? '[1, 3]' : `[${pct}, 100]`;
+        lines.push(`// heal: ${frac},`);
+      }
+
+      // 3) User loses % of max HP or recoil (e.g., "User loses 50% of their max HP.")
+      const maxHpLossMatch = low.match(/user\s+loses\s+(\d+)%\s+of\s+(?:their\s+|its\s+)?max(?:imum)?\s+hp/);
+      if (maxHpLossMatch) {
+        const pct = Number(maxHpLossMatch[1]);
+        if (pct === 50) {
+          lines.push(`// mindBlownRecoil: true,`);
+        } else {
+          lines.push(`// onAfterMove(pokemon) { this.damage(pokemon.baseMaxhp * ${pct} / 100, pokemon, pokemon); },`);
+        }
+      }
+      const recoilMatch = low.match(/(?:takes?|receives?)\s+(\d+)%\s+(?:of\s+(?:the\s+)?damage\s+dealt\s+as\s+)?recoil|(\d+)%\s+recoil/);
+      if (recoilMatch) {
+        const pct = Number(recoilMatch[1] || recoilMatch[2]);
+        const frac = pct === 25 ? '[1, 4]' : pct === 33 ? '[1, 3]' : pct === 50 ? '[1, 2]' : `[${pct}, 100]`;
+        lines.push(`// recoil: ${frac},`);
+      }
+
+      // 4) Multihit (e.g., "Hits twice", "Hits 2-5 times", "Hits 3 times")
+      if (/\bhits\s+(?:twice|2\s+times)\b/.test(low)) {
+        lines.push(`// multihit: 2,`);
+      } else if (/\bhits\s+3\s+times\b/.test(low)) {
+        lines.push(`// multihit: 3,`);
+      } else if (/\bhits\s+2\s*[-–to]+\s*5\s+times\b/.test(low)) {
+        lines.push(`// multihit: [2, 5],`);
+      }
+
+      // 5) Hits through Protect
+      if (/\bhits\s+through\s+protect\b|\bbypasses?\s+protect\b|\bignores?\s+protect\b/.test(low)) {
+        lines.push(`// Note: remove 'protect: 1' from flags to hit through Protect`);
+      }
+
+      // 6) High critical hit ratio
+      if (/\bhigh\s+crit(?:ical)?(?:\s+hit)?\s+ratio\b/.test(low)) {
+        lines.push(`// critRatio: 2,`);
+      } else if (/\balways\s+(?:lands\s+a\s+)?crit(?:ical)?(?:\s+hit)?\b/.test(low)) {
+        lines.push(`// willCrit: true,`);
+      }
+
+      // 7) Secondary status / flinch / confusion / stat chance (e.g., "15% chance to freeze.")
+      const STATUS_MAP = [
+        { re: /\b(?:burn|brn)\b/, code: `status: 'brn'` },
+        { re: /\b(?:freeze|frz)\b/, code: `status: 'frz'` },
+        { re: /\b(?:paralyze|paralysis|par)\b/, code: `status: 'par'` },
+        { re: /\bbadly\s+poison|\btoxic\b/, code: `status: 'tox'` },
+        { re: /\b(?:poison|psn)\b/, code: `status: 'psn'` },
+        { re: /\b(?:sleep|slp)\b/, code: `status: 'slp'` },
+        { re: /\bflinch\b/, code: `volatileStatus: 'flinch'` },
+        { re: /\bconfus(?:e|ion)\b/, code: `volatileStatus: 'confusion'` }
+      ];
+
+      const chanceRe = /(\d+)%\s+chance\s+to\s+([^.;]+)/gi;
+      let cm;
+      let addedSecondary = false;
+      while ((cm = chanceRe.exec(text)) !== null) {
+        const chance = Number(cm[1]);
+        const clause = cm[2].trim();
+        const clauseLow = clause.toLowerCase();
+
+        const stHit = STATUS_MAP.find(s => s.re.test(clauseLow));
+        if (stHit) {
+          lines.push(`// secondary: { chance: ${chance}, ${stHit.code} },`);
+          addedSecondary = true;
+          continue;
+        }
+
+        const statObj = parseStatChanges(clause);
+        if (Object.keys(statObj).length > 0) {
+          const isSelf = /\b(?:user|self|its\s+own|their\s+own)\b/i.test(clause);
+          if (isSelf) {
+            lines.push(`// secondary: { chance: ${chance}, self: { boosts: ${formatStatObj(statObj)} } },`);
+          } else {
+            lines.push(`// secondary: { chance: ${chance}, boosts: ${formatStatObj(statObj)} },`);
+          }
+          addedSecondary = true;
+        }
+      }
+
+      // 8) Guaranteed status / volatile on Status moves (or guaranteed rider)
+      if (!addedSecondary && isStatusMove) {
+        const stHit = STATUS_MAP.find(s => s.re.test(low));
+        if (stHit) {
+          lines.push(`// ${stHit.code},`);
+        }
+      }
+
+      // 9) Self or Target stat changes without "% chance" (e.g., "Speed +1", "Lowers target's Defense by 1")
+      const sentences = text.split(/[.!;]+/).map(s => s.trim()).filter(Boolean);
+      for (const sent of sentences) {
+        if (/\d+%\s+chance/i.test(sent)) continue;
+        const statObj = parseStatChanges(sent);
+        if (!Object.keys(statObj).length) continue;
+
+        const mentionsTarget = /\b(?:target|foe|opponent)\b/i.test(sent);
+        const mentionsUser = /\b(?:user|self)\b/i.test(sent);
+        const allPositive = Object.values(statObj).every(v => v > 0);
+
+        if (isStatusMove && !mentionsUser) {
+          lines.push(`// boosts: ${formatStatObj(statObj)},`);
+        } else if (mentionsUser || (!mentionsTarget && allPositive)) {
+          lines.push(`// self: { boosts: ${formatStatObj(statObj)} },`);
+        } else {
+          lines.push(`// secondary: { chance: 100, boosts: ${formatStatObj(statObj)} },`);
+        }
+      }
+
+      // 10) Fixed damage
+      const fixedDmgMatch = low.match(/\bdeals\s+(\d+)\s+(?:hp\s+)?damage\b/);
+      if (fixedDmgMatch) {
+        lines.push(`// damage: ${Number(fixedDmgMatch[1])},`);
+      }
+
+      return [...new Set(lines)];
+    }
+
     // ==================== TYPESCRIPT CODE GENERATORS ====================
     function generatePokedexTsCode() {
       let dexNum = parseInt(CODE_STATE.pokedexStartDex, 10);
@@ -1806,7 +2158,6 @@
 
       const sorted = Object.entries(MOD_DEX).sort((a, b) => (a[1].sheetOrder ?? 0) - (b[1].sheetOrder ?? 0));
 
-      // Pre-scan Mega Evolutions so base species get otherFormes / formeOrder wired up automatically
       const megaByEntryId = {};
       const megasByBaseId = {};
       sorted.forEach(([id, mon]) => {
@@ -1823,7 +2174,6 @@
       const lines = ['export const Pokedex: {[k: string]: ModdedSpeciesData} = {'];
       const emittedIds = new Set();
 
-      // Inject inherit: true base entries if a Mega Evolution was added for a base mon not explicitly listed in the sheet
       Object.entries(megasByBaseId).forEach(([baseId, megaList]) => {
         if (!MOD_DEX[baseId] && BASE_DEX[baseId]) {
           emittedIds.add(baseId);
@@ -2024,13 +2374,7 @@
         const shortDesc = pickEffectFirstDescription(m);
         const flagsStr = buildMoveFlagsObjectString(m);
         const targetVal = (m.target && String(m.target).trim() && String(m.target).trim() !== '-') ? String(m.target).trim() : 'normal';
-
-        // Z-Move Power & Effect handling per Showdown moves.ts schema
-        const explicitZBpMatch = String(m.zMovePower || '').trim().match(/\d+/);
-        const resolvedZBp = explicitZBpMatch
-          ? Number(explicitZBpMatch[0])
-          : (!isStatusMove && bpNum > 0 ? getStandardZMovePower(bpNum) : null);
-        const rawZEffect = String(m.zMoveEffect || '').trim();
+        const commentedEffectLines = inferCommentedMoveEffects(m, isStatusMove, bpNum);
 
         lines.push(`\t${id}: {`);
         if (baseM) {
@@ -2047,32 +2391,11 @@
         lines.push(`\t\tshortDesc: "${escapeTsDoubleQuotes(shortDesc)}",`);
         lines.push(`\t\tpriority: ${prioNum},`);
         lines.push(`\t\tflags: ${flagsStr},`);
-        lines.push(`\t\t/*onPrepareHit(target, pokemon, move) {`);
-        lines.push(`\t\t\tthis.attrLastMove('[still]');`);
-        lines.push(`\t\t\tthis.add('-anim', pokemon, "", target);`);
-        lines.push(`\t\t},*/`);
+        if (commentedEffectLines.length) {
+          commentedEffectLines.forEach(cl => lines.push(`\t\t${cl}`));
+        }
         lines.push(`\t\tsecondary: null,`);
         lines.push(`\t\ttarget: "${escapeTsDoubleQuotes(targetVal)}",`);
-
-        if (resolvedZBp !== null || rawZEffect) {
-          lines.push(`\t\tzMove: {`);
-          if (resolvedZBp !== null) {
-            lines.push(`\t\t\tbasePower: ${resolvedZBp},`);
-          }
-          if (rawZEffect) {
-            if (isStatusMove) {
-              lines.push(`\t\t\teffect: "${escapeTsDoubleQuotes(rawZEffect)}",`);
-            } else {
-              lines.push(`\t\t\t// effect: "${escapeTsDoubleQuotes(rawZEffect)}", // if applicable or for status moves`);
-            }
-          } else {
-            lines.push(`\t\t\t// effect: "", // if applicable or for status moves`);
-          }
-          lines.push(`\t\t},`);
-        } else {
-          lines.push(`\t\t// zMove: { effect: "" }, // if applicable or for status moves`);
-        }
-
         lines.push(`\t},`);
       });
       lines.push('};');
@@ -3152,8 +3475,7 @@
           getPokemonWithMove(m.id).some(p => p.toLowerCase().includes(q))
         );
         const cardsHtml = moves.length ? moves.map(m => {
-          const zBits = [m.zMovePower ? `Z-Power: ${escHtml(m.zMovePower)}` : '', m.zMoveEffect ? `Z-Effect: ${escHtml(m.zMoveEffect)}` : ''].filter(Boolean).join(' / ');
-          const tfParts = [m.target ? `Target: ${escHtml(m.target)}` : '', m.flags ? `Flags: ${escHtml(m.flags)}` : '', zBits].filter(Boolean).join(' / ');
+          const tfParts = [m.target ? `Target: ${escHtml(m.target)}` : '', m.flags ? `Flags: ${escHtml(m.flags)}` : ''].filter(Boolean).join(' / ');
           return `<div class="custom-card"><div class="custom-card-header"><div><strong>${escHtml(m.name)}</strong><span class="move-meta-inline">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}<span>${escHtml(formatBpLabel(m.basePower))}</span><span>${escHtml(formatAccLabel(m.accuracy))}</span><span>${escHtml(formatPpLabel(m.pp))}</span>${m.priority !== '' && m.priority !== undefined ? `<span>Priority: ${escHtml(m.priority)}</span>` : ''}</span></div>${m.sourceLabel ? `<span class="inline-source-tag">${escHtml(m.sourceLabel)}</span>` : ''}</div>${tfParts ? `<div class="move-target-flags">${tfParts}</div>` : ''}${m.descText ? `<div class="desc-text">${escHtml(m.descText)}</div>` : ''}${renderCollapsibleMonList('Distribution', getPokemonWithMove(m.id))}</div>`;
         }).join('') : '<div class="desc-text">No custom moves found.</div>';
         pane.innerHTML = `${renderSourceStripHtml('moves')}<div class="detail-header"><div><strong style="font-size:1.15rem;">Custom Moves (${moves.length})</strong></div></div><div class="section">${cardsHtml}</div>`;
@@ -3316,6 +3638,8 @@
     }
 
     // ==================== EVENT LISTENERS ====================
+    document.getElementById('discoverTabsBtn').addEventListener('click', handleDiscoverTabs);
+
     document.getElementById('initialLoadBtn').addEventListener('click', () => runSheetLoad(false));
     document.getElementById('topInitialLoadBtn').addEventListener('click', () => runSheetLoad(false));
     document.getElementById('footerInitialLoadBtn').addEventListener('click', () => runSheetLoad(false));
