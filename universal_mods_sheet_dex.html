@@ -2928,7 +2928,12 @@
           th.addEventListener('click', () => {
             const k = th.dataset.sortStat;
             if (TB_STAT_SORT_KEY === k) {
-              TB_STAT_SORT_DIR = -TB_STAT_SORT_DIR;
+              if (TB_STAT_SORT_DIR === -1) {
+                TB_STAT_SORT_DIR = 1;
+              } else {
+                TB_STAT_SORT_KEY = '';
+                TB_STAT_SORT_DIR = -1;
+              }
             } else {
               TB_STAT_SORT_KEY = k;
               TB_STAT_SORT_DIR = -1;
@@ -2936,7 +2941,6 @@
             renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
           });
         });
-
         previewEl.querySelectorAll('tr[data-pick-mon]').forEach(tr => {
           tr.addEventListener('click', () => {
             const pickId = tr.dataset.pickMon;
