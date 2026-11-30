@@ -16,7 +16,7 @@
     .preset-io-box.open { display: block; }
     .discovered-tabs-drawer { background: #13171e; border: 1px solid #2c3849; padding: 7px 9px; margin-bottom: 6px; display: none; font-size: 0.75rem; }
     .discovered-tabs-drawer.open { display: block; }
-   .discovered-tab-row {
+    .discovered-tab-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -138,7 +138,7 @@
     .code-sub-label { font-size: 0.82rem; font-weight: bold; color: #ffcc66; margin: 12px 0 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
     /* Teambuilder Live Dex Picker + Compact EVs */
-   .tb-compact-evs-outer { width: 88%; min-width: 225px; margin-left: auto; }
+    .tb-compact-evs-outer { width: 88%; min-width: 225px; margin-left: auto; }
     .tb-compact-evs { background: #1c2026; border: 1px solid #474e5c; border-radius: 3px; padding: 6px 8px; font-size: 0.7rem; }
     .tb-compact-evs-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; color: #b8c2d1; font-size: 0.68rem; }
     .tb-compact-ev-row { display: grid; grid-template-columns: 28px 48px 1fr 32px; align-items: center; gap: 5px; margin: 2px 0; }
@@ -151,11 +151,55 @@
     .tb-equip-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 6px; }
     .tb-right-side-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
     .tb-picker-wrap { margin-top: 10px; background: #16181d; border: 1px solid #3d4452; border-radius: 4px; padding: 10px; }
-   .tb-picker-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+    .tb-picker-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
     .tb-picker-detail { min-height: 360px; max-height: 620px; overflow-y: auto; }
-    .tb-mon-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-family: Verdana, sans-serif; }
-    .tb-mon-table th { text-align: left; padding: 5px 6px; background: #232730; color: #c7d4e6; border-bottom: 1px solid #3c4352; font-size: 0.73rem; }
-    .tb-mon-table td { padding: 6px 6px; border-bottom: 1px solid #252932; vertical-align: middle; cursor: pointer; }
+    .tb-mon-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      font-family: Verdana, sans-serif;
+    }
+    .tb-mon-table th {
+      text-align: left;
+      padding: 5px 4px;
+      margin: 0;
+      background: #232730;
+      color: #c7d4e6;
+      border-bottom: 1px solid #3c4352;
+      font-size: 0.72rem;
+      user-select: none;
+    }
+    .tb-mon-table th.tb-sort-stat {
+      text-align: center;
+      cursor: pointer;
+      padding: 5px 2px;
+      white-space: nowrap;
+    }
+    .tb-mon-table th.tb-sort-stat:hover {
+      background: #2e3440;
+      color: #ffcf70;
+    }
+    .tb-mon-table td {
+      padding: 5px 4px;
+      margin: 0;
+      border-bottom: 1px solid #252932;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+    .tb-mon-table td.tb-stat-cell {
+      text-align: center;
+      padding: 5px 2px;
+      margin: 0;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .tb-mon-table td.tb-types-cell {
+      white-space: nowrap;
+    }
+    .tb-mon-table td.tb-types-cell .type-icon-img {
+      height: 16px;
+      margin-right: 2px;
+    }
     .tb-mon-table tr:hover td { background: #20252e; }
     .tb-mon-table tr.active td { background: #293229; }
     .tb-item-card { padding: 7px 9px; margin: 4px 0; background: #151515; border: 1px solid #2c2c2c; border-radius: 3px; cursor: pointer; font-size: 0.82rem; }
@@ -963,7 +1007,6 @@
       return fetchSheetTab(sheetId, { sheetName: clean }).catch(() => null);
     }
 
-    // ==================== CLEAN GID / TAB DISCOVERY ====================
     async function discoverSpreadsheetTabs(sheetId, urlGid = null) {
       const discovered = [];
       const seenGids = new Set();
@@ -1091,7 +1134,6 @@
       statusBar.textContent = `Discovered ${tabs.length} tab(s). Assign your tabs, then click "Discover Headers" under each section.`;
     }
 
-    // ==================== PER-SECTION DISCOVER HEADERS ====================
     async function handleDiscoverSectionHeaders(sectionKey) {
       const parsed = parseSheetUrl(document.getElementById('sheetUrl').value);
       const statusBar = document.getElementById('statusBar');
@@ -1206,7 +1248,6 @@
         setValIfEmpty('hdr_ability1', abil1Col);
         setValIfEmpty('hdr_ability2', abil2Col);
         setValIfEmpty('hdr_ability3', abil3Col);
-        // Only fill combined Abilities (/ sep) if separate Ability 1/2/3 columns are NOT present
         if (!abil1Col && !abil2Col && !abil3Col) {
           setValIfEmpty('hdr_abilities_combined', findCol(['Abilities', 'Ability']));
         }
@@ -1358,7 +1399,6 @@
 
     function ingestPokemonRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'pokemon');
-      recordFieldSource('pokemon', 'Name', tabLabel, '');
       for (const row of rows) {
         const nameR = resolveField(row, strictManual ? [valOf('hdr_pokemon')] : [valOf('hdr_pokemon'), 'Fusion Name', 'Name', 'Pokemon', 'Pokémon', 'Species', 'Mon'], !strictManual);
         const rawName = nameR.value;
@@ -1429,7 +1469,6 @@
 
     function ingestMoveRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'moves');
-      recordFieldSource('moves', 'Move Name', tabLabel, '');
       for (const row of rows) {
         const nameR = resolveField(row, strictManual ? [valOf('hdr_movename')] : [valOf('hdr_movename'), 'Move Name', 'Name', 'Move'], !strictManual);
         if (!nameR.value) continue;
@@ -1485,7 +1524,6 @@
 
     function ingestAbilityRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'abilities');
-      recordFieldSource('abilities', 'Ability Name', tabLabel, '');
       const pokemonTabs = splitTabSpecifiers(SECTION_SOURCES.pokemon.tab).map(t => t.toLowerCase());
       const isSharedWithPokemonTab = tabLabel && pokemonTabs.includes(tabLabel.toLowerCase());
       for (const row of rows) {
@@ -1520,7 +1558,6 @@
 
     function ingestItemRows(rows, tabLabel = 'Sheet', strictManual = false) {
       if (!strictManual) autofillHeadersFromRows(rows, 'items');
-      recordFieldSource('items', 'Item', tabLabel, '');
       for (const row of rows) {
         const nameR = resolveField(row, strictManual ? [valOf('hdr_item_name')] : [valOf('hdr_item_name'), 'Item', 'Name', 'Item Name'], !strictManual);
         if (!nameR.value) continue;
@@ -1544,8 +1581,7 @@
         };
       }
     }
-    
-function resetModState() {
+    function resetModState() {
       MOD_DEX = {}; MOD_MOVES = {}; MOD_ABILITIES = {}; MOD_ITEMS = {};
       MOD_ADDED_MOVES = {}; MOD_REMOVED_MOVES = {}; MOD_FULL_LEARNSETS = {}; MOD_ABILITY_LEARNERS = {};
       SECTION_SOURCES = { pokemon: { tab: '', fields: {} }, moves: { tab: '', fields: {} }, abilities: { tab: '', fields: {} }, items: { tab: '', fields: {} } };
@@ -1806,7 +1842,6 @@ function resetModState() {
       const formeSuffix = megaVariant ? `Mega-${megaVariant}` : 'Mega';
       const canonicalMegaName = `${canonicalBaseName}-${formeSuffix}`;
 
-      // 1) Check custom items in spreadsheet first
       let matchedStoneName = '';
       for (const it of Object.values(MOD_ITEMS)) {
         if (!it?.name) continue;
@@ -1822,7 +1857,6 @@ function resetModState() {
         }
       }
 
-      // 2) Fallback to base items if present
       if (!matchedStoneName) {
         for (const it of Object.values(BASE_ITEMS)) {
           if (!it?.name) continue;
@@ -1834,7 +1868,6 @@ function resetModState() {
         }
       }
 
-      // 3) Otherwise synthesize <Species>ite (or <Species>ite X/Y)
       if (!matchedStoneName) {
         matchedStoneName = buildDefaultMegaStoneName(canonicalBaseName, megaVariant);
       }
@@ -2284,11 +2317,10 @@ function resetModState() {
         lines.push(`\t},`);
       };
 
-      // 1) Emit items from the spreadsheet first
       Object.entries(MOD_ITEMS).forEach(([id, it]) => {
         emittedItemIds.add(id);
         const baseI = BASE_ITEMS[id] || null;
-        const shortDesc = pickEffectFirstDescription(it);
+        const shortDesc = pickEffectFirstDescription(it) || pickEffectFirstDescription(baseI);
         const megaStoneInfo = detectMegaStoneInfo(id, it);
         const flingBp = it.explicitFlingPower !== null && it.explicitFlingPower !== undefined
           ? it.explicitFlingPower : (baseI?.fling?.basePower ?? fallbackFling);
@@ -2319,13 +2351,11 @@ function resetModState() {
         lines.push(`\t},`);
       });
 
-      // 2) Ensure every Mega Evolution in Pokedex has its corresponding -ite Mega Stone in items.ts
       const { megaByEntryId } = collectMegaFormesFromDex();
       Object.values(megaByEntryId).forEach(megaInfo => {
         const stoneName = megaInfo.requiredItem || buildDefaultMegaStoneName(megaInfo.baseSpecies);
         const stoneId = toId(stoneName);
         if (!stoneId || emittedItemIds.has(stoneId)) return;
-        // Also skip if an item in MOD_ITEMS already targets this Mega forme
         const alreadyCovered = Object.entries(MOD_ITEMS).some(([k, it]) => {
           const ms = detectMegaStoneInfo(k, it);
           return ms && toId(ms.megaStone) === toId(megaInfo.megaName);
@@ -2345,7 +2375,7 @@ function resetModState() {
       const lines = ['export const Abilities: {[k: string]: ModdedAbilityData} = {'];
       Object.entries(MOD_ABILITIES).forEach(([id, a]) => {
         const baseA = BASE_ABILITIES[id] || null;
-        const shortDesc = pickEffectFirstDescription(a);
+        const shortDesc = pickEffectFirstDescription(a) || pickEffectFirstDescription(baseA);
         lines.push(`\t${id}: {`);
         if (baseA) {
           lines.push(`\t\tinherit: true,`);
@@ -2403,10 +2433,10 @@ function resetModState() {
         const accCode = parseMoveAccuracyForCode(m.accuracy);
         const ppNum = parseNumericOrDefault(m.pp, 10);
         const prioNum = parseNumericOrDefault(m.priority, 0);
-        const shortDesc = pickEffectFirstDescription(m);
+        const shortDesc = pickEffectFirstDescription(m) || pickEffectFirstDescription(baseM);
         const flagsStr = buildMoveFlagsObjectString(m);
         const targetVal = (m.target && String(m.target).trim() && String(m.target).trim() !== '-') ? String(m.target).trim() : 'normal';
-        const commentedEffectLines = inferCommentedMoveEffects(m, isStatusMove, bpNum);
+        const commentedEffectLines = inferCommentedMoveEffects({ ...m, effect: shortDesc }, isStatusMove, bpNum);
 
         lines.push(`\t${id}: {`);
         if (baseM) {
@@ -2785,6 +2815,18 @@ function resetModState() {
 
     let TB_ACTIVE_FOCUS = 'pokemon';
     let TB_PREVIEW_MON_ID = '';
+    let TB_STAT_SORT_KEY = '';
+    let TB_STAT_SORT_DIR = -1;
+
+    function getMonStatValueForSort(mon, statKey) {
+      const s = mon?.baseStats || {};
+      if (statKey === 'bst') {
+        const vals = [s.hp, s.atk, s.def, s.spa, s.spd, s.spe];
+        return vals.every(v => typeof v === 'number') ? vals.reduce((a, b) => a + b, 0) : -1;
+      }
+      const v = s[statKey];
+      return typeof v === 'number' ? v : -1;
+    }
 
     function renderTbDexPreview(monId) {
       const previewEl = document.getElementById('tbDexPreviewPane');
@@ -2797,9 +2839,28 @@ function resetModState() {
 
       if (TB_ACTIVE_FOCUS === 'pokemon') {
         const { modEntries, baseEntries } = getTbOrderedPool(qRaw);
-        const allRows = [
+        let allRows = [
           ...modEntries.map(x => ({ ...x, tierLbl: x.mon.isInherited ? 'Modded' : 'New' })),
           ...baseEntries.map(x => ({ ...x, tierLbl: 'OU' }))
+        ];
+
+        if (TB_STAT_SORT_KEY) {
+          allRows = [...allRows].sort((a, b) => {
+            const va = getMonStatValueForSort(a.mon, TB_STAT_SORT_KEY);
+            const vb = getMonStatValueForSort(b.mon, TB_STAT_SORT_KEY);
+            if (va !== vb) return (va - vb) * TB_STAT_SORT_DIR;
+            return a.mon.name.localeCompare(b.mon.name);
+          });
+        }
+
+        const statCols = [
+          ['hp', 'HP'],
+          ['atk', 'Atk'],
+          ['def', 'Def'],
+          ['spa', 'SpA'],
+          ['spd', 'SpD'],
+          ['spe', 'Spe'],
+          ['bst', 'BST']
         ];
 
         const tableRowsHtml = allRows.length
@@ -2807,34 +2868,45 @@ function resetModState() {
               const s = item.mon.baseStats || {};
               const vals = [s.hp, s.atk, s.def, s.spa, s.spd, s.spe];
               const bst = vals.every(v => typeof v === 'number') ? vals.reduce((a, b) => a + b, 0) : '—';
-              const typesHtml = (item.mon.types || []).map(t => `<span class="type-pill" style="padding:1px 5px;font-size:0.7rem;">${escHtml(t)}</span>`).join('');
+              const typesHtml = (item.mon.types || []).map(t => renderTypeIconHtml(t)).join('');
               const abilsList = Object.values(item.mon.abilities || {}).filter(Boolean);
               const abil1 = abilsList[0] || '—';
               const abil2 = abilsList[1] || abilsList[2] || '';
               const activeCls = item.id === (slot.speciesId || targetId) ? 'active' : '';
+              const statCellsHtml = [
+                s.hp ?? '—',
+                s.atk ?? '—',
+                s.def ?? '—',
+                s.spa ?? '—',
+                s.spd ?? '—',
+                s.spe ?? '—',
+                bst
+              ].map((val, cIdx) => `<td class="tb-stat-cell" style="${cIdx === 6 ? 'color:#ffcf70;' : ''}">${escHtml(val)}</td>`).join('');
 
               return `
                 <tr class="${activeCls}" data-pick-mon="${escHtml(item.id)}">
-                  <td style="width:42px;color:#ffcf70;font-weight:bold;">${escHtml(item.tierLbl)}</td>
+                  <td style="width:44px;color:#ffcf70;font-weight:bold;">${escHtml(item.tierLbl)}</td>
                   <td>
                     <div class="st-mon-cell">
                       ${renderSpriteHtml(item.id, item.mon, Boolean(item.mon.isInherited || item.isModded))}
                       <strong>${escHtml(item.mon.name)}</strong>
                     </div>
                   </td>
-                  <td>${typesHtml}</td>
+                  <td class="tb-types-cell">${typesHtml}</td>
                   <td>
                     <div>${escHtml(abil1)}</div>
                     ${abil2 ? `<div class="desc-text" style="font-size:0.72rem;">${escHtml(abil2)}</div>` : ''}
                   </td>
-                  <td style="text-align:right;white-space:nowrap;font-size:0.74rem;">
-                    <span class="desc-text">HP Atk Def SpA SpD Spe BST</span><br>
-                    <strong>${s.hp ?? '—'} ${s.atk ?? '—'} ${s.def ?? '—'} ${s.spa ?? '—'} ${s.spd ?? '—'} ${s.spe ?? '—'} <span style="color:#ffcf70;">${bst}</span></strong>
-                  </td>
+                  ${statCellsHtml}
                 </tr>
               `;
             }).join('')
-          : '<tr><td colspan="5" class="desc-text">No matching Pokémon found.</td></tr>';
+          : '<tr><td colspan="11" class="desc-text">No matching Pokémon found.</td></tr>';
+
+        const statHeadersHtml = statCols.map(([key, lbl]) => {
+          const arrow = TB_STAT_SORT_KEY === key ? (TB_STAT_SORT_DIR === -1 ? ' ▼' : ' ▲') : '';
+          return `<th class="tb-sort-stat" data-sort-stat="${key}">${lbl}${arrow}</th>`;
+        }).join('');
 
         previewEl.innerHTML = `
           <div class="tb-section-banner">Pokémon (${allRows.length})</div>
@@ -2845,14 +2917,27 @@ function resetModState() {
                 <th>Name</th>
                 <th>Types</th>
                 <th>Abilities</th>
-                <th style="text-align:right;">Base Stats</th>
+                ${statHeadersHtml}
               </tr>
             </thead>
             <tbody>${tableRowsHtml}</tbody>
           </table>
         `;
 
-previewEl.querySelectorAll('tr[data-pick-mon]').forEach(tr => {
+        previewEl.querySelectorAll('th.tb-sort-stat').forEach(th => {
+          th.addEventListener('click', () => {
+            const k = th.dataset.sortStat;
+            if (TB_STAT_SORT_KEY === k) {
+              TB_STAT_SORT_DIR = -TB_STAT_SORT_DIR;
+            } else {
+              TB_STAT_SORT_KEY = k;
+              TB_STAT_SORT_DIR = -1;
+            }
+            renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
+          });
+        });
+
+        previewEl.querySelectorAll('tr[data-pick-mon]').forEach(tr => {
           tr.addEventListener('click', () => {
             const pickId = tr.dataset.pickMon;
             if (!pickId || !allDex[pickId]) return;
@@ -2875,9 +2960,10 @@ previewEl.querySelectorAll('tr[data-pick-mon]').forEach(tr => {
 
         Object.entries(mergedItems).forEach(([id, it]) => {
           if (!it || !it.name) return;
-          const desc = pickEffectFirstDescription(it);
-          if (itemQ && !it.name.toLowerCase().includes(itemQ) && !desc.toLowerCase().includes(itemQ)) return;
           const modEntry = MOD_ITEMS[id];
+          const baseEntry = BASE_ITEMS[id];
+          const desc = pickEffectFirstDescription(modEntry) || pickEffectFirstDescription(baseEntry) || pickEffectFirstDescription(it);
+          if (itemQ && !it.name.toLowerCase().includes(itemQ) && !desc.toLowerCase().includes(itemQ)) return;
           const entry = {
             id,
             name: it.name,
@@ -2925,7 +3011,7 @@ previewEl.querySelectorAll('tr[data-pick-mon]').forEach(tr => {
         return;
       }
 
-if (TB_ACTIVE_FOCUS === 'ability') {
+      if (TB_ACTIVE_FOCUS === 'ability') {
         const abilQ = String(slot.ability || '').trim().toLowerCase();
         const monAbilEntries = [];
         const monAbilIds = new Set();
@@ -3001,7 +3087,9 @@ if (TB_ACTIVE_FOCUS === 'ability') {
       const { activeIds, addedIds, removedIds } = hasSheetDiff
         ? getLearnsetDiff(targetId)
         : {
-            activeIds: targetId ? Object.keys(BASE_LEARNSETS[targetId]?.learnset || MOD_MOVES) : Object.keys(MOD_MOVES),
+            activeIds: targetId
+              ? Object.keys(BASE_LEARNSETS[targetId]?.learnset || MOD_MOVES)
+              : [...new Set([...Object.keys(MOD_MOVES), ...Object.keys(BASE_MOVES)])],
             addedIds: new Set(),
             removedIds: new Set()
           };
@@ -3094,7 +3182,6 @@ if (TB_ACTIVE_FOCUS === 'ability') {
       const baseStats = mon?.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
 
       if (mon && (!slot.teraType || slot.teraType === 'Normal') && mon.types?.[0]) slot.teraType = mon.types[0];
-      const abilityOptions = mon ? Object.values(mon.abilities || {}).filter(Boolean) : Object.values(MOD_ABILITIES).map(a => a.name);
 
       const slug = mon ? getMinispriteSlug(mon.name, slot.speciesId) : '';
       const spriteUrl = mon?.sprite && /^https?:\/\//i.test(mon.sprite) ? mon.sprite : (slug ? `${BW_SPRITE_BASE}/${slug}.png` : '');
@@ -3117,7 +3204,7 @@ if (TB_ACTIVE_FOCUS === 'ability') {
           <div class="tb-compact-ev-row">
             <span class="tb-compact-ev-lbl">${shortLbl}</span>
             <input type="text" class="tb-compact-ev-inp" data-stat="${k}" value="${evDisplayStr}" placeholder="0">
-            <input type="range" class="tb-compact-ev-slider" data-stat="${k}" min="0" max="252" step="4" value="${evVal}">
+            <input type="range" class="tb-compact-ev-slider" data-stat="${k}" min="0" max="252" step="1" value="${evVal}">
             <span class="tb-compact-final">${finalStat}</span>
           </div>
         `;
@@ -3167,7 +3254,7 @@ if (TB_ACTIVE_FOCUS === 'ability') {
                 </div>
               </div>
               <div class="ps-mid-row"><div>${typesIconsHtml}</div></div>
-             <div class="tb-equip-row">
+              <div class="tb-equip-row">
                 <div><label class="ps-lbl">Item</label><input type="text" id="psItemInp" class="ps-inp" list="tbItemOptions" value="${escHtml(slot.item)}" placeholder="Item"></div>
                 <div><label class="ps-lbl">Ability</label><input type="text" id="psAbilityInp" class="ps-inp" value="${escHtml(slot.ability)}" placeholder="Search or type ability..."></div>
               </div>
@@ -3205,8 +3292,6 @@ if (TB_ACTIVE_FOCUS === 'ability') {
             </div>
           </div>
 
-          </div>
-
           <div class="ps-import-export-box ${TB_IMPORT_EXPORT_OPEN ? 'open' : ''}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="color:#ffcc66; font-family:monospace;">Team Export / Import (Showdown Format)</strong>
@@ -3220,9 +3305,10 @@ if (TB_ACTIVE_FOCUS === 'ability') {
               <div class="detail-pane tb-picker-detail" id="tbDexPreviewPane"></div>
             </div>
           </div>
+        </div>
       `;
 
-const selectMonIntoSlot = monId => {
+      const selectMonIntoSlot = monId => {
         if (!allDex[monId]) return;
         TB_PREVIEW_MON_ID = monId;
         slot.speciesId = monId;
@@ -3248,6 +3334,62 @@ const selectMonIntoSlot = monId => {
       document.getElementById('psMoveSlotBtn').addEventListener('click', () => { const n = (ACTIVE_TB_SLOT + 1) % 6; const t = TEAM_SLOTS[ACTIVE_TB_SLOT]; TEAM_SLOTS[ACTIVE_TB_SLOT] = TEAM_SLOTS[n]; TEAM_SLOTS[n] = t; ACTIVE_TB_SLOT = n; renderTeambuilderPane(); });
       document.getElementById('psDeleteSlotBtn').addEventListener('click', () => { TEAM_SLOTS[ACTIVE_TB_SLOT] = createEmptyTbSlot(); renderTeambuilderPane(); });
 
+      const autofillFirstMatch = (e, focusMode, moveIdx = null) => {
+        if (e.key !== 'Enter' && !(e.key === 'Tab' && !e.shiftKey)) return;
+        const previewEl = document.getElementById('tbDexPreviewPane');
+        if (!previewEl) return;
+
+        const isTabKey = e.key === 'Tab' && !e.shiftKey;
+        const applyChoice = () => {
+          if (focusMode === 'pokemon') {
+            const firstRow = previewEl.querySelector('tr[data-pick-mon]');
+            const pickId = firstRow?.dataset?.pickMon;
+            if (pickId && allDex[pickId]) {
+              TB_PREVIEW_MON_ID = pickId;
+              slot.speciesId = pickId;
+              slot.nickname = allDex[pickId].name;
+              slot.teraType = allDex[pickId].types?.[0] || 'Normal';
+              return true;
+            }
+          } else if (focusMode === 'item') {
+            const firstCard = previewEl.querySelector('[data-pick-item]');
+            const itemName = firstCard?.dataset?.pickItem;
+            if (itemName) {
+              slot.item = itemName;
+              return true;
+            }
+          } else if (focusMode === 'ability') {
+            const firstCard = previewEl.querySelector('[data-pick-ability]');
+            const abilName = firstCard?.dataset?.pickAbility;
+            if (abilName) {
+              slot.ability = abilName;
+              return true;
+            }
+          } else if (focusMode === 'moves' && moveIdx !== null) {
+            const firstBtn = previewEl.querySelector('.tb-move-name-btn');
+            const mvName = firstBtn?.dataset?.moveName;
+            if (mvName) {
+              slot.moves[moveIdx] = mvName;
+              return true;
+            }
+          }
+          return false;
+        };
+
+        if (isTabKey) {
+          if (applyChoice()) {
+            const ta = document.getElementById('psTeamTextArea');
+            if (ta) ta.value = generateShowdownTeamExport();
+          }
+          return;
+        }
+
+        e.preventDefault();
+        if (applyChoice()) {
+          renderTeambuilderPane();
+        }
+      };
+
       const psSpeciesEl = document.getElementById('psSpeciesInp');
       psSpeciesEl.addEventListener('focus', () => {
         TB_ACTIVE_FOCUS = 'pokemon';
@@ -3263,10 +3405,11 @@ const selectMonIntoSlot = monId => {
           renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
         }
       });
+      psSpeciesEl.addEventListener('keydown', e => autofillFirstMatch(e, 'pokemon'));
       psSpeciesEl.addEventListener('change', e => {
         const enteredId = toId(e.target.value);
         if (allDex[enteredId]) selectMonIntoSlot(enteredId);
-        else if (!e.target.value.trim()) { slot.speciesId = ''; slot.nickname = ''; slot.ability = ''; renderTeambuilderPane(); }
+        else if (!e.target.value.trim()) { slot.speciesId = ''; slot.nickname = ''; renderTeambuilderPane(); }
       });
 
       const psItemEl = document.getElementById('psItemInp');
@@ -3281,8 +3424,9 @@ const selectMonIntoSlot = monId => {
         const ta = document.getElementById('psTeamTextArea');
         if (ta) ta.value = generateShowdownTeamExport();
       });
+      psItemEl.addEventListener('keydown', e => autofillFirstMatch(e, 'item'));
 
-const psAbilityEl = document.getElementById('psAbilityInp');
+      const psAbilityEl = document.getElementById('psAbilityInp');
       psAbilityEl.addEventListener('focus', () => {
         TB_ACTIVE_FOCUS = 'ability';
         renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
@@ -3294,6 +3438,7 @@ const psAbilityEl = document.getElementById('psAbilityInp');
         const ta = document.getElementById('psTeamTextArea');
         if (ta) ta.value = generateShowdownTeamExport();
       });
+      psAbilityEl.addEventListener('keydown', e => autofillFirstMatch(e, 'ability'));
       psAbilityEl.addEventListener('change', e => {
         slot.ability = e.target.value;
         TB_ACTIVE_FOCUS = 'ability';
@@ -3303,14 +3448,14 @@ const psAbilityEl = document.getElementById('psAbilityInp');
       });
 
       pane.querySelectorAll('.ps-move-inp').forEach(inp => {
+        const mIdx = Number(inp.dataset.moveIdx);
         inp.addEventListener('focus', () => {
           const previewEl = document.getElementById('tbDexPreviewPane');
-          if (previewEl) previewEl.dataset.activeMoveIdx = String(inp.dataset.moveIdx);
+          if (previewEl) previewEl.dataset.activeMoveIdx = String(mIdx);
           TB_ACTIVE_FOCUS = 'moves';
           renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
         });
         inp.addEventListener('input', e => {
-          const mIdx = Number(inp.dataset.moveIdx);
           slot.moves[mIdx] = e.target.value;
           const previewEl = document.getElementById('tbDexPreviewPane');
           if (previewEl) previewEl.dataset.activeMoveIdx = String(mIdx);
@@ -3319,8 +3464,8 @@ const psAbilityEl = document.getElementById('psAbilityInp');
           const ta = document.getElementById('psTeamTextArea');
           if (ta) ta.value = generateShowdownTeamExport();
         });
+        inp.addEventListener('keydown', e => autofillFirstMatch(e, 'moves', mIdx));
       });
-
 
       document.getElementById('psNicknameInp').addEventListener('input', e => { slot.nickname = e.target.value; const ta = document.getElementById('psTeamTextArea'); if (ta) ta.value = generateShowdownTeamExport(); });
       document.getElementById('psLevelInp').addEventListener('input', e => { slot.level = Math.min(100, Math.max(1, Number(e.target.value) || 100)); renderTeambuilderPane(); });
@@ -3341,12 +3486,30 @@ const psAbilityEl = document.getElementById('psAbilityInp');
       };
 
       pane.querySelectorAll('.tb-compact-ev-inp').forEach(inp => inp.addEventListener('change', e => applyEvChange(inp.dataset.stat, e.target.value)));
-      pane.querySelectorAll('.tb-compact-ev-slider').forEach(sl => sl.addEventListener('input', e => {
-        const statKey = sl.dataset.stat;
-        const otherSum = Object.entries(slot.evs).filter(([k]) => k !== statKey).reduce((acc, [, v]) => acc + (Number(v) || 0), 0);
-        slot.evs[statKey] = Math.min(Number(e.target.value) || 0, Math.min(252, Math.max(0, 510 - otherSum)));
-        renderTeambuilderPane();
-      }));
+      pane.querySelectorAll('.tb-compact-ev-slider').forEach(sl => {
+        sl.addEventListener('input', e => {
+          const statKey = sl.dataset.stat;
+          const otherSum = Object.entries(slot.evs).filter(([k]) => k !== statKey).reduce((acc, [, v]) => acc + (Number(v) || 0), 0);
+          const clamped = Math.min(Number(e.target.value) || 0, Math.min(252, Math.max(0, 510 - otherSum)));
+          slot.evs[statKey] = clamped;
+          sl.value = String(clamped);
+
+          const row = sl.closest('.tb-compact-ev-row');
+          const numInp = row?.querySelector('.tb-compact-ev-inp');
+          const finalEl = row?.querySelector('.tb-compact-final');
+          const natMark = natInfo.plus === statKey ? '+' : (natInfo.minus === statKey ? '-' : '');
+          if (numInp) numInp.value = clamped > 0 ? `${clamped}${natMark}` : (natMark || '');
+          if (finalEl && mon) finalEl.textContent = String(calcActualStat(statKey, baseStats[statKey] ?? 0, slot.ivs[statKey] ?? 31, clamped, slot.level, slot.nature));
+
+          const usedNow = Object.values(slot.evs).reduce((acc, v) => acc + (Number(v) || 0), 0);
+          const leftEl = document.getElementById('tbCompactEvLeft');
+          if (leftEl) leftEl.textContent = String(Math.max(0, 510 - usedNow));
+        });
+        sl.addEventListener('change', () => {
+          const ta = document.getElementById('psTeamTextArea');
+          if (ta) ta.value = generateShowdownTeamExport();
+        });
+      });
 
       document.getElementById('psNatureSel').addEventListener('change', e => { slot.nature = e.target.value; renderTeambuilderPane(); });
       document.getElementById('psIvPresetSel').addEventListener('change', e => {
@@ -3588,17 +3751,19 @@ const psAbilityEl = document.getElementById('psAbilityInp');
       const modM = MOD_MOVES[moveId], baseM = BASE_MOVES[moveId], m = Object.assign({}, baseM || {}, modM || {});
       const isStab = Boolean(m.type && monTypesSet.has(m.type)), isUseful = isUsefulMove(moveId, m);
       const sortBucket = (isStab && isUseful) ? 0 : (!isStab && isUseful) ? 1 : (isStab && !isUseful) ? 2 : 3;
+      const descText = pickEffectFirstDescription(modM) || pickEffectFirstDescription(baseM) || pickEffectFirstDescription(m);
       return {
         id: moveId, name: m.name || moveId, type: m.type || '?', category: m.category || 'Status',
         basePower: m.basePower ?? '—', accuracy: m.accuracy === true ? '—' : (m.accuracy ?? '—'), pp: m.pp ?? '—',
-        descText: pickEffectFirstDescription(m), isCustom: Boolean(modM && !baseM), isModded: Boolean(modM),
+        descText, isCustom: Boolean(modM && !baseM), isModded: Boolean(modM),
         isAdded: addedSet.has(moveId), isRemoved: removedSet.has(moveId), sourceLabel: modM?.sourceLabel || '', sortBucket
       };
     }
 
     function getAbilityDetails(abilityNameOrId) {
       const id = toId(abilityNameOrId), modA = MOD_ABILITIES[id], baseA = BASE_ABILITIES[id], a = Object.assign({}, baseA || {}, modA || {});
-      return { id, name: a.name || abilityNameOrId, descText: pickEffectFirstDescription(a), isCustom: Boolean(modA && !baseA), isModded: Boolean(modA), sourceLabel: modA?.sourceLabel || (baseA ? 'Base Showdown' : '') };
+      const descText = pickEffectFirstDescription(modA) || pickEffectFirstDescription(baseA) || pickEffectFirstDescription(a);
+      return { id, name: a.name || abilityNameOrId, descText, isCustom: Boolean(modA && !baseA), isModded: Boolean(modA), sourceLabel: modA?.sourceLabel || (baseA ? 'Base Showdown' : '') };
     }
 
     function formatCommaMoves(moveList) {
