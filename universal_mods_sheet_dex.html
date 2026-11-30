@@ -260,18 +260,16 @@
     <label class="url-label">Google Sheet URL:
       <input type="text" id="sheetUrl" class="url-input" placeholder="https://docs.google.com/spreadsheets/d/...">
     </label>
-    <button id="initialLoadBtn" type="button">Initial Load</button>
-    <button id="finalLoadBtn" type="button">Final Load</button>
+    <button id="discoverTabsBtn" type="button">Discover Tabs</button>
     <button id="togglePasteBtn" type="button" title="Paste copied spreadsheet cells directly">Paste TSV/CSV</button>
+     <div class="map-hint-note">Enter a public Google Sheets link (or paste TSV/CSV) and click Discover Tabs, finalise Tabs, Click Discover Headers in each section, finalise Headers and click Final Load.</div>
   </div>
 
   <div class="mapping-panel" id="mappingPanel">
     <div class="mapping-header-bar">
       <span>Tab &amp; Header Mapping Settings</span>
       <div class="mapping-actions-right">
-        <button id="discoverTabsBtn" type="button">Discover Tabs / GIDs</button>
-        <button id="topInitialLoadBtn" type="button">Initial Load</button>
-        <button id="topFinalLoadBtn" type="button">Final Load</button>
+        
       </div>
     </div>
 
@@ -299,35 +297,35 @@
       <label class="map-field">Moves Tab: <input type="text" id="tab_moves" class="map-input" value="" placeholder="Moves / Custom Moves"></label>
       <label class="map-field">Abilities Tab: <input type="text" id="tab_abilities" class="map-input" value="" placeholder="Abilities / List of Fusions"></label>
       <label class="map-field">Items Tab: <input type="text" id="tab_items" class="map-input" value="" placeholder="Items"></label>
-      <div class="map-hint-note">Click "Discover Tabs / GIDs" above to list tabs &amp; GIDs, then click "Discover Headers" in any section below.</div>
 
       <div class="map-group-title">
-        <span>Pokémon Headers (Header Name or Column Letter e.g. K, L, M)</span>
+        <span>Pokémon Headers</span>
         <button type="button" id="discoverHdrPokemonBtn">Discover Headers</button>
       </div>
+      <div class="map-hint-note">Type Header Name (Pokemon Name, Type 1, HP...) or Column Letter (A, B, C) but not both like Pokemon Name (A)</div>
       <label class="map-field">Pokemon: <input type="text" id="hdr_pokemon" class="map-input" value="" placeholder="Name or A"></label>
       <label class="map-field">Sprites: <input type="text" id="hdr_sprites" class="map-input" value="" placeholder="Sprite or B"></label>
-      <label class="map-field">Types (/ sep): <input type="text" id="hdr_types_combined" class="map-input" value="" placeholder="Types or K"></label>
-      <label class="map-field">Primary / Type 1: <input type="text" id="hdr_type1" class="map-input" value="" placeholder="PRIMARY / Type 1"></label>
-      <label class="map-field">Secondary / Type 2: <input type="text" id="hdr_type2" class="map-input" value="" placeholder="SECONDARY / Type 2"></label>
-      <label class="map-field">Abilities (/ sep) (Opt): <input type="text" id="hdr_abilities_combined" class="map-input" value="" placeholder="Abilities or M"></label>
-      <label class="map-field">Ability 1: <input type="text" id="hdr_ability1" class="map-input" value="" placeholder="ABILITY / Ability 1"></label>
-      <label class="map-field">Ability 2: <input type="text" id="hdr_ability2" class="map-input" value="" placeholder="ABILITY / Ability 2"></label>
-      <label class="map-field">Hidden Ability: <input type="text" id="hdr_ability3" class="map-input" value="" placeholder="HIDDEN ABILITY / HA"></label>
-      <label class="map-field">Stats (100/100/...): <input type="text" id="hdr_stats_combined" class="map-input" value="" placeholder="100/100/100/100/100/100"></label>
+      <label class="map-field">Types (/ sep): <input type="text" id="hdr_types_combined" class="map-input" value="" placeholder="Types or D"></label>
+      <label class="map-field">Primary / Type 1: <input type="text" id="hdr_type1" class="map-input" value="" placeholder="Type 1/Primary"></label>
+      <label class="map-field">Secondary / Type 2: <input type="text" id="hdr_type2" class="map-input" value="" placeholder="Type 2/Secondary"></label>
+      <label class="map-field">Abilities (/ sep) (Opt): <input type="text" id="hdr_abilities_combined" class="map-input" value="" placeholder="If /all in one"></label>
+      <label class="map-field">Ability 1: <input type="text" id="hdr_ability1" class="map-input" value="" placeholder="Ability 1/Primary"></label>
+      <label class="map-field">Ability 2: <input type="text" id="hdr_ability2" class="map-input" value="" placeholder="Ability 2"></label>
+      <label class="map-field">Hidden Ability: <input type="text" id="hdr_ability3" class="map-input" value="" placeholder="HA"></label>
+      <label class="map-field">Stats (100/100/...): <input type="text" id="hdr_stats_combined" class="map-input" value="" placeholder="If 100/100/100/100/100/100"></label>
       <label class="map-field">HP: <input type="text" id="hdr_hp" class="map-input" value="" placeholder="HP or D"></label>
-      <label class="map-field">Atk: <input type="text" id="hdr_atk" class="map-input" value="" placeholder="Atk / ATK"></label>
-      <label class="map-field">Def: <input type="text" id="hdr_def" class="map-input" value="" placeholder="Def / DEF"></label>
-      <label class="map-field">SpA: <input type="text" id="hdr_spa" class="map-input" value="" placeholder="SpA / SPA"></label>
-      <label class="map-field">SpD: <input type="text" id="hdr_spd" class="map-input" value="" placeholder="SpD / SPD"></label>
-      <label class="map-field">Spe: <input type="text" id="hdr_spe" class="map-input" value="" placeholder="Spe / SPE"></label>
+      <label class="map-field">Atk: <input type="text" id="hdr_atk" class="map-input" value="" placeholder="Atk or J"></label>
+      <label class="map-field">Def: <input type="text" id="hdr_def" class="map-input" value="" placeholder="Def"></label>
+      <label class="map-field">SpA: <input type="text" id="hdr_spa" class="map-input" value="" placeholder="SpA"></label>
+      <label class="map-field">SpD: <input type="text" id="hdr_spd" class="map-input" value="" placeholder="SpD"></label>
+      <label class="map-field">Spe: <input type="text" id="hdr_spe" class="map-input" value="" placeholder="Spe"></label>
       <label class="map-field">Weight: <input type="text" id="hdr_weight" class="map-input" value="" placeholder="Weight or P"></label>
       <label class="map-field">Movepool: <input type="text" id="hdr_learnset" class="map-input" value="" placeholder="Movepool or Q"></label>
       <label class="map-field">Movepool Additions (Opt): <input type="text" id="hdr_movepool_add" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Movepool Removals (Opt): <input type="text" id="hdr_movepool_rem" class="map-input" value="" placeholder=""></label>
       <div class="discovered-headers-box" id="discoveredHdr_pokemon"></div>
 
-      <div class="map-group-title">
+     <div class="map-group-title">
         <span>Custom Moves Headers</span>
         <button type="button" id="discoverHdrMovesBtn">Discover Headers</button>
       </div>
@@ -337,11 +335,11 @@
       <label class="map-field">PP: <input type="text" id="hdr_pp" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Acc: <input type="text" id="hdr_acc" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Category: <input type="text" id="hdr_category" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Target: <input type="text" id="hdr_target" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Priority (Opt): <input type="text" id="hdr_priority" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Flags (Opt): <input type="text" id="hdr_flags" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Effect: <input type="text" id="hdr_move_effect" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Learned By: <input type="text" id="hdr_move_learnedby" class="map-input" value="" placeholder=""></label>
+      <label class="map-field">Target: <input type="text" id="hdr_target" class="map-input" value="" placeholder="Optional"></label>
+      <label class="map-field">Priority (Opt): <input type="text" id="hdr_priority" class="map-input" value="" placeholder="Optional"></label>
+      <label class="map-field">Flags (Opt): <input type="text" id="hdr_flags" class="map-input" value="" placeholder="Optional"></label>
+      <label class="map-field">Effect: <input type="text" id="hdr_move_effect" class="map-input" value="" placeholder="Optional"></label>
+      <label class="map-field">Learned By: <input type="text" id="hdr_move_learnedby" class="map-input" value="" placeholder="Optional"></label>
       <div class="discovered-headers-box" id="discoveredHdr_moves"></div>
 
       <div class="map-group-title">
@@ -350,7 +348,7 @@
       </div>
       <label class="map-field">Ability Name: <input type="text" id="hdr_abilityname" class="map-input" value="" placeholder="Ability Name / Name"></label>
       <label class="map-field">Effect: <input type="text" id="hdr_ability_effect" class="map-input" value="" placeholder="Ability Effect / Effect"></label>
-      <label class="map-field">Learned By: <input type="text" id="hdr_ability_learnedby" class="map-input" value="" placeholder="Optional if shared tab"></label>
+      <label class="map-field">Learned By: <input type="text" id="hdr_ability_learnedby" class="map-input" value="" placeholder="Optional"></label>
       <div class="discovered-headers-box" id="discoveredHdr_abilities"></div>
 
       <div class="map-group-title">
@@ -359,11 +357,10 @@
       </div>
       <label class="map-field">Item: <input type="text" id="hdr_item_name" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Effect: <input type="text" id="hdr_item_effect" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Fling Power: <input type="text" id="hdr_item_fling" class="map-input" value="" placeholder=""></label>
+      <label class="map-field">Fling Power: <input type="text" id="hdr_item_fling" class="map-input" value="" placeholder="Optional"></label>
       <div class="discovered-headers-box" id="discoveredHdr_items"></div>
 
       <div class="map-footer">
-        <button id="footerInitialLoadBtn" type="button">Initial Load</button>
         <button id="footerFinalLoadBtn" type="button">Final Load</button>
       </div>
     </div>
@@ -418,7 +415,7 @@
     <textarea id="pasteArea" placeholder="Paste TSV or CSV rows here..."></textarea>
   </div>
 
-  <div class="status" id="statusBar">Enter a public Google Sheets link (or paste TSV/CSV) and click Initial Load or Final Load.</div>
+  <div class="status" id="statusBar">Enter a public Google Sheets link (or paste TSV/CSV) and click Discover Tabs, Discvoer Headers, Final Load.</div>
 
   <div class="layout" id="mainLayout">
     <div class="mon-list" id="monList"></div>
@@ -497,7 +494,396 @@
           "hdr_abilityname": "", "hdr_ability_effect": "", "hdr_ability_learnedby": "",
           "hdr_item_name": "", "hdr_item_effect": "", "hdr_item_fling": ""
         }
-      }
+      },
+  "Geeks Sandbox": {
+    "name": "Geeks Sandbox",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1QnTT6c-d0DjtdQ_Kix0QMT8CSZdfQceYPKsP-zanAjk/edit?gid=0#gid=0",
+    "mapping": {
+      "tab_pokemon": "Pokedex",
+      "tab_moves": "Custom Moves",
+      "tab_abilities": "Custom Abilities",
+      "tab_items": "Custom Item/Item Changes",
+      "hdr_pokemon": "Name",
+      "hdr_sprites": "",
+      "hdr_types_combined": "",
+      "hdr_type1": "Type1",
+      "hdr_type2": "Type 2",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "Ability 1",
+      "hdr_ability2": "Ability 2",
+      "hdr_ability3": "Hidden Ability",
+      "hdr_stats_combined": "",
+      "hdr_hp": "HP",
+      "hdr_atk": "Atk",
+      "hdr_def": "Def",
+      "hdr_spa": "Spa",
+      "hdr_spd": "Spd",
+      "hdr_spe": "Spe",
+      "hdr_weight": "",
+      "hdr_learnset": "Movepool Changes",
+      "hdr_movepool_add": "",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "Name",
+      "hdr_move_type": "Type",
+      "hdr_bp": "BP",
+      "hdr_pp": "Base PP",
+      "hdr_acc": "Acc",
+      "hdr_category": "Category",
+      "hdr_target": "",
+      "hdr_priority": "",
+      "hdr_flags": "",
+      "hdr_move_effect": "Effect",
+      "hdr_move_learnedby": "",
+      "hdr_abilityname": "Name",
+      "hdr_ability_effect": "Effect",
+      "hdr_ability_learnedby": "",
+      "hdr_item_name": "Name",
+      "hdr_item_effect": "Effect",
+      "hdr_item_fling": ""
+    }
+  },
+  "Moonmons V1": {
+    "name": "Moonmons V1",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1HBmAKl0rqJ0i3PzmrxK9Eevmp7-Rfh_Jr8FxeoJlTNE/edit?gid=966266811#gid=966266811",
+    "mapping": {
+      "tab_pokemon": "Pokédex",
+      "tab_moves": "Custom Moves",
+      "tab_abilities": "Custom Abilities",
+      "tab_items": "Items & Other",
+      "hdr_pokemon": "Name",
+      "hdr_sprites": "Sprite",
+      "hdr_types_combined": "",
+      "hdr_type1": "Type 1",
+      "hdr_type2": "Type 2",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "Ability 1",
+      "hdr_ability2": "Ability 2",
+      "hdr_ability3": "",
+      "hdr_stats_combined": "",
+      "hdr_hp": "HP",
+      "hdr_atk": "Atk",
+      "hdr_def": "Def",
+      "hdr_spa": "Spa",
+      "hdr_spd": "Spd",
+      "hdr_spe": "Spe",
+      "hdr_weight": "",
+      "hdr_learnset": "Movepool (may not account for recent changes)",
+      "hdr_movepool_add": "",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "A",
+      "hdr_move_type": "Typing",
+      "hdr_bp": "BP",
+      "hdr_pp": "PP",
+      "hdr_acc": "Acc",
+      "hdr_category": "Category",
+      "hdr_target": "Target",
+      "hdr_priority": "",
+      "hdr_flags": "Flags",
+      "hdr_move_effect": "Effect",
+      "hdr_move_learnedby": "",
+      "hdr_abilityname": "Abilities",
+      "hdr_ability_effect": "Effect",
+      "hdr_ability_learnedby": "",
+      "hdr_item_name": "Item",
+      "hdr_item_effect": "Effect",
+      "hdr_item_fling": ""
+    }
+  },
+  "Dead Cells": {
+    "name": "Dead Cells",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1dZeB11mp_zb99EmeZ6gn6s3PVx-sxKQ6YbhkmagMks8/edit?gid=0#gid=0",
+    "mapping": {
+      "tab_pokemon": "Sheet1",
+      "tab_moves": "Moves",
+      "tab_abilities": "Abilities",
+      "tab_items": "Items",
+      "hdr_pokemon": "Name",
+      "hdr_sprites": "",
+      "hdr_types_combined": "",
+      "hdr_type1": "Type 1",
+      "hdr_type2": "Type 2",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "Ability 1",
+      "hdr_ability2": "Ability 2",
+      "hdr_ability3": "Hidden Ability",
+      "hdr_stats_combined": "",
+      "hdr_hp": "HP",
+      "hdr_atk": "Atk",
+      "hdr_def": "Def",
+      "hdr_spa": "SpA",
+      "hdr_spd": "SpD",
+      "hdr_spe": "Spe",
+      "hdr_weight": "Weight",
+      "hdr_learnset": "Level Up Learnset",
+      "hdr_movepool_add": "",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "",
+      "hdr_move_type": "",
+      "hdr_bp": "",
+      "hdr_pp": "",
+      "hdr_acc": "",
+      "hdr_category": "",
+      "hdr_target": "",
+      "hdr_priority": "",
+      "hdr_flags": "",
+      "hdr_move_effect": "",
+      "hdr_move_learnedby": "",
+      "hdr_abilityname": "",
+      "hdr_ability_effect": "",
+      "hdr_ability_learnedby": "",
+      "hdr_item_name": "",
+      "hdr_item_effect": "",
+      "hdr_item_fling": ""
+    }
+  },
+  "Terrariamons": {
+    "name": "Terrariamons",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1qaAn374BZcaGEFFFSZvzF1VUJvrKm59BQkVZaDCrK_w/edit?gid=0#gid=0",
+    "mapping": {
+      "tab_pokemon": "Pokedex",
+      "tab_moves": "Custom Moves",
+      "tab_abilities": "Custom Abilties",
+      "tab_items": "Custom Items",
+      "hdr_pokemon": "Name",
+      "hdr_sprites": "Sprite",
+      "hdr_types_combined": "",
+      "hdr_type1": "Type 1",
+      "hdr_type2": "Type 2",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "Ability 1",
+      "hdr_ability2": "Ability 2",
+      "hdr_ability3": "Hidden Ability",
+      "hdr_stats_combined": "",
+      "hdr_hp": "HP",
+      "hdr_atk": "Atk",
+      "hdr_def": "Def",
+      "hdr_spa": "Spa",
+      "hdr_spd": "Spd",
+      "hdr_spe": "Spe",
+      "hdr_weight": "",
+      "hdr_learnset": "Movepool",
+      "hdr_movepool_add": "",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "Name",
+      "hdr_move_type": "Type",
+      "hdr_bp": "Base Power",
+      "hdr_pp": "Power Points",
+      "hdr_acc": "Accuracy",
+      "hdr_category": "Category",
+      "hdr_target": "Target",
+      "hdr_priority": "",
+      "hdr_flags": "Flags",
+      "hdr_move_effect": "Effect",
+      "hdr_move_learnedby": "",
+      "hdr_abilityname": "Abilities",
+      "hdr_ability_effect": "Effect",
+      "hdr_ability_learnedby": "",
+      "hdr_item_name": "Item",
+      "hdr_item_effect": "Effect",
+      "hdr_item_fling": ""
+    }
+  },
+  "Mythimons": {
+    "name": "Mythimons",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1mG65S9jjsPHs1kBnFl56rhb8tcRYkO4X7Zn78CQawOA/edit?gid=1085767649#gid=1085767649",
+    "mapping": {
+      "tab_pokemon": "Game Data",
+      "tab_moves": "",
+      "tab_abilities": "",
+      "tab_items": "",
+      "hdr_pokemon": "Name",
+      "hdr_sprites": "",
+      "hdr_types_combined": "",
+      "hdr_type1": "Type 1",
+      "hdr_type2": "Type 2",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "Ability 1",
+      "hdr_ability2": "Ability 2",
+      "hdr_ability3": "Hidden Ability",
+      "hdr_stats_combined": "",
+      "hdr_hp": "HP",
+      "hdr_atk": "Atk",
+      "hdr_def": "Def",
+      "hdr_spa": "SpA",
+      "hdr_spd": "SpD",
+      "hdr_spe": "Spe",
+      "hdr_weight": "",
+      "hdr_learnset": "",
+      "hdr_movepool_add": "",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "",
+      "hdr_move_type": "",
+      "hdr_bp": "",
+      "hdr_pp": "",
+      "hdr_acc": "",
+      "hdr_category": "",
+      "hdr_target": "",
+      "hdr_priority": "",
+      "hdr_flags": "",
+      "hdr_move_effect": "",
+      "hdr_move_learnedby": "",
+      "hdr_abilityname": "",
+      "hdr_ability_effect": "",
+      "hdr_ability_learnedby": "",
+      "hdr_item_name": "",
+      "hdr_item_effect": "",
+      "hdr_item_fling": ""
+    }
+  },
+  "Signaturemons": {
+    "name": "Signaturemons",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1iMRcYL7oyccfctycBt6EtPgP_htz2R0LXHEXIHu5zCU/edit?gid=1573018548#gid=1573018548",
+    "mapping": {
+      "tab_pokemon": "Version1",
+      "tab_moves": "Version1",
+      "tab_abilities": "",
+      "tab_items": "",
+      "hdr_pokemon": "Pokémon (fully evolved)",
+      "hdr_sprites": "",
+      "hdr_types_combined": "",
+      "hdr_type1": "",
+      "hdr_type2": "",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "",
+      "hdr_ability2": "",
+      "hdr_ability3": "",
+      "hdr_stats_combined": "",
+      "hdr_hp": "",
+      "hdr_atk": "",
+      "hdr_def": "",
+      "hdr_spa": "",
+      "hdr_spd": "",
+      "hdr_spe": "",
+      "hdr_weight": "",
+      "hdr_learnset": "",
+      "hdr_movepool_add": "Move",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "Move",
+      "hdr_move_type": "Type",
+      "hdr_bp": "Power",
+      "hdr_pp": "PP",
+      "hdr_acc": "Accuracy",
+      "hdr_category": "Category",
+      "hdr_target": "Targets",
+      "hdr_priority": "",
+      "hdr_flags": "",
+      "hdr_move_effect": "Effects (Technical)",
+      "hdr_move_learnedby": "",
+      "hdr_abilityname": "",
+      "hdr_ability_effect": "",
+      "hdr_ability_learnedby": "",
+      "hdr_item_name": "",
+      "hdr_item_effect": "",
+      "hdr_item_fling": ""
+    }
+  },
+  "Jollymod": {
+    "name": "Jollymod",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1lF9vbfa39Zlxbq4rNb11djkiXdaSHlc5FuyeMx8b7IA/edit?gid=0#gid=0",
+    "mapping": {
+      "tab_pokemon": "Pokemon",
+      "tab_moves": "Moves",
+      "tab_abilities": "Abilities",
+      "tab_items": "Items",
+      "hdr_pokemon": "Pokemon",
+      "hdr_sprites": "Sprite",
+      "hdr_types_combined": "",
+      "hdr_type1": "Type 1",
+      "hdr_type2": "Type 2",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "Ability 1",
+      "hdr_ability2": "Ability 2",
+      "hdr_ability3": "Hidden Ability",
+      "hdr_stats_combined": "",
+      "hdr_hp": "HP",
+      "hdr_atk": "Atk",
+      "hdr_def": "Def",
+      "hdr_spa": "SpA",
+      "hdr_spd": "SpD",
+      "hdr_spe": "Spe",
+      "hdr_weight": "",
+      "hdr_learnset": "Movepool",
+      "hdr_movepool_add": "",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "Name",
+      "hdr_move_type": "Type",
+      "hdr_bp": "Base Power",
+      "hdr_pp": "PP",
+      "hdr_acc": "Accuracy",
+      "hdr_category": "Category",
+      "hdr_target": "",
+      "hdr_priority": "Priority",
+      "hdr_flags": "",
+      "hdr_move_effect": "Effect",
+      "hdr_move_learnedby": "Users",
+      "hdr_abilityname": "Ability",
+      "hdr_ability_effect": "Description",
+      "hdr_ability_learnedby": "",
+      "hdr_item_name": "Item",
+      "hdr_item_effect": "Description",
+      "hdr_item_fling": ""
+    }
+  },
+      {
+  "Worldbuilding": {
+    "name": "Worldbuilding",
+    "sheetUrl": "https://docs.google.com/spreadsheets/d/1BEBnhDP6YXtgm3b-lXv4wIK7_mC847meN7O31AIAqVw/edit?gid=0#gid=0",
+    "mapping": {
+      "tab_pokemon": "Pokedex",
+      "tab_moves": "New Moves",
+      "tab_abilities": "New Abilities",
+      "tab_items": "New Items",
+      "tab_field": "",
+      "tab_weather": "",
+      "tab_misc": "",
+      "hdr_pokemon": "Name",
+      "hdr_sprites": "Sprite",
+      "hdr_types_combined": "",
+      "hdr_type1": "Type 1",
+      "hdr_type2": "Type 2",
+      "hdr_abilities_combined": "",
+      "hdr_ability1": "Ability A",
+      "hdr_ability2": "Ability B",
+      "hdr_ability3": "Hidden Ability",
+      "hdr_stats_combined": "",
+      "hdr_hp": "HP",
+      "hdr_atk": "Atk",
+      "hdr_def": "Def",
+      "hdr_spa": "SpA",
+      "hdr_spd": "SpD",
+      "hdr_spe": "Spe",
+      "hdr_weight": "",
+      "hdr_learnset": "Movepool",
+      "hdr_movepool_add": "",
+      "hdr_movepool_rem": "",
+      "hdr_movename": "Move Name",
+      "hdr_move_type": "Type",
+      "hdr_bp": "Power",
+      "hdr_pp": "Base PP",
+      "hdr_acc": "Accuracy",
+      "hdr_category": "Category",
+      "hdr_target": "Target",
+      "hdr_priority": "",
+      "hdr_flags": "Properties",
+      "hdr_move_effect": "Effect",
+      "hdr_move_learnedby": "Learned By",
+      "hdr_abilityname": "Name",
+      "hdr_ability_effect": "Effect",
+      "hdr_ability_learnedby": "Learned By",
+      "hdr_item_name": "Name",
+      "hdr_item_effect": "Effect",
+      "hdr_item_fling": "Fling Power",
+      "hdr_field_name": "",
+      "hdr_field_effect": "",
+      "hdr_weather_name": "",
+      "hdr_weather_effect": "",
+      "hdr_misc_1": "",
+      "hdr_misc_2": "",
+      "hdr_misc_3": "",
+      "hdr_misc_4": "",
+      "hdr_misc_5": ""
+    }
+  }
     };
 
     const MAPPING_INPUT_IDS = [
@@ -3851,12 +4237,12 @@
     document.getElementById('discoverHdrAbilitiesBtn').addEventListener('click', () => handleDiscoverSectionHeaders('abilities'));
     document.getElementById('discoverHdrItemsBtn').addEventListener('click', () => handleDiscoverSectionHeaders('items'));
 
-    document.getElementById('initialLoadBtn').addEventListener('click', () => runSheetLoad(false));
+/*    document.getElementById('initialLoadBtn').addEventListener('click', () => runSheetLoad(false));
     document.getElementById('topInitialLoadBtn').addEventListener('click', () => runSheetLoad(false));
-    document.getElementById('footerInitialLoadBtn').addEventListener('click', () => runSheetLoad(false));
+    document.getElementById('footerInitialLoadBtn').addEventListener('click', () => runSheetLoad(false)); */
 
-    document.getElementById('finalLoadBtn').addEventListener('click', () => runSheetLoad(true));
-    document.getElementById('topFinalLoadBtn').addEventListener('click', () => runSheetLoad(true));
+    // document.getElementById('finalLoadBtn').addEventListener('click', () => runSheetLoad(true));
+    // document.getElementById('topFinalLoadBtn').addEventListener('click', () => runSheetLoad(true));
     document.getElementById('footerFinalLoadBtn').addEventListener('click', () => runSheetLoad(true));
 
     document.getElementById('savePresetBtn').addEventListener('click', handleSaveCombo);
