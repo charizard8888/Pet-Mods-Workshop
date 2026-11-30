@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pet Mods / Fusion Evolution Browser Calc (@smogon/calc via unpkg)</title>
+  <script src="https://unpkg.com/@smogon/calc/data/production.min.js"></script>
+  <script src="https://unpkg.com/@smogon/calc/production.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      background: #14181d;
+      color: #e2e8f0;
+      margin: 0;
+      padding: 18px;
+    }
+    h1 {
+      font-size: 1.2rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #2d3748;
+      color: #ffcc66;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: #1b2028;
+      border: 1px solid #2f3846;
+      border-radius: 4px;
+      padding: 12px;
+    }
+    .card-title {
+      font-weight: bold;
+      color: #9bbce0;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 95px 1fr;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.78rem;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin: 8px 0;
+      font-size: 0.72rem;
+    }
+    .stats-row label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      color: #a0aec0;
+    }
+    input, select, button {
+      background: #12161c;
+      color: #f1f5f9;
+      border: 1px solid #434e61;
+      border-radius: 2px;
+      padding: 4px 6px;
+      font-family: monospace;
+      font-size: 0.76rem;
+      width: 100%;
+    }
+    button {
+      background: #233829;
+      border-color: #5cb874;
+      color: #9ae6b4;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 7px 14px;
+      width: auto;
+    }
+    button:hover { background: #2c4734; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    pre {
+      background: #101419;
+      border: 1px solid #2f3846;
+      border-radius: 4px;
+      padding: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #e6fffa;
+    }
+    .status {
+      font-size: 0.76rem;
+      color: #9bbce0;
+    }
+  </style>
+</head>
+<body>
+  <h1>Pet Mods / Fusion Evolution Browser Calc (@smogon/calc)</h1>
+
+  <div class="grid">
+    <!-- Attacker -->
+    <div class="card">
+      <div class="card-title">Attacker (Base + Optional Fusion/Mod Overrides)</div>
+      <div class="row">
+        <span>Base Species</span>
+        <input type="text" id="atkSpecies" value="Charizard">
+      </div>
+      <div class="row">
+        <span>Custom Types</span>
+        <input type="text" id="atkTypes" placeholder="e.g. Fire, Dragon (blank = base)">
+      </div>
+      <div class="row">
+        <span>Ability</span>
+        <input type="text" id="atkAbility" placeholder="Blank = base">
+      </div>
+      <div class="row">
+        <span>Item</span>
+        <input type="text" id="atkItem" placeholder="e.g. Heavy-Duty Boots">
+      </div>
+      <div class="row">
+        <span>Nature</span>
+        <select id="atkNature">
+          <option value="Adamant">Adamant (+Atk, -SpA)</option>
+          <option value="Modest">Modest (+SpA, -Atk)</option>
+          <option value="Jolly">Jolly (+Spe, -SpA)</option>
+          <option value="Timid" selected>Timid (+Spe, -Atk)</option>
+          <option value="Hardy">Hardy (Neutral)</option>
+        </select>
+      </div>
+      <div class="row">
+        <span>Move</span>
+        <input type="text" id="moveName" value="Flamethrower">
+      </div>
+      <div class="row">
+        <span>Override BP</span>
+        <input type="text" id="moveBp" placeholder="Blank = move default">
+      </div>
+      <div class="stats-row">
+        <label>HP<input type="text" id="atkHp" placeholder="Base"></label>
+        <label>Atk<input type="text" id="atkAtk" placeholder="Base"></label>
+        <label>Def<input type="text" id="atkDef" placeholder="Base"></label>
+        <label>SpA<input type="text" id="atkSpa" placeholder="Base"></label>
+        <label>SpD<input type="text" id="atkSpd" placeholder="Base"></label>
+        <label>Spe<input type="text" id="atkSpe" placeholder="Base"></label>
+      </div>
+      <div class="stats-row">
+        <label>EV HP<input type="text" id="atkEvHp" value="0"></label>
+        <label>EV Atk<input type="text" id="atkEvAtk" value="0"></label>
+        <label>EV Def<input type="text" id="atkEvDef" value="0"></label>
+        <label>EV SpA<input type="text" id="atkEvSpa" value="252"></label>
+        <label>EV SpD<input type="text" id="atkEvSpd" value="4"></label>
+        <label>EV Spe<input type="text" id="atkEvSpe" value="252"></label>
+      </div>
+    </div>
+
+    <!-- Defender -->
+    <div class="card">
+      <div class="card-title">Defender (Base + Optional Fusion/Mod Overrides)</div>
+      <div class="row">
+        <span>Base Species</span>
+        <input type="text" id="defSpecies" value="Blastoise">
+      </div>
+      <div class="row">
+        <span>Custom Types</span>
+        <input type="text" id="defTypes" placeholder="e.g. Water, Steel (blank = base)">
+      </div>
+      <div class="row">
+        <span>Ability</span>
+        <input type="text" id="defAbility" placeholder="Blank = base">
+      </div>
+      <div class="row">
+        <span>Item</span>
+        <input type="text" id="defItem" placeholder="e.g. Leftovers">
+      </div>
+      <div class="row">
+        <span>Nature</span>
+        <select id="defNature">
+          <option value="Bold">Bold (+Def, -Atk)</option>
+          <option value="Calm" selected>Calm (+SpD, -Atk)</option>
+          <option value="Impish">Impish (+Def, -SpA)</option>
+          <option value="Careful">Careful (+SpD, -SpA)</option>
+          <option value="Hardy">Hardy (Neutral)</option>
+        </select>
+      </div>
+      <div class="row">
+        <span>Terrain</span>
+        <select id="fieldTerrain">
+          <option value="">None</option>
+          <option value="Electric">Electric</option>
+          <option value="Grassy">Grassy</option>
+          <option value="Misty">Misty</option>
+          <option value="Psychic">Psychic</option>
+        </select>
+      </div>
+      <div class="row">
+        <span>Weather</span>
+        <select id="fieldWeather">
+          <option value="">None</option>
+          <option value="Sun">Sun</option>
+          <option value="Rain">Rain</option>
+          <option value="Sand">Sand</option>
+          <option value="Snow">Snow</option>
+        </select>
+      </div>
+      <div class="stats-row">
+        <label>HP<input type="text" id="defHp" placeholder="Base"></label>
+        <label>Atk<input type="text" id="defAtk" placeholder="Base"></label>
+        <label>Def<input type="text" id="defDef" placeholder="Base"></label>
+        <label>SpA<input type="text" id="defSpa" placeholder="Base"></label>
+        <label>SpD<input type="text" id="defSpd" placeholder="Base"></label>
+        <label>Spe<input type="text" id="defSpe" placeholder="Base"></label>
+      </div>
+      <div class="stats-row">
+        <label>EV HP<input type="text" id="defEvHp" value="252"></label>
+        <label>EV Atk<input type="text" id="defEvAtk" value="0"></label>
+        <label>EV Def<input type="text" id="defEvDef" value="4"></label>
+        <label>EV SpA<input type="text" id="defEvSpa" value="0"></label>
+        <label>EV SpD<input type="text" id="defEvSpd" value="252"></label>
+        <label>EV Spe<input type="text" id="defEvSpe" value="0"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" id="calcBtn">Calculate</button>
+    <span class="status" id="calcStatus"></span>
+  </div>
+
+  <pre id="resultOut"></pre>
+
+  <script>
+    function parseOptionalStats(prefix, gen, speciesName) {
+      const base = gen.species.get(calc.toID(speciesName))?.baseStats || {
+        hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80
+      };
+      const readNum = (id, fallback) => {
+        const raw = document.getElementById(id).value.trim();
+        if (raw === '') return fallback;
+        const n = Number(raw);
+        return Number.isFinite(n) ? n : fallback;
+      };
+      return {
+        hp: readNum(`${prefix}Hp`, base.hp),
+        atk: readNum(`${prefix}Atk`, base.atk),
+        def: readNum(`${prefix}Def`, base.def),
+        spa: readNum(`${prefix}Spa`, base.spa),
+        spd: readNum(`${prefix}Spd`, base.spd),
+        spe: readNum(`${prefix}Spe`, base.spe)
+      };
+    }
+
+    function parseEvs(prefix) {
+      const n = id => Math.max(0, Math.min(252, Number(document.getElementById(id).value) || 0));
+      return {
+        hp: n(`${prefix}EvHp`),
+        atk: n(`${prefix}EvAtk`),
+        def: n(`${prefix}EvDef`),
+        spa: n(`${prefix}EvSpa`),
+        spd: n(`${prefix}EvSpd`),
+        spe: n(`${prefix}EvSpe`)
+      };
+    }
+
+    function parseCustomTypes(inputId) {
+      const raw = document.getElementById(inputId).value.trim();
+      if (!raw) return undefined;
+      const parts = raw.split(/[/,|]+/).map(s => s.trim()).filter(Boolean);
+      return parts.length ? parts.slice(0, 2) : undefined;
+    }
+
+    function runCalc() {
+      const statusEl = document.getElementById('calcStatus');
+      const outEl = document.getElementById('resultOut');
+
+      if (typeof calc === 'undefined' || !calc.calculate || !calc.Generations) {
+        statusEl.textContent = 'Waiting for @smogon/calc scripts from unpkg...';
+        return;
+      }
+
+      try {
+        const gen = calc.Generations.get(9);
+        const atkSp = document.getElementById('atkSpecies').value.trim() || 'Charizard';
+        const defSp = document.getElementById('defSpecies').value.trim() || 'Blastoise';
+
+        const atkOpts = {
+          baseStats: parseOptionalStats('atk', gen, atkSp),
+          evs: parseEvs('atk'),
+          nature: document.getElementById('atkNature').value
+        };
+        const atkCustomTypes = parseCustomTypes('atkTypes');
+        if (atkCustomTypes) atkOpts.types = atkCustomTypes;
+        const atkAbility = document.getElementById('atkAbility').value.trim();
+        if (atkAbility) atkOpts.ability = atkAbility;
+        const atkItem = document.getElementById('atkItem').value.trim();
+        if (atkItem) atkOpts.item = atkItem;
+
+        const defOpts = {
+          baseStats: parseOptionalStats('def', gen, defSp),
+          evs: parseEvs('def'),
+          nature: document.getElementById('defNature').value
+        };
+        const defCustomTypes = parseCustomTypes('defTypes');
+        if (defCustomTypes) defOpts.types = defCustomTypes;
+        const defAbility = document.getElementById('defAbility').value.trim();
+        if (defAbility) defOpts.ability = defAbility;
+        const defItem = document.getElementById('defItem').value.trim();
+        if (defItem) defOpts.item = defItem;
+
+        const moveName = document.getElementById('moveName').value.trim() || 'Flamethrower';
+        const bpRaw = document.getElementById('moveBp').value.trim();
+        const moveOverrides = {};
+        if (bpRaw !== '' && Number.isFinite(Number(bpRaw))) {
+          moveOverrides.basePower = Number(bpRaw);
+        }
+
+        const fieldOpts = {};
+        const terrain = document.getElementById('fieldTerrain').value;
+        const weather = document.getElementById('fieldWeather').value;
+        if (terrain) fieldOpts.terrain = terrain;
+        if (weather) fieldOpts.weather = weather;
+
+        const attacker = new calc.Pokemon(gen, atkSp, atkOpts);
+        const defender = new calc.Pokemon(gen, defSp, defOpts);
+        const move = new calc.Move(gen, moveName, moveOverrides);
+        const field = new calc.Field(fieldOpts);
+
+        const res = calc.calculate(gen, attacker, defender, move, field);
+        const [minDmg, maxDmg] = Array.isArray(res.range()) ? res.range() : [res.damage, res.damage];
+        const maxHp = defender.stats.hp || 1;
+        const minPct = ((minDmg / maxHp) * 100).toFixed(1);
+        const maxPct = ((maxDmg / maxHp) * 100).toFixed(1);
+
+        statusEl.textContent = 'Ready (@smogon/calc Gen 9)';
+        outEl.textContent =
+          `Damage: ${minDmg} - ${maxDmg} HP (${minPct}% - ${maxPct}%)\n` +
+          `Full Desc: ${res.desc()}\n` +
+          `KO Chance: ${res.kochance().text || 'N/A'}`;
+      } catch (err) {
+        statusEl.textContent = 'Calc error';
+        outEl.textContent = String(err && err.message ? err.message : err);
+      }
+    }
+
+    document.getElementById('calcBtn').addEventListener('click', runCalc);
+    document.querySelectorAll('input, select').forEach(el => {
+      el.addEventListener('input', runCalc);
+      el.addEventListener('change', runCalc);
+    });
+
+    window.addEventListener('load', runCalc);
+  </script>
+</body>
+</html>
