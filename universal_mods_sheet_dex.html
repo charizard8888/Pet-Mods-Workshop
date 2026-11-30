@@ -22,7 +22,11 @@
     .discovered-tab-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
     .discovered-tab-btns button { padding: 2px 6px; font-size: 0.7rem; }
     .mapping-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 3px 6px; }
-    .map-group-title { grid-column: 1 / -1; font-size: 0.7rem; font-weight: bold; color: #8ab4f8; text-transform: uppercase; border-bottom: 1px solid #262626; padding-bottom: 2px; margin-top: 3px; }
+    .map-group-title { grid-column: 1 / -1; font-size: 0.7rem; font-weight: bold; color: #8ab4f8; text-transform: uppercase; border-bottom: 1px solid #262626; padding-bottom: 3px; margin-top: 5px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .map-group-title button { padding: 2px 7px; font-size: 0.7rem; text-transform: none; }
+    .discovered-headers-box { grid-column: 1 / -1; background: #12161d; border: 1px solid #283344; padding: 5px 8px; margin: 2px 0 4px 0; font-size: 0.72rem; color: #b7c8df; display: none; line-height: 1.55; }
+    .discovered-headers-box.open { display: block; }
+    .hdr-pill { display: inline-block; background: #1b2432; border: 1px solid #334663; color: #d6e6ff; padding: 1px 6px; margin: 2px 4px 2px 0; border-radius: 2px; font-size: 0.71rem; }
     .map-hint-note { grid-column: 1 / -1; font-size: 0.72rem; color: #9aa0a6; margin: 2px 0 3px 0; }
     .map-field { display: flex; justify-content: space-between; align-items: center; gap: 3px; font-size: 0.72rem; }
     .map-input { width: 112px; font-size: 0.72rem; padding: 2px 5px; }
@@ -117,200 +121,39 @@
     .code-sub-label { font-size: 0.82rem; font-weight: bold; color: #ffcc66; margin: 12px 0 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
     /* Teambuilder Live Dex Picker + Compact EVs */
-    .tb-compact-evs-outer {
-      width: 60%;
-      min-width: 165px;
-      margin-left: auto;
-    }
-    .tb-compact-evs {
-      background: #1c2026;
-      border: 1px solid #474e5c;
-      border-radius: 3px;
-      padding: 5px 6px;
-      font-size: 0.68rem;
-    }
-    .tb-compact-evs-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-      margin-bottom: 3px;
-      color: #b8c2d1;
-      font-size: 0.66rem;
-    }
-    .tb-compact-ev-row {
-      display: grid;
-      grid-template-columns: 24px 34px 1fr 26px;
-      align-items: center;
-      gap: 3px;
-      margin: 1.5px 0;
-    }
-    .tb-compact-ev-lbl {
-      color: #cbd5e1;
-      font-weight: bold;
-      font-size: 0.66rem;
-    }
-    .tb-compact-ev-inp {
-      width: 34px;
-      padding: 1px 2px;
-      font-size: 0.66rem;
-      background: #12151a;
-      color: #fff;
-      border: 1px solid #4f5868;
-      border-radius: 2px;
-      text-align: center;
-    }
-    .tb-compact-ev-slider {
-      width: 100%;
-      min-width: 42px;
-      margin: 0;
-      accent-color: #77d4fc;
-      cursor: pointer;
-    }
-    .tb-compact-final {
-      text-align: right;
-      color: #fff;
-      font-weight: bold;
-      font-size: 0.68rem;
-    }
-    .tb-compact-ev-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-      margin-top: 4px;
-      padding-top: 3px;
-      border-top: 1px solid #2e3440;
-      flex-wrap: wrap;
-    }
-    .tb-compact-ev-foot select {
-      padding: 1px 3px;
-      font-size: 0.66rem;
-      max-width: 100%;
-    }
-    .tb-equip-row {
-      display: grid;
-      grid-template-columns: 1.45fr 1fr;
-      gap: 6px;
-    }
-    .tb-right-side-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 145px;
-      gap: 8px;
-      align-items: start;
-    }
-    @media (max-width: 640px) {
-      .tb-right-side-grid { grid-template-columns: 1fr; }
-    }
-    .tb-picker-wrap {
-      margin-top: 10px;
-      background: #16181d;
-      border: 1px solid #3d4452;
-      border-radius: 4px;
-      padding: 10px;
-    }
-    .tb-picker-grid {
-      display: grid;
-      grid-template-columns: 270px minmax(0, 1fr);
-      gap: 12px;
-      align-items: start;
-    }
-    @media (max-width: 820px) {
-      .tb-picker-grid { grid-template-columns: 1fr; }
-    }
-    .tb-picker-list {
-      max-height: 560px;
-    }
-    .tb-picker-detail {
-      min-height: 320px;
-    }
-    .tb-mon-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-      font-family: Verdana, sans-serif;
-    }
-    .tb-mon-table th {
-      text-align: left;
-      padding: 5px 6px;
-      background: #232730;
-      color: #c7d4e6;
-      border-bottom: 1px solid #3c4352;
-      font-size: 0.73rem;
-    }
-    .tb-mon-table td {
-      padding: 6px 6px;
-      border-bottom: 1px solid #252932;
-      vertical-align: middle;
-      cursor: pointer;
-    }
-    .tb-mon-table tr:hover td {
-      background: #20252e;
-    }
-    .tb-mon-table tr.active td {
-      background: #293229;
-    }
-    .tb-item-card {
-      padding: 7px 9px;
-      margin: 4px 0;
-      background: #151515;
-      border: 1px solid #2c2c2c;
-      border-radius: 3px;
-      cursor: pointer;
-      font-size: 0.82rem;
-    }
-    .tb-item-card:hover {
-      background: #1f232b;
-      border-color: #4a5568;
-    }
-    .tb-item-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .tb-section-banner {
-      background: #262b34;
-      border: 1px solid #3e4656;
-      color: #ffcf70;
-      font-weight: bold;
-      font-size: 0.82rem;
-      padding: 4px 8px;
-      margin: 10px 0 6px 0;
-    }
-    .tb-moves-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-      font-family: Verdana, sans-serif;
-    }
-    .tb-moves-table th {
-      text-align: left;
-      padding: 5px 6px;
-      background: #232730;
-      color: #c7d4e6;
-      border-bottom: 1px solid #3c4352;
-      font-size: 0.74rem;
-    }
-    .tb-moves-table td {
-      padding: 5px 6px;
-      border-bottom: 1px solid #252932;
-      vertical-align: middle;
-    }
-    .tb-moves-table tr:hover td {
-      background: #20252e;
-    }
-    .tb-move-name-btn {
-      font-weight: bold;
-      color: #e6e6e6;
-      cursor: pointer;
-    }
-    .tb-move-name-btn:hover {
-      color: #77b5fe;
-      text-decoration: underline;
-    }
-    /* Showdown-style Teambuilder */
+    .tb-compact-evs-outer { width: 60%; min-width: 165px; margin-left: auto; }
+    .tb-compact-evs { background: #1c2026; border: 1px solid #474e5c; border-radius: 3px; padding: 5px 6px; font-size: 0.68rem; }
+    .tb-compact-evs-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 3px; color: #b8c2d1; font-size: 0.66rem; }
+    .tb-compact-ev-row { display: grid; grid-template-columns: 24px 34px 1fr 26px; align-items: center; gap: 3px; margin: 1.5px 0; }
+    .tb-compact-ev-lbl { color: #cbd5e1; font-weight: bold; font-size: 0.66rem; }
+    .tb-compact-ev-inp { width: 34px; padding: 1px 2px; font-size: 0.66rem; background: #12151a; color: #fff; border: 1px solid #4f5868; border-radius: 2px; text-align: center; }
+    .tb-compact-ev-slider { width: 100%; min-width: 42px; margin: 0; accent-color: #77d4fc; cursor: pointer; }
+    .tb-compact-final { text-align: right; color: #fff; font-weight: bold; font-size: 0.68rem; }
+    .tb-compact-ev-foot { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-top: 4px; padding-top: 3px; border-top: 1px solid #2e3440; flex-wrap: wrap; }
+    .tb-compact-ev-foot select { padding: 1px 3px; font-size: 0.66rem; max-width: 100%; }
+    .tb-equip-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 6px; }
+    .tb-right-side-grid { display: grid; grid-template-columns: minmax(0, 1fr) 145px; gap: 8px; align-items: start; }
+    @media (max-width: 640px) { .tb-right-side-grid { grid-template-columns: 1fr; } }
+    .tb-picker-wrap { margin-top: 10px; background: #16181d; border: 1px solid #3d4452; border-radius: 4px; padding: 10px; }
+    .tb-picker-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 12px; align-items: start; }
+    @media (max-width: 820px) { .tb-picker-grid { grid-template-columns: 1fr; } }
+    .tb-picker-list { max-height: 560px; }
+    .tb-picker-detail { min-height: 320px; }
+    .tb-mon-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-family: Verdana, sans-serif; }
+    .tb-mon-table th { text-align: left; padding: 5px 6px; background: #232730; color: #c7d4e6; border-bottom: 1px solid #3c4352; font-size: 0.73rem; }
+    .tb-mon-table td { padding: 6px 6px; border-bottom: 1px solid #252932; vertical-align: middle; cursor: pointer; }
+    .tb-mon-table tr:hover td { background: #20252e; }
+    .tb-mon-table tr.active td { background: #293229; }
+    .tb-item-card { padding: 7px 9px; margin: 4px 0; background: #151515; border: 1px solid #2c2c2c; border-radius: 3px; cursor: pointer; font-size: 0.82rem; }
+    .tb-item-card:hover { background: #1f232b; border-color: #4a5568; }
+    .tb-item-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tb-section-banner { background: #262b34; border: 1px solid #3e4656; color: #ffcf70; font-weight: bold; font-size: 0.82rem; padding: 4px 8px; margin: 10px 0 6px 0; }
+    .tb-moves-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-family: Verdana, sans-serif; }
+    .tb-moves-table th { text-align: left; padding: 5px 6px; background: #232730; color: #c7d4e6; border-bottom: 1px solid #3c4352; font-size: 0.74rem; }
+    .tb-moves-table td { padding: 5px 6px; border-bottom: 1px solid #252932; vertical-align: middle; }
+    .tb-moves-table tr:hover td { background: #20252e; }
+    .tb-move-name-btn { font-weight: bold; color: #e6e6e6; cursor: pointer; }
+    .tb-move-name-btn:hover { color: #77b5fe; text-decoration: underline; }
     .ps-tb-wrap { font-family: Verdana, Geneva, Tahoma, sans-serif; color: #e6e6e6; }
     .ps-tb-topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; background: #252930; border: 1px solid #434954; padding: 6px 10px; margin-bottom: 10px; }
     .ps-tb-slots { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -335,7 +178,6 @@
     .ps-import-export-box { margin-top: 12px; background: #15181e; border: 1px solid #3c424f; padding: 10px 12px; display: none; }
     .ps-import-export-box.open { display: block; }
     .ps-import-export-box textarea { width: 100%; height: 175px; margin: 6px 0; font-family: monospace; font-size: 0.82rem; }
-    /* Speed Tiers View */
     .st-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .st-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 10px; }
     .st-table th { text-align: left; padding: 7px 8px; background: #202020; color: #ffcc66; border-bottom: 1px solid #383838; }
@@ -399,31 +241,38 @@
       <label class="map-field">Moves Tab: <input type="text" id="tab_moves" class="map-input" value="" placeholder="Moves / Custom Moves"></label>
       <label class="map-field">Abilities Tab: <input type="text" id="tab_abilities" class="map-input" value="" placeholder="Abilities / List of Fusions"></label>
       <label class="map-field">Items Tab: <input type="text" id="tab_items" class="map-input" value="" placeholder="Items"></label>
-      <div class="map-hint-note">Click "Discover Tabs / GIDs" above to detect all sheet tabs and assign them in one click.</div>
+      <div class="map-hint-note">Click "Discover Tabs / GIDs" above to list tabs &amp; GIDs, then click "Discover Headers" in any section below.</div>
 
-      <div class="map-group-title">Pokémon Headers (Header Name or Column Letter e.g. K, L, M)</div>
+      <div class="map-group-title">
+        <span>Pokémon Headers (Header Name or Column Letter e.g. K, L, M)</span>
+        <button type="button" id="discoverHdrPokemonBtn">Discover Headers</button>
+      </div>
       <label class="map-field">Pokemon: <input type="text" id="hdr_pokemon" class="map-input" value="" placeholder="Name or A"></label>
       <label class="map-field">Sprites: <input type="text" id="hdr_sprites" class="map-input" value="" placeholder="Sprite or B"></label>
       <label class="map-field">Types (/ sep): <input type="text" id="hdr_types_combined" class="map-input" value="" placeholder="Types or K"></label>
-      <label class="map-field">Type 1: <input type="text" id="hdr_type1" class="map-input" value="" placeholder="Type 1 or K"></label>
-      <label class="map-field">Type 2: <input type="text" id="hdr_type2" class="map-input" value="" placeholder="Type 2 or L"></label>
+      <label class="map-field">Primary / Type 1: <input type="text" id="hdr_type1" class="map-input" value="" placeholder="PRIMARY / Type 1"></label>
+      <label class="map-field">Secondary / Type 2: <input type="text" id="hdr_type2" class="map-input" value="" placeholder="SECONDARY / Type 2"></label>
       <label class="map-field">Abilities (/ sep) (Opt): <input type="text" id="hdr_abilities_combined" class="map-input" value="" placeholder="Abilities or M"></label>
-      <label class="map-field">Ability 1: <input type="text" id="hdr_ability1" class="map-input" value="" placeholder="Ability Name / M"></label>
-      <label class="map-field">Ability 2: <input type="text" id="hdr_ability2" class="map-input" value="" placeholder="Ability 1 / N"></label>
-      <label class="map-field">Ability 3: <input type="text" id="hdr_ability3" class="map-input" value="" placeholder="Ability 2 / O"></label>
+      <label class="map-field">Ability 1: <input type="text" id="hdr_ability1" class="map-input" value="" placeholder="ABILITY / Ability 1"></label>
+      <label class="map-field">Ability 2: <input type="text" id="hdr_ability2" class="map-input" value="" placeholder="ABILITY / Ability 2"></label>
+      <label class="map-field">Hidden Ability: <input type="text" id="hdr_ability3" class="map-input" value="" placeholder="HIDDEN ABILITY / HA"></label>
       <label class="map-field">Stats (100/100/...): <input type="text" id="hdr_stats_combined" class="map-input" value="" placeholder="100/100/100/100/100/100"></label>
       <label class="map-field">HP: <input type="text" id="hdr_hp" class="map-input" value="" placeholder="HP or D"></label>
-      <label class="map-field">Atk: <input type="text" id="hdr_atk" class="map-input" value="" placeholder="ATK or E"></label>
-      <label class="map-field">Def: <input type="text" id="hdr_def" class="map-input" value="" placeholder="DEF or F"></label>
-      <label class="map-field">SpA: <input type="text" id="hdr_spa" class="map-input" value="" placeholder="SPA or G"></label>
-      <label class="map-field">SpD: <input type="text" id="hdr_spd" class="map-input" value="" placeholder="SPD or H"></label>
-      <label class="map-field">Spe: <input type="text" id="hdr_spe" class="map-input" value="" placeholder="SPE or I"></label>
+      <label class="map-field">Atk: <input type="text" id="hdr_atk" class="map-input" value="" placeholder="Atk / ATK"></label>
+      <label class="map-field">Def: <input type="text" id="hdr_def" class="map-input" value="" placeholder="Def / DEF"></label>
+      <label class="map-field">SpA: <input type="text" id="hdr_spa" class="map-input" value="" placeholder="SpA / SPA"></label>
+      <label class="map-field">SpD: <input type="text" id="hdr_spd" class="map-input" value="" placeholder="SpD / SPD"></label>
+      <label class="map-field">Spe: <input type="text" id="hdr_spe" class="map-input" value="" placeholder="Spe / SPE"></label>
       <label class="map-field">Weight: <input type="text" id="hdr_weight" class="map-input" value="" placeholder="Weight or P"></label>
       <label class="map-field">Movepool: <input type="text" id="hdr_learnset" class="map-input" value="" placeholder="Movepool or Q"></label>
       <label class="map-field">Movepool Additions (Opt): <input type="text" id="hdr_movepool_add" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Movepool Removals (Opt): <input type="text" id="hdr_movepool_rem" class="map-input" value="" placeholder=""></label>
+      <div class="discovered-headers-box" id="discoveredHdr_pokemon"></div>
 
-      <div class="map-group-title">Custom Moves Headers</div>
+      <div class="map-group-title">
+        <span>Custom Moves Headers</span>
+        <button type="button" id="discoverHdrMovesBtn">Discover Headers</button>
+      </div>
       <label class="map-field">Move Name: <input type="text" id="hdr_movename" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Type: <input type="text" id="hdr_move_type" class="map-input" value="" placeholder=""></label>
       <label class="map-field">BP: <input type="text" id="hdr_bp" class="map-input" value="" placeholder=""></label>
@@ -435,16 +284,25 @@
       <label class="map-field">Flags (Opt): <input type="text" id="hdr_flags" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Effect: <input type="text" id="hdr_move_effect" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Learned By: <input type="text" id="hdr_move_learnedby" class="map-input" value="" placeholder=""></label>
+      <div class="discovered-headers-box" id="discoveredHdr_moves"></div>
 
-      <div class="map-group-title">Custom Abilities Headers</div>
+      <div class="map-group-title">
+        <span>Custom Abilities Headers</span>
+        <button type="button" id="discoverHdrAbilitiesBtn">Discover Headers</button>
+      </div>
       <label class="map-field">Ability Name: <input type="text" id="hdr_abilityname" class="map-input" value="" placeholder="Ability Name / Name"></label>
       <label class="map-field">Effect: <input type="text" id="hdr_ability_effect" class="map-input" value="" placeholder="Ability Effect / Effect"></label>
       <label class="map-field">Learned By: <input type="text" id="hdr_ability_learnedby" class="map-input" value="" placeholder="Optional if shared tab"></label>
+      <div class="discovered-headers-box" id="discoveredHdr_abilities"></div>
 
-      <div class="map-group-title">Custom Items Headers</div>
+      <div class="map-group-title">
+        <span>Custom Items Headers</span>
+        <button type="button" id="discoverHdrItemsBtn">Discover Headers</button>
+      </div>
       <label class="map-field">Item: <input type="text" id="hdr_item_name" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Effect: <input type="text" id="hdr_item_effect" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Fling Power: <input type="text" id="hdr_item_fling" class="map-input" value="" placeholder=""></label>
+      <div class="discovered-headers-box" id="discoveredHdr_items"></div>
 
       <div class="map-footer">
         <button id="footerInitialLoadBtn" type="button">Initial Load</button>
@@ -1091,7 +949,7 @@
       return fetchSheetTab(sheetId, { sheetName: clean }).catch(() => null);
     }
 
-    // ==================== GID / TAB DISCOVERY ====================
+    // ==================== CLEAN GID / TAB DISCOVERY ====================
     async function discoverSpreadsheetTabs(sheetId, urlGid = null) {
       const discovered = [];
       const seenGids = new Set();
@@ -1107,14 +965,12 @@
         discovered.push({ name: cleanName, gid: cleanGid });
       };
 
-      // 1) Scrape /htmlview or /pubhtml tab switcher metadata
       for (const endpoint of ['htmlview', 'pubhtml']) {
         try {
           const res = await fetch(`https://docs.google.com/spreadsheets/d/${sheetId}/${endpoint}`);
           if (!res.ok) continue;
           const html = await res.text();
 
-          // Pattern A: items.push({name: "...", pageUrl: "...", gid: "...", ...})
           const pushRe = /items\.push\(\s*\{[\s\S]*?name\s*:\s*(['"])((?:\\.|(?!\1).)*)\1[\s\S]*?gid\s*:\s*(['"]?)(\d+)\3/g;
           let m;
           while ((m = pushRe.exec(html)) !== null) {
@@ -1122,7 +978,6 @@
             addTabCandidate(unescapedName, m[4]);
           }
 
-          // Pattern B: id="sheet-button-12345">Tab Name</li>
           const btnRe = /id=["']sheet-button-(\d+)["'][^>]*>([\s\S]*?)<\/(?:li|a|div)>/gi;
           while ((m = btnRe.exec(html)) !== null) {
             const label = m[2].replace(/<[^>]+>/g, '').trim();
@@ -1133,10 +988,8 @@
         } catch (_) {}
       }
 
-      // 2) Ensure URL's #gid is included if present
       if (urlGid) addTabCandidate('', urlGid);
 
-      // 3) Fallback: probe common alias names if HTML view returned nothing
       if (discovered.length === 0) {
         const allAliases = [...new Set([
           ...TAB_CANDIDATE_ALIASES.pokemon,
@@ -1150,22 +1003,17 @@
         }));
       }
 
-      // Inspect rows and auto-classify each discovered tab
       const results = await Promise.all(discovered.map(async tab => {
         const rows = tab.name
           ? await fetchSheetTab(sheetId, { sheetName: tab.name }).catch(() => null)
           : (tab.gid ? await fetchSheetTab(sheetId, { gid: tab.gid }).catch(() => null) : null);
         if (!rows || !rows.length) return null;
-        const kind = classifyTableType(rows);
-        const cols = Object.keys(rows[0]).filter(k => k !== '__rawCells' && k !== '__rawHeaders' && !k.startsWith('__col_')).slice(0, 6);
         const token = tab.name || `gid:${tab.gid}`;
         return {
           name: tab.name || `gid:${tab.gid}`,
           gid: tab.gid,
           token,
-          rowCount: rows.length,
-          kind,
-          sampleCols: cols
+          rowCount: rows.length
         };
       }));
 
@@ -1181,24 +1029,13 @@
         return;
       }
 
-      statusBar.textContent = 'Probing spreadsheet tabs and GIDs...';
+      statusBar.textContent = 'Discovering spreadsheet tabs and GIDs...';
       const tabs = await discoverSpreadsheetTabs(parsed.sheetId, parsed.gid);
       if (!tabs.length) {
         drawer.classList.remove('open');
         statusBar.textContent = 'Could not discover tabs. Make sure the Google Sheet is shared as "Anyone with the link can view".';
         return;
       }
-
-      // Auto-populate empty tab boxes with discovered matches
-      const pokeTabs = tabs.filter(t => t.kind === 'pokemon').map(t => t.token);
-      const moveTabs = tabs.filter(t => t.kind === 'moves').map(t => t.token);
-      const ablTabs = tabs.filter(t => t.kind === 'abilities').map(t => t.token);
-      const itemTabs = tabs.filter(t => t.kind === 'items').map(t => t.token);
-
-      if (pokeTabs.length && !valOf('tab_pokemon')) document.getElementById('tab_pokemon').value = pokeTabs.join(', ');
-      if (moveTabs.length && !valOf('tab_moves')) document.getElementById('tab_moves').value = moveTabs.join(', ');
-      if (ablTabs.length && !valOf('tab_abilities')) document.getElementById('tab_abilities').value = ablTabs.join(', ');
-      if (itemTabs.length && !valOf('tab_items')) document.getElementById('tab_items').value = itemTabs.join(', ');
 
       drawer.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
@@ -1209,9 +1046,8 @@
           <div class="discovered-tab-row">
             <div class="discovered-tab-meta">
               <strong style="color:#fff;">${escHtml(t.name)}</strong>
-              ${t.gid ? `<span class="source-pill">gid: ${escHtml(t.gid)}</span>` : ''}
-              <span class="custom-badge">${escHtml(t.kind.toUpperCase())} (${t.rowCount} rows)</span>
-              ${t.sampleCols.length ? `<span class="desc-text">[${escHtml(t.sampleCols.join(', '))}]</span>` : ''}
+              ${t.gid ? `<span class="source-pill">gid:${escHtml(t.gid)}</span>` : ''}
+              <span class="desc-text">(${t.rowCount} rows)</span>
             </div>
             <div class="discovered-tab-btns">
               <button type="button" data-set-target="tab_pokemon" data-token="${escHtml(t.token)}">→ Pokémon</button>
@@ -1238,7 +1074,62 @@
         });
       });
 
-      statusBar.textContent = `Discovered ${tabs.length} tab(s). Review tab assignments above and click Initial Load or Final Load.`;
+      statusBar.textContent = `Discovered ${tabs.length} tab(s). Assign your tabs, then click "Discover Headers" under each section.`;
+    }
+
+    // ==================== PER-SECTION DISCOVER HEADERS ====================
+    async function handleDiscoverSectionHeaders(sectionKey) {
+      const parsed = parseSheetUrl(document.getElementById('sheetUrl').value);
+      const statusBar = document.getElementById('statusBar');
+      const box = document.getElementById(`discoveredHdr_${sectionKey}`);
+      const tabInputId = `tab_${sectionKey}`;
+      const specs = splitTabSpecifiers(valOf(tabInputId));
+
+      if (!parsed) {
+        statusBar.textContent = 'Enter a valid Google Sheets URL first.';
+        return;
+      }
+      if (!specs.length) {
+        statusBar.textContent = `Enter or select a tab in "${sectionKey.toUpperCase()} Tab" first before discovering headers.`;
+        return;
+      }
+
+      statusBar.textContent = `Discovering headers from ${specs.join(', ')}...`;
+      const allHeaders = [];
+      const seenNorm = new Set();
+      let sampleRows = [];
+
+      for (const spec of specs) {
+        const rows = await fetchSheetTabBySpecifier(parsed.sheetId, spec);
+        if (!rows || !rows.length) continue;
+        if (!sampleRows.length) sampleRows = rows;
+        const rawHdrs = Array.isArray(rows[0].__rawHeaders) ? rows[0].__rawHeaders : Object.keys(rows[0]).filter(k => !k.startsWith('__'));
+        rawHdrs.forEach((h, idx) => {
+          const clean = String(h || '').trim();
+          const colLetter = indexToColumnLetter(idx);
+          const displayLabel = clean ? `${clean} (${colLetter})` : `Col ${colLetter}`;
+          const dedupKey = `${spec}::${idx}`;
+          if (!seenNorm.has(dedupKey) && (clean || idx < 26)) {
+            seenNorm.add(dedupKey);
+            if (clean) allHeaders.push({ clean, colLetter, displayLabel });
+          }
+        });
+      }
+
+      if (!allHeaders.length) {
+        statusBar.textContent = `No column headers found in ${specs.join(', ')}.`;
+        return;
+      }
+
+      autofillHeadersFromRows(sampleRows, sectionKey);
+
+      if (box) {
+        box.innerHTML = `<strong>Extracted Headers (${specs.join(', ')}):</strong> ` +
+          allHeaders.map(h => `<span class="hdr-pill">${escHtml(h.displayLabel)}</span>`).join('');
+        box.classList.add('open');
+      }
+
+      statusBar.textContent = `Discovered ${allHeaders.length} header(s) for ${sectionKey} and auto-filled matching mapping fields.`;
     }
 
     function normalizeHeaderKey(k) { return String(k || '').replace(/__\d+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
@@ -1292,12 +1183,20 @@
         setValIfEmpty('hdr_pokemon', findCol(['Fusion Name', 'Name', 'Pokemon', 'Pokémon', 'Species', 'Mon']));
         setValIfEmpty('hdr_sprites', findCol(['Sprite', 'Sprites', 'Icon']));
         setValIfEmpty('hdr_types_combined', findCol(['Types', 'Typing']));
-        setValIfEmpty('hdr_type1', findCol(['Type 1', 'Type1', 'Type A', 'Primary Type', 'Type']));
-        setValIfEmpty('hdr_type2', findCol(['Type 2', 'Type2', 'Type B', 'Secondary Type']));
-        setValIfEmpty('hdr_abilities_combined', findCol(['Abilities', 'Ability']));
-        setValIfEmpty('hdr_ability1', findCol(['Ability Name', 'Fused Ability', 'Ability 1', 'Ability1', 'Ability A', 'Primary Ability']));
-        setValIfEmpty('hdr_ability2', findCol(['Ability 2', 'Ability2', 'Ability B', 'Secondary Ability']));
-        setValIfEmpty('hdr_ability3', findCol(['Ability 3', 'Ability3', 'Hidden Ability', 'HA']));
+        setValIfEmpty('hdr_type1', findCol(['PRIMARY', 'Type 1', 'Type1', 'Type A', 'Primary Type', 'Type']));
+        setValIfEmpty('hdr_type2', findCol(['SECONDARY', 'Type 2', 'Type2', 'Type B', 'Secondary Type']));
+
+        const abil1Col = findCol(['ABILITY', 'Ability Name', 'Fused Ability', 'Ability 1', 'Ability1', 'Ability A', 'Primary Ability']);
+        const abil2Col = findCol(['ABILITY__2', 'Ability 2', 'Ability2', 'Ability B', 'Secondary Ability']);
+        const abil3Col = findCol(['HIDDEN ABILITY', 'Ability 3', 'Ability3', 'Hidden Ability', 'HA']);
+        setValIfEmpty('hdr_ability1', abil1Col);
+        setValIfEmpty('hdr_ability2', abil2Col);
+        setValIfEmpty('hdr_ability3', abil3Col);
+        // Only fill combined Abilities (/ sep) if separate Ability 1/2/3 columns are NOT present
+        if (!abil1Col && !abil2Col && !abil3Col) {
+          setValIfEmpty('hdr_abilities_combined', findCol(['Abilities', 'Ability']));
+        }
+
         setValIfEmpty('hdr_stats_combined', findCol(['Stats', 'Base Stats', 'Stat Spread', 'Spread']));
         setValIfEmpty('hdr_hp', findCol(['HP']));
         setValIfEmpty('hdr_atk', findCol(['Atk', 'Attack']));
@@ -1368,35 +1267,49 @@
       return null;
     }
 
-    function parseTypesFromRow(row, tabLabel, strictManual = false) {
-      const types = [];
+    function parseTypesFromRow(row, tabLabel, strictManual = false, fallbackTypes = []) {
       const combR = resolveField(row, strictManual ? [valOf('hdr_types_combined')] : [valOf('hdr_types_combined'), 'Types', 'Typing'], !strictManual);
       if (combR.value && combR.value.includes('/')) {
-        combR.value.split(/[/,|&+]+/).map(s => s.trim()).filter(Boolean).forEach(p => { if (p !== '-' && p.toLowerCase() !== 'none') types.push(p); });
-        if (types.length) { recordFieldSource('pokemon', 'Types', tabLabel, combR.source); return [...new Set(types)]; }
+        const parsed = [];
+        combR.value.split(/[/,|&+]+/).map(s => s.trim()).filter(Boolean).forEach(p => { if (p !== '-' && p.toLowerCase() !== 'none') parsed.push(p); });
+        if (parsed.length) { recordFieldSource('pokemon', 'Types', tabLabel, combR.source); return [...new Set(parsed)]; }
       }
-      const t1R = resolveField(row, strictManual ? [valOf('hdr_type1')] : [valOf('hdr_type1'), 'Type 1', 'Type1', 'Type A', 'Primary Type'], !strictManual);
-      const t2R = resolveField(row, strictManual ? [valOf('hdr_type2')] : [valOf('hdr_type2'), 'Type 2', 'Type2', 'Type B', 'Secondary Type'], !strictManual);
+      const t1R = resolveField(row, strictManual ? [valOf('hdr_type1')] : [valOf('hdr_type1'), 'PRIMARY', 'Type 1', 'Type1', 'Type A', 'Primary Type'], !strictManual);
+      const t2R = resolveField(row, strictManual ? [valOf('hdr_type2')] : [valOf('hdr_type2'), 'SECONDARY', 'Type 2', 'Type2', 'Type B', 'Secondary Type'], !strictManual);
       if (t1R.value || t2R.value) {
-        [t1R.value, t2R.value].forEach(t => { if (t && t !== '-' && t.toLowerCase() !== 'none') t.split(/[/,|&+]+/).map(s => s.trim()).filter(Boolean).forEach(p => { if (p !== '-' && p.toLowerCase() !== 'none') types.push(p); }); });
-        if (types.length) { const srcs = [t1R.source, t2R.source].filter(Boolean).join(', '); if (srcs) recordFieldSource('pokemon', 'Types', tabLabel, srcs); return [...new Set(types)]; }
+        const baseArr = Array.isArray(fallbackTypes) ? fallbackTypes : [];
+        const t1Clean = (t1R.value && t1R.value !== '-' && t1R.value.toLowerCase() !== 'none') ? t1R.value.trim() : '';
+        const t2Clean = (t2R.value && t2R.value !== '-' && t2R.value.toLowerCase() !== 'none') ? t2R.value.trim() : '';
+        const out = [];
+        if (t1Clean) out.push(t1Clean);
+        else if (baseArr[0]) out.push(baseArr[0]);
+        if (t2Clean) out.push(t2Clean);
+        else if (!t1Clean && baseArr[1]) out.push(baseArr[1]);
+        if (out.length) {
+          const srcs = [t1R.source, t2R.source].filter(Boolean).join(', ');
+          if (srcs) recordFieldSource('pokemon', 'Types', tabLabel, srcs);
+          return [...new Set(out)];
+        }
       }
       if (combR.value && combR.value !== '-' && combR.value.toLowerCase() !== 'none') {
-        combR.value.split(/[/,|&+]+/).map(s => s.trim()).filter(Boolean).forEach(p => { if (p !== '-' && p.toLowerCase() !== 'none') types.push(p); });
-        if (types.length) { recordFieldSource('pokemon', 'Types', tabLabel, combR.source); return [...new Set(types)]; }
+        const parsed = [];
+        combR.value.split(/[/,|&+]+/).map(s => s.trim()).filter(Boolean).forEach(p => { if (p !== '-' && p.toLowerCase() !== 'none') parsed.push(p); });
+        if (parsed.length) { recordFieldSource('pokemon', 'Types', tabLabel, combR.source); return [...new Set(parsed)]; }
       }
-      return [...new Set(types)];
+      return [];
     }
 
-    function parseAbilitiesFromRow(row, tabLabel, strictManual = false) {
-      const a1R = resolveField(row, strictManual ? [valOf('hdr_ability1')] : [valOf('hdr_ability1'), 'Ability Name', 'Fused Ability', 'Ability 1', 'Ability1', 'Ability A', 'Primary Ability'], !strictManual);
-      const a2R = resolveField(row, strictManual ? [valOf('hdr_ability2')] : [valOf('hdr_ability2'), 'Ability 2', 'Ability2', 'Ability B', 'Secondary Ability'], !strictManual);
-      const a3R = resolveField(row, strictManual ? [valOf('hdr_ability3')] : [valOf('hdr_ability3'), 'Ability 3', 'Ability3', 'Hidden Ability', 'HA', 'Ability H'], !strictManual);
+    function parseAbilitiesFromRow(row, tabLabel, strictManual = false, fallbackAbilities = {}) {
+      const a1R = resolveField(row, strictManual ? [valOf('hdr_ability1')] : [valOf('hdr_ability1'), 'ABILITY', 'Ability Name', 'Fused Ability', 'Ability 1', 'Ability1', 'Ability A', 'Primary Ability'], !strictManual);
+      const a2R = resolveField(row, strictManual ? [valOf('hdr_ability2')] : [valOf('hdr_ability2'), 'ABILITY__2', 'Ability 2', 'Ability2', 'Ability B', 'Secondary Ability'], !strictManual);
+      const a3R = resolveField(row, strictManual ? [valOf('hdr_ability3')] : [valOf('hdr_ability3'), 'HIDDEN ABILITY', 'Ability 3', 'Ability3', 'Hidden Ability', 'HA', 'Ability H'], !strictManual);
       const cleanVal = v => (v && v !== '-' && v.toLowerCase() !== 'none' && v.toLowerCase() !== 'n/a') ? v.trim() : '';
       const c1 = cleanVal(a1R.value), c2 = cleanVal(a2R.value), c3 = cleanVal(a3R.value);
       if (c1 || c2 || c3) {
-        const out = {};
-        if (c1) out['0'] = c1; if (c2) out['1'] = c2; if (c3) out['H'] = c3;
+        const out = { ...(fallbackAbilities || {}) };
+        if (c1) out['0'] = c1;
+        if (c2) out['1'] = c2;
+        if (c3) out['H'] = c3;
         const srcs = [a1R.source, a2R.source, a3R.source].filter(Boolean).join(', ');
         if (srcs) recordFieldSource('pokemon', 'Abilities', tabLabel, srcs);
         return out;
@@ -1404,7 +1317,7 @@
       const combR = resolveField(row, strictManual ? [valOf('hdr_abilities_combined')] : [valOf('hdr_abilities_combined'), 'Abilities', 'Ability'], !strictManual);
       if (combR.value) {
         const parts = combR.value.split(/[/,|;]+/).map(s => s.replace(/\(H\)|\(Hidden\)/gi, '').trim()).filter(s => s && s !== '-' && s.toLowerCase() !== 'none');
-        const out = {};
+        const out = { ...(fallbackAbilities || {}) };
         if (parts.length === 1) out['0'] = parts[0];
         else if (parts.length === 2) { out['0'] = parts[0]; out['H'] = parts[1]; }
         else if (parts.length >= 3) { out['0'] = parts[0]; out['1'] = parts[1]; out['H'] = parts[2]; }
@@ -1444,8 +1357,8 @@
         const baseMatch = baseFound?.mon || null;
         const resolvedId = baseFound?.key || id;
         const parsedStats = parseStatsFromRow(row, tabLabel, strictManual);
-        const parsedTypes = parseTypesFromRow(row, tabLabel, strictManual);
-        const parsedAbilities = parseAbilitiesFromRow(row, tabLabel, strictManual);
+        const parsedTypes = parseTypesFromRow(row, tabLabel, strictManual, baseMatch?.types || []);
+        const parsedAbilities = parseAbilitiesFromRow(row, tabLabel, strictManual, baseMatch?.abilities || {});
 
         const spriteR = resolveField(row, strictManual ? [valOf('hdr_sprites')] : [valOf('hdr_sprites'), 'Sprite', 'Sprites'], !strictManual);
         if (spriteR.value && spriteR.source) recordFieldSource('pokemon', 'Sprite', tabLabel, spriteR.source);
@@ -1617,8 +1530,8 @@
         };
       }
     }
-
-    function resetModState() {
+    
+function resetModState() {
       MOD_DEX = {}; MOD_MOVES = {}; MOD_ABILITIES = {}; MOD_ITEMS = {};
       MOD_ADDED_MOVES = {}; MOD_REMOVED_MOVES = {}; MOD_FULL_LEARNSETS = {}; MOD_ABILITY_LEARNERS = {};
       SECTION_SOURCES = { pokemon: { tab: '', fields: {} }, moves: { tab: '', fields: {} }, abilities: { tab: '', fields: {} }, items: { tab: '', fields: {} } };
@@ -1666,7 +1579,6 @@
           if (rows && rows.length) {
             ingestFn(rows, tabName, false);
             matchedTokens.push(tabName);
-            // For Pokémon, allow picking up both Pokedex + Megas if both exist
             if (sectionKey !== 'pokemon') break;
           }
         }
@@ -1846,12 +1758,18 @@
     }
 
     // ==================== MEGA EVOLUTION & MEGA STONE DETECTION ====================
+    function buildDefaultMegaStoneName(baseSpeciesName, megaVariant = '') {
+      const stem = String(baseSpeciesName || '').replace(/[^a-zA-Z0-9]/g, '');
+      const baseStone = /[aeiou]$/i.test(stem) ? `${stem}te` : `${stem}ite`;
+      return megaVariant ? `${baseStone} ${megaVariant.toUpperCase()}` : baseStone;
+    }
+
     function detectMegaEvolutionInfo(id, mon) {
       const rawName = String(mon?.name || '').trim();
       if (!rawName) return null;
 
       let baseSpeciesName = '';
-      let megaVariant = ''; // '' | 'X' | 'Y'
+      let megaVariant = '';
 
       let m = rawName.match(/^Mega\s+(.+?)(?:\s+([XY]))?$/i);
       if (m) {
@@ -1874,9 +1792,9 @@
       const formeSuffix = megaVariant ? `Mega-${megaVariant}` : 'Mega';
       const canonicalMegaName = `${canonicalBaseName}-${formeSuffix}`;
 
+      // 1) Check custom items in spreadsheet first
       let matchedStoneName = '';
-      const allItemEntries = [...Object.values(MOD_ITEMS), ...Object.values(BASE_ITEMS)];
-      for (const it of allItemEntries) {
+      for (const it of Object.values(MOD_ITEMS)) {
         if (!it?.name) continue;
         const effLow = pickEffectFirstDescription(it).toLowerCase();
         const itemId = toId(it.name);
@@ -1890,10 +1808,21 @@
         }
       }
 
+      // 2) Fallback to base items if present
       if (!matchedStoneName) {
-        const stem = canonicalBaseName.replace(/[^a-zA-Z0-9]/g, '');
-        const defaultStoneBase = /[aeiou]$/i.test(stem) ? `${stem}te` : `${stem}ite`;
-        matchedStoneName = megaVariant ? `${defaultStoneBase} ${megaVariant}` : defaultStoneBase;
+        for (const it of Object.values(BASE_ITEMS)) {
+          if (!it?.name) continue;
+          const itemId = toId(it.name);
+          if (itemId.startsWith(baseId) && itemId.includes('ite') && (!megaVariant || itemId.endsWith(megaVariant.toLowerCase()))) {
+            matchedStoneName = it.name;
+            break;
+          }
+        }
+      }
+
+      // 3) Otherwise synthesize <Species>ite (or <Species>ite X/Y)
+      if (!matchedStoneName) {
+        matchedStoneName = buildDefaultMegaStoneName(canonicalBaseName, megaVariant);
       }
 
       return {
@@ -2019,7 +1948,6 @@
 
       const formatStatObj = obj => `{${Object.entries(obj).map(([k, v]) => `${k}: ${v}`).join(', ')}}`;
 
-      // 1) Drain / Recovery of damage dealt (e.g., "User recovers 50% of damage dealt.")
       const drainMatch = low.match(/(?:recovers?|heals?|drains?)\s+(\d+)%\s+of\s+(?:the\s+)?damage\s+dealt/);
       if (drainMatch) {
         const pct = Number(drainMatch[1]);
@@ -2027,7 +1955,6 @@
         lines.push(`// drain: ${frac},`);
       }
 
-      // 2) Max HP Heal (e.g., "User heals 50% of max HP.")
       const maxHpHealMatch = low.match(/(?:user\s+)?(?:recovers?|heals?|restores?)\s+(\d+)%\s+of\s+(?:their\s+|its\s+)?max(?:imum)?\s+hp/);
       if (maxHpHealMatch) {
         const pct = Number(maxHpHealMatch[1]);
@@ -2035,7 +1962,6 @@
         lines.push(`// heal: ${frac},`);
       }
 
-      // 3) User loses % of max HP or recoil (e.g., "User loses 50% of their max HP.")
       const maxHpLossMatch = low.match(/user\s+loses\s+(\d+)%\s+of\s+(?:their\s+|its\s+)?max(?:imum)?\s+hp/);
       if (maxHpLossMatch) {
         const pct = Number(maxHpLossMatch[1]);
@@ -2050,9 +1976,64 @@
         const pct = Number(recoilMatch[1] || recoilMatch[2]);
         const frac = pct === 25 ? '[1, 4]' : pct === 33 ? '[1, 3]' : pct === 50 ? '[1, 2]' : `[${pct}, 100]`;
         lines.push(`// recoil: ${frac},`);
+      } else if (/\brecoil\b/.test(low)) {
+        lines.push(`// recoil: [1, 3],`);
+      }
+      const crashMatch = low.match(/(?:crash(?:es)?|hurt(?:s)?\s+(?:itself|user)|loses?\s+(?:hp|health))\s+(?:if\s+(?:it\s+)?misses?|on\s+miss)/);
+      if (crashMatch) {
+        const crashPctMatch = low.match(/(\d+)%\s+(?:of\s+(?:their\s+|its\s+)?max(?:imum)?\s+hp|hp)/);
+        if (crashPctMatch) {
+          const cPct = Number(crashPctMatch[1]);
+          const cFrac = cPct === 50 ? '[1, 2]' : cPct === 25 ? '[1, 4]' : `[${cPct}, 100]`;
+          lines.push(`// hasCrashDamage: true, // crash damage: ${cFrac}`);
+        } else {
+          lines.push(`// hasCrashDamage: true, // crash damage: [1, 2]`);
+        }
       }
 
-      // 4) Multihit (e.g., "Hits twice", "Hits 2-5 times", "Hits 3 times")
+      if (/\bsunny\s+day\b|\bharsh\s+sunlight\b|\bsun\b/.test(low) && /\bweather\b|\bsummons?\b|\bsets?\b|\bstarts?\b|\bcreates?\b/.test(low)) {
+        lines.push(`// weather: 'sunnyday',`);
+      }
+      if (/\brain\s+dance\b|\bheavy\s+rain\b|\brain\b/.test(low) && /\bweather\b|\bsummons?\b|\bsets?\b|\bstarts?\b|\bcreates?\b/.test(low)) {
+        lines.push(`// weather: 'raindance',`);
+      }
+      if (/\bsandstorm\b/.test(low) && /\bweather\b|\bsummons?\b|\bsets?\b|\bstarts?\b|\bcreates?\b|\bhazard\b/.test(low)) {
+        lines.push(`// weather: 'sandstorm',`);
+      }
+      if (/\bhail\b/.test(low) && /\bweather\b|\bsummons?\b|\bsets?\b|\bstarts?\b|\bcreates?\b/.test(low)) {
+        lines.push(`// weather: 'hail',`);
+      }
+      if (/\bsnowscape\b|\bsnow\b/.test(low) && /\bweather\b|\bsummons?\b|\bsets?\b|\bstarts?\b|\bcreates?\b/.test(low)) {
+        lines.push(`// weather: 'snowscape',`);
+      }
+      if (/\belectric\s+terrain\b/.test(low)) {
+        lines.push(`// terrain: 'electricterrain',`);
+      } else if (/\bgrassy\s+terrain\b/.test(low)) {
+        lines.push(`// terrain: 'grassyterrain',`);
+      } else if (/\bmisty\s+terrain\b/.test(low)) {
+        lines.push(`// terrain: 'mistyterrain',`);
+      } else if (/\bpsychic\s+terrain\b/.test(low)) {
+        lines.push(`// terrain: 'psychicterrain',`);
+      }
+
+      if (/\bstealth\s+rock\b/.test(low)) {
+        lines.push(`// sideCondition: 'stealthrock',`);
+      }
+      if (/\btoxic\s+spikes?\b/.test(low)) {
+        lines.push(`// sideCondition: 'toxicspikes',`);
+      } else if (/\bspikes?\b/.test(low)) {
+        lines.push(`// sideCondition: 'spikes',`);
+      }
+      if (/\bsticky\s+web\b/.test(low)) {
+        lines.push(`// sideCondition: 'stickyweb',`);
+      }
+      if (/\bhealing\s+wish\b/.test(low)) {
+        lines.push(`// slotCondition: 'healingwish', // user faints on use`);
+      }
+      if (/\blunar\s+dance\b/.test(low)) {
+        lines.push(`// slotCondition: 'lunardance', // user faints on use`);
+      }
+
       if (/\bhits\s+(?:twice|2\s+times)\b/.test(low)) {
         lines.push(`// multihit: 2,`);
       } else if (/\bhits\s+3\s+times\b/.test(low)) {
@@ -2061,19 +2042,16 @@
         lines.push(`// multihit: [2, 5],`);
       }
 
-      // 5) Hits through Protect
       if (/\bhits\s+through\s+protect\b|\bbypasses?\s+protect\b|\bignores?\s+protect\b/.test(low)) {
         lines.push(`// Note: remove 'protect: 1' from flags to hit through Protect`);
       }
 
-      // 6) High critical hit ratio
       if (/\bhigh\s+crit(?:ical)?(?:\s+hit)?\s+ratio\b/.test(low)) {
         lines.push(`// critRatio: 2,`);
       } else if (/\balways\s+(?:lands\s+a\s+)?crit(?:ical)?(?:\s+hit)?\b/.test(low)) {
         lines.push(`// willCrit: true,`);
       }
 
-      // 7) Secondary status / flinch / confusion / stat chance (e.g., "15% chance to freeze.")
       const STATUS_MAP = [
         { re: /\b(?:burn|brn)\b/, code: `status: 'brn'` },
         { re: /\b(?:freeze|frz)\b/, code: `status: 'frz'` },
@@ -2112,7 +2090,6 @@
         }
       }
 
-      // 8) Guaranteed status / volatile on Status moves (or guaranteed rider)
       if (!addedSecondary && isStatusMove) {
         const stHit = STATUS_MAP.find(s => s.re.test(low));
         if (stHit) {
@@ -2120,7 +2097,6 @@
         }
       }
 
-      // 9) Self or Target stat changes without "% chance" (e.g., "Speed +1", "Lowers target's Defense by 1")
       const sentences = text.split(/[.!;]+/).map(s => s.trim()).filter(Boolean);
       for (const sent of sentences) {
         if (/\d+%\s+chance/i.test(sent)) continue;
@@ -2140,7 +2116,6 @@
         }
       }
 
-      // 10) Fixed damage
       const fixedDmgMatch = low.match(/\bdeals\s+(\d+)\s+(?:hp\s+)?damage\b/);
       if (fixedDmgMatch) {
         lines.push(`// damage: ${Number(fixedDmgMatch[1])},`);
@@ -2150,16 +2125,11 @@
     }
 
     // ==================== TYPESCRIPT CODE GENERATORS ====================
-    function generatePokedexTsCode() {
-      let dexNum = parseInt(CODE_STATE.pokedexStartDex, 10);
-      if (isNaN(dexNum)) dexNum = 750001;
-      const parsedW = parseFloat(CODE_STATE.pokedexDefaultWeight);
-      const fallbackWeight = !isNaN(parsedW) && parsedW > 0 ? parsedW : 50;
-
+    function collectMegaFormesFromDex() {
       const sorted = Object.entries(MOD_DEX).sort((a, b) => (a[1].sheetOrder ?? 0) - (b[1].sheetOrder ?? 0));
-
       const megaByEntryId = {};
       const megasByBaseId = {};
+
       sorted.forEach(([id, mon]) => {
         if (!mon.isInherited) {
           const megaInfo = detectMegaEvolutionInfo(id, mon);
@@ -2171,6 +2141,16 @@
         }
       });
 
+      return { sorted, megaByEntryId, megasByBaseId };
+    }
+
+    function generatePokedexTsCode() {
+      let dexNum = parseInt(CODE_STATE.pokedexStartDex, 10);
+      if (isNaN(dexNum)) dexNum = 750001;
+      const parsedW = parseFloat(CODE_STATE.pokedexDefaultWeight);
+      const fallbackWeight = !isNaN(parsedW) && parsedW > 0 ? parsedW : 50;
+
+      const { sorted, megaByEntryId, megasByBaseId } = collectMegaFormesFromDex();
       const lines = ['export const Pokedex: {[k: string]: ModdedSpeciesData} = {'];
       const emittedIds = new Set();
 
@@ -2271,8 +2251,28 @@
       const parsedFling = parseInt(CODE_STATE.itemsDefaultFling, 10);
       const fallbackFling = !isNaN(parsedFling) && parsedFling >= 0 ? parsedFling : 30;
       const lines = ['export const Items: {[k: string]: ModdedItemData} = {'];
+      const emittedItemIds = new Set();
 
+      const appendMegaStoneEntry = (stoneId, stoneName, megaTargetName, holderSpecies, shortDescText) => {
+        lines.push(`\t${stoneId}: {`);
+        lines.push(`\t\tname: "${escapeTsDoubleQuotes(stoneName)}",`);
+        lines.push(`\t\tspritenum: 578,`);
+        lines.push(`\t\tmegaStone: "${escapeTsDoubleQuotes(megaTargetName)}",`);
+        lines.push(`\t\tmegaEvolves: "${escapeTsDoubleQuotes(holderSpecies)}",`);
+        lines.push(`\t\titemUser: ["${escapeTsDoubleQuotes(holderSpecies)}"],`);
+        lines.push(`\t\tonTakeItem(item, source) {`);
+        lines.push(`\t\t\tif (item.megaEvolves === source.baseSpecies.baseSpecies) return false;`);
+        lines.push(`\t\t\treturn true;`);
+        lines.push(`\t\t},`);
+        if (shortDescText) {
+          lines.push(`\t\tshortDesc: "${escapeTsDoubleQuotes(shortDescText)}",`);
+        }
+        lines.push(`\t},`);
+      };
+
+      // 1) Emit items from the spreadsheet first
       Object.entries(MOD_ITEMS).forEach(([id, it]) => {
+        emittedItemIds.add(id);
         const baseI = BASE_ITEMS[id] || null;
         const shortDesc = pickEffectFirstDescription(it);
         const megaStoneInfo = detectMegaStoneInfo(id, it);
@@ -2303,6 +2303,24 @@
         }
         if (shortDesc) lines.push(`\t\tshortDesc: "${escapeTsDoubleQuotes(shortDesc)}",`);
         lines.push(`\t},`);
+      });
+
+      // 2) Ensure every Mega Evolution in Pokedex has its corresponding -ite Mega Stone in items.ts
+      const { megaByEntryId } = collectMegaFormesFromDex();
+      Object.values(megaByEntryId).forEach(megaInfo => {
+        const stoneName = megaInfo.requiredItem || buildDefaultMegaStoneName(megaInfo.baseSpecies);
+        const stoneId = toId(stoneName);
+        if (!stoneId || emittedItemIds.has(stoneId)) return;
+        // Also skip if an item in MOD_ITEMS already targets this Mega forme
+        const alreadyCovered = Object.entries(MOD_ITEMS).some(([k, it]) => {
+          const ms = detectMegaStoneInfo(k, it);
+          return ms && toId(ms.megaStone) === toId(megaInfo.megaName);
+        });
+        if (alreadyCovered) return;
+
+        emittedItemIds.add(stoneId);
+        const autoDesc = `If held by ${megaInfo.baseSpecies}, allows Mega Evolution into ${megaInfo.megaName}.`;
+        appendMegaStoneEntry(stoneId, stoneName, megaInfo.megaName, megaInfo.baseSpecies, autoDesc);
       });
 
       lines.push('};');
@@ -3639,6 +3657,10 @@
 
     // ==================== EVENT LISTENERS ====================
     document.getElementById('discoverTabsBtn').addEventListener('click', handleDiscoverTabs);
+    document.getElementById('discoverHdrPokemonBtn').addEventListener('click', () => handleDiscoverSectionHeaders('pokemon'));
+    document.getElementById('discoverHdrMovesBtn').addEventListener('click', () => handleDiscoverSectionHeaders('moves'));
+    document.getElementById('discoverHdrAbilitiesBtn').addEventListener('click', () => handleDiscoverSectionHeaders('abilities'));
+    document.getElementById('discoverHdrItemsBtn').addEventListener('click', () => handleDiscoverSectionHeaders('items'));
 
     document.getElementById('initialLoadBtn').addEventListener('click', () => runSheetLoad(false));
     document.getElementById('topInitialLoadBtn').addEventListener('click', () => runSheetLoad(false));
