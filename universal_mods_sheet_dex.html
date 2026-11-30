@@ -152,10 +152,8 @@
     .tb-right-side-grid { display: grid; grid-template-columns: minmax(0, 1fr) 145px; gap: 8px; align-items: start; }
     @media (max-width: 640px) { .tb-right-side-grid { grid-template-columns: 1fr; } }
     .tb-picker-wrap { margin-top: 10px; background: #16181d; border: 1px solid #3d4452; border-radius: 4px; padding: 10px; }
-    .tb-picker-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 12px; align-items: start; }
-    @media (max-width: 820px) { .tb-picker-grid { grid-template-columns: 1fr; } }
-    .tb-picker-list { max-height: 560px; }
-    .tb-picker-detail { min-height: 320px; }
+   .tb-picker-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+    .tb-picker-detail { min-height: 360px; max-height: 620px; overflow-y: auto; }
     .tb-mon-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-family: Verdana, sans-serif; }
     .tb-mon-table th { text-align: left; padding: 5px 6px; background: #232730; color: #c7d4e6; border-bottom: 1px solid #3c4352; font-size: 0.73rem; }
     .tb-mon-table td { padding: 6px 6px; border-bottom: 1px solid #252932; vertical-align: middle; cursor: pointer; }
@@ -3177,13 +3175,11 @@ function resetModState() {
             <textarea id="psTeamTextArea">${escHtml(generateShowdownTeamExport())}</textarea>
           </div>
 
-          <div class="tb-picker-wrap">
+        <div class="tb-picker-wrap">
             <div class="tb-picker-grid">
-              <div class="mon-list tb-picker-list" id="tbDexPickerList"></div>
               <div class="detail-pane tb-picker-detail" id="tbDexPreviewPane"></div>
             </div>
           </div>
-        </div>
       `;
 
       const selectMonIntoSlot = monId => {
@@ -3197,57 +3193,12 @@ function resetModState() {
         renderTeambuilderPane();
       };
 
-      const renderTbPickerList = (qOverride) => {
-        const listEl = document.getElementById('tbDexPickerList');
-        if (!listEl) return;
-        const qVal = qOverride !== undefined ? qOverride : (document.getElementById('psSpeciesInp')?.value || '');
-        const { modEntries, baseEntries, flat } = getTbOrderedPool(qVal);
-        listEl.innerHTML = '';
-
-        if (!flat.length) {
-          listEl.innerHTML = '<div class="mon-item">No matching Pokémon.</div>';
-          renderTbDexPreview('');
-          return;
-        }
-
-        const activePreviewId = (slot.speciesId && flat.some(x => x.id === slot.speciesId))
-          ? slot.speciesId
-          : ((TB_PREVIEW_MON_ID && flat.some(x => x.id === TB_PREVIEW_MON_ID)) ? TB_PREVIEW_MON_ID : flat[0].id);
-
-        const addGroup = (title, items) => {
-          if (!items.length) return;
-          const gh = document.createElement('div');
-          gh.className = 'group-header';
-          gh.textContent = `${title} (${items.length})`;
-          listEl.appendChild(gh);
-
-          items.forEach(({ id, mon, isModded }) => {
-            const row = document.createElement('div');
-            row.className = 'mon-item' + (id === activePreviewId ? ' active' : '');
-            row.innerHTML = `
-              <div class="mon-left">
-                ${renderSpriteHtml(id, mon, Boolean(mon.isInherited || isModded))}
-                <div class="mon-info">
-                  <div class="mon-top-row">
-                    <strong>${escHtml(mon.name)}</strong>
-                    <span class="mon-meta">${escHtml((mon.types || []).join('/') || (isModded ? 'Modded' : 'Base'))}</span>
-                  </div>
-                  <div class="mon-spread">${escHtml(formatMonSpread(mon))}</div>
-                  <div class="mon-abilities-sub">${escHtml(formatMonAbilitiesLine(mon))}</div>
-                </div>
-              </div>
-            `;
-            row.addEventListener('click', () => selectMonIntoSlot(id));
-            listEl.appendChild(row);
-          });
-        };
-
-        addGroup('Modded / New Pokémon', modEntries);
-        addGroup('Base Showdown Pokémon', baseEntries);
+      const renderTbPickerList = () => {
+        const activePreviewId = slot.speciesId || TB_PREVIEW_MON_ID || '';
         renderTbDexPreview(activePreviewId);
       };
 
-      renderTbPickerList('');
+      renderTbPickerList();
 
       pane.querySelectorAll('.ps-tb-slot-tab').forEach(btn => btn.addEventListener('click', () => {
         ACTIVE_TB_SLOT = Number(btn.dataset.slotIdx);
@@ -3267,10 +3218,11 @@ function resetModState() {
       psSpeciesEl.addEventListener('input', e => {
         TB_ACTIVE_FOCUS = 'pokemon';
         const rawVal = e.target.value;
-        renderTbPickerList(rawVal);
         const enteredId = toId(rawVal);
         if (enteredId && allDex[enteredId] && allDex[enteredId].name.toLowerCase() === rawVal.trim().toLowerCase()) {
           selectMonIntoSlot(enteredId);
+        } else {
+          renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
         }
       });
       psSpeciesEl.addEventListener('change', e => {
