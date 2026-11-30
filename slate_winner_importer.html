@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pet Mods Slate Winner → TSV &amp; Showdown .ts Generator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 16px 20px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.28rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sub-pill {
+      font-size: 0.74rem;
+      background: #1c2430;
+      border: 1px solid #324358;
+      color: #9bbce0;
+      padding: 3px 9px;
+      border-radius: 3px;
+      font-weight: normal;
+      cursor: pointer;
+    }
+    .sub-pill:hover { background: #253142; }
+    .panel {
+      background: #181818;
+      border: 1px solid #303642;
+      border-radius: 4px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #ffcc66;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .top-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 960px) {
+      .top-grid { grid-template-columns: 1fr; }
+    }
+    .col-box {
+      background: #15171c;
+      border: 1px solid #2a303c;
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      background: #111317;
+      color: #f0f0f0;
+      border: 1px solid #3d4452;
+      border-radius: 3px;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: #8ab4f8;
+    }
+    textarea.winner-ta {
+      height: 310px;
+      flex: 1 1 auto;
+    }
+    textarea.tsv-ta {
+      height: 86px;
+      font-size: 0.74rem;
+    }
+    textarea.ts-ta {
+      height: 360px;
+      font-size: 0.79rem;
+    }
+    input[type="text"], select {
+      background: #1b1e25;
+      color: #fff;
+      border: 1px solid #414959;
+      padding: 4px 7px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      border-radius: 2px;
+    }
+    input.short-inp { width: 88px; }
+    input.med-inp { width: 122px; }
+    label {
+      font-size: 0.75rem;
+      color: #c7d2e2;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    button {
+      background: #282d37;
+      color: #fff;
+      border: 1px solid #4c5566;
+      padding: 4px 9px;
+      font-family: monospace;
+      font-size: 0.74rem;
+      cursor: pointer;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    button:hover { background: #363d4b; }
+    button.active {
+      background: #223528;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    .settings-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 10px;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #282e3a;
+    }
+    .tsv-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .tsv-card {
+      background: #181b22;
+      border: 1px solid #2b313e;
+      border-radius: 3px;
+      padding: 7px 9px;
+    }
+    .tsv-card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+      font-size: 0.76rem;
+      font-weight: bold;
+      color: #9bbce0;
+    }
+    .status {
+      font-size: 0.8rem;
+      color: #a9c4e4;
+      margin-bottom: 10px;
+    }
+    .ts-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .summary-strip {
+      background: #141820;
+      border: 1px solid #2d384b;
+      padding: 6px 10px;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      color: #c7d8ee;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>Pet Mods Slate Winner → TSV &amp; Showdown .ts Generator</span>
+    <span class="sub-pill" id="baseDataPill" title="Click to retry loading Showdown base data">Loading Showdown base data...</span>
+  </h1>
+
+  <div class="status" id="statusBar">Paste winning Smogon posts (grouped or standalone). Existing Pokémon, moves, abilities, and items automatically emit inherit: true.</div>
+
+  <div class="panel">
+    <div class="top-grid">
+      <div class="col-box">
+        <div class="panel-title">
+          <span>Winning Smogon Submission Posts</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="loadSampleBtn">Load Sample Winners</button>
+            <button type="button" id="parseBtn" class="active">Generate All</button>
+            <button type="button" id="saveBtn">Save</button>
+            <button type="button" id="clearBtn">Clear</button>
+          </div>
+        </div>
+        <textarea id="winnerInput" class="winner-ta" placeholder="Paste winning Smogon posts here..."></textarea>
+      </div>
+
+      <div class="col-box">
+        <div class="settings-bar">
+          <label>Start Dex #: <input type="text" id="startDexInp" class="short-inp" value="750001"></label>
+          <label>Weight (kg): <input type="text" id="defaultWeightInp" class="short-inp" value="50"></label>
+          <label>Learn Tag: <input type="text" id="learnTagInp" class="short-inp" value="9L1"></label>
+          <label>Tier: <input type="text" id="tierInp" class="med-inp" value="PetMod"></label>
+          <label>Doubles: <input type="text" id="doublesTierInp" class="med-inp" value="DPetMod"></label>
+        </div>
+
+        <div class="tsv-stack">
+          <div class="tsv-card">
+            <div class="tsv-card-hdr">
+              <span>Pokémon TSV</span>
+              <button type="button" id="copyMonTsvBtn">Copy</button>
+            </div>
+            <textarea id="monTsvOut" class="tsv-ta" readonly></textarea>
+          </div>
+
+          <div class="tsv-card">
+            <div class="tsv-card-hdr">
+              <span>Moves TSV</span>
+              <button type="button" id="copyMovesTsvBtn">Copy</button>
+            </div>
+            <textarea id="movesTsvOut" class="tsv-ta" readonly></textarea>
+          </div>
+
+          <div class="tsv-card">
+            <div class="tsv-card-hdr">
+              <span>Abilities TSV</span>
+              <button type="button" id="copyAbilitiesTsvBtn">Copy</button>
+            </div>
+            <textarea id="abilitiesTsvOut" class="tsv-ta" readonly></textarea>
+          </div>
+
+          <div class="tsv-card">
+            <div class="tsv-card-hdr">
+              <span>Items TSV</span>
+              <button type="button" id="copyItemsTsvBtn">Copy</button>
+            </div>
+            <textarea id="itemsTsvOut" class="tsv-ta" readonly></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="summary-strip" id="parsedSummary">Parsed: 0 Pokémon · 0 Moves · 0 Abilities · 0 Items</div>
+    <div class="panel-title">
+      <div class="ts-tabs" id="tsTabs">
+        <button type="button" class="active" data-ts="pokedex">pokedex.ts</button>
+        <button type="button" data-ts="moves">moves.ts</button>
+        <button type="button" data-ts="abilities">abilities.ts</button>
+        <button type="button" data-ts="items">items.ts</button>
+        <button type="button" data-ts="learnsets">learnsets.ts</button>
+        <button type="button" data-ts="formatsdata">formats-data.ts</button>
+        <button type="button" data-ts="scripts">scripts.ts</button>
+      </div>
+      <button type="button" id="copyTsBtn">Copy Current .ts</button>
+    </div>
+    <textarea id="tsCodeOut" class="ts-ta" spellcheck="false"></textarea>
+  </div>
+
+  <script>
+    const SHOWDOWN_DATA_SOURCES = [
+      'https://play.pokemonshowdown.com/data',
+      'https://pkmn.github.io/data'
+    ];
+    const BASE_CACHE_KEY = 'petmods_winner_gen_base_cache_v2';
+    const STORAGE_KEY = 'petmods_slate_winner_importer_v5';
+
+    const TYPES = [
+      'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground',
+      'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy', 'Stellar'
+    ];
+
+    let BASE_DEX = {};
+    let BASE_MOVES = {};
+    let BASE_ABILITIES = {};
+    let BASE_ITEMS = {};
+
+    let PARSED_MONS = [];
+    let PARSED_MOVES = [];
+    let PARSED_ABILITIES = [];
+    let PARSED_ITEMS = [];
+    let ACTIVE_TS_FILE = 'pokedex';
+
+    const SAMPLE_WINNERS = `:sv/Krookodile:
+Type: Electric.pngRock.png
+Base Stats: 95 / 100 / 85 / 85 / 85 / 100 [550 BST]
+Abilities: Rock Head / Prankster / Flaresify
+Flaresify: Eats everything
+Rock Eat: 50 BP physical Steel Move
+
+---
+
+Mega being Revolved: Mega Charizard X
+New Pokémon Name: Charigon
+Stats: 78 HP / 113 Atk / 95 Def / 113 SpA / 85 SpD / 100 Spe [BST: 584]
+Typing: Fire / Dragon
+Abilities: Tough Claws / Solar Power
+Weight: 110.5 kg
+Movepool Additions: Raging Fury, Earthquake, Roost
+Movepool Removals: Belly Drum
+New Move: Raging Fury | Fire | Physical | 110 BP | 100 Acc | 10 PP | Boosts user's Attack by 1 stage if it KOs the target.
+New Ability: Solar Surge | Sets Sunny Day on switch-in.
+
+Item: Charigonite
+Effect: If held by Charigon, allows Mega Evolution into Charigon-Mega.
+Fling Power: 80`;
+
+    function toId(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    }
+
+    function escTsDouble(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ').trim();
+    }
+
+    function escTsSingle(str) {
+      return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ').trim();
+    }
+
+    function stripBbCode(raw) {
+      return String(raw || '')
+        .replace(/\[HIDE(?:=[^\]]*)?\]/gi, '\n')
+        .replace(/\[\/HIDE\]/gi, '\n')
+        .replace(/\[(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR=[^\]]*|SIZE=[^\]]*|FONT=[^\]]*|URL=[^\]]*)\]/gi, '')
+        .replace(/\[\/(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR|SIZE|FONT|URL)\]/gi, '');
+    }
+
+    function parseSpriteTagLine(line) {
+      const m = String(line || '').trim().match(/^:(?:[a-z0-9-]+\/)?([a-z0-9 ._-]+):$/i);
+      if (!m) return '';
+      return m[1].replace(/[-_]+/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()).trim();
+    }
+
+    function normalizeType(raw) {
+      const stripped = String(raw || '').trim().replace(/\.(?:png|jpe?g|gif|webp)$/i, '').toLowerCase();
+      return TYPES.find(t => t.toLowerCase() === stripped) || '';
+    }
+
+    function parseTypes(text) {
+      const out = [];
+      const tokenized = String(text || '').replace(/\.(?:png|jpe?g|gif|webp)/gi, ' ');
+      tokenized.split(/[/,|&+\s]+/).forEach(p => {
+        const t = normalizeType(p);
+        if (t && !out.includes(t)) out.push(t);
+      });
+      return out.slice(0, 2);
+    }
+
+    function parseStats(text) {
+      const noBst = String(text || '').replace(/\[[^\]]*\bbst\b[^\]]*\]/gi, '');
+      const labeled = {};
+      const patterns = [
+        ['hp', /(\d{1,3})\s*hp\b/i],
+        ['atk', /(\d{1,3})\s*(?:atk|attack)\b/i],
+        ['def', /(\d{1,3})\s*(?:def|defense)\b/i],
+        ['spa', /(\d{1,3})\s*(?:sp\.?\s*atk|spa|special\s*attack)\b/i],
+        ['spd', /(\d{1,3})\s*(?:sp\.?\s*def|spd|special\s*defense)\b/i],
+        ['spe', /(\d{1,3})\s*(?:spe|speed)\b/i]
+      ];
+      let count = 0;
+      patterns.forEach(([k, re]) => {
+        const m = noBst.match(re);
+        if (m) { labeled[k] = Number(m[1]); count++; }
+      });
+      if (count === 6) return labeled;
+
+      const pos = noBst.match(/(\d{1,3})\s*(?:hp)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:atk|attack)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:def|defense)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:sp\.?\s*atk|spa)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:sp\.?\s*def|spd)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spe|speed)?/i);
+      if (!pos) return null;
+      return {
+        hp: Number(pos[1]), atk: Number(pos[2]), def: Number(pos[3]),
+        spa: Number(pos[4]), spd: Number(pos[5]), spe: Number(pos[6])
+      };
+    }
+
+    function splitMoveTokens(rawList) {
+      const out = [];
+      const knownMoveMap = new Map();
+      Object.keys(BASE_MOVES || {}).forEach(k => knownMoveMap.set(k, BASE_MOVES[k]?.name || k));
+      PARSED_MOVES.forEach(m => knownMoveMap.set(toId(m.name), m.name));
+
+      const splitUnpunctuatedRun = (segment) => {
+        const words = segment.trim().split(/\s+/).filter(Boolean);
+        if (words.length <= 1) return words;
+        const result = [];
+        let i = 0;
+        while (i < words.length) {
+          let matchedLen = 0;
+          let matchedName = '';
+          for (let len = Math.min(4, words.length - i); len >= 1; len--) {
+            const candidate = words.slice(i, i + len).join(' ');
+            const cid = toId(candidate);
+            if (knownMoveMap.has(cid)) {
+              matchedLen = len;
+              matchedName = knownMoveMap.get(cid);
+              break;
+            }
+          }
+          if (matchedLen > 0) {
+            result.push(matchedName);
+            i += matchedLen;
+          } else {
+            if (
+              i + 1 < words.length &&
+              /^[A-Z][a-z]+$/.test(words[i]) &&
+              /^[A-Z][a-z]+$/.test(words[i + 1]) &&
+              !/^(?:and|or|to|of|the|with|in|on)$/i.test(words[i + 1])
+            ) {
+              result.push(`${words[i]} ${words[i + 1]}`);
+              i += 2;
+            } else {
+              result.push(words[i]);
+              i += 1;
+            }
+          }
+        }
+        return result;
+      };
+
+      (rawList || []).forEach(item => {
+        String(item || '')
+          .split(/[,|;\n]+/)
+          .forEach(part => {
+            const clean = part.replace(/\([^)]*\)/g, '').replace(/^[-+•*]\s*/, '').trim();
+            if (!clean || clean === '-' || /^(?:none|n\/a)$/i.test(clean)) return;
+            const pieces = clean.includes(',') ? clean.split(',') : splitUnpunctuatedRun(clean);
+            pieces.forEach(p => {
+              const finalMove = String(p || '').replace(/^[-+•*]\s*/, '').trim();
+              if (finalMove && !out.some(existing => toId(existing) === toId(finalMove))) {
+                out.push(finalMove);
+              }
+            });
+          });
+      });
+
+      return out;
+    }
+
+    function parseMoveDescriptorLine(line, defaultMonName = '') {
+      const m = String(line || '').trim().match(/^([A-Za-z0-9' -]{2,40})\s*:\s*(.+)$/);
+      if (!m) return null;
+      const moveName = m[1].trim();
+      const rest = m[2].trim();
+
+      const bpMatch = rest.match(/\b(\d{1,3})\s*bp\b/i);
+      const catMatch = rest.match(/\b(physical|special|status)\b/i);
+      const accMatch = rest.match(/\b(\d{1,3})\s*%?\s*acc\b/i);
+      const ppMatch = rest.match(/\b(\d{1,2})\s*pp\b/i);
+
+      let moveType = '';
+      rest.split(/[^A-Za-z]+/).forEach(tok => {
+        if (!moveType) {
+          const hit = normalizeType(tok);
+          if (hit) moveType = hit;
+        }
+      });
+
+      const looksLikeMoveSpec = Boolean(bpMatch || catMatch || /\bmove\b/i.test(rest) || moveType);
+      if (!looksLikeMoveSpec) return null;
+
+      const category = catMatch
+        ? (catMatch[1].charAt(0).toUpperCase() + catMatch[1].slice(1).toLowerCase())
+        : (bpMatch ? 'Physical' : 'Status');
+      const basePower = bpMatch ? Number(bpMatch[1]) : 0;
+      const accuracy = accMatch ? Number(accMatch[1]) : true;
+      const pp = ppMatch ? Number(ppMatch[1]) : 10;
+
+      return {
+        name: moveName,
+        type: moveType || 'Normal',
+        category,
+        basePower,
+        accuracy,
+        pp,
+        target: 'normal',
+        effect: rest,
+        learnedBy: defaultMonName ? [defaultMonName] : []
+      };
+    }
+
+    function findBaseMon(nameStr, baseStr) {
+      for (const cand of [baseStr, nameStr].filter(Boolean)) {
+        const stripped = cand
+          .replace(/^mega\s+/i, '')
+          .replace(/[-\s]mega(?:[-\s][xy])?$/i, '')
+          .replace(/megax$/i, '')
+          .replace(/megay$/i, '')
+          .trim();
+        const id = toId(stripped);
+        if (BASE_DEX[id]) return { key: id, mon: BASE_DEX[id] };
+        const rawId = toId(cand);
+        if (BASE_DEX[rawId]) return { key: rawId, mon: BASE_DEX[rawId] };
+      }
+      return null;
+    }
+
+    function upsertMoveEntry(entry) {
+      const id = toId(entry.name);
+      if (!id) return;
+      const isInherited = Boolean(BASE_MOVES[id]);
+      const existing = PARSED_MOVES.find(m => m.id === id);
+      if (existing) {
+        if (entry.type && entry.type !== 'Normal') existing.type = entry.type;
+        if (entry.category && entry.category !== 'Status') existing.category = entry.category;
+        if (entry.basePower) existing.basePower = entry.basePower;
+        if (entry.effect) existing.effect = entry.effect;
+        existing.isInherited = existing.isInherited || isInherited;
+        (entry.learnedBy || []).forEach(u => { if (!existing.learnedBy.includes(u)) existing.learnedBy.push(u); });
+      } else {
+        PARSED_MOVES.push({ ...entry, id, isInherited, learnedBy: [...(entry.learnedBy || [])] });
+      }
+    }
+
+    function upsertAbilityEntry(entry) {
+      const id = toId(entry.name);
+      if (!id) return;
+      const isInherited = Boolean(BASE_ABILITIES[id]);
+      const existing = PARSED_ABILITIES.find(a => a.id === id);
+      if (existing) {
+        if (entry.effect) existing.effect = entry.effect;
+        existing.isInherited = existing.isInherited || isInherited;
+        (entry.learnedBy || []).forEach(u => { if (!existing.learnedBy.includes(u)) existing.learnedBy.push(u); });
+      } else {
+        PARSED_ABILITIES.push({ ...entry, id, isInherited, learnedBy: [...(entry.learnedBy || [])] });
+      }
+    }
+
+    function upsertItemEntry(entry) {
+      const id = toId(entry.name);
+      if (!id) return;
+      const isInherited = Boolean(BASE_ITEMS[id]);
+      const existing = PARSED_ITEMS.find(it => it.id === id);
+      if (existing) {
+        if (entry.effect) existing.effect = entry.effect;
+        if (entry.flingPower !== null && entry.flingPower !== undefined) existing.flingPower = entry.flingPower;
+        existing.isInherited = existing.isInherited || isInherited;
+      } else {
+        PARSED_ITEMS.push({ ...entry, id, isInherited });
+      }
+    }
+
+    function parseInlineMoveSpec(rawSpec, defaultMonName = '') {
+      const pipeParts = String(rawSpec || '').split('|').map(s => s.trim());
+      const nameAndEffect = pipeParts[0].split(/\s*[:–-]\s+(.+)/);
+      const moveName = nameAndEffect[0].trim();
+      if (!moveName) return null;
+
+      let type = 'Normal', category = 'Status', bp = 0, acc = true, pp = 10, effect = nameAndEffect[1] ? nameAndEffect[1].trim() : '';
+      pipeParts.slice(1).forEach(p => {
+        const t = normalizeType(p);
+        if (t) { type = t; return; }
+        if (/^(?:physical|special|status)$/i.test(p)) {
+          category = p.charAt(0).toUpperCase() + p.slice(1).toLowerCase();
+          return;
+        }
+        const bpM = p.match(/^(\d+)\s*(?:bp|power)?$/i);
+        if (bpM && !bp) { bp = Number(bpM[1]); return; }
+        const accM = p.match(/^(\d{1,3})\s*%?\s*(?:acc|accuracy)?$/i);
+        if (accM && Number(accM[1]) <= 100 && acc === true) { acc = Number(accM[1]); return; }
+        const ppM = p.match(/^(\d+)\s*pp$/i);
+        if (ppM) { pp = Number(ppM[1]); return; }
+        if (p) effect = effect ? `${effect} (${p})` : p;
+      });
+
+      return {
+        name: moveName,
+        type, category, basePower: bp, accuracy: acc, pp,
+        target: 'normal', effect,
+        learnedBy: defaultMonName ? [defaultMonName] : []
+      };
+    }
+
+    function parseInlineAbilitySpec(rawSpec, defaultMonName = '') {
+      const parts = String(rawSpec || '').split(/\s*[:|–-]\s+(.+)/);
+      const abilName = parts[0].trim();
+      if (!abilName) return null;
+      return {
+        name: abilName,
+        effect: parts[1] ? parts[1].trim() : '',
+        learnedBy: defaultMonName ? [defaultMonName] : []
+      };
+    }
+
+    function parseSubmissions(rawText) {
+      PARSED_MONS = [];
+      PARSED_MOVES = [];
+      PARSED_ABILITIES = [];
+      PARSED_ITEMS = [];
+
+      const cleaned = stripBbCode(rawText);
+      const blocks = cleaned.split(/\n\s*---+\s*\n|\n\s*\n\s*\n+/g).map(b => b.trim()).filter(Boolean);
+
+      blocks.forEach((blk, idx) => {
+        const lines = blk.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!lines.length) return;
+
+        const hasMonMarkers = lines.some(l =>
+          Boolean(parseSpriteTagLine(l)) ||
+          /^(?:new\s+pok[eé]mon\s+name|mega\s+being\s+revolved|base\s*pok[eé]mon|base\s*species|base\s*stats?|stats?|spread|typing?|types?|abilities?|movepool|added\s*moves?|removed\s*moves?|learnset)\s*:/i.test(l) ||
+          Boolean(parseStats(l))
+        );
+
+        const itemLine = lines.find(l => /^(?:item(?:\s+name)?|mega\s*stone)\s*:/i.test(l));
+        if (itemLine && !hasMonMarkers) {
+          const itemName = itemLine.replace(/^(?:item(?:\s+name)?|mega\s*stone)\s*:/i, '').trim();
+          const effLine = lines.find(l => /^(?:effect|desc|description|shortdesc)\s*:/i.test(l));
+          const flingLine = lines.find(l => /^(?:fling(?:\s+power)?)\s*:/i.test(l));
+          const flingMatch = flingLine ? flingLine.match(/\d+/) : null;
+          upsertItemEntry({
+            name: itemName || `Item ${idx + 1}`,
+            effect: effLine ? effLine.replace(/^(?:effect|desc|description|shortdesc)\s*:/i, '').trim() : '',
+            flingPower: flingMatch ? Number(flingMatch[0]) : null
+          });
+          return;
+        }
+
+        const abilLine = lines.find(l => /^(?:ability(?:\s+name)?|custom\s+ability|new\s+ability)\s*:/i.test(l));
+        if (abilLine && !hasMonMarkers && !lines.some(l => /^(?:move(?:\s+name)?|type|category|bp|base\s*power|pp)\s*:/i.test(l))) {
+          const abilName = abilLine.replace(/^(?:ability(?:\s+name)?|custom\s+ability|new\s+ability)\s*:/i, '').trim();
+          const effLine = lines.find(l => /^(?:effect|desc|description|shortdesc)\s*:/i.test(l));
+          const learnedLine = lines.find(l => /^(?:learned\s*by|distribution|users?|pok[eé]mon)\s*:/i.test(l));
+          upsertAbilityEntry({
+            name: abilName || `Ability ${idx + 1}`,
+            effect: effLine ? effLine.replace(/^(?:effect|desc|description|shortdesc)\s*:/i, '').trim() : '',
+            learnedBy: learnedLine ? learnedLine.replace(/^[^:]+:/, '').split(/[,;|]+/).map(s => s.trim()).filter(Boolean) : []
+          });
+          return;
+        }
+
+        const moveLine = lines.find(l => /^(?:move(?:\s+name)?|custom\s+move|new\s+move)\s*:/i.test(l));
+        if (moveLine && !hasMonMarkers) {
+          const moveName = moveLine.replace(/^(?:move(?:\s+name)?|custom\s+move|new\s+move)\s*:/i, '').trim();
+          let type = 'Normal', category = 'Status', bp = 0, acc = true, pp = 10, target = 'normal', effect = '', learnedBy = [];
+          lines.forEach(l => {
+            if (/^(?:move\s*type|type)\s*:/i.test(l)) {
+              const rawT = l.replace(/^(?:move\s*type|type)\s*:/i, '').trim();
+              type = normalizeType(rawT) || rawT;
+            } else if (/^(?:category|cat|split|class)\s*:/i.test(l)) {
+              category = l.replace(/^(?:category|cat|split|class)\s*:/i, '').trim() || 'Status';
+            } else if (/^(?:bp|base\s*power|power)\s*:/i.test(l)) {
+              const m = l.match(/-?\d+/);
+              if (m) bp = Number(m[0]);
+            } else if (/^(?:acc|accuracy)\s*:/i.test(l)) {
+              const rawAcc = l.replace(/^(?:acc|accuracy)\s*:/i, '').trim().toLowerCase();
+              if (rawAcc === 'true' || rawAcc === '—' || rawAcc === '-' || rawAcc.includes('never')) acc = true;
+              else {
+                const m = rawAcc.match(/\d+/);
+                if (m) acc = Number(m[0]);
+              }
+            } else if (/^pp\s*:/i.test(l)) {
+              const m = l.match(/\d+/);
+              if (m) pp = Number(m[0]);
+            } else if (/^target\s*:/i.test(l)) {
+              target = l.replace(/^target\s*:/i, '').trim() || 'normal';
+            } else if (/^(?:effect|desc|description|shortdesc)\s*:/i.test(l)) {
+              effect = l.replace(/^(?:effect|desc|description|shortdesc)\s*:/i, '').trim();
+            } else if (/^(?:learned\s*by|distribution|users?|pok[eé]mon)\s*:/i.test(l)) {
+              learnedBy = l.replace(/^[^:]+:/, '').split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
+            }
+          });
+          upsertMoveEntry({
+            name: moveName || `Move ${idx + 1}`,
+            type, category, basePower: bp, accuracy: acc, pp, target, effect, learnedBy
+          });
+          return;
+        }
+
+        let name = '', baseName = '', types = [], stats = null, weightKg = null;
+        const abilities = [], rawAddedMoves = [], rawRemovedMoves = [];
+        const nestedMoves = [], nestedAbilities = [], nestedItems = [];
+        const leftoverColonLines = [];
+        let moveMode = 'add';
+
+        lines.forEach((l, lIdx) => {
+          const spriteMon = parseSpriteTagLine(l);
+          if (spriteMon) {
+            if (!name) name = spriteMon;
+            if (!baseName) baseName = spriteMon;
+            return;
+          }
+
+          if (/^(?:new\s+pok[eé]mon\s+name|pok[eé]mon\s+name|name|pok[eé]mon|species|mon)\s*:/i.test(l)) {
+            name = l.replace(/^(?:new\s+pok[eé]mon\s+name|pok[eé]mon\s+name|name|pok[eé]mon|species|mon)\s*:/i, '').split('|')[0].trim();
+          } else if (/^(?:mega\s+being\s+revolved|base\s*pok[eé]mon|base\s*species|base|from)\s*:/i.test(l)) {
+            baseName = l.replace(/^(?:mega\s+being\s+revolved|base\s*pok[eé]mon|base\s*species|base|from)\s*:/i, '').trim();
+          } else if (/^(?:types?|typing)\s*:/i.test(l)) {
+            types = parseTypes(l.replace(/^(?:types?|typing)\s*:/i, ''));
+          } else if (/^(?:base\s*stats?|stats?|stat\s*spread|spread)\s*:/i.test(l)) {
+            stats = parseStats(l);
+          } else if (/^(?:weight(?:\s*\(kg\))?|weightkg)\s*:/i.test(l)) {
+            const m = l.match(/(\d+(?:\.\d+)?)/);
+            if (m) weightKg = Number(m[1]);
+          } else if (/^(?:new\s+move|custom\s+move|signature\s+move)\s*:/i.test(l)) {
+            nestedMoves.push(l.replace(/^(?:new\s+move|custom\s+move|signature\s+move)\s*:/i, '').trim());
+          } else if (/^(?:new\s+ability|custom\s+ability|signature\s+ability)\s*:/i.test(l)) {
+            nestedAbilities.push(l.replace(/^(?:new\s+ability|custom\s+ability|signature\s+ability)\s*:/i, '').trim());
+          } else if (/^(?:new\s+item|custom\s+item|mega\s*stone|item)\s*:/i.test(l)) {
+            nestedItems.push(l.replace(/^(?:new\s+item|custom\s+item|mega\s*stone|item)\s*:/i, '').trim());
+          } else if (/^(?:abilities?|ability(?:\s*[123])?|ha|hidden\s*ability)\s*:/i.test(l)) {
+            const rawAb = l.replace(/^(?:abilities?|ability(?:\s*[123])?|ha|hidden\s*ability)\s*:/i, '');
+            rawAb.split(/[\/,|]+/).forEach(ab => {
+              const clean = ab.replace(/\((?:ha|hidden\s*ability|ability\s*\d)\)/gi, '').replace(/^(?:ha|hidden\s*ability)\s*:\s*/i, '').trim();
+              if (clean && clean !== '-' && clean.toLowerCase() !== 'none' && !abilities.includes(clean)) abilities.push(clean);
+            });
+          } else if (/^(?:movepool\s*removals?|removed\s*moves?|demoves)\s*:/i.test(l)) {
+            moveMode = 'remove';
+            rawRemovedMoves.push(l.replace(/^[^:]+:/, '').trim());
+          } else if (/^(?:movepool(?:\s*(?:additions?|changes?))?|added\s*moves?|moves?|learnset)\s*:/i.test(l)) {
+            moveMode = 'add';
+            rawAddedMoves.push(l.replace(/^[^:]+:/, '').trim());
+          } else if (/^(?:\+[^:]+|[a-z0-9 ._-]+\s+only)\s*:/i.test(l)) {
+            rawAddedMoves.push(l.replace(/^[^:]+:\s*/, '').trim());
+          } else if (lIdx === 0 && !name && !l.includes(':') && !/\.(?:png|jpe?g|gif|webp)$/i.test(l)) {
+            name = l.trim();
+          } else if (!stats && parseStats(l)) {
+            stats = parseStats(l);
+          } else if (!types.length && parseTypes(l).length) {
+            types = parseTypes(l);
+          } else if (/^[-+•*]\s*[A-Za-z]/.test(l)) {
+            const isRem = moveMode === 'remove' || /^-\s*[A-Za-z]/.test(l);
+            const clean = l.replace(/\([^)]*\)/g, '').replace(/^[-+•*]\s*/, '').trim();
+            if (clean) {
+              if (isRem) rawRemovedMoves.push(clean);
+              else rawAddedMoves.push(clean);
+            }
+          } else if (l.includes(':')) {
+            leftoverColonLines.push(l);
+          }
+        });
+
+        if (!name) return;
+
+        const addedMoves = splitMoveTokens(rawAddedMoves);
+        const removedMoves = splitMoveTokens(rawRemovedMoves);
+
+        const listedAbilityIds = new Set(abilities.map(toId));
+        leftoverColonLines.forEach(l => {
+          const mvDesc = parseMoveDescriptorLine(l, name);
+          if (mvDesc) {
+            upsertMoveEntry(mvDesc);
+            if (!addedMoves.some(m => toId(m) === toId(mvDesc.name))) {
+              addedMoves.push(mvDesc.name);
+            }
+            return;
+          }
+          const colonParts = l.split(/\s*:\s*(.+)/);
+          const lhs = colonParts[0].trim();
+          const rhs = colonParts[1] ? colonParts[1].trim() : '';
+          if (lhs && (listedAbilityIds.has(toId(lhs)) || !BASE_ABILITIES[toId(lhs)])) {
+            upsertAbilityEntry({ name: lhs, effect: rhs, learnedBy: [name] });
+          }
+        });
+
+        const baseHit = findBaseMon(name, baseName);
+        const finalTypes = types.length ? types : (baseHit?.mon?.types || ['Normal']);
+        const finalStats = stats || (baseHit?.mon?.baseStats ? { ...baseHit.mon.baseStats } : { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 });
+        const finalAbilities = abilities.length ? abilities : Object.values(baseHit?.mon?.abilities || {}).filter(Boolean);
+        const isInherited = Boolean(baseHit && toId(name) === baseHit.key);
+
+        PARSED_MONS.push({
+          id: toId(name) || `mon${idx}`,
+          name,
+          baseId: baseHit?.key || '',
+          baseName: baseHit?.mon?.name || baseName || '',
+          isInherited,
+          types: finalTypes,
+          stats: finalStats,
+          weightKg: weightKg ?? baseHit?.mon?.weightkg ?? null,
+          abilities: finalAbilities,
+          addedMoves,
+          removedMoves
+        });
+
+        nestedMoves.forEach(spec => {
+          const mObj = parseInlineMoveSpec(spec, name);
+          if (mObj) {
+            upsertMoveEntry(mObj);
+            if (!addedMoves.some(m => toId(m) === toId(mObj.name))) addedMoves.push(mObj.name);
+          }
+        });
+        nestedAbilities.forEach(spec => {
+          const aObj = parseInlineAbilitySpec(spec, name);
+          if (aObj) upsertAbilityEntry(aObj);
+        });
+        nestedItems.forEach(spec => {
+          const parts = spec.split(/\s*[:|–-]\s+(.+)/);
+          if (parts[0]?.trim()) {
+            upsertItemEntry({ name: parts[0].trim(), effect: parts[1] ? parts[1].trim() : '', flingPower: null });
+          }
+        });
+      });
+    }
+
+    function buildSeparateTsvOutputs() {
+      const monHeader = ['Name', 'Type 1', 'Type 2', 'HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe', 'Ability 1', 'Ability 2', 'HA', 'Weight', 'Added Moves', 'Removed Moves'].join('\t');
+      const monRows = PARSED_MONS.map(m => [
+        m.name, m.types[0] || '', m.types[1] || '',
+        m.stats.hp, m.stats.atk, m.stats.def, m.stats.spa, m.stats.spd, m.stats.spe,
+        m.abilities[0] || '', m.abilities[1] || '', m.abilities[2] || '',
+        m.weightKg ?? '', m.addedMoves.join(', '), m.removedMoves.join(', ')
+      ].join('\t'));
+      document.getElementById('monTsvOut').value = [monHeader, ...monRows].join('\n');
+
+      const moveHeader = ['Move Name', 'Type', 'Category', 'BP', 'Accuracy', 'PP', 'Target', 'Effect', 'Learned By'].join('\t');
+      const moveRows = PARSED_MOVES.map(mv => [
+        mv.name, mv.type, mv.category, mv.basePower, mv.accuracy, mv.pp, mv.target, mv.effect, mv.learnedBy.join(', ')
+      ].join('\t'));
+      document.getElementById('movesTsvOut').value = [moveHeader, ...moveRows].join('\n');
+
+      const abilHeader = ['Ability Name', 'Effect', 'Learned By'].join('\t');
+      const abilRows = PARSED_ABILITIES.map(a => [
+        a.name, a.effect, a.learnedBy.join(', ')
+      ].join('\t'));
+      document.getElementById('abilitiesTsvOut').value = [abilHeader, ...abilRows].join('\n');
+
+      const itemHeader = ['Item', 'Effect', 'Fling Power'].join('\t');
+      const itemRows = PARSED_ITEMS.map(it => [
+        it.name, it.effect, it.flingPower ?? ''
+      ].join('\t'));
+      document.getElementById('itemsTsvOut').value = [itemHeader, ...itemRows].join('\n');
+    }
+
+    function generatePokedexTs() {
+      let dexNum = parseInt(document.getElementById('startDexInp').value, 10);
+      if (isNaN(dexNum)) dexNum = 750001;
+      const defW = parseFloat(document.getElementById('defaultWeightInp').value);
+      const fallbackWeight = !isNaN(defW) && defW > 0 ? defW : 50;
+
+      const lines = ['export const Pokedex: {[k: string]: ModdedSpeciesData} = {'];
+      PARSED_MONS.forEach(m => {
+        const baseMatch = m.baseId ? BASE_DEX[m.baseId] : null;
+        lines.push(`\t${m.id}: {`);
+        if (m.isInherited && baseMatch) {
+          lines.push(`\t\tinherit: true,`);
+          if (JSON.stringify(m.types) !== JSON.stringify(baseMatch.types || [])) {
+            lines.push(`\t\ttypes: [${m.types.map(t => `"${escTsDouble(t)}"`).join(', ')}],`);
+          }
+          const s = m.stats, bs = baseMatch.baseStats || {};
+          if (s.hp !== bs.hp || s.atk !== bs.atk || s.def !== bs.def || s.spa !== bs.spa || s.spd !== bs.spd || s.spe !== bs.spe) {
+            lines.push(`\t\tbaseStats: {hp: ${s.hp}, atk: ${s.atk}, def: ${s.def}, spa: ${s.spa}, spd: ${s.spd}, spe: ${s.spe}},`);
+          }
+          if (m.abilities.length) {
+            const abParts = [];
+            if (m.abilities[0]) abParts.push(`0: "${escTsDouble(m.abilities[0])}"`);
+            if (m.abilities[1]) abParts.push(`1: "${escTsDouble(m.abilities[1])}"`);
+            if (m.abilities[2]) abParts.push(`H: "${escTsDouble(m.abilities[2])}"`);
+            lines.push(`\t\tabilities: {${abParts.join(', ')}},`);
+          }
+          if (m.weightKg !== null && m.weightKg !== baseMatch.weightkg) {
+            lines.push(`\t\tweightkg: ${m.weightKg},`);
+          }
+        } else {
+          lines.push(`\t\tnum: ${dexNum++},`);
+          lines.push(`\t\tname: "${escTsDouble(m.name)}",`);
+          lines.push(`\t\ttypes: [${m.types.map(t => `"${escTsDouble(t)}"`).join(', ')}],`);
+          lines.push(`\t\tbaseStats: {hp: ${m.stats.hp}, atk: ${m.stats.atk}, def: ${m.stats.def}, spa: ${m.stats.spa}, spd: ${m.stats.spd}, spe: ${m.stats.spe}},`);
+          const abParts = [];
+          if (m.abilities[0]) abParts.push(`0: "${escTsDouble(m.abilities[0])}"`);
+          if (m.abilities[1]) abParts.push(`1: "${escTsDouble(m.abilities[1])}"`);
+          if (m.abilities[2]) abParts.push(`H: "${escTsDouble(m.abilities[2])}"`);
+          lines.push(`\t\tabilities: {${abParts.join(', ')}},`);
+          lines.push(`\t\tweightkg: ${m.weightKg ?? fallbackWeight},`);
+        }
+        lines.push(`\t},`);
+      });
+      lines.push('};');
+      return lines.join('\n');
+    }
+
+    function generateMovesTs() {
+      const lines = ['export const Moves: {[k: string]: ModdedMoveData} = {'];
+      PARSED_MOVES.forEach(mv => {
+        const baseMatch = BASE_MOVES[mv.id];
+        const isStatus = mv.category.toLowerCase() === 'status';
+        const bp = isStatus ? 0 : (Number(mv.basePower) || 0);
+        const acc = mv.accuracy === true ? 'true' : (Number(mv.accuracy) || 100);
+        const pp = Number(mv.pp) || 10;
+        const flags = isStatus ? '{protect: 1, mirror: 1, metronome: 1}' : '{contact: 1, protect: 1, mirror: 1, metronome: 1}';
+        lines.push(`\t${mv.id}: {`);
+        if (mv.isInherited && baseMatch) {
+          lines.push(`\t\tinherit: true,`);
+          if (mv.type && mv.type !== baseMatch.type) lines.push(`\t\ttype: "${escTsDouble(mv.type)}",`);
+          if (mv.category && mv.category !== baseMatch.category) lines.push(`\t\tcategory: "${escTsDouble(mv.category)}",`);
+          if (bp !== baseMatch.basePower) lines.push(`\t\tbasePower: ${bp},`);
+          if (String(acc) !== String(baseMatch.accuracy)) lines.push(`\t\taccuracy: ${acc},`);
+          if (pp !== baseMatch.pp) lines.push(`\t\tpp: ${pp},`);
+          if (mv.effect && mv.effect !== baseMatch.shortDesc) lines.push(`\t\tshortDesc: "${escTsDouble(mv.effect)}",`);
+        } else {
+          lines.push(`\t\tname: "${escTsDouble(mv.name)}",`);
+          lines.push(`\t\ttype: "${escTsDouble(mv.type)}",`);
+          lines.push(`\t\tcategory: "${escTsDouble(mv.category)}",`);
+          lines.push(`\t\tbasePower: ${bp},`);
+          lines.push(`\t\taccuracy: ${acc},`);
+          lines.push(`\t\tpp: ${pp},`);
+          lines.push(`\t\tshortDesc: "${escTsDouble(mv.effect)}",`);
+          lines.push(`\t\tpriority: 0,`);
+          lines.push(`\t\tflags: ${flags},`);
+          lines.push(`\t\tsecondary: null,`);
+          lines.push(`\t\ttarget: "${escTsDouble(mv.target || 'normal')}",`);
+        }
+        lines.push(`\t},`);
+      });
+      lines.push('};');
+      return lines.join('\n');
+    }
+
+    function generateAbilitiesTs() {
+      const lines = ['export const Abilities: {[k: string]: ModdedAbilityData} = {'];
+      PARSED_ABILITIES.forEach(a => {
+        const baseMatch = BASE_ABILITIES[a.id];
+        lines.push(`\t${a.id}: {`);
+        if (a.isInherited && baseMatch) {
+          lines.push(`\t\tinherit: true,`);
+          if (a.effect && a.effect !== baseMatch.shortDesc) lines.push(`\t\tshortDesc: "${escTsDouble(a.effect)}",`);
+        } else {
+          lines.push(`\t\tname: "${escTsDouble(a.name)}",`);
+          if (a.effect) lines.push(`\t\tshortDesc: "${escTsDouble(a.effect)}",`);
+          lines.push(`\t\tflags: {},`);
+        }
+        lines.push(`\t},`);
+      });
+      lines.push('};');
+      return lines.join('\n');
+    }
+
+    function generateItemsTs() {
+      const lines = ['export const Items: {[k: string]: ModdedItemData} = {'];
+      PARSED_ITEMS.forEach(it => {
+        const baseMatch = BASE_ITEMS[it.id];
+        const flingBp = it.flingPower ?? 30;
+        lines.push(`\t${it.id}: {`);
+        if (it.isInherited && baseMatch) {
+          lines.push(`\t\tinherit: true,`);
+          if (it.flingPower !== null && it.flingPower !== undefined && it.flingPower !== baseMatch.fling?.basePower) {
+            lines.push(`\t\tfling: {\n\t\t\tbasePower: ${flingBp},\n\t\t},`);
+          }
+          if (it.effect && it.effect !== baseMatch.shortDesc) lines.push(`\t\tshortDesc: "${escTsDouble(it.effect)}",`);
+        } else {
+          lines.push(`\t\tname: "${escTsDouble(it.name)}",`);
+          lines.push(`\t\tfling: {`);
+          lines.push(`\t\t\tbasePower: ${flingBp},`);
+          lines.push(`\t\t},`);
+          if (it.effect) lines.push(`\t\tshortDesc: "${escTsDouble(it.effect)}",`);
+        }
+        lines.push(`\t},`);
+      });
+      lines.push('};');
+      return lines.join('\n');
+    }
+
+    function generateLearnsetsTs() {
+      const tag = document.getElementById('learnTagInp').value.trim() || '9L1';
+      const lines = ['export const Learnsets: {[k: string]: ModdedLearnsetData} = {'];
+      PARSED_MONS.forEach(m => {
+        if (m.isInherited) return;
+        const pool = new Set(splitMoveTokens(m.addedMoves).map(toId).filter(Boolean));
+        PARSED_MOVES.forEach(mv => {
+          if ((mv.learnedBy || []).some(u => toId(u) === m.id)) pool.add(mv.id);
+        });
+        lines.push(`\t${m.id}: {`, `\t\tlearnset: {`);
+        [...pool].sort().forEach(mId => {
+          lines.push(`\t\t\t${mId}: ["${escTsDouble(tag)}"],`);
+        });
+        lines.push(`\t\t},`, `\t},`);
+      });
+      lines.push('};');
+      return lines.join('\n');
+    }
+
+    function generateFormatsDataTs() {
+      const tier = document.getElementById('tierInp').value.trim() || 'PetMod';
+      const dTier = document.getElementById('doublesTierInp').value.trim() || 'DPetMod';
+      const lines = ['export const FormatsData: {[k: string]: ModdedSpeciesFormatsData} = {'];
+      PARSED_MONS.forEach(m => {
+        lines.push(`\t${m.id}: {`);
+        lines.push(`\t\ttier: "${escTsDouble(tier)}",`);
+        lines.push(`\t\tdoublesTier: "${escTsDouble(dTier)}",`);
+        lines.push(`\t},`);
+      });
+      lines.push('};');
+      return lines.join('\n');
+    }
+
+    function generateScriptsTs() {
+      const tag = document.getElementById('learnTagInp').value.trim() || '9L1';
+      const lines = [
+        'export const Scripts: ModdedBattleScriptsData = {',
+        '\tgen: 9,',
+        '\tinit() {'
+      ];
+
+      const extraLearnersByMove = {};
+      PARSED_MOVES.forEach(mv => {
+        (mv.learnedBy || []).forEach(uName => {
+          const uId = toId(uName);
+          if (!uId) return;
+          if (!extraLearnersByMove[uId]) extraLearnersByMove[uId] = [];
+          if (!extraLearnersByMove[uId].includes(mv.id)) extraLearnersByMove[uId].push(mv.id);
+        });
+      });
+
+      const allMonIds = new Set([
+        ...PARSED_MONS.map(m => m.id),
+        ...Object.keys(extraLearnersByMove)
+      ]);
+
+      allMonIds.forEach(id => {
+        const mon = PARSED_MONS.find(m => m.id === id);
+        const addedIds = [
+          ...splitMoveTokens(mon?.addedMoves).map(toId).filter(Boolean),
+          ...(extraLearnersByMove[id] || [])
+        ];
+        const removedIds = splitMoveTokens(mon?.removedMoves).map(toId).filter(Boolean);
+        if (!addedIds.length && !removedIds.length) return;
+
+        const targetKey = mon?.baseId || id;
+        lines.push(`\t\t// ${mon?.name || id}`);
+        [...new Set(addedIds)].forEach(mId => {
+          lines.push(`\t\tthis.modData('Learnsets', '${escTsSingle(targetKey)}').learnset.${mId} = ['${escTsSingle(tag)}'];`);
+        });
+        [...new Set(removedIds)].forEach(mId => {
+          lines.push(`\t\tdelete this.modData('Learnsets', '${escTsSingle(targetKey)}').learnset.${mId};`);
+        });
+      });
+
+      lines.push('\t},', '};');
+      return lines.join('\n');
+    }
+
+    function renderActiveTsCode() {
+      const out = document.getElementById('tsCodeOut');
+      if (ACTIVE_TS_FILE === 'pokedex') out.value = generatePokedexTs();
+      else if (ACTIVE_TS_FILE === 'moves') out.value = generateMovesTs();
+      else if (ACTIVE_TS_FILE === 'abilities') out.value = generateAbilitiesTs();
+      else if (ACTIVE_TS_FILE === 'items') out.value = generateItemsTs();
+      else if (ACTIVE_TS_FILE === 'learnsets') out.value = generateLearnsetsTs();
+      else if (ACTIVE_TS_FILE === 'formatsdata') out.value = generateFormatsDataTs();
+      else if (ACTIVE_TS_FILE === 'scripts') out.value = generateScriptsTs();
+    }
+
+    function runAll() {
+      parseSubmissions(document.getElementById('winnerInput').value);
+      buildSeparateTsvOutputs();
+      renderActiveTsCode();
+      document.getElementById('parsedSummary').textContent =
+        `Parsed: ${PARSED_MONS.length} Pokémon · ${PARSED_MOVES.length} Moves · ${PARSED_ABILITIES.length} Abilities · ${PARSED_ITEMS.length} Items`;
+      document.getElementById('statusBar').textContent =
+        `Updated TSVs and Showdown .ts files (${PARSED_MONS.length} Pokémon, ${PARSED_MOVES.length} moves, ${PARSED_ABILITIES.length} abilities, ${PARSED_ITEMS.length} items).`;
+    }
+
+    async function loadBaseData() {
+      const pill = document.getElementById('baseDataPill');
+      try {
+        const cached = JSON.parse(localStorage.getItem(BASE_CACHE_KEY) || 'null');
+        if (cached?.dex && Object.keys(cached.dex).length) {
+          BASE_DEX = cached.dex;
+          BASE_MOVES = cached.moves || {};
+          BASE_ABILITIES = cached.abilities || {};
+          BASE_ITEMS = cached.items || {};
+          pill.textContent = `Base Data Cached (${Object.keys(BASE_DEX).length} mons · click to refresh)`;
+        }
+      } catch (_) {}
+
+      for (const baseUrl of SHOWDOWN_DATA_SOURCES) {
+        try {
+          const [dexR, movR, abilR, itmR] = await Promise.all([
+            fetch(`${baseUrl}/pokedex.json`),
+            fetch(`${baseUrl}/moves.json`),
+            fetch(`${baseUrl}/abilities.json`),
+            fetch(`${baseUrl}/items.json`)
+          ]);
+          if (dexR.ok) {
+            const dex = await dexR.json();
+            const moves = movR.ok ? await movR.json() : {};
+            const abilities = abilR.ok ? await abilR.json() : {};
+            const items = itmR.ok ? await itmR.json() : {};
+            if (Object.keys(dex).length) {
+              BASE_DEX = dex; BASE_MOVES = moves; BASE_ABILITIES = abilities; BASE_ITEMS = items;
+              try { localStorage.setItem(BASE_CACHE_KEY, JSON.stringify({ dex, moves, abilities, items })); } catch (_) {}
+              pill.textContent = `Base Data Loaded (${Object.keys(BASE_DEX).length} mons)`;
+              runAll();
+              return;
+            }
+          }
+        } catch (_) {}
+      }
+      if (!Object.keys(BASE_DEX).length) pill.textContent = 'Base Data Offline (click to retry)';
+    }
+
+    document.getElementById('baseDataPill').addEventListener('click', loadBaseData);
+    document.getElementById('parseBtn').addEventListener('click', runAll);
+    document.getElementById('winnerInput').addEventListener('input', runAll);
+    ['startDexInp', 'defaultWeightInp', 'learnTagInp', 'tierInp', 'doublesTierInp'].forEach(id => {
+      document.getElementById(id).addEventListener('input', runAll);
+    });
+
+    document.querySelectorAll('#tsTabs button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        ACTIVE_TS_FILE = btn.dataset.ts;
+        document.querySelectorAll('#tsTabs button').forEach(b => b.classList.toggle('active', b === btn));
+        renderActiveTsCode();
+      });
+    });
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      document.getElementById('winnerInput').value = SAMPLE_WINNERS;
+      runAll();
+    });
+
+    const bindCopy = (btnId, taId, label) => {
+      document.getElementById(btnId).addEventListener('click', () => {
+        const el = document.getElementById(taId);
+        el.select(); navigator.clipboard?.writeText(el.value);
+        document.getElementById('statusBar').textContent = `Copied ${label} to clipboard.`;
+      });
+    };
+    bindCopy('copyMonTsvBtn', 'monTsvOut', 'Pokémon TSV');
+    bindCopy('copyMovesTsvBtn', 'movesTsvOut', 'Moves TSV');
+    bindCopy('copyAbilitiesTsvBtn', 'abilitiesTsvOut', 'Abilities TSV');
+    bindCopy('copyItemsTsvBtn', 'itemsTsvOut', 'Items TSV');
+
+    document.getElementById('copyTsBtn').addEventListener('click', () => {
+      const el = document.getElementById('tsCodeOut');
+      el.select(); navigator.clipboard?.writeText(el.value);
+      document.getElementById('statusBar').textContent = `Copied ${ACTIVE_TS_FILE}.ts snippet to clipboard.`;
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ text: document.getElementById('winnerInput').value }));
+        document.getElementById('statusBar').textContent = 'Saved winner posts to browser storage.';
+      } catch (_) {}
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      document.getElementById('winnerInput').value = '';
+      runAll();
+    });
+
+    try {
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (s.text) document.getElementById('winnerInput').value = s.text;
+    } catch (_) {}
+
+    loadBaseData().then(runAll);
+  </script>
+</body>
+</html>
