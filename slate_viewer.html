@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pet Mods Multi-User Slate Voting Visualiser</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 16px 20px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.28rem;
+      margin: 0 0 10px 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sub-pill {
+      font-size: 0.74rem;
+      background: #1c2430;
+      border: 1px solid #324358;
+      color: #9bbce0;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-weight: normal;
+      cursor: pointer;
+    }
+    .sub-pill:hover { background: #253142; }
+    .panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .panel-title {
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: #ffcc66;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 920px) {
+      .input-grid { grid-template-columns: 1fr; }
+    }
+    textarea {
+      width: 100%;
+      background: #14161a;
+      color: #f0f0f0;
+      border: 1px solid #444;
+      border-radius: 3px;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.79rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    textarea.slate-ta { height: 225px; }
+    textarea.ballot-ta { height: 115px; margin-top: 4px; }
+    select {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 4px 8px;
+      font-family: monospace;
+      font-size: 0.76rem;
+      border-radius: 2px;
+    }
+    label {
+      font-size: 0.76rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    button {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 4px 9px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      cursor: pointer;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    button:hover { background: #3b3b3b; }
+    button.active {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    button.vote-pick-btn {
+      padding: 2px 5px;
+      font-size: 0.67rem;
+      background: #20252e;
+      border-color: #3d4759;
+    }
+    button.vote-pick-btn.picked {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #282828;
+    }
+    .status {
+      font-size: 0.8rem;
+      color: #a9c4e4;
+      margin-bottom: 10px;
+    }
+
+    .group-section {
+      background: #16181d;
+      border: 1px solid #343b48;
+      border-radius: 4px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .group-banner {
+      background: #20252e;
+      border-bottom: 1px solid #343b48;
+      padding: 7px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .group-banner-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: #ffcf70;
+    }
+    .group-banner-meta {
+      font-size: 0.74rem;
+      color: #9bbce0;
+    }
+    .grid-scroll-wrap {
+      overflow-x: auto;
+      padding: 8px;
+    }
+    .compare-table {
+      border-collapse: collapse;
+      font-family: Verdana, sans-serif;
+      font-size: 0.75rem;
+      width: max-content;
+      min-width: 100%;
+    }
+    .compare-table th.row-hdr {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #20252e;
+      color: #ffcf70;
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid #323946;
+      min-width: 118px;
+      font-size: 0.71rem;
+      vertical-align: top;
+    }
+    .compare-table th.sub-col-hdr {
+      background: #232833;
+      color: #fff;
+      padding: 7px 8px;
+      border: 1px solid #323946;
+      min-width: 195px;
+      max-width: 230px;
+      vertical-align: top;
+      text-align: left;
+    }
+    .compare-table td {
+      padding: 5px 7px;
+      border: 1px solid #282e3a;
+      vertical-align: top;
+      min-width: 195px;
+      max-width: 230px;
+      background: #181c23;
+    }
+    .compare-table tr:nth-child(even) td { background: #1b2028; }
+    .compare-table tr:hover td { background: #222833; }
+    .sub-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .user-badge {
+      display: inline-block;
+      background: #1c2838;
+      border: 1px solid #364f70;
+      color: #a8c7fa;
+      padding: 1px 6px;
+      border-radius: 2px;
+      font-size: 0.68rem;
+      font-weight: bold;
+    }
+    .sub-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #fff;
+    }
+    .vote-btns-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin-top: 6px;
+    }
+    .sprite-mini {
+      width: 28px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .type-icon-img {
+      height: 16px;
+      width: auto;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .stat-plain {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #e0e0e0;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .mini-kv { font-size: 0.71rem; color: #c7d4e6; line-height: 1.45; }
+    .muted { color: #8c96a6; font-size: 0.71rem; }
+    .move-list-compact { font-size: 0.69rem; color: #cbd5e1; line-height: 1.38; max-height: 86px; overflow-y: auto; }
+    .note-block { font-size: 0.7rem; color: #d6e4ff; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+    .note-lbl { color: #ffcf70; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>Pet Mods Multi-User Slate Voting Visualiser</span>
+    <span class="sub-pill" id="baseDataPill" title="Click to retry loading Showdown base dex">Loading Showdown base dex...</span>
+  </h1>
+
+  <div class="status" id="statusBar">Paste multi-user Smogon submissions on the left to compare side by side.</div>
+
+  <div class="panel">
+    <div class="input-grid">
+      <div>
+        <div class="panel-title">
+          <span>Multi-User Smogon Submissions</span>
+          <div style="display:flex;gap:5px;">
+            <button type="button" id="loadGroupedSampleBtn">Sample: Grouped (3 Users)</button>
+            <button type="button" id="loadOpenSampleBtn">Sample: Open Slate</button>
+          </div>
+        </div>
+        <textarea id="slateInput" class="slate-ta" placeholder="Paste submissions here (separators like 'flareth13 said:', 'User A', '---', etc., with Name, Typing, Stats, Abilities, Moves, Role/Niche/Justification/Utility, and any extra lines)..."></textarea>
+      </div>
+
+      <div>
+        <div class="toolbar" style="margin-top:0;padding-top:0;border-top:none;">
+          <label>Grouping:
+            <select id="groupModeSelect">
+              <option value="auto" selected>Auto (Group Shared Targets)</option>
+              <option value="grouped">Force Group by Base Target</option>
+              <option value="ungrouped">Ungrouped (All Side-by-Side)</option>
+            </select>
+          </label>
+          <label>Filter User:
+            <select id="userFilterSelect">
+              <option value="all">All Users</option>
+            </select>
+          </label>
+          <label>Sort Within Group:
+            <select id="sortBySelect">
+              <option value="order">Submission Order</option>
+              <option value="user">User Name (A → Z)</option>
+              <option value="bst">BST (High → Low)</option>
+              <option value="spe">Speed (High → Low)</option>
+              <option value="atk">Atk (High → Low)</option>
+              <option value="spa">SpA (High → Low)</option>
+            </select>
+          </label>
+          <button type="button" id="visualiseBtn" class="active">Visualise</button>
+          <button type="button" id="saveSlateBtn">Save</button>
+          <button type="button" id="clearSlateBtn">Clear</button>
+        </div>
+
+        <div style="margin-top:8px;">
+          <div class="panel-title" style="margin-bottom:2px;">
+            <span>Vote Ballot Builder (Click 1, 2, 3, or SV on cards below)</span>
+            <div style="display:flex;gap:5px;">
+              <button type="button" id="copyBallotBtn">Copy Ballot</button>
+              <button type="button" id="clearBallotBtn">Clear Ballot</button>
+            </div>
+          </div>
+          <textarea id="ballotOutput" class="ballot-ta" readonly placeholder="Click 1, 2, 3, or SV on submissions below to build your ballot..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="groupsContainer">
+    <div class="group-section" style="padding:14px;color:#8c96a6;">
+      Paste multi-user submissions above or click <strong>Sample: Grouped (3 Users)</strong> / <strong>Sample: Open Slate</strong> to compare side by side.
+    </div>
+  </div>
+
+  <script>
+    const SHOWDOWN_DATA_SOURCES = [
+      'https://play.pokemonshowdown.com/data',
+      'https://pkmn.github.io/data'
+    ];
+    const BASE_DEX_CACHE_KEY = 'petmods_base_dex_cache_v1';
+    const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
+    const TYPE_ICON_BASE = 'https://play.pokemonshowdown.com/sprites/types';
+    const STORAGE_KEY = 'petmods_multiuser_slate_v3';
+
+    const TYPES = [
+      'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground',
+      'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
+    ];
+
+    let BASE_DEX = {};
+    let PARSED_SUBMISSIONS = [];
+    let VOTE_PICKS = {};
+
+    const SAMPLE_GROUPED_SLATE = `flareth13 said:
+Mega being Revolved: Mega Charizard X
+New Pokémon Name: Charigon
+Type of Pokemon: Evolution
+Stats: 78 HP / 113 Atk / 95 Def / 113 SpA / 85 SpD / 100 Spe [BST: 584]
+Typing: Fire / Dragon
+Abilities: Tough Claws / Solar Power
+Movepool Additions: Raging Fury
+Role: Physical Dragon Dance sweeper or Choice Band breaker
+Justification: Gives Charizard X a signature Fire move with strong physical presence while keeping solar wallbreaking viable.
+Flavor: Forged in volcanic vents.
+
+Mega being Revolved: Mega Blastoise
+New Pokémon Name: Bombastoise
+Stats: 89 HP / 93 Atk / 115 Def / 120 SpA / 110 SpD / 68 Spe [BST: 595]
+Typing: Water / Steel
+Abilities: Torrent / Mega Launcher
+Movepool Additions: Flash Cannon, Calm Mind, Slack Off
+Niche: Bulky special tank and setup absorber.
+
+---
+
+User B said:
+Mega being Revolved: Mega Charizard X
+New Pokémon Name: Riptragon
+Stats: 85 HP / 105 Atk / 100 Def / 109 SpA / 85 SpD / 100 Speed [BST: 584]
+Typing: Fire / Dragon
+Abilities: Blaze | Tough Claws
+Movepool Additions:
++ Charizard: Raging Fury
+Riptragon only: Draco Meteor, Stone Edge, Stomping Tantrum, Throat Chop
+Utility: Punishes missed attacks and offers reliable coverage against Rock/Dragon targets.
+
+Mega being Revolved: Mega Blastoise
+New Pokémon Name: Shellshock
+Stats: 95 HP / 85 Atk / 112 Def / 115 SpA / 115 SpD / 73 Speed [BST: 595]
+Typing: Water / Electric
+Abilities: Rain Dish | Mega Launcher
+Movepool Additions: Thunderbolt, Volt Switch, Thunder Wave, Recover
+Purpose: Pivots with Volt Switch and spreads paralysis while recovering HP.
+
+---
+
+User C
+Mega being Revolved: Mega Charizard X
+New Pokémon Name: Dracopyre
+Stats: 82 / 120 / 88 / 104 / 82 / 108
+Typing: Fire / Dragon
+Abilities: Mold Breaker / Tough Claws
+Movepool Additions: Scale Shot, Earthquake, Morning Sun
+Reasoning: Mold Breaker lets it hit Levitate/Flash Fire targets and set up with Scale Shot.
+
+Mega being Revolved: Mega Blastoise
+New Pokémon Name: Hydrofort
+Stats: 100 / 80 / 125 / 110 / 112 / 68
+Typing: Water / Ground
+Abilities: Bulletproof / Mega Launcher
+Movepool Additions: Earth Power, Stealth Rock, Flip Turn, Shore Up
+Competitive Role: Hazard setter and bulky pivot with Shore Up.`;
+
+    const SAMPLE_OPEN_SLATE = `flareth13 said:
+Name: Pyroclast
+Type: Fire / Ground
+Stats: 85 / 125 / 80 / 90 / 75 / 105
+Abilities: Flame Body / Sand Rush / HA: Magma Armor
+Moves: Flare Blitz, Earthquake, Stealth Rock, Morning Sun, Volt Switch
+Role: Wallbreaker & Hazard Setter
+Justification: Compresses Ground/Fire offensive presence with reliable recovery.
+
+---
+
+User B
+Name: Mossgolem
+Type: Grass / Steel
+Stats: 95 / 112 / 118 / 70 / 90 / 55
+Abilities: Overgrow / Bulletproof (HA)
+Moves: Iron Head, Gyro Ball, Leech Seed, Synthesis, Rapid Spin, Body Press
+Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
+
+    function toId(str) {
+      return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    }
+
+    function escHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function stripBbCode(raw) {
+      return String(raw || '')
+        .replace(/\[HIDE(?:=[^\]]*)?\]/gi, '\n')
+        .replace(/\[\/HIDE\]/gi, '\n')
+        .replace(/\[(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR=[^\]]*|SIZE=[^\]]*|FONT=[^\]]*|URL=[^\]]*)\]/gi, '')
+        .replace(/\[\/(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR|SIZE|FONT|URL)\]/gi, '');
+    }
+
+    function normalizeTypeName(raw) {
+      const clean = String(raw || '').trim().toLowerCase();
+      return TYPES.find(t => t.toLowerCase() === clean) || '';
+    }
+
+    function parseTypesFlexible(text) {
+      const found = [];
+      const parts = String(text || '').split(/[/,|&+\s]+/);
+      for (const p of parts) {
+        const hit = normalizeTypeName(p);
+        if (hit && !found.includes(hit)) found.push(hit);
+      }
+      return found.slice(0, 2);
+    }
+
+    function parseStatsSix(text) {
+      const noBst = String(text || '').replace(/\[[^\]]*bst[^\]]*\]/gi, '');
+      const m = noBst.match(/(\d{1,3})\s*(?:hp)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:atk)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:def)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spa)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spd)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spe|speed)?/i);
+      if (!m) return null;
+      return {
+        hp: Number(m[1]),
+        atk: Number(m[2]),
+        def: Number(m[3]),
+        spa: Number(m[4]),
+        spd: Number(m[5]),
+        spe: Number(m[6])
+      };
+    }
+
+    function canonicalBaseGroupName(rawTarget) {
+      let s = String(rawTarget || '').trim();
+      if (!s) return '';
+      s = s
+        .replace(/^mega\s+/i, '')
+        .replace(/[-\s]mega(?:[-\s][xy])?$/i, '')
+        .replace(/megax$/i, '')
+        .replace(/megay$/i, '')
+        .trim();
+      const hit = BASE_DEX[toId(s)];
+      return hit?.name || (s.charAt(0).toUpperCase() + s.slice(1));
+    }
+
+    function findBaseMon(nameStr, explicitBaseStr = '') {
+      const candidates = [explicitBaseStr, nameStr].filter(Boolean);
+      for (const cand of candidates) {
+        const stripped = cand
+          .replace(/^mega\s+/i, '')
+          .replace(/[-\s]mega(?:[-\s][xy])?$/i, '')
+          .replace(/megax$/i, '')
+          .replace(/megay$/i, '')
+          .trim();
+        const id = toId(stripped);
+        if (BASE_DEX[id]) return { key: id, mon: BASE_DEX[id] };
+        const rawId = toId(cand);
+        if (BASE_DEX[rawId]) return { key: rawId, mon: BASE_DEX[rawId] };
+      }
+      return null;
+    }
+
+    function addMoveToken(movesArr, rawToken) {
+      const cleaned = String(rawToken || '')
+        .replace(/\([^)]*\)/g, '')
+        .replace(/^[-+•*]\s*/, '')
+        .trim();
+      if (!cleaned || cleaned === '-' || /^(?:none|n\/a)$/i.test(cleaned)) return;
+      if (!movesArr.includes(cleaned)) movesArr.push(cleaned);
+    }
+
+    function matchUserSaidHeader(line) {
+      const m = String(line || '').trim().match(/^([a-zA-Z0-9_ .-]{1,32})\s+said\s*:\s*$/i);
+      if (!m) return null;
+      return m[1].trim();
+    }
+
+    function isLikelyUserHeaderLine(line) {
+      if (!line || line.length > 42) return false;
+      if (matchUserSaidHeader(line) !== null) return true;
+      if (/\.(?:png|jpe?g|gif|webp)$/i.test(line)) return false;
+      if (parseStatsSix(line)) return false;
+      if (parseTypesFlexible(line).length > 0 && line.includes('/')) return false;
+      if (/^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission|mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from|type\s+of\s+pokemon|types?|typing|base\s*stats?|stats?|spread|abilities?|ability(?:\s*[123])?|ha|hidden\s*ability|movepool(?:\s*(?:additions?|changes?|removals?))?|added\s*moves?|removed\s*moves?|moves?|learnset|justification|role|competitive\s*role|niche|utility|purpose|reasoning|overview|summary)\s*:/i.test(line)) {
+        return false;
+      }
+      if (/^(?:\+[^:]+|[a-z0-9 ._-]+\s+only)\s*:/i.test(line)) return false;
+      if (/^[-+•*]\s/.test(line)) return false;
+
+      if (/^(?:user\s+[a-z0-9 _.-]+|by\s+[a-z0-9 _.-]+|submitted\s+by\s+[a-z0-9 _.-]+|===+\s*[^=]+?\s*===+)\s*:?\s*$/i.test(line)) {
+        return true;
+      }
+      if (/^[a-zA-Z0-9_.-]{2,22}(?:\s+[a-zA-Z0-9_.-]{1,16})?\s*:\s*$/.test(line)) {
+        const cleanHandle = line.replace(/:\s*$/, '').trim();
+        return !BASE_DEX[toId(cleanHandle)];
+      }
+      return false;
+    }
+
+    function extractUserNameFromHeader(line) {
+      const saidUser = matchUserSaidHeader(line);
+      if (saidUser) return saidUser;
+      return line
+        .replace(/^===+\s*|\s*===+$/g, '')
+        .replace(/^(?:submitted\s+by|by)\s+/i, '')
+        .replace(/:\s*$/, '')
+        .trim();
+    }
+
+    function parseMultiUserSlateText(rawText) {
+      const cleaned = stripBbCode(rawText);
+      const rawLines = cleaned.split(/\r?\n/);
+
+      let currentUser = 'Unassigned';
+      const chunks = [];
+      let curLines = [];
+      let hasNameInCur = false;
+      let hasBaseInCur = false;
+      let hasStatsInCur = false;
+
+      const flushChunk = () => {
+        const nonEmpty = curLines.map(l => l.trim()).filter(Boolean);
+        if (nonEmpty.length) {
+          chunks.push({ user: currentUser, lines: nonEmpty });
+        }
+        curLines = [];
+        hasNameInCur = false;
+        hasBaseInCur = false;
+        hasStatsInCur = false;
+      };
+
+      for (let i = 0; i < rawLines.length; i++) {
+        const line = rawLines[i].trim();
+
+        if (!line) {
+          if (hasNameInCur && hasStatsInCur) {
+            flushChunk();
+          }
+          continue;
+        }
+
+        if (/^---+$/.test(line)) {
+          flushChunk();
+          continue;
+        }
+
+        if (isLikelyUserHeaderLine(line)) {
+          flushChunk();
+          currentUser = extractUserNameFromHeader(line) || currentUser;
+          continue;
+        }
+
+        const isNewNameLine = /^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission)\s*:/i.test(line);
+        const isNewBaseLine = /^(?:mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from)\s*:/i.test(line);
+
+        if ((isNewNameLine && hasNameInCur) || (isNewBaseLine && (hasBaseInCur || hasNameInCur))) {
+          flushChunk();
+        }
+
+        if (isNewNameLine) hasNameInCur = true;
+        if (isNewBaseLine) hasBaseInCur = true;
+        if (/^(?:base\s*stats?|stats?|spread)\s*:/i.test(line) || parseStatsSix(line)) hasStatsInCur = true;
+
+        curLines.push(line);
+      }
+      flushChunk();
+
+      return chunks.map((chunk, idx) => parseSingleSubmission(chunk.lines, chunk.user, idx));
+    }
+
+    function parseSingleSubmission(lines, userLabel, index) {
+      let name = '';
+      let author = userLabel || 'Unassigned';
+      let explicitBase = '';
+      let types = [];
+      let stats = null;
+      const abilities = [];
+      const moves = [];
+      const commentary = [];
+      const miscLines = [];
+      let inMovesSection = false;
+      let lastCommentaryIdx = -1;
+
+      const appendCommentary = (label, text) => {
+        const cleanText = String(text || '').trim();
+        if (!cleanText) return;
+        const cleanLabel = String(label || 'Notes').trim();
+        commentary.push({ label: cleanLabel, text: cleanText });
+        lastCommentaryIdx = commentary.length - 1;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+
+        if (/\bby\s+/i.test(line) && !/^(?:moves?|abilities?|typing?|stats?|justification|role|competitive\s*role|niche|utility|purpose|reasoning|overview|summary)\b/i.test(line)) {
+          const mBy = line.match(/\bby\s+([a-zA-Z0-9_ .-]{2,24})\)?\s*$/i);
+          if (mBy) author = mBy[1].trim();
+        }
+
+        if (/^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission)\s*:/i.test(line)) {
+          inMovesSection = false;
+          lastCommentaryIdx = -1;
+          const val = line.replace(/^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission)\s*:/i, '')
+            .split('|')[0]
+            .replace(/\s*\(by\s+[^)]+\)/i, '')
+            .trim();
+          if (val) name = val;
+          continue;
+        }
+
+        if (/^(?:mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from)\s*:/i.test(line)) {
+          inMovesSection = false;
+          lastCommentaryIdx = -1;
+          explicitBase = line.replace(/^(?:mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from)\s*:/i, '').trim();
+          continue;
+        }
+
+        if (/^(?:type\s+of\s+pokemon)\s*:/i.test(line)) {
+          inMovesSection = false;
+          lastCommentaryIdx = -1;
+          const extraTypeOfMon = line.replace(/^type\s+of\s+pokemon\s*:/i, '').trim();
+          if (extraTypeOfMon) miscLines.push(`Type of Pokemon: ${extraTypeOfMon}`);
+          continue;
+        }
+
+        if (/^(?:types?|typing)\s*:/i.test(line)) {
+          inMovesSection = false;
+          lastCommentaryIdx = -1;
+          const val = line.replace(/^(?:types?|typing)\s*:/i, '');
+          types = parseTypesFlexible(val);
+          continue;
+        }
+
+        if (/^(?:base\s*stats?|stats?|spread)\s*:/i.test(line)) {
+          inMovesSection = false;
+          lastCommentaryIdx = -1;
+          const parsed = parseStatsSix(line);
+          if (parsed) stats = parsed;
+          else miscLines.push(line);
+          continue;
+        }
+
+        if (/^(?:abilities?|ability(?:\s*[123])?|ha|hidden\s*ability)\s*:/i.test(line)) {
+          inMovesSection = false;
+          lastCommentaryIdx = -1;
+          const val = line.replace(/^(?:abilities?|ability(?:\s*[123])?|ha|hidden\s*ability)\s*:/i, '');
+          val.split(/[\/,|]+/).forEach(chunk => {
+            const cleanAb = chunk
+              .replace(/\((?:ha|hidden\s*ability|ability\s*\d)\)/gi, '')
+              .replace(/^(?:ha|hidden\s*ability)\s*:\s*/i, '')
+              .trim();
+            if (cleanAb && cleanAb !== '-' && cleanAb.toLowerCase() !== 'none' && !abilities.includes(cleanAb)) {
+              abilities.push(cleanAb);
+            }
+          });
+          continue;
+        }
+
+        if (/^(?:movepool(?:\s*(?:additions?|changes?|removals?))?|added\s*moves?|removed\s*moves?|moves?|learnset)\s*:/i.test(line)) {
+          inMovesSection = true;
+          lastCommentaryIdx = -1;
+          const val = line.replace(/^(?:movepool(?:\s*(?:additions?|changes?|removals?))?|added\s*moves?|removed\s*moves?|moves?|learnset)\s*:/i, '');
+          val.split(/[,|;]+/).forEach(mv => addMoveToken(moves, mv));
+          continue;
+        }
+
+        if (inMovesSection && /^(?:\+[^:]+|[a-z0-9 ._-]+\s+only)\s*:/i.test(line)) {
+          const val = line.replace(/^[^:]+:\s*/, '');
+          val.split(/[,|;]+/).forEach(mv => addMoveToken(moves, mv));
+          continue;
+        }
+
+        const noteMatch = line.match(/^(justification|competitive\s*role|role|niche|utility|purpose|reasoning|overview|summary|notes?)\s*:\s*(.*)$/i);
+        if (noteMatch) {
+          inMovesSection = false;
+          const rawHdr = noteMatch[1].trim();
+          const prettyHdr = rawHdr.replace(/\b\w/g, ch => ch.toUpperCase());
+          appendCommentary(prettyHdr, noteMatch[2]);
+          continue;
+        }
+
+        if (/\.(?:png|jpe?g|gif|webp)$/i.test(line)) {
+          miscLines.push(line);
+          continue;
+        }
+
+        if (i === 0 && !name && !line.includes(':')) {
+          name = line.split('|')[0].trim();
+        } else if (!stats && parseStatsSix(line)) {
+          stats = parseStatsSix(line);
+        } else if (!types.length && parseTypesFlexible(line).length) {
+          types = parseTypesFlexible(line);
+        } else if (inMovesSection && /^[-+•*]\s*[A-Za-z]/.test(line)) {
+          addMoveToken(moves, line);
+        } else if (lastCommentaryIdx >= 0 && !line.includes(':')) {
+          commentary[lastCommentaryIdx].text += `\n${line}`;
+        } else {
+          miscLines.push(line);
+        }
+      }
+
+      if (!name) name = `Submission ${index + 1}`;
+      const baseMatch = findBaseMon(name, explicitBase);
+      const finalTypes = types.length ? types : (baseMatch?.mon?.types || ['Normal']);
+      const finalStats = stats || (baseMatch?.mon?.baseStats ? { ...baseMatch.mon.baseStats } : { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 });
+      const finalAbilities = abilities.length ? abilities : Object.values(baseMatch?.mon?.abilities || {}).filter(Boolean);
+
+      const rawGroupLabel = explicitBase
+        ? canonicalBaseGroupName(explicitBase)
+        : (baseMatch?.mon?.name ? canonicalBaseGroupName(baseMatch.mon.name) : canonicalBaseGroupName(name));
+
+      return {
+        id: `${toId(name) || 'sub'}_${index}`,
+        rawIndex: index,
+        name,
+        author,
+        baseName: explicitBase || baseMatch?.mon?.name || '',
+        groupKey: toId(rawGroupLabel) || toId(name),
+        groupLabel: rawGroupLabel || name,
+        types: finalTypes,
+        stats: finalStats,
+        abilities: finalAbilities,
+        moves,
+        commentary,
+        miscLines
+      };
+    }
+
+    function calcSpeedTier(baseSpe, ev, mult) {
+      const b = Number(baseSpe) || 0;
+      if (!b) return 0;
+      return Math.floor((Math.floor((2 * b + 31 + Math.floor(ev / 4)) * 100 / 100) + 5) * mult);
+    }
+
+    function updateBallotBox() {
+      const lines = [];
+      const keys = Object.keys(VOTE_PICKS);
+      keys.forEach(gKey => {
+        const slotObj = VOTE_PICKS[gKey];
+        if (!slotObj) return;
+        const picks = [];
+        if (slotObj[1]) picks.push(`1. ${slotObj[1]}`);
+        if (slotObj[2]) picks.push(`2. ${slotObj[2]}`);
+        if (slotObj[3]) picks.push(`3. ${slotObj[3]}`);
+        if (slotObj.sv) picks.push(`SV: ${slotObj.sv}`);
+        if (picks.length) {
+          if (gKey === '__all__') {
+            lines.push(picks.join('\n'));
+          } else {
+            lines.push(`[B]${slotObj.label || gKey}[/B]: ${picks.join(', ')}`);
+          }
+        }
+      });
+      document.getElementById('ballotOutput').value = lines.join('\n');
+    }
+
+    function renderTypeIconsOnly(types) {
+      if (!types || !types.length) return '<span class="muted">—</span>';
+      return types.map(t => `<img src="${TYPE_ICON_BASE}/${encodeURIComponent(t)}.png" alt="${escHtml(t)}" title="${escHtml(t)}" class="type-icon-img" onerror="this.style.display='none';">`).join('');
+    }
+
+    function renderMinisprite(name) {
+      const slug = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+      return `<img src="${MINISPRITE_BASE}/${slug}.png" alt="${escHtml(name)}" class="sprite-mini" loading="lazy" onerror="this.style.display='none';">`;
+    }
+
+    function refreshUserFilterDropdown() {
+      const sel = document.getElementById('userFilterSelect');
+      const prev = sel.value;
+      const users = [...new Set(PARSED_SUBMISSIONS.map(s => s.author).filter(Boolean))];
+      sel.innerHTML = `<option value="all">All Users (${users.length})</option>` +
+        users.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
+      if (prev === 'all' || users.includes(prev)) sel.value = prev;
+    }
+
+    function buildSingleGroupTableHtml(groupKey, groupTitle, items) {
+      const sortBy = document.getElementById('sortBySelect').value;
+      const sorted = [...items];
+      if (sortBy === 'user') sorted.sort((a, b) => a.author.localeCompare(b.author) || (a.rawIndex - b.rawIndex));
+      else if (sortBy === 'bst') sorted.sort((a, b) => b.bst - a.bst);
+      else if (sortBy === 'spe') sorted.sort((a, b) => b.stats.spe - a.stats.spe);
+      else if (sortBy === 'atk') sorted.sort((a, b) => b.stats.atk - a.stats.atk);
+      else if (sortBy === 'spa') sorted.sort((a, b) => b.stats.spa - a.stats.spa);
+
+      const curPicks = VOTE_PICKS[groupKey] || {};
+
+      let theadHtml = '<tr><th class="row-hdr">Field</th>';
+      sorted.forEach(item => {
+        const voteTag = item.author && item.author !== 'Unassigned' ? `${item.name} (${item.author})` : item.name;
+        const p1 = curPicks[1] === voteTag ? 'picked' : '';
+        const p2 = curPicks[2] === voteTag ? 'picked' : '';
+        const p3 = curPicks[3] === voteTag ? 'picked' : '';
+        const pSv = curPicks.sv === voteTag ? 'picked' : '';
+
+        theadHtml += `
+          <th class="sub-col-hdr">
+            <div class="sub-top-bar">
+              <span class="user-badge">${escHtml(item.author)}</span>
+              <span class="muted">#${item.rawIndex + 1}</span>
+            </div>
+            <div class="sub-name-row">
+              ${renderMinisprite(item.baseName || item.name)}
+              <span>${escHtml(item.name)}</span>
+            </div>
+            <div class="vote-btns-row">
+              <button type="button" class="vote-pick-btn ${p1}" data-gkey="${escHtml(groupKey)}" data-glabel="${escHtml(groupTitle)}" data-rank="1" data-votetag="${escHtml(voteTag)}">1</button>
+              <button type="button" class="vote-pick-btn ${p2}" data-gkey="${escHtml(groupKey)}" data-glabel="${escHtml(groupTitle)}" data-rank="2" data-votetag="${escHtml(voteTag)}">2</button>
+              <button type="button" class="vote-pick-btn ${p3}" data-gkey="${escHtml(groupKey)}" data-glabel="${escHtml(groupTitle)}" data-rank="3" data-votetag="${escHtml(voteTag)}">3</button>
+              <button type="button" class="vote-pick-btn ${pSv}" data-gkey="${escHtml(groupKey)}" data-glabel="${escHtml(groupTitle)}" data-rank="sv" data-votetag="${escHtml(voteTag)}">SV</button>
+            </div>
+          </th>
+        `;
+      });
+      theadHtml += '</tr>';
+
+      const buildRow = (label, cellFn) => {
+        let html = `<tr><th class="row-hdr">${escHtml(label)}</th>`;
+        sorted.forEach(item => { html += `<td>${cellFn(item)}</td>`; });
+        return html + '</tr>';
+      };
+
+      const typesRow = buildRow('Types', item => renderTypeIconsOnly(item.types));
+
+      const baseRow = buildRow('Base / Target', item => item.baseName
+        ? `<div class="mini-kv">Base: <strong>${escHtml(item.baseName)}</strong></div>`
+        : `<span class="muted">${escHtml(item.groupLabel)}</span>`);
+
+      const statsRow = buildRow('Stats', item => {
+        const s = item.stats;
+        return `<div class="stat-plain">${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe} [${item.bst}]</div>`;
+      });
+
+      const speedRow = buildRow('Speed Tiers', item => {
+        const spe = item.stats.spe;
+        const sPlus = calcSpeedTier(spe, 252, 1.1);
+        const s252 = calcSpeedTier(spe, 252, 1.0);
+        const s0 = calcSpeedTier(spe, 0, 1.0);
+        const sBoost = Math.floor(sPlus * 1.5);
+        return `<div class="mini-kv">+1: <strong>${sBoost}</strong><br>252+: <strong>${sPlus}</strong><br>252: <strong>${s252}</strong><br>0: <strong>${s0}</strong></div>`;
+      });
+
+      const abilitiesRow = buildRow('Abilities', item => item.abilities.length
+        ? `<div class="mini-kv">${item.abilities.map(a => escHtml(a)).join('<br>')}</div>`
+        : '<span class="muted">—</span>');
+
+      const movesRow = buildRow('Moves', item => item.moves.length
+        ? `<div class="move-list-compact">${item.moves.map(escHtml).join(', ')}</div>`
+        : '<span class="muted">—</span>');
+
+      const commentaryRow = buildRow('Role / Niche / Justification', item => item.commentary.length
+        ? item.commentary.map(c => `<div class="note-block" style="margin-bottom:4px;"><span class="note-lbl">${escHtml(c.label)}:</span> ${escHtml(c.text)}</div>`).join('')
+        : '<span class="muted">—</span>');
+
+      const miscRow = buildRow('Misc', item => item.miscLines.length
+        ? `<div class="note-block">${item.miscLines.map(m => escHtml(m)).join('<br>')}</div>`
+        : '<span class="muted">—</span>');
+
+      return `
+        <div class="group-section">
+          <div class="group-banner">
+            <div class="group-banner-title">
+              ${groupKey !== '__all__' ? renderMinisprite(groupTitle) : ''}
+              <span>${escHtml(groupTitle)} (${sorted.length} submission${sorted.length === 1 ? '' : 's'})</span>
+            </div>
+            <div class="group-banner-meta">Users: ${escHtml([...new Set(sorted.map(s => s.author))].join(', '))}</div>
+          </div>
+          <div class="grid-scroll-wrap">
+            <table class="compare-table">
+              <thead>${theadHtml}</thead>
+              <tbody>${typesRow}${baseRow}${statsRow}${speedRow}${abilitiesRow}${movesRow}${commentaryRow}${miscRow}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAllGroups() {
+      const container = document.getElementById('groupsContainer');
+      const groupMode = document.getElementById('groupModeSelect').value;
+      const userFilter = document.getElementById('userFilterSelect').value;
+
+      const filtered = PARSED_SUBMISSIONS.filter(s => userFilter === 'all' || s.author === userFilter);
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="group-section" style="padding:14px;color:#8c96a6;">No submissions to display.</div>';
+        return;
+      }
+
+      const enriched = filtered.map(sub => {
+        const s = sub.stats;
+        const bst = s.hp + s.atk + s.def + s.spa + s.spd + s.spe;
+        return { ...sub, bst };
+      });
+
+      const groupOrder = [];
+      const groupsMap = {};
+      enriched.forEach(item => {
+        if (!groupsMap[item.groupKey]) {
+          groupsMap[item.groupKey] = { key: item.groupKey, label: item.groupLabel, items: [] };
+          groupOrder.push(item.groupKey);
+        }
+        groupsMap[item.groupKey].items.push(item);
+      });
+
+      const hasAnySharedGroups = groupOrder.some(k => groupsMap[k].items.length > 1);
+      const shouldGroup = groupMode === 'grouped' || (groupMode === 'auto' && hasAnySharedGroups);
+
+      if (!shouldGroup) {
+        container.innerHTML = buildSingleGroupTableHtml('__all__', 'All Submissions Side-by-Side', enriched);
+      } else {
+        container.innerHTML = groupOrder
+          .map(k => buildSingleGroupTableHtml(groupsMap[k].key, groupsMap[k].label, groupsMap[k].items))
+          .join('');
+      }
+
+      container.querySelectorAll('button.vote-pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gKey = btn.dataset.gkey;
+          const gLabel = btn.dataset.glabel;
+          const rank = btn.dataset.rank;
+          const voteTag = btn.dataset.votetag;
+          if (!VOTE_PICKS[gKey]) VOTE_PICKS[gKey] = { label: gLabel, 1: '', 2: '', 3: '', sv: '' };
+          VOTE_PICKS[gKey].label = gLabel;
+          VOTE_PICKS[gKey][rank] = VOTE_PICKS[gKey][rank] === voteTag ? '' : voteTag;
+          updateBallotBox();
+          renderAllGroups();
+        });
+      });
+    }
+
+    function runVisualise() {
+      const raw = document.getElementById('slateInput').value;
+      PARSED_SUBMISSIONS = parseMultiUserSlateText(raw);
+      refreshUserFilterDropdown();
+      renderAllGroups();
+      const userCount = new Set(PARSED_SUBMISSIONS.map(s => s.author)).size;
+      const groupCount = new Set(PARSED_SUBMISSIONS.map(s => s.groupKey)).size;
+      document.getElementById('statusBar').textContent = `Parsed ${PARSED_SUBMISSIONS.length} submission(s) across ${userCount} user(s) into ${groupCount} target group(s).`;
+    }
+
+    function readCachedBaseDex() {
+      try {
+        const raw = localStorage.getItem(BASE_DEX_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.dex && typeof parsed.dex === 'object' && Object.keys(parsed.dex).length > 0) {
+          return parsed.dex;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function writeCachedBaseDex(dex) {
+      try {
+        localStorage.setItem(BASE_DEX_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), dex }));
+      } catch (_) {}
+    }
+
+    async function fetchWithTimeout(url, ms = 6500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try {
+        const res = await fetch(url, { signal: controller.signal, cache: 'default' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadBaseDex(forceNetwork = false) {
+      const pill = document.getElementById('baseDataPill');
+      pill.textContent = 'Loading Showdown base dex...';
+
+      if (!forceNetwork && Object.keys(BASE_DEX).length === 0) {
+        const cached = readCachedBaseDex();
+        if (cached) {
+          BASE_DEX = cached;
+          pill.textContent = `Base Dex Cached (${Object.keys(BASE_DEX).length} mons · click to refresh)`;
+          if (document.getElementById('slateInput').value.trim()) runVisualise();
+        }
+      }
+
+      for (const baseUrl of SHOWDOWN_DATA_SOURCES) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const data = await fetchWithTimeout(`${baseUrl}/pokedex.json`, 7000);
+            if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+              BASE_DEX = data;
+              writeCachedBaseDex(data);
+              const host = baseUrl.includes('pokemonshowdown.com') ? 'PS' : 'PKMN';
+              pill.textContent = `Base Dex Loaded (${Object.keys(BASE_DEX).length} mons · ${host})`;
+              if (document.getElementById('slateInput').value.trim()) runVisualise();
+              return;
+            }
+          } catch (_) {}
+        }
+      }
+
+      if (Object.keys(BASE_DEX).length > 0) {
+        pill.textContent = `Base Dex Offline Cache (${Object.keys(BASE_DEX).length} mons · click to retry)`;
+      } else {
+        pill.textContent = 'Base Dex Blocked/Offline (click to retry)';
+      }
+      if (document.getElementById('slateInput').value.trim()) runVisualise();
+    }
+
+    document.getElementById('baseDataPill').addEventListener('click', () => loadBaseDex(true));
+    document.getElementById('visualiseBtn').addEventListener('click', runVisualise);
+    document.getElementById('slateInput').addEventListener('input', runVisualise);
+    document.getElementById('groupModeSelect').addEventListener('change', renderAllGroups);
+    document.getElementById('userFilterSelect').addEventListener('change', renderAllGroups);
+    document.getElementById('sortBySelect').addEventListener('change', renderAllGroups);
+
+    document.getElementById('loadGroupedSampleBtn').addEventListener('click', () => {
+      VOTE_PICKS = {};
+      updateBallotBox();
+      document.getElementById('slateInput').value = SAMPLE_GROUPED_SLATE;
+      runVisualise();
+    });
+
+    document.getElementById('loadOpenSampleBtn').addEventListener('click', () => {
+      VOTE_PICKS = {};
+      updateBallotBox();
+      document.getElementById('slateInput').value = SAMPLE_OPEN_SLATE;
+      runVisualise();
+    });
+
+    document.getElementById('copyBallotBtn').addEventListener('click', () => {
+      const box = document.getElementById('ballotOutput');
+      box.select();
+      navigator.clipboard?.writeText(box.value);
+      document.getElementById('statusBar').textContent = 'Copied vote ballot to clipboard.';
+    });
+
+    document.getElementById('clearBallotBtn').addEventListener('click', () => {
+      VOTE_PICKS = {};
+      updateBallotBox();
+      renderAllGroups();
+    });
+
+    document.getElementById('saveSlateBtn').addEventListener('click', () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          slate: document.getElementById('slateInput').value
+        }));
+        document.getElementById('statusBar').textContent = 'Saved slate to browser storage.';
+      } catch (_) {}
+    });
+
+    document.getElementById('clearSlateBtn').addEventListener('click', () => {
+      document.getElementById('slateInput').value = '';
+      PARSED_SUBMISSIONS = [];
+      VOTE_PICKS = {};
+      updateBallotBox();
+      refreshUserFilterDropdown();
+      renderAllGroups();
+      document.getElementById('statusBar').textContent = 'Cleared slate submissions.';
+    });
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      if (saved.slate) document.getElementById('slateInput').value = saved.slate;
+    } catch (_) {}
+
+    loadBaseDex(false);
+  </script>
+</body>
+</html>
