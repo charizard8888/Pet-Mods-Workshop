@@ -16,7 +16,24 @@
     .preset-io-box.open { display: block; }
     .discovered-tabs-drawer { background: #13171e; border: 1px solid #2c3849; padding: 7px 9px; margin-bottom: 6px; display: none; font-size: 0.75rem; }
     .discovered-tabs-drawer.open { display: block; }
-    .discovered-tab-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 0; border-bottom: 1px solid #222a36; }
+   .discovered-tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      background: rgba(255, 255, 255, 0.015);
+      border-bottom: 1px solid #222a36;
+      border-radius: 2px;
+      transition: background 0.12s ease;
+    }
+    .discovered-tab-row:nth-child(even) {
+      background: rgba(138, 180, 248, 0.045);
+    }
+    .discovered-tab-row:hover {
+      background: rgba(138, 180, 248, 0.09);
+    }
     .discovered-tab-row:last-child { border-bottom: none; }
     .discovered-tab-meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .discovered-tab-btns { display: inline-flex; gap: 4px; flex-wrap: wrap; }
