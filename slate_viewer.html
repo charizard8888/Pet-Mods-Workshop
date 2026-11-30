@@ -23,6 +23,12 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     .sub-pill {
       font-size: 0.74rem;
       background: #1c2430;
@@ -119,6 +125,17 @@
       color: #8ce3a4;
       font-weight: bold;
     }
+    button.mini-icon-btn {
+      padding: 1px 5px;
+      font-size: 0.65rem;
+      background: #222630;
+      border-color: #3c4454;
+      color: #aeb8c9;
+    }
+    button.mini-icon-btn:hover {
+      background: #323947;
+      color: #fff;
+    }
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -133,7 +150,37 @@
       color: #a9c4e4;
       margin-bottom: 10px;
     }
+    .hidden-bar {
+      background: #1c1f26;
+      border: 1px solid #353d4d;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
+    /* Offline Base Dex Drawer */
+    .base-dex-drawer {
+      background: #161a22;
+      border: 1px solid #344156;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 3px;
+      display: none;
+    }
+    .base-dex-drawer.open { display: block; }
+    .base-dex-drawer textarea {
+      height: 80px;
+      margin: 6px 0;
+      font-size: 0.74rem;
+    }
+
+    /* Group Blocks */
     .group-section {
       background: #16181d;
       border: 1px solid #343b48;
@@ -159,6 +206,12 @@
       font-weight: bold;
       color: #ffcf70;
     }
+    .group-banner-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .group-banner-meta {
       font-size: 0.74rem;
       color: #9bbce0;
@@ -166,6 +219,9 @@
     .grid-scroll-wrap {
       overflow-x: auto;
       padding: 8px;
+    }
+    .grid-scroll-wrap.collapsed {
+      display: none;
     }
     .compare-table {
       border-collapse: collapse;
@@ -192,8 +248,8 @@
       color: #fff;
       padding: 7px 8px;
       border: 1px solid #323946;
-      min-width: 195px;
-      max-width: 230px;
+      min-width: 205px;
+      max-width: 240px;
       vertical-align: top;
       text-align: left;
     }
@@ -201,8 +257,8 @@
       padding: 5px 7px;
       border: 1px solid #282e3a;
       vertical-align: top;
-      min-width: 195px;
-      max-width: 230px;
+      min-width: 205px;
+      max-width: 240px;
       background: #181c23;
     }
     .compare-table tr:nth-child(even) td { background: #1b2028; }
@@ -211,7 +267,12 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+    }
+    .sub-top-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     .user-badge {
       display: inline-block;
@@ -257,20 +318,79 @@
       line-height: 1.4;
       word-break: break-word;
     }
+    .stat-warn {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.66rem;
+      color: #e0a870;
+      background: #2b2218;
+      border: 1px solid #4d3b26;
+      padding: 1px 4px;
+      border-radius: 2px;
+    }
     .mini-kv { font-size: 0.71rem; color: #c7d4e6; line-height: 1.45; }
     .muted { color: #8c96a6; font-size: 0.71rem; }
-    .move-list-compact { font-size: 0.69rem; color: #cbd5e1; line-height: 1.38; max-height: 86px; overflow-y: auto; }
+    .move-list-compact { font-size: 0.69rem; color: #cbd5e1; line-height: 1.42; max-height: 92px; overflow-y: auto; }
+    .move-add { color: #8ce3a4; }
+    .move-rem { color: #e08a8a; text-decoration: line-through; }
     .note-block { font-size: 0.7rem; color: #d6e4ff; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
     .note-lbl { color: #ffcf70; font-weight: bold; }
+
+    /* Inline cell editing */
+    .editable-cell {
+      cursor: pointer;
+      border-radius: 2px;
+      min-height: 18px;
+    }
+    .editable-cell:hover {
+      outline: 1px dashed #4a5973;
+    }
+    .inline-edit-input, .inline-edit-textarea {
+      width: 100%;
+      background: #101318;
+      color: #fff;
+      border: 1px solid #6fcf8b;
+      border-radius: 2px;
+      padding: 3px 5px;
+      font-family: monospace;
+      font-size: 0.73rem;
+    }
+    .inline-edit-textarea {
+      min-height: 58px;
+      resize: vertical;
+    }
+    .inline-edit-actions {
+      display: flex;
+      gap: 4px;
+      margin-top: 3px;
+    }
   </style>
 </head>
 <body>
   <h1>
     <span>Pet Mods Multi-User Slate Voting Visualiser</span>
-    <span class="sub-pill" id="baseDataPill" title="Click to retry loading Showdown base dex">Loading Showdown base dex...</span>
+    <div class="header-actions">
+      <span class="sub-pill" id="baseDataPill" title="Click to retry loading Showdown base dex">Loading Showdown base dex...</span>
+      <button type="button" id="toggleBaseDexDrawerBtn" title="Load or paste pokedex.json manually if offline">Offline Base Dex</button>
+    </div>
   </h1>
 
-  <div class="status" id="statusBar">Paste multi-user Smogon submissions on the left to compare side by side.</div>
+  <div class="base-dex-drawer" id="baseDexDrawer">
+    <div class="panel-title" style="margin-bottom:4px;">
+      <span>Manual / Offline Showdown Base Dex (pokedex.json)</span>
+      <button type="button" id="closeBaseDexDrawerBtn">Hide</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:0.74rem;color:#b8c7dc;">
+      <label>Upload pokedex.json: <input type="file" id="baseDexFileInput" accept=".json,application/json"></label>
+      <span>or paste JSON below and click Apply:</span>
+    </div>
+    <textarea id="baseDexPasteArea" placeholder='Paste pokedex.json contents here (e.g. {"venusaur":{"name":"Venusaur","types":["Grass","Poison"],"baseStats":{"hp":80,"atk":82,"def":83,"spa":100,"spd":100,"spe":80}}})...'></textarea>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="applyBaseDexPasteBtn">Apply Pasted Base Dex</button>
+    </div>
+  </div>
+
+  <div class="status" id="statusBar">Paste multi-user Smogon submissions on the left to compare side by side. Click any cell in the grid to edit inline.</div>
 
   <div class="panel">
     <div class="input-grid">
@@ -282,7 +402,7 @@
             <button type="button" id="loadOpenSampleBtn">Sample: Open Slate</button>
           </div>
         </div>
-        <textarea id="slateInput" class="slate-ta" placeholder="Paste submissions here (separators like 'flareth13 said:', 'User A', '---', etc., with Name, Typing, Stats, Abilities, Moves, Role/Niche/Justification/Utility, and any extra lines)..."></textarea>
+        <textarea id="slateInput" class="slate-ta" placeholder="Paste submissions here (separators like 'flareth13 said:', 'User A:', '[B]User A[/B]:', '---', etc., with Name, Typing, Stats, Abilities, Moves, Role/Niche/Justification/Utility, and any extra lines)..."></textarea>
       </div>
 
       <div>
@@ -319,6 +439,7 @@
             <span>Vote Ballot Builder (Click 1, 2, 3, or SV on cards below)</span>
             <div style="display:flex;gap:5px;">
               <button type="button" id="copyBallotBtn">Copy Ballot</button>
+              <button type="button" id="copyBbcodeBallotBtn">Copy BBCode</button>
               <button type="button" id="clearBallotBtn">Clear Ballot</button>
             </div>
           </div>
@@ -327,6 +448,8 @@
       </div>
     </div>
   </div>
+
+  <div class="hidden-bar" id="hiddenSummaryBar" style="display:none;"></div>
 
   <div id="groupsContainer">
     <div class="group-section" style="padding:14px;color:#8c96a6;">
@@ -342,7 +465,7 @@
     const BASE_DEX_CACHE_KEY = 'petmods_base_dex_cache_v1';
     const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
     const TYPE_ICON_BASE = 'https://play.pokemonshowdown.com/sprites/types';
-    const STORAGE_KEY = 'petmods_multiuser_slate_v3';
+    const STORAGE_KEY = 'petmods_multiuser_slate_v4';
 
     const TYPES = [
       'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground',
@@ -352,6 +475,9 @@
     let BASE_DEX = {};
     let PARSED_SUBMISSIONS = [];
     let VOTE_PICKS = {};
+    let HIDDEN_SUB_IDS = new Set();
+    let COLLAPSED_GROUPS = new Set();
+    let ACTIVE_EDIT = null; // { subId, field }
 
     const SAMPLE_GROUPED_SLATE = `flareth13 said:
 Mega being Revolved: Mega Charizard X
@@ -361,6 +487,7 @@ Stats: 78 HP / 113 Atk / 95 Def / 113 SpA / 85 SpD / 100 Spe [BST: 584]
 Typing: Fire / Dragon
 Abilities: Tough Claws / Solar Power
 Movepool Additions: Raging Fury
+Movepool Removals: Belly Drum
 Role: Physical Dragon Dance sweeper or Choice Band breaker
 Justification: Gives Charizard X a signature Fire move with strong physical presence while keeping solar wallbreaking viable.
 Flavor: Forged in volcanic vents.
@@ -375,7 +502,7 @@ Niche: Bulky special tank and setup absorber.
 
 ---
 
-User B said:
+[B]User B[/B]:
 Mega being Revolved: Mega Charizard X
 New Pokémon Name: Riptragon
 Stats: 85 HP / 105 Atk / 100 Def / 109 SpA / 85 SpD / 100 Speed [BST: 584]
@@ -384,6 +511,7 @@ Abilities: Blaze | Tough Claws
 Movepool Additions:
 + Charizard: Raging Fury
 Riptragon only: Draco Meteor, Stone Edge, Stomping Tantrum, Throat Chop
+- Roost
 Utility: Punishes missed attacks and offers reliable coverage against Rock/Dragon targets.
 
 Mega being Revolved: Mega Blastoise
@@ -396,7 +524,7 @@ Purpose: Pivots with Volt Switch and spreads paralysis while recovering HP.
 
 ---
 
-User C
+User C said:
 Mega being Revolved: Mega Charizard X
 New Pokémon Name: Dracopyre
 Stats: 82 / 120 / 88 / 104 / 82 / 108
@@ -424,8 +552,7 @@ Justification: Compresses Ground/Fire offensive presence with reliable recovery.
 
 ---
 
-User B
-Name: Mossgolem
+User B: Name: Mossgolem
 Type: Grass / Steel
 Stats: 95 / 112 / 118 / 70 / 90 / 55
 Abilities: Overgrow / Bulletproof (HA)
@@ -465,7 +592,28 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
 
     function parseStatsSix(text) {
       const noBst = String(text || '').replace(/\[[^\]]*bst[^\]]*\]/gi, '');
-      const m = noBst.match(/(\d{1,3})\s*(?:hp)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:atk)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:def)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spa)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spd)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spe|speed)?/i);
+      // 1) Try labeled stat tokens in any order (e.g. "80 HP / 96 Atk / 116 Def / 113 SpA / 110 SpD / 60 Speed")
+      const labeled = {};
+      const labelPatterns = [
+        ['hp', /(\d{1,3})\s*hp\b/i],
+        ['atk', /(\d{1,3})\s*(?:atk|attack)\b/i],
+        ['def', /(\d{1,3})\s*(?:def|defense)\b/i],
+        ['spa', /(\d{1,3})\s*(?:sp\.?\s*atk|spa|special\s*attack)\b/i],
+        ['spd', /(\d{1,3})\s*(?:sp\.?\s*def|spd|special\s*defense)\b/i],
+        ['spe', /(\d{1,3})\s*(?:spe|speed)\b/i]
+      ];
+      let matchedLabels = 0;
+      labelPatterns.forEach(([key, re]) => {
+        const hit = noBst.match(re);
+        if (hit) {
+          labeled[key] = Number(hit[1]);
+          matchedLabels++;
+        }
+      });
+      if (matchedLabels === 6) return labeled;
+
+      // 2) Positional 6-stat fallback (e.g. "82 / 120 / 88 / 104 / 82 / 108")
+      const m = noBst.match(/(\d{1,3})\s*(?:hp)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:atk|attack)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:def|defense)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:sp\.?\s*atk|spa)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:sp\.?\s*def|spd)?\s*[\/\-–|,:\s]\s*(\d{1,3})\s*(?:spe|speed)?/i);
       if (!m) return null;
       return {
         hp: Number(m[1]),
@@ -507,19 +655,38 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       return null;
     }
 
-    function addMoveToken(movesArr, rawToken) {
-      const cleaned = String(rawToken || '')
-        .replace(/\([^)]*\)/g, '')
-        .replace(/^[-+•*]\s*/, '')
-        .trim();
-      if (!cleaned || cleaned === '-' || /^(?:none|n\/a)$/i.test(cleaned)) return;
-      if (!movesArr.includes(cleaned)) movesArr.push(cleaned);
+    function addMoveToken(addedArr, removedArr, rawToken, mode = 'add') {
+      let str = String(rawToken || '').replace(/\([^)]*\)/g, '').trim();
+      if (!str || str === '-' || /^(?:none|n\/a)$/i.test(str)) return;
+      let effectiveMode = mode;
+      if (/^-\s*[A-Za-z]/.test(str)) {
+        effectiveMode = 'remove';
+        str = str.replace(/^-\s*/, '').trim();
+      } else {
+        str = str.replace(/^[+•*]\s*/, '').trim();
+      }
+      if (!str || str === '-' || /^(?:none|n\/a)$/i.test(str)) return;
+
+      if (effectiveMode === 'remove') {
+        if (!removedArr.includes(str)) removedArr.push(str);
+      } else {
+        if (!addedArr.includes(str)) addedArr.push(str);
+      }
     }
+
+    const KNOWN_FIELD_PREFIX_RE = /^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission|mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from|type\s+of\s+pokemon|types?|typing|base\s*stats?|stats?|spread|abilities?|ability(?:\s*[123])?|ha|hidden\s*ability|movepool(?:\s*(?:additions?|changes?|removals?))?|added\s*moves?|removed\s*moves?|moves?|learnset|justification|competitive\s*role|role|niche|utility|purpose|reasoning|overview|summary|notes?)\s*:/i;
 
     function matchUserSaidHeader(line) {
       const m = String(line || '').trim().match(/^([a-zA-Z0-9_ .-]{1,32})\s+said\s*:\s*$/i);
+      return m ? m[1].trim() : null;
+    }
+
+    function matchInlineUserPrefix(line) {
+      const m = String(line || '').trim().match(/^([a-zA-Z0-9_.-]{2,24}(?:\s+[a-zA-Z0-9_.-]{1,14})?)\s*:\s+((?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission|mega\s+being\s+revolved|base)\s*:.*)$/i);
       if (!m) return null;
-      return m[1].trim();
+      const handle = m[1].trim();
+      if (KNOWN_FIELD_PREFIX_RE.test(`${handle}:`)) return null;
+      return { user: handle, rest: m[2].trim() };
     }
 
     function isLikelyUserHeaderLine(line) {
@@ -528,9 +695,7 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       if (/\.(?:png|jpe?g|gif|webp)$/i.test(line)) return false;
       if (parseStatsSix(line)) return false;
       if (parseTypesFlexible(line).length > 0 && line.includes('/')) return false;
-      if (/^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission|mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from|type\s+of\s+pokemon|types?|typing|base\s*stats?|stats?|spread|abilities?|ability(?:\s*[123])?|ha|hidden\s*ability|movepool(?:\s*(?:additions?|changes?|removals?))?|added\s*moves?|removed\s*moves?|moves?|learnset|justification|role|competitive\s*role|niche|utility|purpose|reasoning|overview|summary)\s*:/i.test(line)) {
-        return false;
-      }
+      if (KNOWN_FIELD_PREFIX_RE.test(line)) return false;
       if (/^(?:\+[^:]+|[a-z0-9 ._-]+\s+only)\s*:/i.test(line)) return false;
       if (/^[-+•*]\s/.test(line)) return false;
 
@@ -577,7 +742,7 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       };
 
       for (let i = 0; i < rawLines.length; i++) {
-        const line = rawLines[i].trim();
+        let line = rawLines[i].trim();
 
         if (!line) {
           if (hasNameInCur && hasStatsInCur) {
@@ -591,7 +756,12 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
           continue;
         }
 
-        if (isLikelyUserHeaderLine(line)) {
+        const inlineUser = matchInlineUserPrefix(line);
+        if (inlineUser) {
+          flushChunk();
+          currentUser = inlineUser.user;
+          line = inlineUser.rest;
+        } else if (isLikelyUserHeaderLine(line)) {
           flushChunk();
           currentUser = extractUserNameFromHeader(line) || currentUser;
           continue;
@@ -619,13 +789,16 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       let name = '';
       let author = userLabel || 'Unassigned';
       let explicitBase = '';
+      let customImageUrl = '';
       let types = [];
       let stats = null;
+      let statsParsedCleanly = false;
       const abilities = [];
-      const moves = [];
+      const addedMoves = [];
+      const removedMoves = [];
       const commentary = [];
       const miscLines = [];
-      let inMovesSection = false;
+      let moveSectionMode = ''; // '' | 'add' | 'remove'
       let lastCommentaryIdx = -1;
 
       const appendCommentary = (label, text) => {
@@ -639,13 +812,13 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
 
-        if (/\bby\s+/i.test(line) && !/^(?:moves?|abilities?|typing?|stats?|justification|role|competitive\s*role|niche|utility|purpose|reasoning|overview|summary)\b/i.test(line)) {
+        if (/\bby\s+/i.test(line) && !KNOWN_FIELD_PREFIX_RE.test(line)) {
           const mBy = line.match(/\bby\s+([a-zA-Z0-9_ .-]{2,24})\)?\s*$/i);
           if (mBy) author = mBy[1].trim();
         }
 
         if (/^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission)\s*:/i.test(line)) {
-          inMovesSection = false;
+          moveSectionMode = '';
           lastCommentaryIdx = -1;
           const val = line.replace(/^(?:new\s+pok[eé]mon\s+name|name|pok[eé]mon|species|mon|submission)\s*:/i, '')
             .split('|')[0]
@@ -656,14 +829,14 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
         }
 
         if (/^(?:mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from)\s*:/i.test(line)) {
-          inMovesSection = false;
+          moveSectionMode = '';
           lastCommentaryIdx = -1;
           explicitBase = line.replace(/^(?:mega\s+being\s+revolved|base|base\s*pok[eé]mon|base\s*species|from)\s*:/i, '').trim();
           continue;
         }
 
         if (/^(?:type\s+of\s+pokemon)\s*:/i.test(line)) {
-          inMovesSection = false;
+          moveSectionMode = '';
           lastCommentaryIdx = -1;
           const extraTypeOfMon = line.replace(/^type\s+of\s+pokemon\s*:/i, '').trim();
           if (extraTypeOfMon) miscLines.push(`Type of Pokemon: ${extraTypeOfMon}`);
@@ -671,7 +844,7 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
         }
 
         if (/^(?:types?|typing)\s*:/i.test(line)) {
-          inMovesSection = false;
+          moveSectionMode = '';
           lastCommentaryIdx = -1;
           const val = line.replace(/^(?:types?|typing)\s*:/i, '');
           types = parseTypesFlexible(val);
@@ -679,16 +852,20 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
         }
 
         if (/^(?:base\s*stats?|stats?|spread)\s*:/i.test(line)) {
-          inMovesSection = false;
+          moveSectionMode = '';
           lastCommentaryIdx = -1;
           const parsed = parseStatsSix(line);
-          if (parsed) stats = parsed;
-          else miscLines.push(line);
+          if (parsed) {
+            stats = parsed;
+            statsParsedCleanly = true;
+          } else {
+            miscLines.push(line);
+          }
           continue;
         }
 
         if (/^(?:abilities?|ability(?:\s*[123])?|ha|hidden\s*ability)\s*:/i.test(line)) {
-          inMovesSection = false;
+          moveSectionMode = '';
           lastCommentaryIdx = -1;
           const val = line.replace(/^(?:abilities?|ability(?:\s*[123])?|ha|hidden\s*ability)\s*:/i, '');
           val.split(/[\/,|]+/).forEach(chunk => {
@@ -703,26 +880,46 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
           continue;
         }
 
-        if (/^(?:movepool(?:\s*(?:additions?|changes?|removals?))?|added\s*moves?|removed\s*moves?|moves?|learnset)\s*:/i.test(line)) {
-          inMovesSection = true;
+        if (/^(?:movepool\s*removals?|removed\s*moves?)\s*:/i.test(line)) {
+          moveSectionMode = 'remove';
           lastCommentaryIdx = -1;
-          const val = line.replace(/^(?:movepool(?:\s*(?:additions?|changes?|removals?))?|added\s*moves?|removed\s*moves?|moves?|learnset)\s*:/i, '');
-          val.split(/[,|;]+/).forEach(mv => addMoveToken(moves, mv));
+          const val = line.replace(/^(?:movepool\s*removals?|removed\s*moves?)\s*:/i, '');
+          val.split(/[,|;]+/).forEach(mv => addMoveToken(addedMoves, removedMoves, mv, 'remove'));
           continue;
         }
 
-        if (inMovesSection && /^(?:\+[^:]+|[a-z0-9 ._-]+\s+only)\s*:/i.test(line)) {
+        if (/^(?:movepool(?:\s*(?:additions?|changes?))?|added\s*moves?|moves?|learnset)\s*:/i.test(line)) {
+          moveSectionMode = 'add';
+          lastCommentaryIdx = -1;
+          const val = line.replace(/^(?:movepool(?:\s*(?:additions?|changes?))?|added\s*moves?|moves?|learnset)\s*:/i, '');
+          val.split(/[,|;]+/).forEach(mv => addMoveToken(addedMoves, removedMoves, mv, 'add'));
+          continue;
+        }
+
+        if (moveSectionMode && /^(?:\+[^:]+|[a-z0-9 ._-]+\s+only)\s*:/i.test(line)) {
           const val = line.replace(/^[^:]+:\s*/, '');
-          val.split(/[,|;]+/).forEach(mv => addMoveToken(moves, mv));
+          val.split(/[,|;]+/).forEach(mv => addMoveToken(addedMoves, removedMoves, mv, 'add'));
+          continue;
+        }
+
+        if (moveSectionMode && /^-[^:]+:\s*/i.test(line)) {
+          const val = line.replace(/^[^:]+:\s*/, '');
+          val.split(/[,|;]+/).forEach(mv => addMoveToken(addedMoves, removedMoves, mv, 'remove'));
           continue;
         }
 
         const noteMatch = line.match(/^(justification|competitive\s*role|role|niche|utility|purpose|reasoning|overview|summary|notes?)\s*:\s*(.*)$/i);
         if (noteMatch) {
-          inMovesSection = false;
+          moveSectionMode = '';
           const rawHdr = noteMatch[1].trim();
           const prettyHdr = rawHdr.replace(/\b\w/g, ch => ch.toUpperCase());
           appendCommentary(prettyHdr, noteMatch[2]);
+          continue;
+        }
+
+        const urlImgMatch = line.match(/https?:\/\/\S+\.(?:png|jpe?g|gif|webp)(?:\?\S*)?/i);
+        if (urlImgMatch) {
+          customImageUrl = urlImgMatch[0];
           continue;
         }
 
@@ -735,10 +932,11 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
           name = line.split('|')[0].trim();
         } else if (!stats && parseStatsSix(line)) {
           stats = parseStatsSix(line);
+          statsParsedCleanly = true;
         } else if (!types.length && parseTypesFlexible(line).length) {
           types = parseTypesFlexible(line);
-        } else if (inMovesSection && /^[-+•*]\s*[A-Za-z]/.test(line)) {
-          addMoveToken(moves, line);
+        } else if (moveSectionMode && /^[-+•*]\s*[A-Za-z]/.test(line)) {
+          addMoveToken(addedMoves, removedMoves, line, moveSectionMode);
         } else if (lastCommentaryIdx >= 0 && !line.includes(':')) {
           commentary[lastCommentaryIdx].text += `\n${line}`;
         } else {
@@ -749,6 +947,7 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       if (!name) name = `Submission ${index + 1}`;
       const baseMatch = findBaseMon(name, explicitBase);
       const finalTypes = types.length ? types : (baseMatch?.mon?.types || ['Normal']);
+      const usedFallbackStats = !stats && !baseMatch?.mon?.baseStats;
       const finalStats = stats || (baseMatch?.mon?.baseStats ? { ...baseMatch.mon.baseStats } : { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 });
       const finalAbilities = abilities.length ? abilities : Object.values(baseMatch?.mon?.abilities || {}).filter(Boolean);
 
@@ -762,12 +961,15 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
         name,
         author,
         baseName: explicitBase || baseMatch?.mon?.name || '',
+        customImageUrl,
         groupKey: toId(rawGroupLabel) || toId(name),
         groupLabel: rawGroupLabel || name,
         types: finalTypes,
         stats: finalStats,
+        usedFallbackStats,
         abilities: finalAbilities,
-        moves,
+        addedMoves,
+        removedMoves,
         commentary,
         miscLines
       };
@@ -801,14 +1003,44 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       document.getElementById('ballotOutput').value = lines.join('\n');
     }
 
+    function generateBbcodeBallot() {
+      const lines = [];
+      const keys = Object.keys(VOTE_PICKS);
+      keys.forEach(gKey => {
+        const slotObj = VOTE_PICKS[gKey];
+        if (!slotObj) return;
+        const picks = [];
+        if (slotObj[1]) picks.push(`[B]1.[/B] ${slotObj[1]}`);
+        if (slotObj[2]) picks.push(`[B]2.[/B] ${slotObj[2]}`);
+        if (slotObj[3]) picks.push(`[B]3.[/B] ${slotObj[3]}`);
+        if (slotObj.sv) picks.push(`[B]SV:[/B] ${slotObj.sv}`);
+        if (picks.length) {
+          if (gKey === '__all__') {
+            lines.push(picks.join('\n'));
+          } else {
+            lines.push(`[B]${slotObj.label || gKey}[/B]\n${picks.join('\n')}`);
+          }
+        }
+      });
+      return lines.join('\n\n');
+    }
+
     function renderTypeIconsOnly(types) {
       if (!types || !types.length) return '<span class="muted">—</span>';
       return types.map(t => `<img src="${TYPE_ICON_BASE}/${encodeURIComponent(t)}.png" alt="${escHtml(t)}" title="${escHtml(t)}" class="type-icon-img" onerror="this.style.display='none';">`).join('');
     }
 
-    function renderMinisprite(name) {
-      const slug = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
-      return `<img src="${MINISPRITE_BASE}/${slug}.png" alt="${escHtml(name)}" class="sprite-mini" loading="lazy" onerror="this.style.display='none';">`;
+    function renderMinisprite(itemOrName) {
+      if (typeof itemOrName === 'object' && itemOrName !== null) {
+        if (itemOrName.customImageUrl) {
+          return `<img src="${escHtml(itemOrName.customImageUrl)}" alt="${escHtml(itemOrName.name)}" class="sprite-mini" loading="lazy" onerror="this.style.display='none';">`;
+        }
+        const target = itemOrName.baseName || itemOrName.name;
+        const slug = String(target || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+        return `<img src="${MINISPRITE_BASE}/${slug}.png" alt="${escHtml(target)}" class="sprite-mini" loading="lazy" onerror="this.style.display='none';">`;
+      }
+      const slug = String(itemOrName || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+      return `<img src="${MINISPRITE_BASE}/${slug}.png" alt="${escHtml(itemOrName)}" class="sprite-mini" loading="lazy" onerror="this.style.display='none';">`;
     }
 
     function refreshUserFilterDropdown() {
@@ -818,6 +1050,84 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       sel.innerHTML = `<option value="all">All Users (${users.length})</option>` +
         users.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
       if (prev === 'all' || users.includes(prev)) sel.value = prev;
+    }
+
+    function updateHiddenSummaryBar() {
+      const bar = document.getElementById('hiddenSummaryBar');
+      if (HIDDEN_SUB_IDS.size === 0) {
+        bar.style.display = 'none';
+        bar.innerHTML = '';
+        return;
+      }
+      bar.style.display = 'flex';
+      bar.innerHTML = `
+        <span>${HIDDEN_SUB_IDS.size} submission(s) hidden from comparison grid.</span>
+        <button type="button" id="unhideAllBtn">Unhide All</button>
+      `;
+      document.getElementById('unhideAllBtn')?.addEventListener('click', () => {
+        HIDDEN_SUB_IDS.clear();
+        renderAllGroups();
+      });
+    }
+
+    function applyInlineEdit(subId, field, rawVal) {
+      const sub = PARSED_SUBMISSIONS.find(s => s.id === subId);
+      if (!sub) return;
+      const val = String(rawVal || '').trim();
+
+      if (field === 'name') {
+        if (val) sub.name = val;
+      } else if (field === 'author') {
+        sub.author = val || 'Unassigned';
+        refreshUserFilterDropdown();
+      } else if (field === 'baseName') {
+        sub.baseName = val;
+        if (val) {
+          const grp = canonicalBaseGroupName(val);
+          sub.groupLabel = grp;
+          sub.groupKey = toId(grp) || sub.groupKey;
+        }
+      } else if (field === 'types') {
+        const parsed = parseTypesFlexible(val);
+        if (parsed.length) sub.types = parsed;
+      } else if (field === 'stats') {
+        const parsed = parseStatsSix(val);
+        if (parsed) {
+          sub.stats = parsed;
+          sub.usedFallbackStats = false;
+        }
+      } else if (field === 'abilities') {
+        sub.abilities = val ? val.split(/[/,|;\n]+/).map(s => s.trim()).filter(Boolean) : [];
+      } else if (field === 'moves') {
+        sub.addedMoves = [];
+        sub.removedMoves = [];
+        val.split(/[,;\n]+/).forEach(tok => addMoveToken(sub.addedMoves, sub.removedMoves, tok, 'add'));
+      } else if (field === 'commentary') {
+        sub.commentary = val ? [{ label: 'Notes', text: val }] : [];
+      } else if (field === 'misc') {
+        sub.miscLines = val ? val.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
+      }
+
+      ACTIVE_EDIT = null;
+      renderAllGroups();
+    }
+
+    function renderEditableCellContent(item, field, displayHtml, currentRawText, multiline = false) {
+      if (ACTIVE_EDIT && ACTIVE_EDIT.subId === item.id && ACTIVE_EDIT.field === field) {
+        const inputHtml = multiline
+          ? `<textarea class="inline-edit-textarea" id="activeInlineEditor">${escHtml(currentRawText)}</textarea>`
+          : `<input type="text" class="inline-edit-input" id="activeInlineEditor" value="${escHtml(currentRawText)}">`;
+        return `
+          <div>
+            ${inputHtml}
+            <div class="inline-edit-actions">
+              <button type="button" class="mini-icon-btn" id="saveInlineEditBtn">Save</button>
+              <button type="button" class="mini-icon-btn" id="cancelInlineEditBtn">Cancel</button>
+            </div>
+          </div>
+        `;
+      }
+      return `<div class="editable-cell" data-edit-sub="${escHtml(item.id)}" data-edit-field="${escHtml(field)}" title="Click to edit">${displayHtml}</div>`;
     }
 
     function buildSingleGroupTableHtml(groupKey, groupTitle, items) {
@@ -830,6 +1140,7 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       else if (sortBy === 'spa') sorted.sort((a, b) => b.stats.spa - a.stats.spa);
 
       const curPicks = VOTE_PICKS[groupKey] || {};
+      const isCollapsed = COLLAPSED_GROUPS.has(groupKey);
 
       let theadHtml = '<tr><th class="row-hdr">Field</th>';
       sorted.forEach(item => {
@@ -839,15 +1150,34 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
         const p3 = curPicks[3] === voteTag ? 'picked' : '';
         const pSv = curPicks.sv === voteTag ? 'picked' : '';
 
+        const userBadgeHtml = renderEditableCellContent(
+          item,
+          'author',
+          `<span class="user-badge">${escHtml(item.author)}</span>`,
+          item.author,
+          false
+        );
+
+        const nameHtml = renderEditableCellContent(
+          item,
+          'name',
+          `<span>${escHtml(item.name)}</span>`,
+          item.name,
+          false
+        );
+
         theadHtml += `
           <th class="sub-col-hdr">
             <div class="sub-top-bar">
-              <span class="user-badge">${escHtml(item.author)}</span>
-              <span class="muted">#${item.rawIndex + 1}</span>
+              ${userBadgeHtml}
+              <div class="sub-top-actions">
+                <span class="muted">#${item.rawIndex + 1}</span>
+                <button type="button" class="mini-icon-btn" data-hide-sub="${escHtml(item.id)}" title="Hide submission">Hide</button>
+              </div>
             </div>
             <div class="sub-name-row">
-              ${renderMinisprite(item.baseName || item.name)}
-              <span>${escHtml(item.name)}</span>
+              ${renderMinisprite(item)}
+              ${nameHtml}
             </div>
             <div class="vote-btns-row">
               <button type="button" class="vote-pick-btn ${p1}" data-gkey="${escHtml(groupKey)}" data-glabel="${escHtml(groupTitle)}" data-rank="1" data-votetag="${escHtml(voteTag)}">1</button>
@@ -866,15 +1196,27 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
         return html + '</tr>';
       };
 
-      const typesRow = buildRow('Types', item => renderTypeIconsOnly(item.types));
+      const typesRow = buildRow('Types', item => renderEditableCellContent(
+        item,
+        'types',
+        renderTypeIconsOnly(item.types),
+        item.types.join(' / '),
+        false
+      ));
 
-      const baseRow = buildRow('Base / Target', item => item.baseName
-        ? `<div class="mini-kv">Base: <strong>${escHtml(item.baseName)}</strong></div>`
-        : `<span class="muted">${escHtml(item.groupLabel)}</span>`);
+      const baseRow = buildRow('Base / Target', item => {
+        const disp = item.baseName
+          ? `<div class="mini-kv">Base: <strong>${escHtml(item.baseName)}</strong></div>`
+          : `<span class="muted">${escHtml(item.groupLabel)}</span>`;
+        return renderEditableCellContent(item, 'baseName', disp, item.baseName || item.groupLabel, false);
+      });
 
       const statsRow = buildRow('Stats', item => {
         const s = item.stats;
-        return `<div class="stat-plain">${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe} [${item.bst}]</div>`;
+        const spreadText = `${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe}`;
+        const warnBadge = item.usedFallbackStats ? `<div class="stat-warn">Unparsed stats (default)</div>` : '';
+        const disp = `<div class="stat-plain">${spreadText} [${item.bst}]</div>${warnBadge}`;
+        return renderEditableCellContent(item, 'stats', disp, spreadText, false);
       });
 
       const speedRow = buildRow('Speed Tiers', item => {
@@ -886,21 +1228,41 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
         return `<div class="mini-kv">+1: <strong>${sBoost}</strong><br>252+: <strong>${sPlus}</strong><br>252: <strong>${s252}</strong><br>0: <strong>${s0}</strong></div>`;
       });
 
-      const abilitiesRow = buildRow('Abilities', item => item.abilities.length
-        ? `<div class="mini-kv">${item.abilities.map(a => escHtml(a)).join('<br>')}</div>`
-        : '<span class="muted">—</span>');
+      const abilitiesRow = buildRow('Abilities', item => {
+        const disp = item.abilities.length
+          ? `<div class="mini-kv">${item.abilities.map(a => escHtml(a)).join('<br>')}</div>`
+          : '<span class="muted">—</span>';
+        return renderEditableCellContent(item, 'abilities', disp, item.abilities.join(' / '), false);
+      });
 
-      const movesRow = buildRow('Moves', item => item.moves.length
-        ? `<div class="move-list-compact">${item.moves.map(escHtml).join(', ')}</div>`
-        : '<span class="muted">—</span>');
+      const movesRow = buildRow('Moves', item => {
+        const parts = [];
+        item.addedMoves.forEach(m => parts.push(`<span class="move-add">+${escHtml(m)}</span>`));
+        item.removedMoves.forEach(m => parts.push(`<span class="move-rem">-${escHtml(m)}</span>`));
+        const disp = parts.length
+          ? `<div class="move-list-compact">${parts.join(', ')}</div>`
+          : '<span class="muted">—</span>';
+        const rawCombined = [
+          ...item.addedMoves,
+          ...item.removedMoves.map(m => `-${m}`)
+        ].join(', ');
+        return renderEditableCellContent(item, 'moves', disp, rawCombined, true);
+      });
 
-      const commentaryRow = buildRow('Role / Niche / Justification', item => item.commentary.length
-        ? item.commentary.map(c => `<div class="note-block" style="margin-bottom:4px;"><span class="note-lbl">${escHtml(c.label)}:</span> ${escHtml(c.text)}</div>`).join('')
-        : '<span class="muted">—</span>');
+      const commentaryRow = buildRow('Role / Niche / Justification', item => {
+        const disp = item.commentary.length
+          ? item.commentary.map(c => `<div class="note-block" style="margin-bottom:4px;"><span class="note-lbl">${escHtml(c.label)}:</span> ${escHtml(c.text)}</div>`).join('')
+          : '<span class="muted">—</span>';
+        const rawNotes = item.commentary.map(c => `${c.label}: ${c.text}`).join('\n');
+        return renderEditableCellContent(item, 'commentary', disp, rawNotes, true);
+      });
 
-      const miscRow = buildRow('Misc', item => item.miscLines.length
-        ? `<div class="note-block">${item.miscLines.map(m => escHtml(m)).join('<br>')}</div>`
-        : '<span class="muted">—</span>');
+      const miscRow = buildRow('Misc', item => {
+        const disp = item.miscLines.length
+          ? `<div class="note-block">${item.miscLines.map(m => escHtml(m)).join('<br>')}</div>`
+          : '<span class="muted">—</span>';
+        return renderEditableCellContent(item, 'misc', disp, item.miscLines.join('\n'), true);
+      });
 
       return `
         <div class="group-section">
@@ -909,9 +1271,12 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
               ${groupKey !== '__all__' ? renderMinisprite(groupTitle) : ''}
               <span>${escHtml(groupTitle)} (${sorted.length} submission${sorted.length === 1 ? '' : 's'})</span>
             </div>
-            <div class="group-banner-meta">Users: ${escHtml([...new Set(sorted.map(s => s.author))].join(', '))}</div>
+            <div class="group-banner-right">
+              <span class="group-banner-meta">Users: ${escHtml([...new Set(sorted.map(s => s.author))].join(', '))}</span>
+              <button type="button" class="mini-icon-btn" data-toggle-group="${escHtml(groupKey)}">${isCollapsed ? 'Expand' : 'Collapse'}</button>
+            </div>
           </div>
-          <div class="grid-scroll-wrap">
+          <div class="grid-scroll-wrap ${isCollapsed ? 'collapsed' : ''}">
             <table class="compare-table">
               <thead>${theadHtml}</thead>
               <tbody>${typesRow}${baseRow}${statsRow}${speedRow}${abilitiesRow}${movesRow}${commentaryRow}${miscRow}</tbody>
@@ -922,11 +1287,14 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
     }
 
     function renderAllGroups() {
+      updateHiddenSummaryBar();
       const container = document.getElementById('groupsContainer');
       const groupMode = document.getElementById('groupModeSelect').value;
       const userFilter = document.getElementById('userFilterSelect').value;
 
-      const filtered = PARSED_SUBMISSIONS.filter(s => userFilter === 'all' || s.author === userFilter);
+      const filtered = PARSED_SUBMISSIONS.filter(s =>
+        !HIDDEN_SUB_IDS.has(s.id) && (userFilter === 'all' || s.author === userFilter)
+      );
 
       if (!filtered.length) {
         container.innerHTML = '<div class="group-section" style="padding:14px;color:#8c96a6;">No submissions to display.</div>';
@@ -960,8 +1328,10 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
           .join('');
       }
 
+      // Bind vote buttons
       container.querySelectorAll('button.vote-pick-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
           const gKey = btn.dataset.gkey;
           const gLabel = btn.dataset.glabel;
           const rank = btn.dataset.rank;
@@ -973,16 +1343,69 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
           renderAllGroups();
         });
       });
+
+      // Bind hide submission buttons
+      container.querySelectorAll('button[data-hide-sub]').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          HIDDEN_SUB_IDS.add(btn.dataset.hideSub);
+          renderAllGroups();
+        });
+      });
+
+      // Bind collapse/expand group buttons
+      container.querySelectorAll('button[data-toggle-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gk = btn.dataset.toggleGroup;
+          if (COLLAPSED_GROUPS.has(gk)) COLLAPSED_GROUPS.delete(gk);
+          else COLLAPSED_GROUPS.add(gk);
+          renderAllGroups();
+        });
+      });
+
+      // Bind inline editing triggers
+      container.querySelectorAll('.editable-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          ACTIVE_EDIT = { subId: cell.dataset.editSub, field: cell.dataset.editField };
+          renderAllGroups();
+          const ed = document.getElementById('activeInlineEditor');
+          if (ed) {
+            ed.focus();
+            if (ed.select && ed.tagName === 'INPUT') ed.select();
+          }
+        });
+      });
+
+      const activeEditor = document.getElementById('activeInlineEditor');
+      if (activeEditor && ACTIVE_EDIT) {
+        const { subId, field } = ACTIVE_EDIT;
+        document.getElementById('saveInlineEditBtn')?.addEventListener('click', () => applyInlineEdit(subId, field, activeEditor.value));
+        document.getElementById('cancelInlineEditBtn')?.addEventListener('click', () => {
+          ACTIVE_EDIT = null;
+          renderAllGroups();
+        });
+        activeEditor.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            ACTIVE_EDIT = null;
+            renderAllGroups();
+          } else if (e.key === 'Enter' && activeEditor.tagName === 'INPUT') {
+            e.preventDefault();
+            applyInlineEdit(subId, field, activeEditor.value);
+          }
+        });
+      }
     }
 
     function runVisualise() {
       const raw = document.getElementById('slateInput').value;
+      ACTIVE_EDIT = null;
+      HIDDEN_SUB_IDS.clear();
       PARSED_SUBMISSIONS = parseMultiUserSlateText(raw);
       refreshUserFilterDropdown();
       renderAllGroups();
       const userCount = new Set(PARSED_SUBMISSIONS.map(s => s.author)).size;
       const groupCount = new Set(PARSED_SUBMISSIONS.map(s => s.groupKey)).size;
-      document.getElementById('statusBar').textContent = `Parsed ${PARSED_SUBMISSIONS.length} submission(s) across ${userCount} user(s) into ${groupCount} target group(s).`;
+      document.getElementById('statusBar').textContent = `Parsed ${PARSED_SUBMISSIONS.length} submission(s) across ${userCount} user(s) into ${groupCount} target group(s). Click any cell in the grid to edit inline.`;
     }
 
     function readCachedBaseDex() {
@@ -1052,7 +1475,40 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       if (document.getElementById('slateInput').value.trim()) runVisualise();
     }
 
+    function applyManualBaseDexJson(rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (!parsed || typeof parsed !== 'object' || Object.keys(parsed).length === 0) {
+          document.getElementById('statusBar').textContent = 'Invalid or empty pokedex.json object.';
+          return;
+        }
+        BASE_DEX = parsed;
+        writeCachedBaseDex(parsed);
+        document.getElementById('baseDataPill').textContent = `Base Dex Loaded (${Object.keys(BASE_DEX).length} mons · Manual)`;
+        document.getElementById('baseDexDrawer').classList.remove('open');
+        if (document.getElementById('slateInput').value.trim()) runVisualise();
+        document.getElementById('statusBar').textContent = `Loaded ${Object.keys(BASE_DEX).length} Pokémon into Base Dex cache.`;
+      } catch (err) {
+        document.getElementById('statusBar').textContent = `JSON parse error: ${err.message}`;
+      }
+    }
+
     document.getElementById('baseDataPill').addEventListener('click', () => loadBaseDex(true));
+    document.getElementById('toggleBaseDexDrawerBtn').addEventListener('click', () => document.getElementById('baseDexDrawer').classList.toggle('open'));
+    document.getElementById('closeBaseDexDrawerBtn').addEventListener('click', () => document.getElementById('baseDexDrawer').classList.remove('open'));
+
+    document.getElementById('baseDexFileInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => applyManualBaseDexJson(String(ev.target?.result || ''));
+      reader.readAsText(file);
+    });
+
+    document.getElementById('applyBaseDexPasteBtn').addEventListener('click', () => {
+      applyManualBaseDexJson(document.getElementById('baseDexPasteArea').value);
+    });
+
     document.getElementById('visualiseBtn').addEventListener('click', runVisualise);
     document.getElementById('slateInput').addEventListener('input', runVisualise);
     document.getElementById('groupModeSelect').addEventListener('change', renderAllGroups);
@@ -1077,7 +1533,13 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       const box = document.getElementById('ballotOutput');
       box.select();
       navigator.clipboard?.writeText(box.value);
-      document.getElementById('statusBar').textContent = 'Copied vote ballot to clipboard.';
+      document.getElementById('statusBar').textContent = 'Copied plain vote ballot to clipboard.';
+    });
+
+    document.getElementById('copyBbcodeBallotBtn').addEventListener('click', () => {
+      const bb = generateBbcodeBallot();
+      navigator.clipboard?.writeText(bb);
+      document.getElementById('statusBar').textContent = 'Copied BBCode vote ballot to clipboard.';
     });
 
     document.getElementById('clearBallotBtn').addEventListener('click', () => {
@@ -1099,6 +1561,9 @@ Utility: Hazard removal, bulky pivot/tank, and ball/bullet immunity.`;
       document.getElementById('slateInput').value = '';
       PARSED_SUBMISSIONS = [];
       VOTE_PICKS = {};
+      HIDDEN_SUB_IDS.clear();
+      COLLAPSED_GROUPS.clear();
+      ACTIVE_EDIT = null;
       updateBallotBox();
       refreshUserFilterDropdown();
       renderAllGroups();
