@@ -260,18 +260,15 @@
     <label class="url-label">Google Sheet URL:
       <input type="text" id="sheetUrl" class="url-input" placeholder="https://docs.google.com/spreadsheets/d/...">
     </label>
-    <button id="initialLoadBtn" type="button">Initial Load</button>
-    <button id="finalLoadBtn" type="button">Final Load</button>
     <button id="togglePasteBtn" type="button" title="Paste copied spreadsheet cells directly">Paste TSV/CSV</button>
+    <div class="status" id="statusBar">Enter a public Google Sheets link (or paste TSV/CSV) and click Discover Tabs, finalise Tabs, Click Discover Headers, finalise Headers and click Final Load.</div>
   </div>
 
   <div class="mapping-panel" id="mappingPanel">
     <div class="mapping-header-bar">
       <span>Tab &amp; Header Mapping Settings</span>
       <div class="mapping-actions-right">
-        <button id="discoverTabsBtn" type="button">Discover Tabs / GIDs</button>
-        <button id="topInitialLoadBtn" type="button">Initial Load</button>
-        <button id="topFinalLoadBtn" type="button">Final Load</button>
+        <button id="discoverTabsBtn" type="button">Discover Tabs</button>
       </div>
     </div>
 
@@ -294,33 +291,35 @@
     <div class="discovered-tabs-drawer" id="discoveredTabsDrawer"></div>
 
     <div class="mapping-grid">
-      <div class="map-group-title">Sheet Tab Names (Supports comma-separated tabs or gid:123 e.g. Pokedex, Megas)</div>
+      <div class="map-group-title">Sheet/Tab Names</div>
+      <div class="map-hint-note">Click "Discover Tabs" above to list tabs, then click "Discover Headers" in any section below.</div>
       <label class="map-field">Pokémon Tab: <input type="text" id="tab_pokemon" class="map-input" value="" placeholder="Pokedex, Megas"></label>
-      <label class="map-field">Moves Tab: <input type="text" id="tab_moves" class="map-input" value="" placeholder="Moves / Custom Moves"></label>
-      <label class="map-field">Abilities Tab: <input type="text" id="tab_abilities" class="map-input" value="" placeholder="Abilities / List of Fusions"></label>
-      <label class="map-field">Items Tab: <input type="text" id="tab_items" class="map-input" value="" placeholder="Items"></label>
-      <div class="map-hint-note">Click "Discover Tabs / GIDs" above to list tabs &amp; GIDs, then click "Discover Headers" in any section below.</div>
+      <label class="map-field">Moves Tab: <input type="text" id="tab_moves" class="map-input" value="" placeholder="Custom Moves/New Moves"></label>
+      <label class="map-field">Abilities Tab: <input type="text" id="tab_abilities" class="map-input" value="" placeholder="Custom Abilities"></label>
+      <label class="map-field">Items Tab: <input type="text" id="tab_items" class="map-input" value="" placeholder="Custom Items"></label>
+      
 
       <div class="map-group-title">
-        <span>Pokémon Headers (Header Name or Column Letter e.g. K, L, M)</span>
+        <span>Pokémon Headers</span>
         <button type="button" id="discoverHdrPokemonBtn">Discover Headers</button>
       </div>
+      <div class="map-hint-note">Type Header Name (Pokemon Name, Type 1, HP...) or Column Letter (A, B, C) but not both like Pokemon Name (A)</div>
       <label class="map-field">Pokemon: <input type="text" id="hdr_pokemon" class="map-input" value="" placeholder="Name or A"></label>
       <label class="map-field">Sprites: <input type="text" id="hdr_sprites" class="map-input" value="" placeholder="Sprite or B"></label>
-      <label class="map-field">Types (/ sep): <input type="text" id="hdr_types_combined" class="map-input" value="" placeholder="Types or K"></label>
-      <label class="map-field">Primary / Type 1: <input type="text" id="hdr_type1" class="map-input" value="" placeholder="PRIMARY / Type 1"></label>
-      <label class="map-field">Secondary / Type 2: <input type="text" id="hdr_type2" class="map-input" value="" placeholder="SECONDARY / Type 2"></label>
-      <label class="map-field">Abilities (/ sep) (Opt): <input type="text" id="hdr_abilities_combined" class="map-input" value="" placeholder="Abilities or M"></label>
-      <label class="map-field">Ability 1: <input type="text" id="hdr_ability1" class="map-input" value="" placeholder="ABILITY / Ability 1"></label>
-      <label class="map-field">Ability 2: <input type="text" id="hdr_ability2" class="map-input" value="" placeholder="ABILITY / Ability 2"></label>
-      <label class="map-field">Hidden Ability: <input type="text" id="hdr_ability3" class="map-input" value="" placeholder="HIDDEN ABILITY / HA"></label>
-      <label class="map-field">Stats (100/100/...): <input type="text" id="hdr_stats_combined" class="map-input" value="" placeholder="100/100/100/100/100/100"></label>
+      <label class="map-field">Types (/ sep): <input type="text" id="hdr_types_combined" class="map-input" value="" placeholder="Types or D"></label>
+      <label class="map-field">Primary / Type 1: <input type="text" id="hdr_type1" class="map-input" value="" placeholder="Type 1/Primary"></label>
+      <label class="map-field">Secondary / Type 2: <input type="text" id="hdr_type2" class="map-input" value="" placeholder="Type 2/Secondary"></label>
+      <label class="map-field">Abilities (/ sep) (Opt): <input type="text" id="hdr_abilities_combined" class="map-input" value="" placeholder="If /all in one"></label>
+      <label class="map-field">Ability 1: <input type="text" id="hdr_ability1" class="map-input" value="" placeholder="Ability 1/Primary"></label>
+      <label class="map-field">Ability 2: <input type="text" id="hdr_ability2" class="map-input" value="" placeholder="Ability 2"></label>
+      <label class="map-field">Hidden Ability: <input type="text" id="hdr_ability3" class="map-input" value="" placeholder="HA"></label>
+      <label class="map-field">Stats (100/100/...): <input type="text" id="hdr_stats_combined" class="map-input" value="" placeholder="If 100/100/100/100/100/100"></label>
       <label class="map-field">HP: <input type="text" id="hdr_hp" class="map-input" value="" placeholder="HP or D"></label>
-      <label class="map-field">Atk: <input type="text" id="hdr_atk" class="map-input" value="" placeholder="Atk / ATK"></label>
-      <label class="map-field">Def: <input type="text" id="hdr_def" class="map-input" value="" placeholder="Def / DEF"></label>
-      <label class="map-field">SpA: <input type="text" id="hdr_spa" class="map-input" value="" placeholder="SpA / SPA"></label>
-      <label class="map-field">SpD: <input type="text" id="hdr_spd" class="map-input" value="" placeholder="SpD / SPD"></label>
-      <label class="map-field">Spe: <input type="text" id="hdr_spe" class="map-input" value="" placeholder="Spe / SPE"></label>
+      <label class="map-field">Atk: <input type="text" id="hdr_atk" class="map-input" value="" placeholder="Atk or J"></label>
+      <label class="map-field">Def: <input type="text" id="hdr_def" class="map-input" value="" placeholder="Def"></label>
+      <label class="map-field">SpA: <input type="text" id="hdr_spa" class="map-input" value="" placeholder="SpA"></label>
+      <label class="map-field">SpD: <input type="text" id="hdr_spd" class="map-input" value="" placeholder="SpD"></label>
+      <label class="map-field">Spe: <input type="text" id="hdr_spe" class="map-input" value="" placeholder="Spe"></label>
       <label class="map-field">Weight: <input type="text" id="hdr_weight" class="map-input" value="" placeholder="Weight or P"></label>
       <label class="map-field">Movepool: <input type="text" id="hdr_learnset" class="map-input" value="" placeholder="Movepool or Q"></label>
       <label class="map-field">Movepool Additions (Opt): <input type="text" id="hdr_movepool_add" class="map-input" value="" placeholder=""></label>
@@ -337,11 +336,11 @@
       <label class="map-field">PP: <input type="text" id="hdr_pp" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Acc: <input type="text" id="hdr_acc" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Category: <input type="text" id="hdr_category" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Target: <input type="text" id="hdr_target" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Priority (Opt): <input type="text" id="hdr_priority" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Flags (Opt): <input type="text" id="hdr_flags" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Effect: <input type="text" id="hdr_move_effect" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Learned By: <input type="text" id="hdr_move_learnedby" class="map-input" value="" placeholder=""></label>
+      <label class="map-field">Target: <input type="text" id="hdr_target" class="map-input" value="Optional" placeholder=""></label>
+      <label class="map-field">Priority (Opt): <input type="text" id="hdr_priority" class="map-input" value="Optional" placeholder=""></label>
+      <label class="map-field">Flags (Opt): <input type="text" id="hdr_flags" class="map-input" value="" placeholder="Optional"></label>
+      <label class="map-field">Effect: <input type="text" id="hdr_move_effect" class="map-input" value="" placeholder="Optional"></label>
+      <label class="map-field">Learned By: <input type="text" id="hdr_move_learnedby" class="map-input" value="Optional" placeholder=""></label>
       <div class="discovered-headers-box" id="discoveredHdr_moves"></div>
 
       <div class="map-group-title">
@@ -350,7 +349,7 @@
       </div>
       <label class="map-field">Ability Name: <input type="text" id="hdr_abilityname" class="map-input" value="" placeholder="Ability Name / Name"></label>
       <label class="map-field">Effect: <input type="text" id="hdr_ability_effect" class="map-input" value="" placeholder="Ability Effect / Effect"></label>
-      <label class="map-field">Learned By: <input type="text" id="hdr_ability_learnedby" class="map-input" value="" placeholder="Optional if shared tab"></label>
+      <label class="map-field">Learned By: <input type="text" id="hdr_ability_learnedby" class="map-input" value="" placeholder="Optional"></label>
       <div class="discovered-headers-box" id="discoveredHdr_abilities"></div>
 
       <div class="map-group-title">
@@ -359,11 +358,10 @@
       </div>
       <label class="map-field">Item: <input type="text" id="hdr_item_name" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Effect: <input type="text" id="hdr_item_effect" class="map-input" value="" placeholder=""></label>
-      <label class="map-field">Fling Power: <input type="text" id="hdr_item_fling" class="map-input" value="" placeholder=""></label>
+      <label class="map-field">Fling Power: <input type="text" id="hdr_item_fling" class="map-input" value="" placeholder="Optional"></label>
       <div class="discovered-headers-box" id="discoveredHdr_items"></div>
 
       <div class="map-footer">
-        <button id="footerInitialLoadBtn" type="button">Initial Load</button>
         <button id="footerFinalLoadBtn" type="button">Final Load</button>
       </div>
     </div>
@@ -418,7 +416,7 @@
     <textarea id="pasteArea" placeholder="Paste TSV or CSV rows here..."></textarea>
   </div>
 
-  <div class="status" id="statusBar">Enter a public Google Sheets link (or paste TSV/CSV) and click Initial Load or Final Load.</div>
+  
 
   <div class="layout" id="mainLayout">
     <div class="mon-list" id="monList"></div>
