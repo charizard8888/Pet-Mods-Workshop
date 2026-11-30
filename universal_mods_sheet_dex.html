@@ -138,19 +138,18 @@
     .code-sub-label { font-size: 0.82rem; font-weight: bold; color: #ffcc66; margin: 12px 0 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
     /* Teambuilder Live Dex Picker + Compact EVs */
-    .tb-compact-evs-outer { width: 60%; min-width: 165px; margin-left: auto; }
-    .tb-compact-evs { background: #1c2026; border: 1px solid #474e5c; border-radius: 3px; padding: 5px 6px; font-size: 0.68rem; }
-    .tb-compact-evs-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 3px; color: #b8c2d1; font-size: 0.66rem; }
-    .tb-compact-ev-row { display: grid; grid-template-columns: 24px 34px 1fr 26px; align-items: center; gap: 3px; margin: 1.5px 0; }
-    .tb-compact-ev-lbl { color: #cbd5e1; font-weight: bold; font-size: 0.66rem; }
-    .tb-compact-ev-inp { width: 34px; padding: 1px 2px; font-size: 0.66rem; background: #12151a; color: #fff; border: 1px solid #4f5868; border-radius: 2px; text-align: center; }
+   .tb-compact-evs-outer { width: 88%; min-width: 225px; margin-left: auto; }
+    .tb-compact-evs { background: #1c2026; border: 1px solid #474e5c; border-radius: 3px; padding: 6px 8px; font-size: 0.7rem; }
+    .tb-compact-evs-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-bottom: 4px; color: #b8c2d1; font-size: 0.68rem; }
+    .tb-compact-ev-row { display: grid; grid-template-columns: 28px 48px 1fr 32px; align-items: center; gap: 5px; margin: 2px 0; }
+    .tb-compact-ev-lbl { color: #cbd5e1; font-weight: bold; font-size: 0.68rem; }
+    .tb-compact-ev-inp { width: 48px; padding: 2px 4px; font-size: 0.7rem; background: #12151a; color: #fff; border: 1px solid #4f5868; border-radius: 2px; text-align: center; }
     .tb-compact-ev-slider { width: 100%; min-width: 42px; margin: 0; accent-color: #77d4fc; cursor: pointer; }
     .tb-compact-final { text-align: right; color: #fff; font-weight: bold; font-size: 0.68rem; }
     .tb-compact-ev-foot { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin-top: 4px; padding-top: 3px; border-top: 1px solid #2e3440; flex-wrap: wrap; }
     .tb-compact-ev-foot select { padding: 1px 3px; font-size: 0.66rem; max-width: 100%; }
     .tb-equip-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 6px; }
-    .tb-right-side-grid { display: grid; grid-template-columns: minmax(0, 1fr) 145px; gap: 8px; align-items: start; }
-    @media (max-width: 640px) { .tb-right-side-grid { grid-template-columns: 1fr; } }
+    .tb-right-side-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-items: start; }
     .tb-picker-wrap { margin-top: 10px; background: #16181d; border: 1px solid #3d4452; border-radius: 4px; padding: 10px; }
    .tb-picker-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
     .tb-picker-detail { min-height: 360px; max-height: 620px; overflow-y: auto; }
@@ -2853,15 +2852,13 @@ function resetModState() {
           </table>
         `;
 
-        previewEl.querySelectorAll('tr[data-pick-mon]').forEach(tr => {
+previewEl.querySelectorAll('tr[data-pick-mon]').forEach(tr => {
           tr.addEventListener('click', () => {
             const pickId = tr.dataset.pickMon;
             if (!pickId || !allDex[pickId]) return;
             TB_PREVIEW_MON_ID = pickId;
             slot.speciesId = pickId;
             slot.nickname = allDex[pickId].name;
-            const abils = Object.values(allDex[pickId].abilities || {}).filter(Boolean);
-            slot.ability = abils[0] || '';
             slot.teraType = allDex[pickId].types?.[0] || 'Normal';
             renderTeambuilderPane();
           });
@@ -2928,21 +2925,44 @@ function resetModState() {
         return;
       }
 
-      if (TB_ACTIVE_FOCUS === 'ability') {
-        const abilEntries = [];
+if (TB_ACTIVE_FOCUS === 'ability') {
+        const abilQ = String(slot.ability || '').trim().toLowerCase();
+        const monAbilEntries = [];
+        const monAbilIds = new Set();
+
         if (mon && mon.abilities) {
           Object.entries(mon.abilities).forEach(([k, abilName]) => {
             if (!abilName) return;
             const det = getAbilityDetails(abilName);
-            abilEntries.push({
+            monAbilIds.add(toId(det.name));
+            monAbilEntries.push({
               ...det,
               slotLabel: k === 'H' ? 'Hidden Ability' : `Ability ${Number(k) + 1}`
             });
           });
         }
-        const extraModAbils = Object.values(MOD_ABILITIES)
-          .filter(a => !abilEntries.some(x => toId(x.name) === toId(a.name)))
-          .map(a => ({ ...getAbilityDetails(a.name), slotLabel: a.isInherited ? 'Modded Ability' : 'Custom Ability' }));
+
+        const mergedAbilities = Object.assign({}, BASE_ABILITIES, MOD_ABILITIES);
+        const allOtherAbils = Object.entries(mergedAbilities)
+          .filter(([id, a]) => a && a.name && !monAbilIds.has(id))
+          .map(([id, a]) => {
+            const det = getAbilityDetails(a.name);
+            const modEntry = MOD_ABILITIES[id];
+            return {
+              ...det,
+              isModded: Boolean(modEntry && modEntry.isInherited),
+              isCustom: Boolean(modEntry && !modEntry.isInherited)
+            };
+          });
+
+        const matchesAbilQuery = a =>
+          !abilQ ||
+          a.name.toLowerCase().includes(abilQ) ||
+          toId(a.name).includes(toId(abilQ)) ||
+          (a.descText || '').toLowerCase().includes(abilQ);
+
+        const filteredMonAbils = monAbilEntries.filter(matchesAbilQuery);
+        const filteredOtherAbils = allOtherAbils.filter(matchesAbilQuery);
 
         const renderAbilRows = list => list.map(a => `
           <div class="tb-item-card" data-pick-ability="${escHtml(a.name)}">
@@ -2956,11 +2976,10 @@ function resetModState() {
           </div>
         `).join('');
 
-        previewEl.innerHTML = `
-          <div class="tb-section-banner">${mon ? `${escHtml(mon.name)} Abilities` : 'Abilities'}</div>
-          ${abilEntries.length ? renderAbilRows(abilEntries) : '<div class="desc-text">No abilities on selected Pokémon.</div>'}
-          ${extraModAbils.length ? `<div class="tb-section-banner">Custom / Modded Abilities (${extraModAbils.length})</div>${renderAbilRows(extraModAbils)}` : ''}
-        `;
+        previewEl.innerHTML =
+          (mon ? `<div class="tb-section-banner">${escHtml(mon.name)} Abilities (${filteredMonAbils.length})</div>${filteredMonAbils.length ? renderAbilRows(filteredMonAbils) : '<div class="desc-text">No matching abilities on this Pokémon.</div>'}` : '') +
+          `<div class="tb-section-banner">All Abilities (${filteredOtherAbils.length})</div>` +
+          (filteredOtherAbils.length ? renderAbilRows(filteredOtherAbils) : '<div class="desc-text">No matching abilities found.</div>');
 
         previewEl.querySelectorAll('[data-pick-ability]').forEach(card => {
           card.addEventListener('click', () => {
@@ -2970,6 +2989,12 @@ function resetModState() {
         });
         return;
       }
+
+      const activeMoveIdx = Number(previewEl.dataset.activeMoveIdx);
+      const moveQ = (!isNaN(activeMoveIdx) && slot.moves[activeMoveIdx])
+        ? String(slot.moves[activeMoveIdx]).trim().toLowerCase()
+        : '';
+      const moveQCompact = toId(moveQ);
 
       const monTypesSet = new Set(mon?.types || []);
       const hasSheetDiff = Boolean(targetId && MOD_DEX[targetId]);
@@ -2981,13 +3006,27 @@ function resetModState() {
             removedIds: new Set()
           };
 
-      const rankedMoves = activeIds
+      const candidateMoveIds = moveQ
+        ? [...new Set([...activeIds, ...Object.keys(MOD_MOVES), ...Object.keys(BASE_MOVES)])]
+        : activeIds;
+
+      const rankedMoves = candidateMoveIds
         .filter(mId => !removedIds.has(mId))
         .map(mId => {
           const det = getMoveDetails(mId, addedIds, removedIds, monTypesSet);
           const rawM = Object.assign({}, BASE_MOVES[mId] || {}, MOD_MOVES[mId] || {});
           const rank = getMoveRank(mId, rawM, addedIds, monTypesSet);
           return { ...det, rank };
+        })
+        .filter(m => {
+          if (!moveQ) return true;
+          return (
+            m.name.toLowerCase().includes(moveQ) ||
+            toId(m.name).includes(moveQCompact) ||
+            m.type.toLowerCase().includes(moveQ) ||
+            m.category.toLowerCase().includes(moveQ) ||
+            (m.descText || '').toLowerCase().includes(moveQ)
+          );
         })
         .sort((a, b) => (a.rank - b.rank) || a.name.localeCompare(b.name));
 
@@ -3056,7 +3095,6 @@ function resetModState() {
 
       if (mon && (!slot.teraType || slot.teraType === 'Normal') && mon.types?.[0]) slot.teraType = mon.types[0];
       const abilityOptions = mon ? Object.values(mon.abilities || {}).filter(Boolean) : Object.values(MOD_ABILITIES).map(a => a.name);
-      if (mon && abilityOptions.length && !abilityOptions.includes(slot.ability)) slot.ability = abilityOptions[0];
 
       const slug = mon ? getMinispriteSlug(mon.name, slot.speciesId) : '';
       const spriteUrl = mon?.sprite && /^https?:\/\//i.test(mon.sprite) ? mon.sprite : (slug ? `${BW_SPRITE_BASE}/${slug}.png` : '');
@@ -3129,9 +3167,9 @@ function resetModState() {
                 </div>
               </div>
               <div class="ps-mid-row"><div>${typesIconsHtml}</div></div>
-              <div class="tb-equip-row">
+             <div class="tb-equip-row">
                 <div><label class="ps-lbl">Item</label><input type="text" id="psItemInp" class="ps-inp" list="tbItemOptions" value="${escHtml(slot.item)}" placeholder="Item"></div>
-                <div><label class="ps-lbl">Ability</label><select id="psAbilitySel" class="ps-sel">${abilityOptions.map(a => `<option value="${escHtml(a)}" ${slot.ability === a ? 'selected' : ''}>${escHtml(a)}</option>`).join('')}</select></div>
+                <div><label class="ps-lbl">Ability</label><input type="text" id="psAbilityInp" class="ps-inp" value="${escHtml(slot.ability)}" placeholder="Search or type ability..."></div>
               </div>
             </div>
 
@@ -3167,6 +3205,8 @@ function resetModState() {
             </div>
           </div>
 
+          </div>
+
           <div class="ps-import-export-box ${TB_IMPORT_EXPORT_OPEN ? 'open' : ''}">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong style="color:#ffcc66; font-family:monospace;">Team Export / Import (Showdown Format)</strong>
@@ -3175,20 +3215,18 @@ function resetModState() {
             <textarea id="psTeamTextArea">${escHtml(generateShowdownTeamExport())}</textarea>
           </div>
 
-        <div class="tb-picker-wrap">
+          <div class="tb-picker-wrap">
             <div class="tb-picker-grid">
               <div class="detail-pane tb-picker-detail" id="tbDexPreviewPane"></div>
             </div>
           </div>
       `;
 
-      const selectMonIntoSlot = monId => {
+const selectMonIntoSlot = monId => {
         if (!allDex[monId]) return;
         TB_PREVIEW_MON_ID = monId;
         slot.speciesId = monId;
         slot.nickname = allDex[monId].name;
-        const abils = Object.values(allDex[monId].abilities || {}).filter(Boolean);
-        slot.ability = abils[0] || '';
         slot.teraType = allDex[monId].types?.[0] || 'Normal';
         renderTeambuilderPane();
       };
@@ -3244,10 +3282,17 @@ function resetModState() {
         if (ta) ta.value = generateShowdownTeamExport();
       });
 
-      const psAbilityEl = document.getElementById('psAbilitySel');
+const psAbilityEl = document.getElementById('psAbilityInp');
       psAbilityEl.addEventListener('focus', () => {
         TB_ACTIVE_FOCUS = 'ability';
         renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
+      });
+      psAbilityEl.addEventListener('input', e => {
+        slot.ability = e.target.value;
+        TB_ACTIVE_FOCUS = 'ability';
+        renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
+        const ta = document.getElementById('psTeamTextArea');
+        if (ta) ta.value = generateShowdownTeamExport();
       });
       psAbilityEl.addEventListener('change', e => {
         slot.ability = e.target.value;
@@ -3259,17 +3304,23 @@ function resetModState() {
 
       pane.querySelectorAll('.ps-move-inp').forEach(inp => {
         inp.addEventListener('focus', () => {
+          const previewEl = document.getElementById('tbDexPreviewPane');
+          if (previewEl) previewEl.dataset.activeMoveIdx = String(inp.dataset.moveIdx);
           TB_ACTIVE_FOCUS = 'moves';
           renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
         });
         inp.addEventListener('input', e => {
-          slot.moves[Number(inp.dataset.moveIdx)] = e.target.value;
+          const mIdx = Number(inp.dataset.moveIdx);
+          slot.moves[mIdx] = e.target.value;
+          const previewEl = document.getElementById('tbDexPreviewPane');
+          if (previewEl) previewEl.dataset.activeMoveIdx = String(mIdx);
           TB_ACTIVE_FOCUS = 'moves';
           renderTbDexPreview(slot.speciesId || TB_PREVIEW_MON_ID || '');
           const ta = document.getElementById('psTeamTextArea');
           if (ta) ta.value = generateShowdownTeamExport();
         });
       });
+
 
       document.getElementById('psNicknameInp').addEventListener('input', e => { slot.nickname = e.target.value; const ta = document.getElementById('psTeamTextArea'); if (ta) ta.value = generateShowdownTeamExport(); });
       document.getElementById('psLevelInp').addEventListener('input', e => { slot.level = Math.min(100, Math.max(1, Number(e.target.value) || 100)); renderTeambuilderPane(); });
