@@ -320,6 +320,8 @@
       <label class="map-field">SpD: <input type="text" id="hdr_spd" class="map-input" value="" placeholder="SpD"></label>
       <label class="map-field">Spe: <input type="text" id="hdr_spe" class="map-input" value="" placeholder="Spe"></label>
       <label class="map-field">Weight: <input type="text" id="hdr_weight" class="map-input" value="" placeholder="Weight or P"></label>
+      <label class="map-field">Pre-Evolution: <input type="text" id="hdr_prevo" class="map-input" value="" placeholder="Pre-Evolution"></label>
+      <label class="map-field">Evolution(s): <input type="text" id="hdr_evos" class="map-input" value="" placeholder="Evolution(s)"></label>
       <label class="map-field">Movepool: <input type="text" id="hdr_learnset" class="map-input" value="" placeholder="Movepool or Q"></label>
       <label class="map-field">Movepool Additions (Opt): <input type="text" id="hdr_movepool_add" class="map-input" value="" placeholder=""></label>
       <label class="map-field">Movepool Removals (Opt): <input type="text" id="hdr_movepool_rem" class="map-input" value="" placeholder=""></label>
@@ -456,7 +458,7 @@
           "hdr_pokemon": "Fusion Name", "hdr_sprites": "Sprite", "hdr_types_combined": "", "hdr_type1": "Type 1", "hdr_type2": "Type 2",
           "hdr_abilities_combined": "", "hdr_ability1": "Fused Ability", "hdr_ability2": "", "hdr_ability3": "",
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "Atk", "hdr_def": "Def", "hdr_spa": "SpA", "hdr_spd": "SpD", "hdr_spe": "Spe",
-          "hdr_weight": "", "hdr_learnset": "", "hdr_movepool_add": "", "hdr_movepool_rem": "",
+          "hdr_weight": "", "hdr_prevo": "", "hdr_evos": "", "hdr_learnset": "", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "", "hdr_move_type": "", "hdr_bp": "", "hdr_pp": "", "hdr_acc": "", "hdr_category": "",
           "hdr_target": "", "hdr_priority": "", "hdr_flags": "",
           "hdr_move_effect": "", "hdr_move_learnedby": "",
@@ -472,7 +474,7 @@
           "hdr_pokemon": "Name", "hdr_sprites": "Sprite", "hdr_types_combined": "", "hdr_type1": "Type 1", "hdr_type2": "Type 2",
           "hdr_abilities_combined": "", "hdr_ability1": "Ability A", "hdr_ability2": "Ability B", "hdr_ability3": "Hidden Ability",
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "Atk", "hdr_def": "Def", "hdr_spa": "SpA", "hdr_spd": "SpD", "hdr_spe": "Spe",
-          "hdr_weight": "", "hdr_learnset": "Movepool", "hdr_movepool_add": "", "hdr_movepool_rem": "",
+          "hdr_weight": "", "hdr_prevo": "", "hdr_evos": "", "hdr_learnset": "Movepool", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "Move Name", "hdr_move_type": "Type", "hdr_bp": "Power", "hdr_pp": "Base PP", "hdr_acc": "Accuracy", "hdr_category": "Category",
           "hdr_target": "Target", "hdr_priority": "", "hdr_flags": "Properties",
           "hdr_move_effect": "Effect", "hdr_move_learnedby": "Learned By",
@@ -488,7 +490,7 @@
           "hdr_pokemon": "Name", "hdr_sprites": "", "hdr_types_combined": "", "hdr_type1": "K", "hdr_type2": "L",
           "hdr_abilities_combined": "", "hdr_ability1": "M", "hdr_ability2": "N", "hdr_ability3": "O",
           "hdr_stats_combined": "", "hdr_hp": "HP", "hdr_atk": "ATK", "hdr_def": "DEF", "hdr_spa": "SPA", "hdr_spd": "SPD", "hdr_spe": "SPE",
-          "hdr_weight": "kg", "hdr_learnset": "Moves", "hdr_movepool_add": "", "hdr_movepool_rem": "",
+          "hdr_weight": "kg", "hdr_prevo": "", "hdr_evos": "", "hdr_learnset": "Moves", "hdr_movepool_add": "", "hdr_movepool_rem": "",
           "hdr_movename": "", "hdr_move_type": "", "hdr_bp": "", "hdr_pp": "", "hdr_acc": "", "hdr_category": "",
           "hdr_target": "", "hdr_priority": "", "hdr_flags": "",
           "hdr_move_effect": "", "hdr_move_learnedby": "",
@@ -521,6 +523,8 @@
       "hdr_spd": "Spd",
       "hdr_spe": "Spe",
       "hdr_weight": "",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "Movepool Changes",
       "hdr_movepool_add": "",
       "hdr_movepool_rem": "",
@@ -568,6 +572,8 @@
       "hdr_spd": "Spd",
       "hdr_spe": "Spe",
       "hdr_weight": "",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "Movepool (may not account for recent changes)",
       "hdr_movepool_add": "",
       "hdr_movepool_rem": "",
@@ -615,6 +621,8 @@
       "hdr_spd": "SpD",
       "hdr_spe": "Spe",
       "hdr_weight": "Weight",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "Level Up Learnset",
       "hdr_movepool_add": "",
       "hdr_movepool_rem": "",
@@ -662,6 +670,8 @@
       "hdr_spd": "Spd",
       "hdr_spe": "Spe",
       "hdr_weight": "",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "Movepool",
       "hdr_movepool_add": "",
       "hdr_movepool_rem": "",
@@ -709,6 +719,8 @@
       "hdr_spd": "SpD",
       "hdr_spe": "Spe",
       "hdr_weight": "",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "",
       "hdr_movepool_add": "",
       "hdr_movepool_rem": "",
@@ -756,6 +768,8 @@
       "hdr_spd": "",
       "hdr_spe": "",
       "hdr_weight": "",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "",
       "hdr_movepool_add": "Move",
       "hdr_movepool_rem": "",
@@ -803,6 +817,8 @@
       "hdr_spd": "SpD",
       "hdr_spe": "Spe",
       "hdr_weight": "",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "Movepool",
       "hdr_movepool_add": "",
       "hdr_movepool_rem": "",
@@ -853,6 +869,8 @@
       "hdr_spd": "SpD",
       "hdr_spe": "Spe",
       "hdr_weight": "",
+      "hdr_prevo": "",
+      "hdr_evos": "",
       "hdr_learnset": "Movepool",
       "hdr_movepool_add": "",
       "hdr_movepool_rem": "",
@@ -891,7 +909,7 @@
       'hdr_pokemon', 'hdr_sprites', 'hdr_types_combined', 'hdr_type1', 'hdr_type2',
       'hdr_abilities_combined', 'hdr_ability1', 'hdr_ability2', 'hdr_ability3',
       'hdr_stats_combined', 'hdr_hp', 'hdr_atk', 'hdr_def', 'hdr_spa', 'hdr_spd', 'hdr_spe',
-      'hdr_weight', 'hdr_learnset', 'hdr_movepool_add', 'hdr_movepool_rem',
+      'hdr_weight', 'hdr_prevo', 'hdr_evos', 'hdr_learnset', 'hdr_movepool_add', 'hdr_movepool_rem',
       'hdr_movename', 'hdr_move_type', 'hdr_bp', 'hdr_pp', 'hdr_acc', 'hdr_category',
       'hdr_target', 'hdr_priority', 'hdr_flags',
       'hdr_move_effect', 'hdr_move_learnedby',
@@ -1646,6 +1664,8 @@
         setValIfEmpty('hdr_spd', findCol(['SpD', 'SpDef', 'Special Defense', 'Sp. Def']));
         setValIfEmpty('hdr_spe', findCol(['Spe', 'Speed', 'Spd']));
         setValIfEmpty('hdr_weight', findCol(['Weight', 'Weight (kg)', 'Weightkg']));
+        setValIfEmpty('hdr_prevo', findCol(['Pre-Evolution', 'Pre Evolution', 'Prevo', 'Evolves From']));
+        setValIfEmpty('hdr_evos', findCol(['Evolution(s)', 'Evolutions', 'Evolution', 'Evos', 'Evolves Into']));
         setValIfEmpty('hdr_learnset', findCol(['Movepool', 'Learnset', 'Moves']));
         setValIfEmpty('hdr_movepool_add', findCol(['Added Moves', 'Movepool Additions', 'New Moves', 'Additions']));
         setValIfEmpty('hdr_movepool_rem', findCol(['Removed Moves', 'Movepool Removals', 'Deleted Moves', 'Removals']));
@@ -1675,6 +1695,11 @@
     function splitListItems(str) {
       if (!str) return [];
       return String(str).split(/[,|\n;/]+/).map(s => s.replace(/\s*\([^)]*\)/g, '').trim()).filter(s => s && s !== '-' && s.toLowerCase() !== 'none' && s.toLowerCase() !== 'n/a');
+    }
+
+    function splitEvolutionItems(str) {
+      if (!str) return [];
+      return String(str).split(/[,|\n;/]+/).map(s => s.trim()).filter(s => s && s !== '-' && s.toLowerCase() !== 'none' && s.toLowerCase() !== 'n/a');
     }
 
     function parseNumericWeight(rawW) {
@@ -1808,6 +1833,14 @@
         const explicitWeightKg = parseNumericWeight(weightR.value);
         const weightVal = weightR.value || (baseMatch?.weightkg ? `${baseMatch.weightkg} kg` : '');
 
+        const prevoR = resolveField(row, strictManual ? [valOf('hdr_prevo')] : [valOf('hdr_prevo'), 'Pre-Evolution', 'Pre Evolution', 'Prevo', 'Evolves From'], !strictManual);
+        if (prevoR.value && prevoR.source) recordFieldSource('pokemon', 'Pre-Evolution', tabLabel, prevoR.source);
+        const cleanPrevo = (prevoR.value && prevoR.value !== '-' && prevoR.value.toLowerCase() !== 'none' && prevoR.value.toLowerCase() !== 'n/a') ? prevoR.value.trim() : '';
+
+        const evosR = resolveField(row, strictManual ? [valOf('hdr_evos')] : [valOf('hdr_evos'), 'Evolution(s)', 'Evolutions', 'Evolution', 'Evos', 'Evolves Into'], !strictManual);
+        if (evosR.value && evosR.source) recordFieldSource('pokemon', 'Evolution(s)', tabLabel, evosR.source);
+        const cleanEvos = splitEvolutionItems(evosR.value);
+
         const baseStats = baseMatch?.baseStats
           ? { hp: parsedStats?.hp ?? baseMatch.baseStats.hp, atk: parsedStats?.atk ?? baseMatch.baseStats.atk, def: parsedStats?.def ?? baseMatch.baseStats.def, spa: parsedStats?.spa ?? baseMatch.baseStats.spa, spd: parsedStats?.spd ?? baseMatch.baseStats.spd, spe: parsedStats?.spe ?? baseMatch.baseStats.spe }
           : { hp: parsedStats?.hp ?? 0, atk: parsedStats?.atk ?? 0, def: parsedStats?.def ?? 0, spa: parsedStats?.spa ?? 0, spd: parsedStats?.spd ?? 0, spe: parsedStats?.spe ?? 0 };
@@ -1819,6 +1852,8 @@
           sprite: spriteR.value || MOD_DEX[id]?.sprite || '',
           weight: weightVal || MOD_DEX[id]?.weight || '',
           explicitWeightKg: explicitWeightKg !== null ? explicitWeightKg : (MOD_DEX[id]?.explicitWeightKg ?? null),
+          prevo: cleanPrevo || MOD_DEX[id]?.prevo || '',
+          evos: cleanEvos.length ? cleanEvos : (MOD_DEX[id]?.evos || []),
           types: parsedTypes.length ? parsedTypes : (baseMatch?.types || []),
           baseStats, origStats: baseMatch?.baseStats || null,
           abilities: Object.keys(parsedAbilities).length ? parsedAbilities : (baseMatch?.abilities || {}),
@@ -1967,7 +2002,7 @@
         };
       }
     }
-    function resetModState() {
+   function resetModState() {
       MOD_DEX = {}; MOD_MOVES = {}; MOD_ABILITIES = {}; MOD_ITEMS = {};
       MOD_ADDED_MOVES = {}; MOD_REMOVED_MOVES = {}; MOD_FULL_LEARNSETS = {}; MOD_ABILITY_LEARNERS = {};
       SECTION_SOURCES = { pokemon: { tab: '', fields: {} }, moves: { tab: '', fields: {} }, abilities: { tab: '', fields: {} }, items: { tab: '', fields: {} } };
@@ -2607,6 +2642,8 @@
         const baseMatch = BASE_DEX[mon.baseId || id] || null;
         const megaInfo = megaByEntryId[id] || null;
         const childMegas = megasByBaseId[id] || [];
+        const prevoVal = String(mon.prevo || '').trim();
+        const evosList = Array.isArray(mon.evos) ? mon.evos.map(e => String(e || '').trim()).filter(Boolean) : [];
 
         lines.push(`\t${id}: {`);
         if (mon.isInherited && baseMatch) {
@@ -2630,6 +2667,12 @@
           if (mon.explicitWeightKg !== null && mon.explicitWeightKg !== baseMatch.weightkg) {
             lines.push(`\t\tweightkg: ${mon.explicitWeightKg},`);
           }
+          if (prevoVal) {
+            lines.push(`\t\tprevo: "${escapeTsDoubleQuotes(prevoVal)}",`);
+          }
+          if (evosList.length) {
+            lines.push(`\t\tevos: [${evosList.map(e => `"${escapeTsDoubleQuotes(e)}"`).join(', ')}],`);
+          }
           if (childMegas.length) {
             const existingOther = Array.isArray(baseMatch.otherFormes) ? baseMatch.otherFormes : [];
             const mergedOther = [...new Set([...existingOther, ...childMegas.map(m => m.megaName)])];
@@ -2652,6 +2695,12 @@
           lines.push(`\t\tabilities: {0: "${escapeTsDoubleQuotes(megaAbility)}"},`);
           const wKg = mon.explicitWeightKg !== null ? mon.explicitWeightKg : (megaInfo.baseDexEntry?.weightkg ?? fallbackWeight);
           lines.push(`\t\tweightkg: ${wKg},`);
+          if (prevoVal) {
+            lines.push(`\t\tprevo: "${escapeTsDoubleQuotes(prevoVal)}",`);
+          }
+          if (evosList.length) {
+            lines.push(`\t\tevos: [${evosList.map(e => `"${escapeTsDoubleQuotes(e)}"`).join(', ')}],`);
+          }
           lines.push(`\t\trequiredItem: "${escapeTsDoubleQuotes(megaInfo.requiredItem)}",`);
         } else {
           lines.push(`\t\tnum: ${dexNum++},`);
@@ -2666,6 +2715,12 @@
           if (curAbils['H']) parts.push(`H: "${escapeTsDoubleQuotes(curAbils['H'])}"`);
           lines.push(`\t\tabilities: {${parts.join(', ')}},`);
           lines.push(`\t\tweightkg: ${mon.explicitWeightKg !== null ? mon.explicitWeightKg : fallbackWeight},`);
+          if (prevoVal) {
+            lines.push(`\t\tprevo: "${escapeTsDoubleQuotes(prevoVal)}",`);
+          }
+          if (evosList.length) {
+            lines.push(`\t\tevos: [${evosList.map(e => `"${escapeTsDoubleQuotes(e)}"`).join(', ')}],`);
+          }
           if (childMegas.length) {
             const mergedOther = childMegas.map(m => m.megaName);
             const formeOrder = [mon.name, ...mergedOther];
@@ -4237,12 +4292,6 @@
     document.getElementById('discoverHdrAbilitiesBtn').addEventListener('click', () => handleDiscoverSectionHeaders('abilities'));
     document.getElementById('discoverHdrItemsBtn').addEventListener('click', () => handleDiscoverSectionHeaders('items'));
 
-/*    document.getElementById('initialLoadBtn').addEventListener('click', () => runSheetLoad(false));
-    document.getElementById('topInitialLoadBtn').addEventListener('click', () => runSheetLoad(false));
-    document.getElementById('footerInitialLoadBtn').addEventListener('click', () => runSheetLoad(false)); */
-
-    // document.getElementById('finalLoadBtn').addEventListener('click', () => runSheetLoad(true));
-    // document.getElementById('topFinalLoadBtn').addEventListener('click', () => runSheetLoad(true));
     document.getElementById('footerFinalLoadBtn').addEventListener('click', () => runSheetLoad(true));
 
     document.getElementById('savePresetBtn').addEventListener('click', handleSaveCombo);
