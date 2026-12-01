@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Multi-Mod Damage Calc species.ts Generator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 18px 22px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+      color: #fff;
+    }
+    .card {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #ffcc66;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    label {
+      font-size: 0.8rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], input[type="password"], textarea, select {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 6px 8px;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #8ab4f8;
+    }
+    .grow { flex: 1 1 220px; }
+    .w-full { width: 100%; }
+    textarea.ts-box {
+      height: 190px;
+      resize: vertical;
+      line-height: 1.35;
+      font-size: 0.75rem;
+      color: #d8e6f8;
+      background: #101216;
+    }
+    textarea.out-box {
+      height: 440px;
+      resize: vertical;
+      line-height: 1.4;
+      font-size: 0.77rem;
+      color: #c7f0d2;
+      background: #0d1013;
+    }
+    details.ts-collapse {
+      margin-top: 8px;
+      border: 1px solid #303844;
+      background: #14171d;
+      padding: 8px 10px;
+    }
+    details.ts-collapse > summary {
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: #8ab4f8;
+      user-select: none;
+    }
+    button {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 6px 10px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3b3b3b; }
+    button.primary {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    button.accent {
+      background: #1f2d40;
+      border-color: #8ab4f8;
+      color: #a8c7fa;
+      font-weight: bold;
+    }
+    button.danger {
+      background: #361c1c;
+      border-color: #8f4646;
+      color: #f28b82;
+    }
+    .status {
+      font-size: 0.82rem;
+      color: #a9c4e4;
+      background: #141414;
+      border: 1px solid #2a3441;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .mod-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    .mod-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: #1f242d;
+      border: 1px solid #3c485c;
+      font-size: 0.76rem;
+    }
+    .mod-chip.active {
+      border-color: #6fcf8b;
+      background: #1b2c21;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Damage Calc <code>species.ts</code> Multi-Mod Generator</h1>
+
+  <div class="status" id="statusBar">
+    Enter a Mod Folder Name and paste <code>pokedex.ts</code> or fetch from GitHub.
+  </div>
+
+  <!-- 1. ADD / IMPORT MODS -->
+  <div class="card">
+    <div class="card-title">1. Paste pokedex.ts or Fetch from GitHub</div>
+    <div class="row">
+      <label style="width:210px;">Mod Folder Name:
+        <input type="text" id="modFolderNameInput" style="width:115px;" value="" placeholder="ModName">
+      </label>
+      <label class="grow">GitHub Folder URL:
+        <input type="text" id="githubFolderInput" class="w-full" value="https://github.com/scoopapa/DH2/tree/main/data/mods" placeholder="https://github.com/owner/repo/tree/main/data/mods">
+      </label>
+      <button type="button" class="primary" id="addGithubModBtn">Fetch Mod(s) from GitHub</button>
+    </div>
+    <div class="row">
+    </div>
+
+    <details class="ts-collapse" open>
+      <summary>Paste <code>pokedex.ts</code> (and optional custom ability names)</summary>
+      <div class="row" style="margin-top:8px;">
+        <label class="w-full">pokedex.ts:
+          <textarea id="pastePokedex" class="ts-box w-full" placeholder="export const Pokedex: {[k: string]: ModdedSpeciesData} = { ... };"></textarea>
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <label class="grow">Custom ability names (optional — comma or newline separated):
+          <input type="text" id="pasteAbilitiesInline" class="w-full" value="" placeholder="Optional custom ability names...">
+        </label>
+        <button type="button" class="primary" id="addPastedModBtn">Add Pasted Mod</button>
+      </div>
+    </details>
+
+    <div style="margin-top:10px;">
+      <div style="font-size:0.78rem;color:#ffcc66;">Loaded Mods (<span id="modCountLabel">0</span>):</div>
+      <div class="mod-list" id="loadedModsBar"></div>
+    </div>
+  </div>
+
+  <!-- 2. EXPORT CONTROLS -->
+  <div class="card">
+    <div class="card-title">2. Export Scope &amp; File Actions</div>
+    <div class="row">
+      <label>Export Scope:
+        <select id="exportScopeSelect">
+          <option value="all">All Loaded Mods Combined (Bookended)</option>
+          <option value="selected">Selected Mod Only</option>
+        </select>
+      </label>
+      <button type="button" class="primary" id="refreshOutputBtn">Regenerate species.ts</button>
+      <button type="button" id="copySpeciesBtn">Copy species.ts</button>
+      <button type="button" class="accent" id="downloadSpeciesBtn">Download species.ts</button>
+      <button type="button" class="danger" id="clearAllModsBtn">Clear Workspace</button>
+    </div>
+  </div>
+
+  <!-- 3. OUTPUT -->
+  <div class="card">
+    <div class="card-title">3. Generated Damage Calc <code>species.ts</code></div>
+    <textarea id="speciesOutBox" class="out-box w-full" spellcheck="false"></textarea>
+  </div>
+
+  <script>
+    const STOCK_ABILITIES = new Set([
+      "adaptability", "aerilate", "aftermath", "airlock", "analytic", "angerpoint",
+      "angershell", "anticipation", "arenatrap", "armortail", "aromaveil", "asone",
+      "aurabreak", "baddreams", "ballfetch", "battery", "battlearmor", "beadsofruin",
+      "beastboost", "berserk", "bigpecks", "blaze", "bulletproof", "cheekpouch",
+      "chillingneigh", "chlorophyll", "clearbody", "cloudnine", "colorchange",
+      "comatose", "commander", "competitive", "compoundeyes", "contrary", "corrosion",
+      "costar", "cottondown", "cudchew", "curiousmedicine", "cursedbody", "cutecharm",
+      "damp", "dancer", "darkaura", "dauntlessshield", "dazzling", "defeatist",
+      "defiant", "deltastream", "desolateland", "disguise", "download", "dragonsmaw",
+      "drizzle", "drought", "dryskin", "earlybird", "eartheater", "effectspore",
+      "electricsurge", "electromorphosis", "embodyaspect", "emergencyexit", "fairyaura",
+      "filter", "flamebody", "flashfire", "flowergift", "flowerveil", "fluffy",
+      "forecast", "forewarn", "friendguard", "frisk", "fullmetalbody", "furcoat",
+      "galewings", "galvanize", "gluttony", "goodasgold", "gooey", "gorillatactics",
+      "grasspelt", "grassysurge", "grimneigh", "guarddog", "gulpmissile", "guts",
+      "hadronengine", "harvest", "healer", "heatproof", "heavymetal", "honeygather",
+      "hospitality", "hugepower", "hungerswitch", "hustle", "hydration", "hypercutter",
+      "icebody", "icescales", "illuminate", "illusion", "immunity", "imposter",
+      "infiltrator", "innardsout", "innerfocus", "insomnia", "intimidate", "intrepidsword",
+      "ironbarbs", "ironfist", "justified", "keeneye", "klutz", "leafguard", "levitate",
+      "libero", "lightmetal", "lightningrod", "limber", "lingeringaroma", "liquidooze",
+      "liquidvoice", "longreach", "magicbounce", "magicguard", "magician", "magmaarmor",
+      "magnetpull", "marvelscale", "megalauncher", "merciless", "mimicry", "mindseye",
+      "minus", "mirrorarmor", "mistysurge", "moldbreaker", "moody", "motordrive",
+      "moxie", "multiscale", "multitype", "mummy", "myceliummight", "naturalcure",
+      "neuroforce", "neutralizinggas", "normalize", "oblivious", "opportunist", "orichalcumpulse",
+      "overcoat", "overgrow", "owntempo", "parentalbond", "pastelveil", "perishbody",
+      "pickpocket", "pickup", "pixilate", "plus", "poisonheal", "poisonpoint",
+      "poisontouch", "powerconstruct", "powerofalchemy", "powerspot", "prankster", "pressure",
+      "primordialsea", "prismarmor", "propellertail", "protean", "protosynthesis", "psychicsurge",
+      "punkrock", "purepower", "purifyingsalt", "quarkdrive", "queenlymajesty", "quickdraw",
+      "quickfeet", "raindish", "rattled", "receiver", "reckless", "refrigerate",
+      "regenerator", "ripen", "rivalry", "rkssystem", "rockhead", "rockypayload",
+      "roughskin", "runaway", "sandforce", "sandrush", "sandspit", "sandstream",
+      "sandveil", "sapsipper", "scrappy", "screencleaner", "seedsower",
+      "serenegrace", "shadowshield", "shadowtag", "shedskin", "sheerforce", "shellarmor",
+      "shielddust", "simple", "skilllink", "slushrush", "sniper", "snowcloak",
+      "snowwarning", "solarpower", "solidrock", "soulheart", "soundproof", "speedboost",
+      "stakeout", "stall", "stalwart", "stamina", "stancechange", "steadfast",
+      "steamengine", "steelworker", "steelyspirit", "stench", "stickyhold", "stormdrain",
+      "strongjaw", "sturdy", "suctioncups", "superluck", "supersweet", "supersweetsyrup",
+      "supremeoverlord", "surgesurfer", "swarm", "sweetveil", "swordofruin", "symbiosis",
+      "synchronize", "tabletsofruin", "tangledfeet", "tanglinghair", "technician", "telepathy",
+      "terashift", "terashell", "teravolt", "thermalexchange", "thickfat", "tintedlens",
+      "torrent", "toughclaws", "toxicboost", "toxicchain", "toxicdebris", "trace",
+      "transistor", "triage", "truant", "turboblaze", "unaware", "unburden",
+      "unnerve", "unseenfist", "vesselofruin", "victorystar", "vitalspirit", "voltabsorb",
+      "wanderingspirit", "waterabsorb", "waterbubble", "watercompaction",
+      "waterveil", "weakarmor", "wellbakedbody", "whitesmoke", "wimpout", "windpower",
+      "windrider", "wonderskin", "wonderguard", "zenmode", "zerotohero"
+    ]);
+
+    let WORKSPACE_MODS = [];
+    let SELECTED_MOD_IDX = 0;
+
+    function setStatus(msg) {
+      document.getElementById("statusBar").textContent = msg;
+    }
+
+    function toId(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function escapeSingle(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function stripComments(src) {
+      let out = "";
+      let i = 0;
+      let quote = null;
+      let esc = false;
+      while (i < src.length) {
+        const ch = src[i];
+        if (quote) {
+          out += ch;
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === quote) quote = null;
+          i++;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === "`") {
+          quote = ch;
+          out += ch;
+          i++;
+          continue;
+        }
+        if (ch === "/" && src[i + 1] === "/") {
+          i += 2;
+          while (i < src.length && src[i] !== "\n") i++;
+          continue;
+        }
+        if (ch === "/" && src[i + 1] === "*") {
+          i += 2;
+          while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) i++;
+          i += 2;
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return out;
+    }
+
+    function findMatchingBrace(str, openIdx) {
+      let depth = 0;
+      let quote = null;
+      let esc = false;
+      for (let i = openIdx; i < str.length; i++) {
+        const ch = str[i];
+        if (quote) {
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === quote) quote = null;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === "`") {
+          quote = ch;
+          continue;
+        }
+        if (ch === "{") depth++;
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
+    }
+
+    function extractBraceBlockForProp(blockText, propNamesRegex) {
+      const m = blockText.match(new RegExp(`(?:^|[,{\\s])(?:${propNamesRegex})\\s*:\\s*\\{`));
+      if (!m) return null;
+      const openIdx = m.index + m[0].length - 1;
+      const closeIdx = findMatchingBrace(blockText, openIdx);
+      if (closeIdx === -1) return null;
+      return blockText.slice(openIdx + 1, closeIdx);
+    }
+
+    function parseStringList(rawSlice) {
+      const items = [];
+      const regex = /(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+      let m;
+      while ((m = regex.exec(rawSlice)) !== null) {
+        items.push(m[2].replace(/\\(.)/g, "$1"));
+      }
+      return items;
+    }
+
+    function parseNumberMap(rawSlice) {
+      const obj = {};
+      const regex = /(['"]?[A-Za-z0-9_]+['"]?)\s*:\s*(-?\d+(?:\.\d+)?)/g;
+      let m;
+      while ((m = regex.exec(rawSlice)) !== null) {
+        const k = m[1].replace(/^['"]|['"]$/g, "");
+        obj[k] = Number(m[2]);
+      }
+      return obj;
+    }
+
+    function parseStringMap(rawSlice) {
+      const obj = {};
+      const regex = /(['"]?[A-Za-z0-9_]+['"]?)\s*:\s*(['"`])((?:\\.|(?!\2)[^\\])*)\2/g;
+      let m;
+      while ((m = regex.exec(rawSlice)) !== null) {
+        const k = m[1].replace(/^['"]|['"]$/g, "");
+        obj[k] = m[3].replace(/\\(.)/g, "$1");
+      }
+      return obj;
+    }
+
+    function cleanSpeciesKeyLabel(rawKey, modFolder) {
+      let trimmed = String(rawKey || "").trim();
+      if (modFolder) {
+        const parenSuffix = ` (${modFolder})`;
+        const spaceSuffix = ` ${modFolder}`;
+        if (trimmed.endsWith(parenSuffix)) {
+          trimmed = trimmed.slice(0, -parenSuffix.length).trim();
+        } else if (trimmed.endsWith(spaceSuffix)) {
+          trimmed = trimmed.slice(0, -spaceSuffix.length).trim();
+        }
+      }
+      return trimmed.replace(/\s*\([^)]+\)\s*$/, "").trim() || trimmed;
+    }
+
+    function parseSingleSpeciesBlock(blockText, fallbackKey, modFolder) {
+      const entry = {
+        name: cleanSpeciesKeyLabel(fallbackKey, modFolder),
+        inherit: false,
+        types: [],
+        bs: { hp: 80, at: 80, df: 80, sa: 80, sd: 80, sp: 80 },
+        weightkg: undefined,
+        gender: "",
+        abilities: {},
+        baseSpecies: ""
+      };
+
+      const nameMatch = blockText.match(/(?:^|[,{\s])name\s*:\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/);
+      if (nameMatch) entry.name = cleanSpeciesKeyLabel(nameMatch[2].replace(/\\(.)/g, "$1"), modFolder);
+
+      if (/(?:^|[,{\s])inherit\s*:\s*true\b/.test(blockText)) {
+        entry.inherit = true;
+      }
+
+      const typesMatch = blockText.match(/(?:^|[,{\s])types\s*:\s*\[([^\]]*)\]/);
+      if (typesMatch) entry.types = parseStringList(typesMatch[1]);
+
+      const statsInner = extractBraceBlockForProp(blockText, "baseStats|bs");
+      if (statsInner !== null) {
+        const st = parseNumberMap(statsInner);
+        entry.bs = {
+          hp: st.hp !== undefined ? st.hp : 80,
+          at: st.atk !== undefined ? st.atk : (st.at !== undefined ? st.at : 80),
+          df: st.def !== undefined ? st.def : (st.df !== undefined ? st.df : 80),
+          sa: st.spa !== undefined ? st.spa : (st.sa !== undefined ? st.sa : 80),
+          sd: st.spd !== undefined ? st.spd : (st.sd !== undefined ? st.sd : 80),
+          sp: st.spe !== undefined ? st.spe : (st.sp !== undefined ? st.sp : 80)
+        };
+      }
+
+      const weightMatch = blockText.match(/(?:^|[,{\s])weightkg\s*:\s*(-?\d+(?:\.\d+)?)/);
+      if (weightMatch) entry.weightkg = Number(weightMatch[1]);
+
+      const genderMatch = blockText.match(/(?:^|[,{\s])gender\s*:\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/);
+      if (genderMatch) entry.gender = genderMatch[2].replace(/\\(.)/g, "$1");
+
+      const baseSpMatch = blockText.match(/(?:^|[,{\s])baseSpecies\s*:\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/);
+      if (baseSpMatch) entry.baseSpecies = baseSpMatch[2].replace(/\\(.)/g, "$1");
+
+      const abilInner = extractBraceBlockForProp(blockText, "abilities");
+      if (abilInner !== null) entry.abilities = parseStringMap(abilInner);
+
+      return entry;
+    }
+
+    function parsePokedexText(rawText, modFolder) {
+      if (!rawText || !rawText.trim()) {
+        throw new Error("Empty pokedex text.");
+      }
+      const cleaned = stripComments(rawText).trim();
+      const declMatch = cleaned.match(/(?:export\s+)?(?:const|let|var)\s+Pokedex\b[^=]*=\s*\{/);
+
+      let inner = "";
+      if (declMatch) {
+        const rootOpen = declMatch.index + declMatch[0].length - 1;
+        const rootClose = findMatchingBrace(cleaned, rootOpen);
+        inner = rootClose !== -1 ? cleaned.slice(rootOpen + 1, rootClose) : cleaned.slice(rootOpen + 1);
+      } else {
+        const wrapped = `{\n${cleaned}\n}`;
+        const rootClose = findMatchingBrace(wrapped, 0);
+        inner = rootClose !== -1 ? wrapped.slice(1, rootClose) : cleaned;
+      }
+
+      const speciesEntries = [];
+      const keyRegex = /(?:(['"`])((?:\\.|(?!\1)[^\\])*)\1|([A-Za-z0-9_$]+))\s*:\s*\{/g;
+      let match;
+      let cursor = 0;
+
+      while (cursor < inner.length) {
+        keyRegex.lastIndex = cursor;
+        match = keyRegex.exec(inner);
+        if (!match) break;
+
+        const keyName = match[2] !== undefined
+          ? match[2].replace(/\\(.)/g, "$1")
+          : match[3];
+        const braceStart = match.index + match[0].length - 1;
+        const braceEnd = findMatchingBrace(inner, braceStart);
+        if (braceEnd === -1) break;
+
+        const blockContent = inner.slice(braceStart + 1, braceEnd);
+        speciesEntries.push(parseSingleSpeciesBlock(blockContent, keyName, modFolder));
+        cursor = braceEnd + 1;
+      }
+
+      if (!speciesEntries.length) {
+        throw new Error("No species entries found.");
+      }
+      return speciesEntries;
+    }
+
+    function isCustomAbility(abilName, customSet) {
+      if (!abilName) return false;
+      const id = toId(abilName);
+      if (!id) return false;
+      if (customSet && customSet.has(id)) return true;
+      return !STOCK_ABILITIES.has(id);
+    }
+
+    function formatAbilitiesObject(abilitiesObj, customSet) {
+      const entries = Object.entries(abilitiesObj || {});
+      const firstAbility = entries.length ? entries[0][1] : "";
+      if (!firstAbility) return "{0: 'Run Away'}";
+      const mappedAbility = isCustomAbility(firstAbility, customSet) ? "Run Away" : firstAbility;
+      return `{0: '${escapeSingle(mappedAbility)}'}`;
+    }
+
+    function renderModSection(modRec) {
+      const folder = modRec.folderName;
+      const lines = [`  // ${folder} Data Starts`];
+
+      modRec.species.forEach(sp => {
+        const calcKey = `${sp.name} ${folder}`;
+        const typesList = (sp.types && sp.types.length ? sp.types : ["Normal"])
+          .map(t => `'${escapeSingle(t)}'`)
+          .join(", ");
+
+        lines.push(`  '${escapeSingle(calcKey)}': {`);
+        if (sp.inherit) {
+          lines.push(`    inherit: true,`);
+        }
+        lines.push(`    types: [${typesList}],`);
+        lines.push(`    bs: {hp: ${sp.bs.hp}, at: ${sp.bs.at}, df: ${sp.bs.df}, sa: ${sp.bs.sa}, sd: ${sp.bs.sd}, sp: ${sp.bs.sp}},`);
+        if (sp.weightkg !== undefined && !Number.isNaN(sp.weightkg)) {
+          lines.push(`    weightkg: ${sp.weightkg},`);
+        }
+        if (sp.gender) {
+          lines.push(`    gender: '${escapeSingle(sp.gender)}',`);
+        }
+        lines.push(`    abilities: ${formatAbilitiesObject(sp.abilities, modRec.customAbilities)},`);
+        if (sp.baseSpecies) {
+          lines.push(`    baseSpecies: '${escapeSingle(sp.baseSpecies)}',`);
+        }
+        lines.push(`  },`);
+      });
+
+      lines.push(`  // ${folder} Data Ends`);
+      return lines.join("\n");
+    }
+
+    function generateOutput() {
+      const scope = document.getElementById("exportScopeSelect").value;
+      const modsToRender = scope === "selected"
+        ? (WORKSPACE_MODS[SELECTED_MOD_IDX] ? [WORKSPACE_MODS[SELECTED_MOD_IDX]] : [])
+        : WORKSPACE_MODS;
+
+      document.getElementById("speciesOutBox").value = modsToRender.map(renderModSection).join("\n\n");
+      renderModChips();
+    }
+
+    function renderModChips() {
+      const bar = document.getElementById("loadedModsBar");
+      document.getElementById("modCountLabel").textContent = WORKSPACE_MODS.length;
+      if (!WORKSPACE_MODS.length) {
+        bar.innerHTML = `<span style="color:#888;font-size:0.78rem;">No mods loaded yet.</span>`;
+        return;
+      }
+      bar.innerHTML = WORKSPACE_MODS.map((m, idx) => `
+        <span class="mod-chip ${idx === SELECTED_MOD_IDX ? "active" : ""}">
+          <button type="button" data-select="${idx}" style="padding:2px 6px;">${m.folderName}</button>
+          <span>(${m.species.length} sp)</span>
+          <button type="button" class="danger" data-remove="${idx}" style="padding:2px 6px;">x</button>
+        </span>
+      `).join("");
+
+      bar.querySelectorAll("button[data-select]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          SELECTED_MOD_IDX = parseInt(btn.dataset.select, 10);
+          generateOutput();
+        });
+      });
+      bar.querySelectorAll("button[data-remove]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rmIdx = parseInt(btn.dataset.remove, 10);
+          WORKSPACE_MODS.splice(rmIdx, 1);
+          if (SELECTED_MOD_IDX >= WORKSPACE_MODS.length) {
+            SELECTED_MOD_IDX = Math.max(0, WORKSPACE_MODS.length - 1);
+          }
+          generateOutput();
+        });
+      });
+    }
+
+    function upsertMod(rec) {
+      const existingIdx = WORKSPACE_MODS.findIndex(
+        m => m.folderName.toLowerCase() === rec.folderName.toLowerCase()
+      );
+      if (existingIdx !== -1) {
+        WORKSPACE_MODS[existingIdx] = rec;
+        return existingIdx;
+      }
+      WORKSPACE_MODS.push(rec);
+      return WORKSPACE_MODS.length - 1;
+    }
+
+    function parseGithubFolderUrl(rawUrl) {
+      const u = String(rawUrl || "").trim().replace(/\/+$/, "");
+      if (!u) return null;
+      let m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:tree|blob)\/([^/]+)\/(.+)$/i);
+      if (m) return { owner: m[1], repo: m[2], ref: m[3], path: m[4] };
+      m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)$/i);
+      if (m) return { owner: m[1], repo: m[2], ref: "HEAD", path: "" };
+      return null;
+    }
+
+    async function fetchModsViaGitTree(rawUrl, explicitFolderName, token, onProgress) {
+      const info = parseGithubFolderUrl(rawUrl);
+      if (!info) throw new Error("Invalid GitHub folder URL.");
+
+      const headers = { Accept: "application/vnd.github+json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      const branchRef = info.ref && info.ref !== "HEAD" ? info.ref : "main";
+      let res = await fetch(
+        `https://api.github.com/repos/${info.owner}/${info.repo}/git/trees/${encodeURIComponent(branchRef)}?recursive=1`,
+        { headers }
+      );
+      let effectiveRef = branchRef;
+      if (res.status === 404 && branchRef === "main") {
+        effectiveRef = "master";
+        res = await fetch(
+          `https://api.github.com/repos/${info.owner}/${info.repo}/git/trees/master?recursive=1`,
+          { headers }
+        );
+      }
+      if (!res.ok) throw new Error(`GitHub Tree API HTTP ${res.status}`);
+
+      const treeData = await res.json();
+      if (!Array.isArray(treeData.tree)) throw new Error("Invalid GitHub tree payload.");
+
+      const normalizedRoot = info.path.replace(/^\/+|\/+$/g, "");
+      const dexBlobs = treeData.tree.filter(node => {
+        if (node.type !== "blob") return false;
+        if (normalizedRoot && !node.path.startsWith(`${normalizedRoot}/`)) return false;
+        const baseName = node.path.split("/").pop() || "";
+        return /^pokedex\.(ts|js|json)$/i.test(baseName);
+      });
+
+      if (!dexBlobs.length) {
+        throw new Error(`No pokedex files found under "${normalizedRoot || "/"}".`);
+      }
+
+      const collected = [];
+      let completed = 0;
+      const concurrency = 8;
+      let cursor = 0;
+
+      async function worker() {
+        while (cursor < dexBlobs.length) {
+          const blobNode = dexBlobs[cursor++];
+          const relPath = normalizedRoot ? blobNode.path.slice(normalizedRoot.length + 1) : blobNode.path;
+          const parts = relPath.split("/");
+          const folderName = explicitFolderName && dexBlobs.length === 1
+            ? explicitFolderName
+            : (parts.length > 1 ? parts[0] : (normalizedRoot.split("/").pop() || info.repo));
+
+          try {
+            const rawUrl = `https://raw.githubusercontent.com/${info.owner}/${info.repo}/${encodeURIComponent(effectiveRef)}/${blobNode.path}`;
+            const rawRes = await fetch(rawUrl);
+            if (rawRes.ok) {
+              const txt = await rawRes.text();
+              const parsedSpecies = parsePokedexText(txt, folderName);
+              collected.push({
+                folderName,
+                species: parsedSpecies,
+                customAbilities: new Set()
+              });
+            }
+          } catch (err) {
+            console.warn(`Skipped ${blobNode.path}:`, err.message);
+          }
+          completed++;
+          if (onProgress) onProgress(completed, dexBlobs.length, folderName, collected.length);
+        }
+      }
+
+      await Promise.all(Array.from({ length: Math.min(concurrency, dexBlobs.length) }, worker));
+      return collected;
+    }
+
+    function downloadTextFile(filename, content) {
+      const blob = new Blob([content], { type: "text/typescript;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("addPastedModBtn").addEventListener("click", () => {
+      const folderName = document.getElementById("modFolderNameInput").value.trim() || `Mod${WORKSPACE_MODS.length + 1}`;
+      const dexSrc = document.getElementById("pastePokedex").value;
+      const abSrc = document.getElementById("pasteAbilitiesInline").value;
+
+      try {
+        const species = parsePokedexText(dexSrc, folderName);
+        const customAbilities = new Set(
+          abSrc.split(/[,\n]+/).map(s => toId(s)).filter(Boolean)
+        );
+        SELECTED_MOD_IDX = upsertMod({ folderName, species, customAbilities });
+        generateOutput();
+        setStatus(`Added "${folderName}" with ${species.length} species.`);
+      } catch (err) {
+        setStatus(`Paste Parse Error: ${err.message}`);
+      }
+    });
+
+    document.getElementById("addGithubModBtn").addEventListener("click", async () => {
+      const url = document.getElementById("githubFolderInput").value.trim();
+      const explicitName = document.getElementById("modFolderNameInput").value.trim();
+      const token = document.getElementById("githubTokenInput").value.trim();
+      if (!url) return setStatus("Enter a GitHub folder URL first.");
+
+      setStatus(`Fetching repository tree for ${url}...`);
+      try {
+        const records = await fetchModsViaGitTree(url, explicitName, token, (done, total, curName, foundCount) => {
+          setStatus(`Fetching pokedex files: ${done}/${total} (latest: ${curName}, parsed mods: ${foundCount})...`);
+        });
+        records.forEach(rec => {
+          SELECTED_MOD_IDX = upsertMod(rec);
+        });
+        generateOutput();
+        setStatus(`Loaded ${records.length} mod(s). Total mods in workspace: ${WORKSPACE_MODS.length}.`);
+      } catch (err) {
+        setStatus(`GitHub Error: ${err.message}`);
+      }
+    });
+
+    document.getElementById("clearAllModsBtn").addEventListener("click", () => {
+      WORKSPACE_MODS = [];
+      SELECTED_MOD_IDX = 0;
+      generateOutput();
+      setStatus("Cleared all mods from workspace.");
+    });
+
+    document.getElementById("refreshOutputBtn").addEventListener("click", generateOutput);
+    document.getElementById("exportScopeSelect").addEventListener("change", generateOutput);
+
+    document.getElementById("copySpeciesBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("speciesOutBox").value);
+      setStatus("Copied species.ts to clipboard.");
+    });
+
+    document.getElementById("downloadSpeciesBtn").addEventListener("click", () => {
+      downloadTextFile("species.ts", document.getElementById("speciesOutBox").value);
+    });
+
+    renderModChips();
+  </script>
+</body>
+</html>
