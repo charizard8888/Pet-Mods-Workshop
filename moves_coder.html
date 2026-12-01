@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>shortDesc Move Coder (moves.ts)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 18px 22px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+      color: #fff;
+    }
+    .card {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    label {
+      font-size: 0.82rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], textarea {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 7px 9px;
+      font-family: monospace;
+      font-size: 0.82rem;
+    }
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: #8ab4f8;
+    }
+    .grow { flex: 1 1 220px; }
+    .w-full { width: 100%; }
+    .dropdown-wrap {
+      position: relative;
+      flex: 1 1 260px;
+    }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 280px;
+      overflow-y: auto;
+      background: #1b1f26;
+      border: 1px solid #8ab4f8;
+      z-index: 50;
+      margin-top: 2px;
+    }
+    .dropdown-menu.open { display: block; }
+    .dropdown-item {
+      padding: 7px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #282e38;
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+    .dropdown-item:hover, .dropdown-item.active {
+      background: #273447;
+      color: #fff;
+    }
+    .dropdown-item strong { color: #ffcc66; display: block; }
+    .dropdown-item span { color: #b8c4d4; }
+    textarea.desc-box {
+      height: 130px;
+      resize: vertical;
+      line-height: 1.4;
+      background: #101216;
+      color: #e8eef7;
+    }
+    textarea.out-box {
+      height: 540px;
+      resize: vertical;
+      line-height: 1.4;
+      font-size: 0.78rem;
+      background: #0d1013;
+      color: #c7f0d2;
+    }
+    button {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 6px 12px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    button:hover { background: #3b3b3b; }
+    button.primary {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>shortDesc Move Coder (<code>moves.ts</code>)</h1>
+
+  <div class="card">
+    <div class="row">
+      <label>Move Name:
+        <input type="text" id="moveName" style="width:210px;" value="" placeholder="Type or pick preset...">
+      </label>
+      <div class="dropdown-wrap" id="presetDropdownWrap">
+        <input type="text" id="presetInput" class="w-full" autocomplete="off" value="" placeholder="Search move presets by name or effect...">
+        <div class="dropdown-menu" id="presetMenu"></div>
+      </div>
+      <button type="button" class="primary" id="generateBtn">Generate Move</button>
+      <button type="button" id="copyBtn">Copy</button>
+    </div>
+    <div class="row">
+      <label class="w-full">shortDesc (any length / no word limit):
+        <textarea id="shortDescInput" class="desc-box w-full" placeholder="Write or paste any long shortDesc (BP, type, physical/special/status, pivot, KO switch-in boosts, priority, before/after boosts/drops, multihit, break protection, trap next turn, user-specific BP, bypass sub, crit, weather, terrain, taunt, torment, hazards, rooms, 2-turn, KO thresholds)..."></textarea>
+      </label>
+    </div>
+    <div class="row">
+      <textarea id="outBox" class="out-box w-full" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <script>
+    const RAW_MOVES_CATALOG = [
+      ["Great Flower", "Hits adjacent foes, Bypasses accuracy check."],
+      ["Great Flame", "Hits adjacent foes, Bypasses accuracy check."],
+      ["Great Flood", "Hits adjacent foes, Bypasses accuracy check."],
+      ["Triple Dig", "Contact, Hits 3 times."],
+      ["Tentacle Lock", "Traps foe. SpD -1 on foe and SpA +1 on user each turn."],
+      ["Spin To Win", "Priority +4, protects from all moves, copies moves that target user."],
+      ["White Claw", "Contact, 10% chance of Burn. Super effective against Poison-types."],
+      ["Curse of Snow", "SpA -1. If target is of opposite gender: also Atk -1, Spe -1."],
+      ["Secret Thorns", "Poison & Atk -1. If target HP <= 50%: Bad Poison & Heal Block."],
+      ["Triple Threat", "Hits 3 times. 20% chance of Flinch."],
+      ["Sticky Slime", "Priority -6, prevents target from switching out on the next turn. User switches out."],
+      ["Bellyflop", "Contact, 20% chance of Paralysis. Can be used in Sleep."],
+      ["Fake Branch", "Contact, priority -3, charges at start of turn, avoid Water-type move for the turn."],
+      ["Poison Wheel", "Contact, 30% chance of Poison. Strong against Minimize."],
+      ["Killer Wail", "Sound move, bypasses Substitute. High critical hit ratio."],
+      ["Sinister Claw", "Contact, 40% chance of Spe -2. 10% chance of Freeze."],
+      ["Love Advice", "Sound move, bypasses Substitute. Atk -1 & SpA -1. Target's ability changed to Cute Charm."],
+      ["Bubble Ball", "Bullet move. Spe -1. If target is an ally: heals 50% HP instead."],
+      ["Water Bombshell", "Bullet move. Damages Pokemon next to the target as well."],
+      ["Snuggle", "Contact, lowers the target's Atk and Def by 1."],
+      ["Armor Wing", "Raises the user's Def by 2 and its Spe by 1."],
+      ["Belly Spot", "Priority +2, draws foes' moves to the user. Paralyzes on contact."],
+      ["Volt Tackle", "Contact, 10% chance of Paralysis on target, Recoil damage (33% of damage dealt)."],
+      ["Pay Day", "Player earns money after the battle."],
+      ["Shell Side Arm", "Adaptive damage, Contact (if Physical), 20% chance of Poison on target."],
+      ["Chloroblast", "Recoil damage (50% of max HP)."],
+      ["Bonemerang", "Hits 2 times."],
+      ["Bone Club", "10% chance of Flinch on target."],
+      ["Shadow Bone", "20% chance of Defense -1 on target."],
+      ["Strange Steam", "20% chance of Confusion on target."],
+      ["Lovely Kiss", "Inflicts Sleep on target."],
+      ["Raging Bull", "Contact, removes Light Screen, Reflect, and Aurora Veil from the target's side of the field before dealing damage."],
+      ["Transform", "Bypasses accuracy check, ignores protection moves, user transforms into target."],
+      ["Freezing Glare", "10% chance of Freeze on target."],
+      ["Thunderous Kick", "Contact, Inflicts Defense -1 on target."],
+      ["Fiery Wrath", "Target: All adjacent foes. 20% chance of Flinch on each target."],
+      ["Psystrike", "Uses the target's Defense instead of its Special Defense to calculate damage."],
+      ["Infernal Parade", "30% chance of Burn on target, Double damage if target is affected by a status condition."],
+      ["Toxic Thread", "Inflicts Poison and Speed -1 on target independently."],
+      ["Chilly Reception", "Calls Snow weather for 5 turns, User switches out."],
+      ["Eerie Spell", "Sound move, decreases 3 PP on the last move the target used."],
+      ["Barb Barrage", "50% chance of Poison on target, Double damage if target is affected by Poison."],
+      ["Sketch", "Bypasses accuracy check."],
+      ["Soft-Boiled", "Heals user (50% of Max HP)."],
+      ["Sacred Fire", "50% chance of Burn on target."],
+      ["Aeroblast", "Wind move, High critical hit ratio."],
+      ["Mist Ball", "50% chance of Special Attack -1 on target."],
+      ["Luster Purge", "50% chance of Special Defense -1 on target."],
+      ["Origin Pulse", "Target: All adjacent foes. Pulse move."],
+      ["Precipice Blades", "Target: All adjacent foes."],
+      ["Dragon Ascent", "Contact, Inflicts Defense -1 and Special Defense -1 on user."],
+      ["Doom Desire", "Hits 2 turns later."],
+      ["Psycho Boost", "Inflicts Special Attack -2 on user."],
+      ["Attack Order", "High critical hit ratio."],
+      ["Defend Order", "Grants Defense +1 and Special Defense +1 to user."],
+      ["Chatter", "Sound move, Inflicts Confusion on target."],
+      ["Rock Wrecker", "Bullet move, User cannot act on the next turn."],
+      ["Mystical Power", "Grants Special Attack +1 to user."],
+      ["Roar of Time", "User cannot act on the next turn."],
+      ["Spacial Rend", "High critical hit ratio."],
+      ["Magma Storm", "Binds target for 4 or 5 turns, prevents switching out."],
+      ["Shadow Force", "2-turn move, Contact, ignores protection moves."],
+      ["Lunar Blessing", "Heals user (25% of Max HP), cures any status condition."],
+      ["Lunar Dance", "Dance move, user faints, cures ally HP/PP/status."],
+      ["Take Heart", "Grants Special Attack +1 and Special Defense +1 to user, cures any status condition."],
+      ["Heart Swap", "Bypasses accuracy check, switches stat changes with target."],
+      ["Dark Void", "Target: All adjacent foes. Inflicts Sleep to targets."],
+      ["Seed Flare", "40% chance of Special Defense -2 on target."],
+      ["Searing Shot", "Bullet move, 30% chance of Burn on targets."],
+      ["V-Create", "Contact, Inflicts Defense -1, Special Defense -1 and Speed -1 on user."],
+      ["Ceaseless Edge", "Slicing move, sets Spikes on foe side."],
+      ["Victory Dance", "Dance move, Grants Attack +1, Defense +1 and Speed +1 to user."],
+      ["Bitter Malice", "Inflicts Attack -1 on target."],
+      ["Gear Grind", "Contact, Hits 2 times."],
+      ["Snap Trap", "Contact, binds target for 4 or 5 turns."],
+      ["Head Charge", "Contact, Recoil damage (25% of damage dealt)."],
+      ["Esper Wing", "High critical hit ratio, Grants Speed +1 to user."],
+      ["Fiery Dance", "Dance move, 50% chance of Special Attack +1 on user."],
+      ["Bleakwind Storm", "Wind move, 30% chance of Speed -1 on each target."],
+      ["Wildbolt Storm", "Wind move, 20% chance of Paralysis on each target."],
+      ["Blue Flare", "20% chance of Burn on target."],
+      ["Bolt Strike", "Contact, 20% chance of Paralysis on target."],
+      ["Sandsear Storm", "Wind move, 20% chance of Burn on each target."],
+      ["Glaciate", "Target: All adjacent foes. Inflicts Speed -1 to targets."],
+      ["Freeze Shock", "2-turn move, 30% chance of Paralysis on target."],
+      ["Ice Burn", "2-turn move, 30% chance of Burn on target."],
+      ["Secret Sword", "Uses the target's Defense instead of its Special Defense to calculate damage."],
+      ["Relic Song", "Target: All adjacent foes. Sound move, 10% chance of Sleep on each target."],
+      ["King's Shield", "Priority +4, protects user, contact move lowers attacker's Attack by 1."],
+      ["Flying Press", "Contact, both Fighting and Flying type."],
+      ["Shelter", "Grants Defense +2 to user."],
+      ["Fairy Lock", "Prevents every Pokemon on the field from switching out on the next turn."],
+      ["Forest's Curse", "Adds Grass to target's types."],
+      ["Trick-or-Treat", "Adds Ghost to target's types."],
+      ["Mountain Gale", "30% chance of Flinch on target."],
+      ["Geomancy", "2-turn move, Grants Special Attack +2, Special Defense +2 and Speed +2 to user."],
+      ["Oblivion Wing", "Heals user (75% of damage dealt)."],
+      ["Thousand Arrows", "Target: All adjacent foes. Grounds target."],
+      ["Thousand Waves", "Target: All adjacent foes. Prevents hit targets from switching out."],
+      ["Core Enforcer", "Target: All adjacent foes. Suppresses target's ability."],
+      ["Diamond Storm", "Target: All adjacent foes. 50% chance of Defense +2 on user."],
+      ["Steam Eruption", "30% chance of Burn on target."],
+      ["Spirit Shackle", "Prevents target from switching out."],
+      ["Triple Arrows", "High critical hit ratio, 50% chance of Defense -1 on target, 30% chance of Flinch on target."],
+      ["Darkest Lariat", "Contact, ignores target's stat changes."],
+      ["Beak Blast", "Bullet move, priority -3, contact move burns attacker."],
+      ["Accelerock", "Contact, priority +1."],
+      ["Baneful Bunker", "Priority +4, protects user, contact move poisons attacker."],
+      ["Trop Kick", "Contact, Inflicts Attack -1 on target."],
+      ["Floral Healing", "Heals target (50% of Max HP), bypasses accuracy check."],
+      ["Shore Up", "Heals user (50% of Max HP)."],
+      ["Purify", "Cures target status, heals user (50% of Max HP)."],
+      ["Shell Trap", "Target: All adjacent foes. Priority -3."],
+      ["Anchor Shot", "Contact, prevents target from switching out."],
+      ["Clanging Scales", "Target: All adjacent foes. Sound move, Inflicts Defense -1 to user."],
+      ["Clangorous Soul", "Sound move, Dance move, Grants Attack +1, Defense +1, Special Attack +1, Special Defense +1, Speed +1 to user."],
+      ["Nature's Madness", "Deals damage equal to 50% of target's remaining HP."],
+      ["Sunsteel Strike", "Contact, ignores abilities."],
+      ["Moongeist Beam", "Ignores abilities."],
+      ["Photon Geyser", "Ignores abilities."],
+      ["Prismatic Laser", "User cannot act on the next turn."],
+      ["Fleur Cannon", "Inflicts Special Attack -2 on user."],
+      ["Spectral Thief", "Contact, steals positive stat boosts, bypasses Substitute."],
+      ["Mind Blown", "Target: All adjacent. Recoil damage (50% of user's Max HP)."],
+      ["Plasma Fists", "Punch move, Contact."],
+      ["Double Iron Bash", "Punch move, Contact, Hits 2 times, 30% chance of Flinch on target each hit."],
+      ["Drum Beating", "Inflicts Speed -1 on target."],
+      ["Pyro Ball", "Bullet move, 10% chance of Burn on target."],
+      ["Court Change", "Swaps hazards and field effects between sides."],
+      ["Snipe Shot", "High critical hit ratio."],
+      ["Tar Shot", "Inflicts Speed -1 on target."],
+      ["Grav Apple", "Inflicts Defense -1 on target."],
+      ["Apple Acid", "Inflicts Special Defense -1 on target."],
+      ["Overdrive", "Target: All adjacent foes. Sound move."],
+      ["Octolock", "Prevents target from switching out, lowers Defense and Special Defense each turn."],
+      ["Teatime", "Bypasses Substitute, ignores abilities."],
+      ["Magic Powder", "Changes target type to Psychic."],
+      ["False Surrender", "Contact, bypasses accuracy check."],
+      ["Obstruct", "Priority +4, protects user, contact move lowers attacker's Defense by 2."],
+      ["Meteor Assault", "User cannot act on the next turn."],
+      ["Decorate", "Grants Attack +2 and Special Attack +2 to target, ignores protection moves."],
+      ["No Retreat", "Grants Attack +1, Defense +1, Special Attack +1, Special Defense +1, Speed +1 to user, prevents switching out."],
+      ["Aura Wheel", "Grants Speed +1 to user."],
+      ["Bolt Beak", "Contact, 2x damage if user moves before target."],
+      ["Fishious Rend", "Contact, 2x damage if user moves before target."],
+      ["Dragon Darts", "Hits 2 times."],
+      ["Eternabeam", "User cannot act on the next turn."],
+      ["Wicked Blow", "Punch move, Contact, always crits."],
+      ["Surging Strikes", "Punch move, Contact, Hits 3 times, always crits."],
+      ["Jungle Healing", "Heals user (25% of Max HP), cures any status condition."],
+      ["Thunder Cage", "Binds target for 4 or 5 turns."],
+      ["Dragon Energy", "Target: All adjacent foes."],
+      ["Glacial Lance", "Target: All adjacent foes."],
+      ["Astral Barrage", "Target: All adjacent foes."],
+      ["Psyshield Bash", "Contact, Grants Defense +1 to user."],
+      ["Stone Axe", "Contact, Slicing move, sets Stealth Rock on foe side."],
+      ["Blood Moon", "Cannot be used the following turn."],
+      ["Dire Claw", "Contact, 50% chance of Poison, Paralysis or Sleep on target."],
+      ["Springtide Storm", "Target: All adjacent foes. Wind move, 30% chance of Attack -1 on each target."],
+      ["Flower Trick", "Bypasses accuracy check, always crits."],
+      ["Torch Song", "Sound move, Grants Special Attack +1 to user."],
+      ["Aqua Step", "Contact, Grants Speed +1 to user."],
+      ["Silk Trap", "Priority +4, protects user, contact move lowers attacker's Speed by 1."],
+      ["Population Bomb", "Contact, Slicing move, Hits 1-10 times."],
+      ["Armor Cannon", "Inflicts Defense -1 and Special Defense -1 on user."],
+      ["Bitter Blade", "Contact, Slicing move, Heals user (50% of damage dealt)."],
+      ["Spicy Extract", "Bypasses accuracy check, lowers Defense by 2 on target."],
+      ["Lumina Crash", "Inflicts Special Defense -2 on target."],
+      ["Gigaton Hammer", "Cannot be used the following turn."],
+      ["Triple Dive", "Contact, Hits 3 times."],
+      ["Jet Punch", "Punch move, Contact, priority +1."],
+      ["Spin Out", "Contact, Inflicts Speed -2 on user."],
+      ["Mortal Spin", "Target: All adjacent foes. Clears hazards, inflicts Poison."],
+      ["Fillet Away", "Grants Attack +2, Special Attack +2 and Speed +2 to user."],
+      ["Kowtow Cleave", "Contact, Slicing move, bypasses accuracy check."],
+      ["Make It Rain", "Target: All adjacent foes. Inflicts Special Attack -1 to user."],
+      ["Matcha Gotcha", "Target: All adjacent foes. 20% chance of Burn on each target, Heals user (50% of total damage dealt)."],
+      ["Electro Shot", "2-turn move, Grants Special Attack +1 to user before attacking."],
+      ["Syrup Bomb", "Bullet move, Inflicts Speed -1 to target."],
+      ["Fickle Beam", "30% chance of 2x power."],
+      ["Burning Bulwark", "Priority +4, protects user, contact move burns attacker."],
+      ["Thunderclap", "Priority +1."],
+      ["Tachyon Cutter", "Slicing move, bypasses accuracy check, Hits 2 times."],
+      ["Malignant Chain", "50% chance of Bad Poison on target."]
+    ];
+
+    const PRESETS = RAW_MOVES_CATALOG.map(([name, desc]) => ({ name, desc }));
+
+    function toId(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function escapeSingle(str) {
+      return String(str || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function parseStatToken(token) {
+      const s = token.toLowerCase().replace(/[^a-z]/g, "");
+      if (["atk", "attack"].includes(s)) return "atk";
+      if (["def", "defense", "defence"].includes(s)) return "def";
+      if (["spa", "spatk", "specialattack"].includes(s)) return "spa";
+      if (["spd", "spdef", "specialdefense"].includes(s)) return "spd";
+      if (["spe", "speed"].includes(s)) return "spe";
+      if (["acc", "accuracy"].includes(s)) return "accuracy";
+      if (["eva", "evasion"].includes(s)) return "evasion";
+      if (["all", "stats", "allstats"].includes(s)) return "all";
+      return null;
+    }
+
+    function parseBoosts(text, sign) {
+      const pairs = [];
+      const regex = /(?:all\s+stats|special\s+attack|special\s+defense|attack|defense|defence|speed|accuracy|evasion|sp\.?\s*atk|sp\.?\s*def|atk|def|spa|spd|spe)\s*(?:by\s*)?([+-]?\s*\d+)/gi;
+      let m;
+      while ((m = regex.exec(text)) !== null) {
+        const st = parseStatToken(m[1]);
+        const num = Math.abs(Number(m[2].replace(/\s+/g, ""))) || 1;
+        if (st === "all") {
+          for (const k of ["atk", "def", "spa", "spd", "spe"]) {
+            pairs.push(`${k}: ${sign * num}`);
+          }
+        } else if (st) {
+          pairs.push(`${st}: ${sign * num}`);
+        }
+      }
+      return pairs.length ? `{ ${pairs.join(", ")} }` : null;
+    }
+
+    function parseSingleStatBoostClause(text, sign) {
+      const m = text.match(/(?:boosts?|raises?|grants?|lowers?|reduces?|drops?)\s+(?:own|user'?s?|target'?s?|foe'?s?)?\s*(all\s+stats|special\s+attack|special\s+defense|attack|defense|defence|speed|accuracy|evasion|sp\.?\s*atk|sp\.?\s*def|atk|def|spa|spd|spe)\s*(?:by\s*)?([+-]?\s*\d+)/i);
+      if (!m) return null;
+      const st = parseStatToken(m[1]);
+      const num = Math.abs(Number(m[2].replace(/\s+/g, ""))) || 1;
+      if (!st) return null;
+      if (st === "all") {
+        return `{ atk: ${sign * num}, def: ${sign * num}, spa: ${sign * num}, spd: ${sign * num}, spe: ${sign * num} }`;
+      }
+      return `{ ${st}: ${sign * num} }`;
+    }
+
+    function parseFraction(text) {
+      const frac = text.match(/(\d+)\s*\/\s*(\d+)/);
+      if (frac) return `[${Number(frac[1])}, ${Number(frac[2])}]`;
+      const pct = text.match(/(\d+)\s*%/);
+      if (pct) {
+        const p = Number(pct[1]);
+        if (p === 50) return "[1, 2]";
+        if (p === 33 || p === 34) return "[1, 3]";
+        if (p === 25) return "[1, 4]";
+        if (p === 75) return "[3, 4]";
+        if (p === 100) return "[1, 1]";
+        return `[${p}, 100]`;
+      }
+      return null;
+    }
+
+    function generateMoveCode(rawName, rawDesc) {
+      const desc = String(rawDesc || "").trim();
+      const lower = desc.toLowerCase();
+      const name = (rawName || "").trim() || "Custom Move";
+      const moveId = toId(name) || "custommove";
+      const safeName = escapeSingle(name);
+
+      // Split into clauses by commas, periods, semicolons, newlines, or conjunctions like "then"
+      const clauses = lower
+        .split(/(?:[,.;\n]+|\band\s+then\b|\bthen\b)/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      let target = "normal";
+      if (/\ball\s+adjacent\s+foes\b|\ball\s+adjacent\s+opponents?\b/.test(lower)) target = "allAdjacentFoes";
+      else if (/\ball\s+adjacent\b/.test(lower)) target = "allAdjacent";
+      else if (/\ball\s+pokemon\b|\beveryone\b|\ball\s*\/\s*field\b/.test(lower)) target = "all";
+      else if (/\brandom\s+(?:adjacent\s+)?(?:opposing\s+pokemon|foe)\b/.test(lower)) target = "randomNormal";
+      else if (/\bone\s+ally\b|\bally\s+team\b|\bally\s+or\s+self\b/.test(lower)) target = "allySide";
+      else if (/\benemy\s+side\b|\bfoe\s+side\b/.test(lower)) target = "foeSide";
+      else if (/\btarget:\s*self\b|\btarget\s+self\b|\buser\s+only\b/.test(lower)) target = "self";
+      else if (/\bany\s+target\b/.test(lower)) target = "any";
+
+      const flags = { protect: 1, mirror: 1, metronome: 1 };
+      if (/\bcontact\b|\bphysical\b/.test(lower)) flags.contact = 1;
+      if (/\bslicing\b|\bslash\b|\bblade\b|\bspear\b|\bknife\b/.test(lower)) flags.slicing = 1;
+      if (/\bsound\b|\bsound-based\b/.test(lower)) { flags.sound = 1; flags.bypasssub = 1; }
+      if (/\bpulse\b/.test(lower)) flags.pulse = 1;
+      if (/\bbullet\b|\bbullet-type\b|\bshot\b|\bbomb\b/.test(lower)) flags.bullet = 1;
+      if (/\bfist\b|\bpunch\b|\bpunching\b/.test(lower)) { flags.punch = 1; flags.contact = 1; }
+      if (/\bbite\b|\bfang\b/.test(lower)) flags.bite = 1;
+      if (/\bwind\b|\bgale\b|\bzephyr\b/.test(lower)) flags.wind = 1;
+      if (/\bdance\b/.test(lower)) flags.dance = 1;
+      if (/\bbypasses\s+substitute\b|\bbypass\s+substitute\b|\bbypasssub\b/.test(lower)) flags.bypasssub = 1;
+      if (/\bprotection\s+move\b|\bprotects?\s+from\s+all\s+moves\b/.test(lower)) delete flags.protect;
+
+      let priority = 0;
+      const prioMatch = lower.match(/\bpriority\s*([+-]?\d+)\b|\bincreased\s+priority\s*\(([+-]?\d+)\)|\bdecreased\s+priority\s*\(([+-]?\d+)\)/);
+      if (prioMatch) {
+        priority = Number(prioMatch[1] || prioMatch[2] || prioMatch[3]);
+      } else if (/\busually\s+goes\s+first\b/.test(lower)) {
+        priority = 1;
+      }
+
+      const lines = [`  ${moveId}: {`];
+      lines.push(`    num: -1,`);
+      if (/\bbypasses\s+accuracy\s+check\b|\bbypass\s+accuracy\b|\bnever\s+misses\b|\bdoes\s+not\s+check\s+accuracy\b/.test(lower)) {
+        lines.push(`    accuracy: true,`);
+      }
+      lines.push(`    name: "${safeName}",`);
+      if (priority !== 0) lines.push(`    priority: ${priority},`);
+      lines.push(`    flags: {${Object.keys(flags).map(k => `${k}: 1`).join(", ")}},`);
+
+      if (/\bbreaks?\s+protection\b|\bignores?\s+protection\b|\bbreaks?\s+protect\b/.test(lower)) {
+        lines.push(`    breaksProtect: true,`);
+      }
+
+      // Multihit & dynamic hit counts
+      const hitRange = lower.match(/\bhits?\s+(\d+)\s*[-–to]+\s*(\d+)\s*times?\b/);
+      const hitTwice = /\bhits?\s+twice\b|\bhit\s+twice\b/.test(lower);
+      const hitExact = lower.match(/\bhits?\s+(\d+)\s*times?\b/);
+      if (hitRange) {
+        lines.push(`    multihit: [${Number(hitRange[1])}, ${Number(hitRange[2])}],`);
+      } else if (hitTwice) {
+        lines.push(`    multihit: 2,`);
+      } else if (hitExact) {
+        lines.push(`    multihit: ${Number(hitExact[1])},`);
+      } else if (/\bhits?\s+once\s+for\s+each\s+fainted\s+ally\b/.test(lower)) {
+        lines.push(`    multihit: (pokemon) => Math.max(1, pokemon.side.pokemon.filter(p => p.fainted).length),`);
+      } else if (/\bhits?\s+once\s+for\s+each\s+active\s+ally\b/.test(lower)) {
+        lines.push(`    multihit: (pokemon) => Math.max(1, pokemon.side.active.filter(Boolean).length),`);
+      } else if (/\bhits?\s+once\s+for\s+each\s+active\s+foe\b/.test(lower)) {
+        lines.push(`    multihit: (pokemon) => Math.max(1, pokemon.side.foe.active.filter(Boolean).length),`);
+      } else if (/\bhits?\s+once\s+for\s+each\s+fainted\s+foe\b/.test(lower)) {
+        lines.push(`    multihit: (pokemon) => Math.max(1, pokemon.side.foe.pokemon.filter(p => p.fainted).length),`);
+      }
+
+      // Drain / Recoil / Sleep / Switch / 2-turn
+      const healMatch = lower.match(/(?:heal|recover|drain)s?\s+(?:user\s+)?\(?(\d+\s*%\s*(?:\/\s*\d+)?|\d+\s*\/\s*\d+)\)?\s*(?:of\s+)?(?:the\s+)?(?:total\s+)?damage\s+dealt/);
+      if (healMatch) {
+        const frac = parseFraction(healMatch[1]);
+        if (frac) lines.push(`    drain: ${frac},`);
+      }
+      const recoilMatch = lower.match(/recoil\s+damage\s*\(([^)]+)\)|(\d+)\s*%\s*recoil/);
+      if (recoilMatch) {
+        const frac = parseFraction(recoilMatch[1] || (recoilMatch[2] + "%"));
+        if (frac) lines.push(`    recoil: ${frac},`);
+      }
+      if (/\bcan\s+be\s+used\s+in\s+sleep\b|\beven\s+if\s+(?:the\s+user\s+is\s+)?asleep\b/.test(lower)) {
+        lines.push(`    sleepUsable: true,`);
+      }
+      if (/\bswitches?\s+out\b|\buser\s+switches\b|\bpivot\b/.test(lower)) {
+        lines.push(`    selfSwitch: true,`);
+      }
+      if (/\b2-turn\s+move\b|\btwo-turn\s+move\b|\battacks?\s+on\s+the\s+next\s+turn\b/.test(lower)) {
+        lines.push(`    twoTurnMove: true,`);
+      }
+
+      // Secondaries (percentage chance or direct taunt/torment clauses)
+      const secMatches = [...lower.matchAll(/(\d+)\s*%\s*chance\s+(?:of|to)\s+([^.,;\n]+)/g)];
+      const secondaries = [];
+      for (const sm of secMatches) {
+        const chance = Number(sm[1]);
+        const eff = sm[2];
+        if (/\bparalys|\bparalyz/.test(eff)) secondaries.push(`{ chance: ${chance}, status: 'par' }`);
+        else if (/\bburn\b/.test(eff)) secondaries.push(`{ chance: ${chance}, status: 'brn' }`);
+        else if (/\bbad\s+poison\b/.test(eff)) secondaries.push(`{ chance: ${chance}, status: 'tox' }`);
+        else if (/\bpoison\b/.test(eff)) secondaries.push(`{ chance: ${chance}, status: 'psn' }`);
+        else if (/\bfreeze\b/.test(eff)) secondaries.push(`{ chance: ${chance}, status: 'frz' }`);
+        else if (/\bsleep\b/.test(eff)) secondaries.push(`{ chance: ${chance}, status: 'slp' }`);
+        else if (/\bflinch\b/.test(eff)) secondaries.push(`{ chance: ${chance}, volatileStatus: 'flinch' }`);
+        else if (/\bconfus/.test(eff)) secondaries.push(`{ chance: ${chance}, volatileStatus: 'confusion' }`);
+        else if (/\btaunt\b/.test(eff)) secondaries.push(`{ chance: ${chance}, volatileStatus: 'taunt' }`);
+        else if (/\btorment\b/.test(eff)) secondaries.push(`{ chance: ${chance}, volatileStatus: 'torment' }`);
+        else {
+          const dropObj = parseBoosts(eff, -1);
+          const boostObj = parseBoosts(eff, 1);
+          if (/\bto\s+user\b|\bon\s+user\b/.test(eff) && boostObj) secondaries.push(`{ chance: ${chance}, self: { boosts: ${boostObj} } }`);
+          else if (dropObj) secondaries.push(`{ chance: ${chance}, boosts: ${dropObj} }`);
+        }
+      }
+      if (!secMatches.length && /\btaunts?\s+(?:foe|target)\b|\btaunt\b/.test(lower)) {
+        secondaries.push(`{ chance: 100, volatileStatus: 'taunt' }`);
+      }
+      if (!secMatches.length && /\btorments?\s+(?:foe|target)\b|\btorment\b/.test(lower)) {
+        secondaries.push(`{ chance: 100, volatileStatus: 'torment' }`);
+      }
+
+      if (secondaries.length === 1) lines.push(`    secondary: ${secondaries[0]},`);
+      else if (secondaries.length > 1) lines.push(`    secondaries: [${secondaries.join(", ")}],`);
+
+      // Before-move hooks
+      const beforeLines = [];
+      for (const cl of clauses) {
+        if (/\bbefore\s+attacking\b/.test(cl)) {
+          const bObj = parseSingleStatBoostClause(cl, 1) || parseBoosts(cl, 1);
+          const dObj = parseSingleStatBoostClause(cl, -1) || parseBoosts(cl, -1);
+          if (/\b(lower|reduce|drop|lose|loses)\b/.test(cl) && dObj) beforeLines.push(`      this.boost(${dObj}, source);`);
+          else if (bObj) beforeLines.push(`      this.boost(${bObj}, source);`);
+        }
+      }
+      if (/\bclears?\s+target'?s?\s+stat\s+changes\b|\bdispels?\s+target'?s?\s+stat\s+changes\b/.test(lower)) {
+        beforeLines.push(`      target.clearBoosts();`);
+      }
+      if (/\bsuppresses?\s+target'?s?\s+ability\b|\bdisables?\s+the\s+target'?s?\s+ability\b/.test(lower)) {
+        beforeLines.push(`      target.addVolatile('gastroacid', source);`);
+      }
+      if (beforeLines.length) {
+        lines.push(`    onBeforeMove(source, target) {`);
+        lines.push(...beforeLines);
+        lines.push(`    },`);
+      }
+
+      // On-hit hooks (prevent switching on next turn, weather, terrain, rooms, hazards, status, boosts, KO)
+      const hitLines = [];
+      if (/\bprevents?\s+target\s+from\s+switching(?:\s+out)?\s+on\s+(?:the\s+)?next\s+turn\b/.test(lower)) {
+        hitLines.push(`      target.addVolatile('trapped', source, move, 'trapper');`);
+      }
+      if (/\brandom\s+terrain\b/.test(lower)) {
+        hitLines.push(`      const terrains = ['electricterrain', 'grassyterrain', 'mistyterrain', 'psychicterrain'];`);
+        hitLines.push(`      this.field.setTerrain(terrains[this.random(terrains.length)]);`);
+      } else if (/\belectric\s+terrain\b/.test(lower)) {
+        hitLines.push(`      this.field.setTerrain('electricterrain');`);
+      } else if (/\bgrassy\s+terrain\b/.test(lower)) {
+        hitLines.push(`      this.field.setTerrain('grassyterrain');`);
+      } else if (/\bmisty\s+terrain\b/.test(lower)) {
+        hitLines.push(`      this.field.setTerrain('mistyterrain');`);
+      } else if (/\bpsychic\s+terrain\b/.test(lower)) {
+        hitLines.push(`      this.field.setTerrain('psychicterrain');`);
+      }
+
+      if (/\brandom\s+weather\b/.test(lower)) {
+        hitLines.push(`      const weathers = ['raindance', 'sunnyday', 'sandstorm', 'snow'];`);
+        hitLines.push(`      this.field.setWeather(weathers[this.random(weathers.length)]);`);
+      } else if (/\bsnow\s+weather\b|\bcalls?\s+snow\b/.test(lower)) {
+        hitLines.push(`      this.field.setWeather('snow');`);
+      } else if (/\brain\b/.test(lower)) {
+        hitLines.push(`      this.field.setWeather('raindance');`);
+      } else if (/\bsun\b|\bharsh\s+sunlight\b/.test(lower)) {
+        hitLines.push(`      this.field.setWeather('sunnyday');`);
+      } else if (/\bsandstorm\b/.test(lower)) {
+        hitLines.push(`      this.field.setWeather('sandstorm');`);
+      }
+
+      if (/\btrick\s+room\b/.test(lower)) hitLines.push(`      this.field.addPseudoWeather('trickroom');`);
+      if (/\bmagic\s+room\b/.test(lower)) hitLines.push(`      this.field.addPseudoWeather('magicroom');`);
+
+      if (/\bsets?\s+spikes\b|\bspikes\s*\+1\b/.test(lower)) hitLines.push(`      target.side.addSideCondition('spikes');`);
+      if (/\bsets?\s+stealth\s+rock\b/.test(lower)) hitLines.push(`      target.side.addSideCondition('stealthrock');`);
+      if (/\bclears?\s+hazards?\b|\bremoves?\s+(?:entry\s+)?hazards?\b/.test(lower)) {
+        hitLines.push(`      for (const h of ['spikes', 'toxicspikes', 'stealthrock', 'stickyweb']) source.side.removeSideCondition(h);`);
+      }
+
+      const koMatch = lower.match(/(\d+)\s*\/\s*(\d+)\s+of\s+their\s+hp\s+or\s+lower\s+are\s+instantly\s+koed|(\d+)\s*%\s+of\s+their\s+hp\s+or\s+lower\s+are\s+instantly\s+koed/);
+      if (koMatch) {
+        const ratio = koMatch[1] && koMatch[2] ? `${Number(koMatch[1])} / ${Number(koMatch[2])}` : `${Number(koMatch[3])} / 100`;
+        hitLines.push(`      if (target.hp && target.hp <= target.maxhp * (${ratio})) target.faint(source, effect);`);
+      }
+
+      if (hitLines.length) {
+        lines.push(`    onHit(target, source, move) {`);
+        lines.push(...hitLines);
+        lines.push(`    },`);
+      }
+
+      // KO switch-in boost (e.g., "if it KOs the foe then +1 atk to the Pokemon that switches in")
+      const koSwitchMatch = lower.match(/(?:if\s+it\s+)?kos?\s+(?:the\s+)?(?:foe|target)[^.\n]*?([+-]?\d+)\s*(?:stage\s*)?(all\s+stats|special\s+attack|special\s+defense|attack|defense|defence|speed|sp\.?\s*atk|sp\.?\s*def|atk|def|spa|spd|spe)|(?:if\s+it\s+)?kos?\s+(?:the\s+)?(?:foe|target)[^.\n]*?(all\s+stats|special\s+attack|special\s+defense|attack|defense|defence|speed|sp\.?\s*atk|sp\.?\s*def|atk|def|spa|spd|spe)\s*(?:by\s*)?([+-]?\s*\d+)/);
+      if (koSwitchMatch && /\bswitche?s?\s+in\b/.test(lower)) {
+        const rawStat = koSwitchMatch[2] || koSwitchMatch[3];
+        const rawAmt = koSwitchMatch[1] || koSwitchMatch[4];
+        const st = parseStatToken(rawStat || "atk");
+        const amt = Number(String(rawAmt || "1").replace(/\s+/g, "")) || 1;
+        lines.push(`    onAfterMoveSecondarySelf(source, target, move) {`);
+        lines.push(`      if (target && target.fainted) {`);
+        lines.push(`        source.side.addSlotCondition(source, '${moveId}ko');`);
+        lines.push(`        source.side.slotConditions[source.position]['${moveId}ko'] = { boosts: { ${st || "atk"}: ${amt} } };`);
+        lines.push(`      }`);
+        lines.push(`    },`);
+      }
+
+      // BasePower modifiers (including user-specific BP like "200 BP if used by Charizard")
+      const bpModLines = [];
+      const userBpMatch = [...lower.matchAll(/(\d+)\s*bp\s+if\s+used\s+by\s+([a-z0-9-]+(?:\s+[a-z0-9-]+)*)/g)];
+      for (const ub of userBpMatch) {
+        const exactBp = Number(ub[1]);
+        const monId = toId(ub[2]);
+        bpModLines.push(`      if (source.species.id === '${monId}') return ${exactBp};`);
+      }
+      if (/\b2x\s+damage\s+if\s+the\s+target\s+is\s+switching\s+out\b/.test(lower)) {
+        bpModLines.push(`      if (this.queue.willMove(target) && this.queue.choice(target)?.choice === 'switch') return this.chainModify(2);`);
+      }
+      if (/\bdouble\s+damage\s+if\s+target\s+is\s+affected\s+by\s+a\s+status\s+condition\b/.test(lower)) {
+        bpModLines.push(`      if (target.status) return this.chainModify(2);`);
+      }
+      if (/\bdouble\s+damage\s+if\s+target\s+is\s+affected\s+by\s+poison\b/.test(lower)) {
+        bpModLines.push(`      if (target.status === 'psn' || target.status === 'tox') return this.chainModify(2);`);
+      }
+      if (/\b2x\s+power\s+if\s+target\s+is\s+paralyzed\b/.test(lower)) {
+        bpModLines.push(`      if (target.status === 'par') return this.chainModify(2);`);
+      }
+      if (/\b30%\s+chance\s+of\s+2x\s+power\b/.test(lower)) {
+        bpModLines.push(`      if (this.randomChance(30, 100)) return this.chainModify(2);`);
+      }
+      if (bpModLines.length) {
+        lines.push(`    onBasePower(basePower, source, target, move) {`);
+        lines.push(...bpModLines);
+        lines.push(`    },`);
+      }
+
+      if (/\bignores?\s+abilities\b/.test(lower)) lines.push(`    ignoreAbility: true,`);
+      if (/\bignores?\s+target'?s?\s+stat\s+changes\b/.test(lower)) {
+        lines.push(`    ignoreEvasion: true,`);
+        lines.push(`    ignoreDefensive: true,`);
+      }
+      if (/\balways\s+crits\b|\balways\s+results\s+in\s+a\s+critical\s+hit\b/.test(lower)) {
+        lines.push(`    critRatio: 6,`);
+      } else if (/\bhigh\s+critical\s+hit\s+ratio\b/.test(lower)) {
+        lines.push(`    critRatio: 2,`);
+      }
+
+      lines.push(`    secondary: ${secondaries.length === 1 ? secondaries[0] : "null"},`);
+      lines.push(`    target: "${target}",`);
+      if (desc) lines.push(`    shortDesc: "${escapeSingle(desc)}",`);
+      lines.push(`  },`);
+      return lines.join("\n");
+    }
+
+    // Dynamic searchable dropdown
+    const presetInput = document.getElementById("presetInput");
+    const presetMenu = document.getElementById("presetMenu");
+    let currentMatches = PRESETS.slice();
+    let activeIdx = 0;
+
+    function renderDropdown(query) {
+      const q = String(query || "").trim().toLowerCase();
+      currentMatches = q
+        ? PRESETS.filter(p => p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q))
+        : PRESETS.slice();
+      activeIdx = 0;
+
+      if (!currentMatches.length) {
+        presetMenu.innerHTML = `<div class="dropdown-item"><span>No matching presets</span></div>`;
+        presetMenu.classList.add("open");
+        return;
+      }
+
+      presetMenu.innerHTML = currentMatches.slice(0, 80).map((item, idx) => `
+        <div class="dropdown-item ${idx === activeIdx ? "active" : ""}" data-idx="${idx}">
+          <strong>${escapeHtml(item.name)}</strong>
+          <span>${escapeHtml(item.desc)}</span>
+        </div>
+      `).join("");
+
+      presetMenu.classList.add("open");
+    }
+
+    function selectPreset(item) {
+      if (!item) return;
+      presetInput.value = item.name;
+      document.getElementById("moveName").value = item.name;
+      document.getElementById("shortDescInput").value = item.desc;
+      presetMenu.classList.remove("open");
+      document.getElementById("outBox").value = generateMoveCode(item.name, item.desc);
+    }
+
+    presetInput.addEventListener("focus", () => renderDropdown(presetInput.value));
+    presetInput.addEventListener("input", () => renderDropdown(presetInput.value));
+    presetInput.addEventListener("keydown", (e) => {
+      if (!presetMenu.classList.contains("open")) return;
+      const items = presetMenu.querySelectorAll(".dropdown-item[data-idx]");
+      if (!items.length) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % items.length;
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + items.length) % items.length;
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const chosen = currentMatches[activeIdx];
+        if (chosen) selectPreset(chosen);
+      } else if (e.key === "Escape") {
+        presetMenu.classList.remove("open");
+      }
+      items.forEach((el, i) => el.classList.toggle("active", i === activeIdx));
+    });
+
+    presetMenu.addEventListener("mousedown", (e) => {
+      const rowEl = e.target.closest(".dropdown-item[data-idx]");
+      if (!rowEl) return;
+      const idx = Number(rowEl.dataset.idx);
+      if (currentMatches[idx]) selectPreset(currentMatches[idx]);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!document.getElementById("presetDropdownWrap").contains(e.target)) {
+        presetMenu.classList.remove("open");
+      }
+    });
+
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      const name = document.getElementById("moveName").value;
+      const desc = document.getElementById("shortDescInput").value;
+      document.getElementById("outBox").value = generateMoveCode(name, desc);
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("outBox").value);
+    });
+  </script>
+</body>
+</html>
