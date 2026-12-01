@@ -1,53 +1,558 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<title>
-Pet Mods Workshop
-</title>
-</head>
+  <meta charset="UTF-8">
+  <title>Pet Mods Workshop — HTML Tools Index</title>
   <style>
-    body, table {
-font-size: 20px;
-}
-button {
-background-color: black;
-color: #FFA000;
-border: solid 4px #FFA000;
-font-size:28px;
-cursor: pointer;
-}
-p {
-background-color: black;
-color: aqua;
-}
-.code {
-background-color: black;
-color:lime;
-}
-h1 {
-font-family: Jokerman;
-color:#FFA000;
-background-color:black;
-width: 40%;
-border: 4px solid #FFA000;
-text-align: center;
-}
-a {
-    text-decoration: none;
-    color: #307b9c;
-}
-    
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 20px 24px;
+      background: #121212;
+      color: #e0e0e0;
+      box-sizing: border-box;
+    }
+    h1 {
+      font-size: 1.3rem;
+      margin: 0 0 6px 0;
+      color: #fff;
+    }
+    .subtitle {
+      font-size: 0.82rem;
+      color: #9aa0a6;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #333;
+    }
+    .subtitle a {
+      color: #8ab4f8;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 14px;
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+    }
+    .controls input[type="text"] {
+      flex: 1 1 260px;
+      background: #121212;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 6px 9px;
+      font-family: monospace;
+      font-size: 0.84rem;
+    }
+    .controls input[type="text"]:focus {
+      outline: none;
+      border-color: #8ab4f8;
+    }
+    .filter-btn {
+      background: #242424;
+      color: #ccc;
+      border: 1px solid #444;
+      padding: 5px 9px;
+      font-family: monospace;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .filter-btn:hover {
+      background: #303030;
+    }
+    .filter-btn.active {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    .count-badge {
+      font-size: 0.78rem;
+      color: #ffcf70;
+      margin-left: auto;
+      white-space: nowrap;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #181818;
+      border: 1px solid #333;
+      font-size: 0.84rem;
+    }
+    th {
+      text-align: left;
+      padding: 9px 10px;
+      background: #202020;
+      color: #ffcc66;
+      border-bottom: 1px solid #383838;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #262626;
+      vertical-align: top;
+    }
+    tr:hover td {
+      background: #1e2228;
+    }
+    .age {
+      white-space: nowrap;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    .commit-note {
+      color: #9aa0a6;
+      font-size: 0.76rem;
+    }
+    a.tool-link {
+      color: #8ce3a4;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    a.tool-link:hover {
+      text-decoration: underline;
+    }
+    .empty-row td {
+      text-align: center;
+      color: #9aa0a6;
+      padding: 18px;
+    }
   </style>
+</head>
 <body>
-  <center><h1>Pet Mods Workshop</h1>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/votes.html" target="_blank">Votes Counter</a><br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/mfa.html" target="_blank">Megas For All Tool</a><br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/eternal.html" target="_blank">Eternal Pokemon Tool</a><br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/zmoveseverywhere.html" target="_blank">Z-Moves Everywhere Tool</a><br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/regionalvariants.html" target="_blank">Regional Variants Tool</a> [WIP]<br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/movepools.html" target="_blank">Moves Adder</a> (Many moves to 1 Pokemon)<br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/movesdistributor.html" target="_blank">Moves Distributor</a> (1 Move to many Pokemon)<br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/newmon.html" target="_blank">New Pokemon Creator</a><br>
-  <a href="https://charizard8888.github.io/Pet-Mods-Workshop/moves.html" target="_blank">New Move Creator</a><br>
-  </center>
+  <h1>Pet Mods Workshop — HTML Tools Index</h1>
+  <div class="subtitle">
+    Sorted latest to earliest commit from <a href="https://github.com/charizard8888/Pet-Mods-Workshop" target="_blank" rel="noopener noreferrer">charizard8888/Pet-Mods-Workshop</a>.
+  </div>
+
+  <div class="controls">
+    <input type="text" id="searchBox" placeholder="Search by filename, commit note, age, or description...">
+    <button type="button" class="filter-btn active" data-cat="all">All</button>
+    <button type="button" class="filter-btn" data-cat="dex">Dex &amp; Portals</button>
+    <button type="button" class="filter-btn" data-cat="calc">Calc &amp; Sets</button>
+    <button type="button" class="filter-btn" data-cat="fe">Fusion Evo</button>
+    <button type="button" class="filter-btn" data-cat="moves">Moves &amp; Abilities</button>
+    <button type="button" class="filter-btn" data-cat="mod">Mod-Specific</button>
+    <button type="button" class="filter-btn" data-cat="meta">Slates &amp; Formats</button>
+    <span class="count-badge" id="countBadge"></span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Tool</th>
+        <th>Last Commit</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody id="indexBody"></tbody>
+  </table>
+
+  <script>
+    const BASE_URL = "https://charizard8888.github.io/Pet-Mods-Workshop/";
+
+    // Ordered strictly from latest (top) to earliest (bottom) commit
+    const TOOLS = [
+      {
+        file: "portaldex.html",
+        age: "11 minutes ago",
+        commit: "Add normalizeTargetBase function for URL handling",
+        cat: "dex",
+        desc: "Portal Dex launcher and URL target normalizer for sharing Pet Mod configurations."
+      },
+      {
+        file: "calcsetup.html",
+        age: "15 hours ago",
+        commit: "Add calcsetup.html for Pet Mods / Fusion Evolution",
+        cat: "calc",
+        desc: "Setup helper for configuring damage calculator data for Pet Mods and Fusion Evolution."
+      },
+      {
+        file: "slate_viewer.html",
+        age: "16 hours ago",
+        commit: "Update slate_viewer.html",
+        cat: "meta",
+        desc: "Views and browses Pet Mod slate submissions and entries."
+      },
+      {
+        file: "slate_winner_importer.html",
+        age: "16 hours ago",
+        commit: "Create slate_winner_importer.html",
+        cat: "meta",
+        desc: "Imports winning slate entries into mod sheets or data structures."
+      },
+      {
+        file: "universal_mods_sheet_dex.html",
+        age: "3 hours ago",
+        commit: "Update universal_mods_sheet_dex.html",
+        cat: "dex",
+        desc: "Google Sheets-backed Universal Pet Mods Dex with teambuilder, speed tiers, and code export."
+      },
+      {
+        file: "codefinder.html",
+        age: "yesterday",
+        commit: "Update codefinder.html",
+        cat: "dex",
+        desc: "Searches and locates custom code entries, properties, or mod snippets."
+      },
+      {
+        file: "universalpetmodsdex.html",
+        age: "2 days ago",
+        commit: "Update universalpetmodsdex.html",
+        cat: "dex",
+        desc: "Universal Pet Mods Dex viewer for browsing modded Pokémon, moves, and abilities."
+      },
+      {
+        file: "worldbuilding.html",
+        age: "4 days ago",
+        commit: "Add Worldbuilding Pet Mod Dex Viewer HTML file",
+        cat: "dex",
+        desc: "Dedicated Dex viewer built for the Worldbuilding Pet Mod."
+      },
+      {
+        file: "cheatcodes.html",
+        age: "5 days ago",
+        commit: "Cheat Codes Team Tool",
+        cat: "mod",
+        desc: "Team-building utility tailored for the Cheat Codes Pet Mod."
+      },
+      {
+        file: "cheatcodeschecker.html",
+        age: "5 days ago",
+        commit: "Update cheatcodeschecker.html",
+        cat: "mod",
+        desc: "Checks legality, sets, or entries for the Cheat Codes Pet Mod."
+      },
+      {
+        file: "movecheatcodes.html",
+        age: "5 days ago",
+        commit: "Update movecheatcodes.html",
+        cat: "moves",
+        desc: "Generates or manages custom moves for the Cheat Codes Pet Mod."
+      },
+      {
+        file: "fusionevoworkshopdarkmode.html",
+        age: "2 years ago",
+        commit: "Add Randomizer",
+        cat: "fe",
+        desc: "Dark-mode Fusion Evolution creator with a randomizer option for fusion builds."
+      },
+      {
+        file: "fusionevoworkshopdarkmode3z.html",
+        age: "2 years ago",
+        commit: "Update fusionevoworkshopdarkmode3z.html",
+        cat: "fe",
+        desc: "Dark-mode Fusion Evolution workshop tool with Z-move and randomizer support."
+      },
+      {
+        file: "calcextract.html",
+        age: "3 years ago",
+        commit: "Update calcextract.html",
+        cat: "calc",
+        desc: "Extracts Pokémon data formatted for Showdown damage calculators."
+      },
+      {
+        file: "calcsets.html",
+        age: "3 years ago",
+        commit: "Update calcsets.html",
+        cat: "calc",
+        desc: "Builds custom Pokémon sets for damage calculator testing."
+      },
+      {
+        file: "fecalcextract.html",
+        age: "3 years ago",
+        commit: "Update fecalcextract.html",
+        cat: "calc",
+        desc: "Extracts Fusion Evolution data for damage calculation workflows."
+      },
+      {
+        file: "fepluscalc.html",
+        age: "3 years ago",
+        commit: "Update fepluscalc.html",
+        cat: "calc",
+        desc: "Combines Fusion Evolution builder tools with damage calculation features."
+      },
+      {
+        file: "fetoolold.html",
+        age: "3 years ago",
+        commit: "Update fetoolold.html",
+        cat: "fe",
+        desc: "Earlier version of the Fusion Evolution creation and editing tool."
+      },
+      {
+        file: "fusionevoworkshopdarkmode2.html",
+        age: "4 years ago",
+        commit: "Create fusionevoworkshopdarkmode2.html",
+        cat: "fe",
+        desc: "Second dark-mode iteration of the Fusion Evolution workshop generator."
+      },
+      {
+        file: "fusionevoworkshopdarkmode3.html",
+        age: "4 years ago",
+        commit: "Create fusionevoworkshopdarkmode3.html",
+        cat: "fe",
+        desc: "Third dark-mode iteration of the Fusion Evolution workshop generator."
+      },
+      {
+        file: "fusionevoworkshopdarkmode_mobile.html",
+        age: "5 years ago",
+        commit: "Mobile",
+        cat: "fe",
+        desc: "Mobile-friendly dark-mode interface for building Fusion Evolutions."
+      },
+      {
+        file: "jolteabilites.html",
+        age: "5 years ago",
+        commit: "Update jolteabilites.html",
+        cat: "moves",
+        desc: "Helper tool for creating and formatting custom abilities."
+      },
+      {
+        file: "movesdistributor.html",
+        age: "5 years ago",
+        commit: "Update movesdistributor.html",
+        cat: "moves",
+        desc: "Distributes a move across multiple Pokémon learnsets."
+      },
+      {
+        file: "movesdistributor2.html",
+        age: "5 years ago",
+        commit: "Update movesdistributor2.html",
+        cat: "moves",
+        desc: "Updated version of the multi-Pokémon move distribution tool."
+      },
+      {
+        file: "Impersonators_Dark_Mode.html",
+        age: "6 years ago",
+        commit: "Stat tweak",
+        cat: "mod",
+        desc: "Dark-mode generator for Impersonators Pet Mod Pokémon entries with stat tweaks."
+      },
+      {
+        file: "Impersonators_Light_Mode.html",
+        age: "6 years ago",
+        commit: "Stat tweak",
+        cat: "mod",
+        desc: "Light-mode generator for Impersonators Pet Mod Pokémon entries with stat tweaks."
+      },
+      {
+        file: "fe.html",
+        age: "6 years ago",
+        commit: "Omega to Alpha",
+        cat: "fe",
+        desc: "Fusion Evolution generator supporting Omega and Alpha variants."
+      },
+      {
+        file: "fedarkmode.html",
+        age: "6 years ago",
+        commit: "Update fedarkmode.html",
+        cat: "fe",
+        desc: "Dark-mode Fusion Evolution generator for creating fused Pokémon."
+      },
+      {
+        file: "fusionevolution.html",
+        age: "6 years ago",
+        commit: "Crown Tundra update",
+        cat: "fe",
+        desc: "Fusion Evolution builder updated with Crown Tundra Pokémon."
+      },
+      {
+        file: "fusionevoworkshop.html",
+        age: "6 years ago",
+        commit: "Stat tweak",
+        cat: "fe",
+        desc: "Fusion Evolution workshop builder with stat adjustments and formatting."
+      },
+      {
+        file: "fusionevoworkshopdarkmode_backup.html",
+        age: "6 years ago",
+        commit: "Added Abilities, adjusted math rounding method",
+        cat: "fe",
+        desc: "Backup dark-mode Fusion Evolution tool with abilities and rounding updates."
+      },
+      {
+        file: "impersonators.html",
+        age: "6 years ago",
+        commit: "Impersonators",
+        cat: "mod",
+        desc: "Tool for generating Pokémon entries for the Impersonators Pet Mod."
+      },
+      {
+        file: "impersonatorsdarkmode.html",
+        age: "6 years ago",
+        commit: "Impersonators",
+        cat: "mod",
+        desc: "Dark-mode version of the Impersonators Pet Mod generator."
+      },
+      {
+        file: "movestool.html",
+        age: "6 years ago",
+        commit: "Click Copy, Dark Mode, Smaller Font, RIght Alignment",
+        cat: "moves",
+        desc: "Dark-mode custom move generator with one-click copy and alignment controls."
+      },
+      {
+        file: "roulettemons.html",
+        age: "6 years ago",
+        commit: "Tools",
+        cat: "mod",
+        desc: "Generates randomized or rolled elements for Roulettemons-style mods."
+      },
+      {
+        file: "votes.html",
+        age: "6 years ago",
+        commit: "Update votes.html",
+        cat: "meta",
+        desc: "Tallies and processes slate or submission votes for Pet Mods."
+      },
+      {
+        file: "votesdarkmode.html",
+        age: "6 years ago",
+        commit: "Update votesdarkmode.html",
+        cat: "meta",
+        desc: "Dark-mode vote counter for tallying Pet Mod submissions."
+      },
+      {
+        file: "eternal.html",
+        age: "7 years ago",
+        commit: "Update eternal.html",
+        cat: "mod",
+        desc: "Generates entries for Eternal Pokémon-style Pet Mod concepts."
+      },
+      {
+        file: "index.html",
+        age: "7 years ago",
+        commit: "Update index.html",
+        cat: "dex",
+        desc: "Main landing page linking to Pet Mods Workshop tools."
+      },
+      {
+        file: "megasforall.html",
+        age: "7 years ago",
+        commit: "WIP",
+        cat: "mod",
+        desc: "Work-in-progress generator for Megas for All custom Mega Evolutions."
+      },
+      {
+        file: "moves.html",
+        age: "7 years ago",
+        commit: "Update moves.html",
+        cat: "moves",
+        desc: "Custom move code generator for Pokémon Showdown Pet Mods."
+      },
+      {
+        file: "omotmformat.html",
+        age: "7 years ago",
+        commit: "Update omotmformat.html",
+        cat: "meta",
+        desc: "Formats entries and rules for Other Metagame of the Month setups."
+      },
+      {
+        file: "regionalvariants.html",
+        age: "7 years ago",
+        commit: "Update regionalvariants.html",
+        cat: "mod",
+        desc: "Creates regional variant Pokémon entries for custom mods."
+      },
+      {
+        file: "zmoveseverywhere.html",
+        age: "7 years ago",
+        commit: "Update zmoveseverywhere.html",
+        cat: "mod",
+        desc: "Generates Z-Move data for Z-Moves Everywhere style mods."
+      },
+      {
+        file: "fetest.html",
+        age: "8 years ago",
+        commit: "Update fetest.html",
+        cat: "fe",
+        desc: "Early test page for Fusion Evolution mechanics and output."
+      },
+      {
+        file: "learnsetschecker.html",
+        age: "8 years ago",
+        commit: "Update learnsetschecker.html",
+        cat: "moves",
+        desc: "Checks and validates Pokémon learnsets against move data."
+      },
+      {
+        file: "mfa.html",
+        age: "8 years ago",
+        commit: "Update mfa.html",
+        cat: "mod",
+        desc: "Early generator tool for Megas for All custom Mega Pokémon."
+      },
+      {
+        file: "movepools.html",
+        age: "8 years ago",
+        commit: "Create movepools.html",
+        cat: "moves",
+        desc: "Utility for managing and generating Pokémon movepool entries."
+      },
+      {
+        file: "newmon.html",
+        age: "8 years ago",
+        commit: "Update newmon.html",
+        cat: "mod",
+        desc: "Creates new custom Pokémon entries for Pet Mod dex files."
+      },
+      {
+        file: "tennysonmons.html",
+        age: "8 years ago",
+        commit: "Update tennysonmons.html",
+        cat: "mod",
+        desc: "Generator tool built for TennysonMons custom Pokémon entries."
+      }
+    ];
+
+    let activeCat = "all";
+    const searchBox = document.getElementById("searchBox");
+    const indexBody = document.getElementById("indexBody");
+    const countBadge = document.getElementById("countBadge");
+
+    function renderTable() {
+      const q = searchBox.value.trim().toLowerCase();
+      const filtered = TOOLS.filter(t => {
+        const matchesCat = activeCat === "all" || t.cat === activeCat;
+        if (!matchesCat) return false;
+        if (!q) return true;
+        return (
+          t.file.toLowerCase().includes(q) ||
+          t.age.toLowerCase().includes(q) ||
+          t.commit.toLowerCase().includes(q) ||
+          t.desc.toLowerCase().includes(q)
+        );
+      });
+
+      countBadge.textContent = `Showing ${filtered.length} of ${TOOLS.length} tools`;
+
+      if (!filtered.length) {
+        indexBody.innerHTML = `<tr class="empty-row"><td colspan="3">No matching tools found.</td></tr>`;
+        return;
+      }
+
+      indexBody.innerHTML = filtered.map(t => `
+        <tr>
+          <td><a class="tool-link" href="${BASE_URL}${t.file}" target="_blank" rel="noopener noreferrer">${t.file}</a></td>
+          <td class="age">${t.age}<div class="commit-note">${t.commit}</div></td>
+          <td>${t.desc}</td>
+        </tr>
+      `).join("");
+    }
+
+    searchBox.addEventListener("input", renderTable);
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeCat = btn.dataset.cat;
+        renderTable();
+      });
+    });
+
+    renderTable();
+  </script>
 </body>
 </html>
