@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pet Mod Pokepaste &amp; Sample Set Validator / Compendium Builder</title>
+  <style>
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 18px 22px;
+      background: #121212;
+      color: #e0e0e0;
+      box-sizing: border-box;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+      color: #fff;
+    }
+    .card {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #ffcc66;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .row:last-child {
+      margin-bottom: 0;
+    }
+    label {
+      font-size: 0.8rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], select, textarea {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 6px 8px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      box-sizing: border-box;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #8ab4f8;
+    }
+    .grow {
+      flex: 1 1 260px;
+    }
+    .w-full {
+      width: 100%;
+    }
+    textarea.urls-box {
+      height: 82px;
+      resize: vertical;
+      line-height: 1.4;
+      color: #a8c7fa;
+    }
+    textarea.paste-box {
+      height: 220px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    textarea.out-box {
+      height: 210px;
+      resize: vertical;
+      color: #d8e6f8;
+      background: #101216;
+      line-height: 1.45;
+    }
+    button {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px 10px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover {
+      background: #3b3b3b;
+    }
+    button.primary {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    .status {
+      font-size: 0.82rem;
+      color: #a9c4e4;
+      background: #141414;
+      border: 1px solid #2a3441;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      background: #1c2430;
+      border: 1px solid #324358;
+      color: #c7ddf7;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+    }
+    .pill.ok {
+      background: #1b2e22;
+      border-color: #3a6b4a;
+      color: #8ce3a4;
+    }
+    .pill.warn {
+      background: #332916;
+      border-color: #6e5525;
+      color: #ffcf70;
+    }
+    .pill.err {
+      background: #331919;
+      border-color: #6e2b2b;
+      color: #f28b82;
+    }
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .role-box {
+      background: #151515;
+      border: 1px solid #2c2c2c;
+      padding: 10px;
+    }
+    .role-title {
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: #ffcc66;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #262626;
+      padding-bottom: 4px;
+    }
+    .set-entry {
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      background: #191c22;
+      border-left: 3px solid #6fcf8b;
+      font-size: 0.76rem;
+      line-height: 1.4;
+    }
+    .set-entry.has-issue {
+      border-left-color: #f28b82;
+    }
+    .issue-line {
+      color: #f28b82;
+      font-size: 0.73rem;
+      margin-top: 3px;
+    }
+    .warn-line {
+      color: #ffcf70;
+      font-size: 0.73rem;
+      margin-top: 2px;
+    }
+    .muted {
+      color: #9aa0a6;
+    }
+  </style>
+</head>
+<body>
+  <h1>Custom Set &amp; Sample Team Pokepaste Parser</h1>
+
+  <div class="status" id="statusBar">
+    Paste one or more PokéPaste URLs or Showdown sets below, optionally load a custom Mod Dex JSON (or banlist) to validate species, items, abilities, and moves, then parse into a role compendium or calculator set file.
+  </div>
+
+  <div class="card">
+    <div class="card-title">1. Mod Data &amp; Validation Rules (Optional)</div>
+    <div class="row">
+      <label class="grow">Mod Name (for Calc Sets):
+        <input type="text" id="modNameInput" class="w-full" placeholder="Ex: Deltamon">
+      </label>
+      <label class="grow">Load Mod Dex / Rules JSON File:
+        <input type="file" id="modJsonFile" accept=".json,application/json">
+      </label>
+      <label>Starter Preset:
+        <select id="presetSelect">
+          <option value="none">Generic Showdown Format (No Custom Dex)</option>
+          <option value="sample_mod">Sample Pet Mod Roster &amp; Banlist</option>
+        </select>
+      </label>
+      <button type="button" id="loadSamplePasteBtn">Load Sample Paste</button>
+    </div>
+    <div class="row">
+      <label class="grow">Banned Species / Items / Moves (comma-separated):
+        <input type="text" id="banlistInput" class="w-full" placeholder="Ex: Baton Pass, Shedinja, Leftovers">
+      </label>
+      <label>
+        <input type="checkbox" id="strictEvCheck" checked> Flag EVs &gt; 508 or &gt; 252 per stat
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">2. Fetch PokéPaste Links (One Per Line) or Paste Showdown Sets</div>
+    <div style="margin-bottom:8px;">
+      <textarea id="pokepasteUrlsInput" class="urls-box w-full" placeholder="Paste one or more PokéPaste URLs (one per line, or separated by spaces/commas):&#10;https://pokepast.es/xxxxxxxxxxxx&#10;https://pokepast.es/yyyyyyyyyyyy"></textarea>
+      <div class="row" style="margin-top:6px;">
+        <button type="button" id="fetchPokepasteBtn">Fetch All PokéPastes</button>
+        <label>
+          <input type="checkbox" id="appendFetchedCheck" checked> Append to existing text box
+        </label>
+      </div>
+    </div>
+    <textarea id="pasteInput" class="paste-box w-full" placeholder="Paste one or multiple Showdown sets or Pokepaste blocks here...&#10;&#10;Example:&#10;Azerus @ Choice Band&#10;Ability: Rough Skin&#10;Tera Type: Steel&#10;EVs: 252 Atk / 4 Def / 252 Spe&#10;Jolly Nature&#10;- Earthquake&#10;- Scale Shot&#10;- Swords Dance&#10;- Stealth Rock"></textarea>
+    <div class="row" style="margin-top:8px;">
+      <button type="button" class="primary" id="parseBtn">Parse &amp; Validate Sets</button>
+      <button type="button" id="exportShowdownBtn">Export Clean Showdown Sets</button>
+      <button type="button" id="exportJsonBtn">Export Structured JSON</button>
+      <button type="button" id="exportCalcSetsBtn">Export Calc Sets JS</button>
+      <button type="button" id="copyOutBtn">Copy Output</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">3. Formatted Export Output</div>
+    <textarea id="outputBox" class="out-box w-full" spellcheck="false" placeholder="Parsed Showdown sets, JSON, or universal-damage-calc set definitions will appear here..."></textarea>
+  </div>
+
+  <div class="card">
+    <div class="card-title">4. Role Compendium &amp; Validation Summary</div>
+    <div class="stats-strip" id="summaryStrip">
+      <span class="pill">Sets Parsed: 0</span>
+    </div>
+    <div class="role-grid" id="roleGrid">
+      <div class="muted">No sets parsed yet.</div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_MOD_DATA = {
+      name: "Sample Pet Mod",
+      species: {
+        "azerus": { name: "Azerus", types: ["Dragon", "Ground"], abilities: ["Sand Veil", "Rough Skin"], moves: ["earthquake", "scaleshot", "swordsdance", "stealthrock", "ironhead", "spikes"] },
+        "garchomp": { name: "Garchomp", types: ["Dragon", "Ground"], abilities: ["Sand Veil", "Rough Skin"], moves: ["earthquake", "scaleshot", "swordsdance", "stealthrock", "ironhead", "spikes"] },
+        "corviknight": { name: "Corviknight", types: ["Flying", "Steel"], abilities: ["Pressure", "Unnerve", "Mirror Armor"], moves: ["defog", "uturn", "bravebird", "roost", "bodypress", "irondefense"] },
+        "heatran": { name: "Heatran", types: ["Fire", "Steel"], abilities: ["Flash Fire", "Flame Body"], moves: ["magmastorm", "earthpower", "taunt", "stealthrock", "protect", "flashcannon"] },
+        "dragapult": { name: "Dragapult", types: ["Dragon", "Ghost"], abilities: ["Clear Body", "Infiltrator", "Cursed Body"], moves: ["shadowball", "dracometeor", "uturn", "willowisp", "hex", "thunderwave"] }
+      },
+      banned: ["shedinja", "batonpass"]
+    };
+
+    const SAMPLE_PASTE = `Azerus @ Choice Band
+Ability: Rough Skin
+EVs: 252 Atk / 4 Def / 252 Spe
+Jolly Nature
+- Earthquake
+- Scale Shot
+- Swords Dance
+- Stealth Rock
+
+Corviknight @ Rocky Helmet
+Ability: Mirror Armor
+EVs: 248 HP / 252 Def / 8 SpD
+Impish Nature
+- Defog
+- U-turn
+- Body Press
+- Roost
+
+Dragapult @ Choice Specs
+Ability: Infiltrator
+EVs: 252 SpA / 4 SpD / 252 Spe
+Timid Nature
+- Shadow Ball
+- Draco Meteor
+- U-turn
+- Will-O-Wisp`;
+
+    let MOD_RULES = null;
+    let PARSED_SETS = [];
+
+    function toId(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function extractPokepasteUrls(rawBlock) {
+      const matches = String(rawBlock || "").match(/https?:\/\/[^\s,]+/gi) || [];
+      const cleaned = matches
+        .map(u => u.replace(/[),.;]+$/, "").trim())
+        .filter(Boolean);
+      return Array.from(new Set(cleaned));
+    }
+
+    function normalizePokepasteRawUrl(rawUrl) {
+      const trimmed = String(rawUrl || "").trim();
+      if (!trimmed) return "";
+      const match = trimmed.match(/^https?:\/\/(?:www\.)?pokepast\.es\/([a-zA-Z0-9_-]+)(?:\/.*)?$/);
+      if (match) {
+        return `https://pokepast.es/${match[1]}/raw`;
+      }
+      return trimmed.endsWith("/raw") ? trimmed : `${trimmed.replace(/\/+$/, "")}/raw`;
+    }
+
+    async function fetchTextWithFallback(rawUrl) {
+      const targetUrl = normalizePokepasteRawUrl(rawUrl);
+      const candidates = [
+        targetUrl,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+      ];
+
+      let lastErr = null;
+      for (const candidate of candidates) {
+        try {
+          const res = await fetch(candidate);
+          if (!res.ok) {
+            lastErr = new Error(`HTTP ${res.status}`);
+            continue;
+          }
+          const text = await res.text();
+          if (text && text.trim() && !text.trim().startsWith("<!DOCTYPE html>")) {
+            return { text, sourceUrl: candidate };
+          }
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw new Error(lastErr ? lastErr.message : "Could not fetch PokéPaste URL directly.");
+    }
+
+    async function handleFetchPokepastes() {
+      const statusEl = document.getElementById("statusBar");
+      const urlsInput = document.getElementById("pokepasteUrlsInput");
+      const urls = extractPokepasteUrls(urlsInput.value);
+
+      if (!urls.length) {
+        statusEl.textContent = "Paste one or more PokéPaste URLs (e.g., https://pokepast.es/...) first.";
+        return;
+      }
+
+      statusEl.textContent = `Fetching ${urls.length} PokéPaste link(s)...`;
+
+      const loadedBlocks = [];
+      const blockedEndpoints = [];
+
+      for (const rawUrl of urls) {
+        const rawEndpoint = normalizePokepasteRawUrl(rawUrl);
+        try {
+          const { text } = await fetchTextWithFallback(rawUrl);
+          loadedBlocks.push(text.trim());
+        } catch (err) {
+          blockedEndpoints.push(`${rawEndpoint} (${err.message})`);
+        }
+      }
+
+      if (loadedBlocks.length) {
+        const combinedNew = loadedBlocks.join("\n\n");
+        const pasteBox = document.getElementById("pasteInput");
+        const append = document.getElementById("appendFetchedCheck").checked;
+        if (append && pasteBox.value.trim()) {
+          pasteBox.value = `${pasteBox.value.trim()}\n\n${combinedNew}`;
+        } else {
+          pasteBox.value = combinedNew;
+        }
+        runParse();
+      }
+
+      if (!blockedEndpoints.length) {
+        statusEl.textContent =
+          `Loaded and parsed ${loadedBlocks.length} of ${urls.length} PokéPaste link(s) (${PARSED_SETS.length} total set(s)).`;
+      } else if (loadedBlocks.length) {
+        statusEl.textContent =
+          `Loaded ${loadedBlocks.length} of ${urls.length} link(s). Blocked on ${blockedEndpoints.length}: ${blockedEndpoints.join("; ")}. Open blocked /raw URL(s) in a tab and paste manually if needed.`;
+      } else {
+        statusEl.textContent =
+          `Direct browser fetch was blocked for all ${urls.length} link(s): ${blockedEndpoints.join("; ")}. Open the /raw URL(s) in a tab, copy the text, and paste below.`;
+      }
+    }
+
+    function classifyRole(setObj) {
+      const moveIds = new Set(setObj.moves.map(toId));
+      const hasHazard = ["stealthrock", "spikes", "toxicspikes", "stickyweb"].some(m => moveIds.has(m));
+      const hasHazardClear = ["defog", "rapidspin", "tidyup", "mortalspin", "courtchange"].some(m => moveIds.has(m));
+      const hasSetup = ["swordsdance", "nastyplot", "calmmind", "dragondance", "quiverdance", "shellsmash", "bulkup", "irondefense", "agility", "victorydance", "coil"].some(m => moveIds.has(m));
+      const hasPivot = ["uturn", "voltswitch", "flipturn", "partingshot", "teleport", "batonpass"].some(m => moveIds.has(m));
+      const hasRecovery = ["roost", "recover", "slackoff", "softboiled", "synthesis", "moonlight", "morningsun", "shoreup", "strengthsap", "wish", "rest"].some(m => moveIds.has(m));
+      const itemId = toId(setObj.item);
+
+      if (hasSetup && (itemId.includes("lifeorb") || itemId.includes("heavydutyboots") || itemId.includes("lumberry") || itemId.includes("focussash") || setObj.moves.length >= 2)) {
+        return "Setup Sweepers";
+      }
+      if (hasHazard || hasHazardClear) {
+        return "Hazard Control";
+      }
+      if (hasPivot) {
+        return "Pivots";
+      }
+      if (hasRecovery || itemId.includes("leftovers") || itemId.includes("rockyhelmet") || itemId.includes("assaultvest")) {
+        return "Walls & Utility";
+      }
+      if (itemId.includes("choiceband") || itemId.includes("choicespecs") || itemId.includes("choicescarf")) {
+        return "Wallbreakers & Revenge Killers";
+      }
+      return "Flexible / General Sets";
+    }
+
+    function parsePokepasteText(rawText) {
+      const blocks = String(rawText || "")
+        .replace(/\r\n/g, "\n")
+        .split(/\n\s*\n+/)
+        .map(b => b.trim())
+        .filter(Boolean);
+
+      const sets = [];
+      for (const block of blocks) {
+        const lines = block.split("\n").map(l => l.trim()).filter(Boolean);
+        if (!lines.length) continue;
+
+        const firstLine = lines[0];
+        let speciesPart = firstLine;
+        let item = "";
+        const atSplit = firstLine.split(" @ ");
+        if (atSplit.length > 1) {
+          speciesPart = atSplit[0].trim();
+          item = atSplit.slice(1).join(" @ ").trim();
+        }
+
+        let nickname = "";
+        let species = speciesPart;
+        const parenMatch = speciesPart.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+        if (parenMatch) {
+          const inner = parenMatch[2].trim();
+          if (inner !== "M" && inner !== "F") {
+            nickname = parenMatch[1].trim();
+            species = inner;
+          } else {
+            species = parenMatch[1].trim();
+          }
+        }
+        species = species.replace(/\s*\([MF]\)\s*$/i, "").trim();
+
+        const setObj = {
+          nickname,
+          species,
+          speciesId: toId(species),
+          item,
+          ability: "",
+          teraType: "",
+          nature: "",
+          evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
+          moves: [],
+          errors: [],
+          warnings: []
+        };
+
+        for (let i = 1; i < lines.length; i++) {
+          const line = lines[i];
+          if (/^Ability:\s*/i.test(line)) {
+            setObj.ability = line.replace(/^Ability:\s*/i, "").trim();
+          } else if (/^Tera Type:\s*/i.test(line)) {
+            setObj.teraType = line.replace(/^Tera Type:\s*/i, "").trim();
+          } else if (/^EVs:\s*/i.test(line)) {
+            const evStr = line.replace(/^EVs:\s*/i, "").trim();
+            evStr.split("/").forEach(part => {
+              const m = part.trim().match(/^(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)$/i);
+              if (m) {
+                const statKey = m[2].toLowerCase();
+                setObj.evs[statKey] = parseInt(m[1], 10);
+              }
+            });
+          } else if (/Nature$/i.test(line)) {
+            setObj.nature = line.replace(/\s+Nature$/i, "").trim();
+          } else if (/^[-*]\s*/.test(line)) {
+            const mv = line.replace(/^[-*]\s*/, "").trim();
+            if (mv) setObj.moves.push(mv);
+          }
+        }
+
+        if (!setObj.species) {
+          setObj.errors.push("Missing species name.");
+        }
+        if (!setObj.moves.length) {
+          setObj.warnings.push("No moves parsed.");
+        }
+
+        const evValues = Object.values(setObj.evs);
+        const evSum = evValues.reduce((a, b) => a + b, 0);
+        if (document.getElementById("strictEvCheck").checked) {
+          if (evSum > 508) {
+            setObj.errors.push(`EV total is ${evSum} (> 508).`);
+          }
+          evValues.forEach((v, idx) => {
+            const labels = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
+            if (v > 252) {
+              setObj.errors.push(`${labels[idx]} EV is ${v} (> 252).`);
+            }
+          });
+        }
+
+        const customBanIds = new Set(
+          (document.getElementById("banlistInput").value || "")
+            .split(",")
+            .map(s => toId(s))
+            .filter(Boolean)
+        );
+        if (MOD_RULES && Array.isArray(MOD_RULES.banned)) {
+          MOD_RULES.banned.forEach(b => customBanIds.add(toId(b)));
+        }
+
+        if (customBanIds.has(setObj.speciesId)) {
+          setObj.errors.push(`Species "${setObj.species}" is banned.`);
+        }
+        if (setObj.item && customBanIds.has(toId(setObj.item))) {
+          setObj.errors.push(`Item "${setObj.item}" is banned.`);
+        }
+        setObj.moves.forEach(mv => {
+          if (customBanIds.has(toId(mv))) {
+            setObj.errors.push(`Move "${mv}" is banned.`);
+          }
+        });
+
+        if (MOD_RULES && MOD_RULES.species) {
+          const dexEntry = MOD_RULES.species[setObj.speciesId];
+          if (!dexEntry) {
+            setObj.warnings.push(`Species "${setObj.species}" not found in loaded Mod Dex.`);
+          } else {
+            if (setObj.ability && Array.isArray(dexEntry.abilities) && dexEntry.abilities.length) {
+              const allowedAbilIds = new Set(dexEntry.abilities.map(toId));
+              if (!allowedAbilIds.has(toId(setObj.ability))) {
+                setObj.errors.push(`Ability "${setObj.ability}" is not listed for ${dexEntry.name || setObj.species}.`);
+              }
+            }
+            if (Array.isArray(dexEntry.moves) && dexEntry.moves.length) {
+              const allowedMoveIds = new Set(dexEntry.moves.map(toId));
+              setObj.moves.forEach(mv => {
+                if (!allowedMoveIds.has(toId(mv))) {
+                  setObj.errors.push(`Move "${mv}" is not in ${dexEntry.name || setObj.species}'s mod learnset.`);
+                }
+              });
+            }
+          }
+        }
+
+        setObj.role = classifyRole(setObj);
+        sets.push(setObj);
+      }
+      return sets;
+    }
+
+    function formatShowdownSet(s) {
+      const header = s.item ? `${s.species} @ ${s.item}` : s.species;
+      const lines = [header];
+      if (s.ability) lines.push(`Ability: ${s.ability}`);
+      if (s.teraType) lines.push(`Tera Type: ${s.teraType}`);
+      const evParts = [];
+      const order = [["hp", "HP"], ["atk", "Atk"], ["def", "Def"], ["spa", "SpA"], ["spd", "SpD"], ["spe", "Spe"]];
+      order.forEach(([k, lbl]) => {
+        if (s.evs[k] > 0) evParts.push(`${s.evs[k]} ${lbl}`);
+      });
+      if (evParts.length) lines.push(`EVs: ${evParts.join(" / ")}`);
+      if (s.nature) lines.push(`${s.nature} Nature`);
+      s.moves.forEach(m => lines.push(`- ${m}`));
+      return lines.join("\n");
+    }
+
+    function buildCalcSetKey(s, idx, modName) {
+      const baseTag = s.nickname || s.item || `Set ${idx + 1}`;
+      const suffix = modName ? `${baseTag} ${modName}` : baseTag;
+      return `${s.species} (${suffix})`;
+    }
+
+    function renderCompendiumAndSummary(sets) {
+      const strip = document.getElementById("summaryStrip");
+      const grid = document.getElementById("roleGrid");
+      const invalidCount = sets.filter(s => s.errors.length > 0).length;
+      const warnCount = sets.filter(s => s.warnings.length > 0).length;
+
+      strip.innerHTML = `
+        <span class="pill">Sets Parsed: ${sets.length}</span>
+        <span class="pill ${invalidCount ? "err" : "ok"}">Invalid Sets: ${invalidCount}</span>
+        <span class="pill ${warnCount ? "warn" : "ok"}">Warnings: ${warnCount}</span>
+      `;
+
+      if (!sets.length) {
+        grid.innerHTML = `<div class="muted">No sets found in input.</div>`;
+        return;
+      }
+
+      const grouped = new Map();
+      sets.forEach(s => {
+        if (!grouped.has(s.role)) grouped.set(s.role, []);
+        grouped.get(s.role).push(s);
+      });
+
+      grid.innerHTML = Array.from(grouped.entries()).map(([role, items]) => `
+        <div class="role-box">
+          <div class="role-title">${role} (${items.length})</div>
+          ${items.map(s => `
+            <div class="set-entry ${s.errors.length ? "has-issue" : ""}">
+              <div><strong>${s.species}</strong>${s.item ? ` @ ${s.item}` : ""}</div>
+              <div class="muted">${s.ability || "No Ability"}${s.nature ? ` · ${s.nature}` : ""}</div>
+              <div>${s.moves.join(", ") || "No Moves"}</div>
+              ${s.errors.map(e => `<div class="issue-line">✖ ${e}</div>`).join("")}
+              ${s.warnings.map(w => `<div class="warn-line">⚠ ${w}</div>`).join("")}
+            </div>
+          `).join("")}
+        </div>
+      `).join("");
+    }
+
+    function runParse() {
+      const raw = document.getElementById("pasteInput").value;
+      PARSED_SETS = parsePokepasteText(raw);
+      renderCompendiumAndSummary(PARSED_SETS);
+      document.getElementById("outputBox").value = PARSED_SETS.map(formatShowdownSet).join("\n\n");
+      document.getElementById("statusBar").textContent =
+        `Parsed ${PARSED_SETS.length} set(s). ${PARSED_SETS.filter(s => s.errors.length).length} error(s) detected.`;
+    }
+
+    document.getElementById("fetchPokepasteBtn").addEventListener("click", handleFetchPokepastes);
+
+    document.getElementById("parseBtn").addEventListener("click", runParse);
+
+    document.getElementById("loadSamplePasteBtn").addEventListener("click", () => {
+      document.getElementById("pasteInput").value = SAMPLE_PASTE;
+      runParse();
+    });
+
+    document.getElementById("presetSelect").addEventListener("change", e => {
+      if (e.target.value === "sample_mod") {
+        MOD_RULES = SAMPLE_MOD_DATA;
+        document.getElementById("statusBar").textContent = `Loaded "${SAMPLE_MOD_DATA.name}" sample Dex & banlist.`;
+      } else {
+        MOD_RULES = null;
+        document.getElementById("statusBar").textContent = "Cleared custom Mod Dex rules.";
+      }
+      if (PARSED_SETS.length) runParse();
+    });
+
+    document.getElementById("modJsonFile").addEventListener("change", async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        MOD_RULES = JSON.parse(text);
+        document.getElementById("statusBar").textContent = `Loaded Mod Dex JSON from "${file.name}".`;
+        if (PARSED_SETS.length) runParse();
+      } catch (err) {
+        document.getElementById("statusBar").textContent = `Failed to parse JSON: ${err.message}`;
+      }
+    });
+
+    document.getElementById("exportShowdownBtn").addEventListener("click", () => {
+      if (!PARSED_SETS.length) runParse();
+      document.getElementById("outputBox").value = PARSED_SETS.map(formatShowdownSet).join("\n\n");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      if (!PARSED_SETS.length) runParse();
+      document.getElementById("outputBox").value = JSON.stringify(PARSED_SETS, null, 2);
+    });
+
+    document.getElementById("exportCalcSetsBtn").addEventListener("click", () => {
+      if (!PARSED_SETS.length) runParse();
+      const modName = (document.getElementById("modNameInput").value || "").trim();
+      const calcObj = {};
+      PARSED_SETS.forEach((s, idx) => {
+        if (!s.species) return;
+        const setKey = buildCalcSetKey(s, idx, modName);
+        calcObj[setKey] = {
+          species: s.species,
+          level: 100,
+          ability: s.ability || undefined,
+          item: s.item || undefined,
+          nature: s.nature || undefined,
+          evs: {
+            hp: s.evs.hp,
+            at: s.evs.atk,
+            df: s.evs.def,
+            sa: s.evs.spa,
+            sd: s.evs.spd,
+            sp: s.evs.spe
+          },
+          moves: s.moves
+        };
+      });
+      document.getElementById("outputBox").value = `window.CUSTOM_CALC_SETS = ${JSON.stringify(calcObj, null, 2)};`;
+    });
+
+    document.getElementById("copyOutBtn").addEventListener("click", async () => {
+      const out = document.getElementById("outputBox").value;
+      if (!out) return;
+      try { await navigator.clipboard.writeText(out); } catch {}
+      document.getElementById("statusBar").textContent = "Copied export output to clipboard.";
+    });
+  </script>
+</body>
+</html>
