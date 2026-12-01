@@ -157,22 +157,26 @@
   <h1>Damage Calc <code>species.ts</code> Multi-Mod Generator</h1>
 
   <div class="status" id="statusBar">
-    Enter a Mod Folder Name and paste <code>pokedex.ts</code> or fetch from GitHub.
+    Ready. Click <strong>Fetch All scoopapa/DH2 Mods</strong>, paste a GitHub folder URL, or paste <code>pokedex.ts</code>.
   </div>
 
   <!-- 1. ADD / IMPORT MODS -->
   <div class="card">
-    <div class="card-title">1. Paste pokedex.ts or Fetch from GitHub</div>
+    <div class="card-title">1. Fetch Mod Folder(s) from GitHub or Paste pokedex.ts</div>
     <div class="row">
+      <button type="button" class="accent" id="fetchDh2AllBtn">Fetch All scoopapa/DH2 Mods</button>
       <label style="width:210px;">Mod Folder Name:
-        <input type="text" id="modFolderNameInput" style="width:115px;" value="" placeholder="ModName">
+        <input type="text" id="modFolderNameInput" style="width:115px;" value="" placeholder="Auto = Folder">
       </label>
       <label class="grow">GitHub Folder URL:
-        <input type="text" id="githubFolderInput" class="w-full" value="https://github.com/scoopapa/DH2/tree/main/data/mods" placeholder="https://github.com/owner/repo/tree/main/data/mods">
+        <input type="text" id="githubFolderInput" class="w-full" value="" placeholder="https://github.com/scoopapa/DH2/tree/main/data/mods">
       </label>
-      <button type="button" class="primary" id="addGithubModBtn">Fetch Mod(s) from GitHub</button>
+      <button type="button" class="primary" id="addGithubModBtn">Fetch URL</button>
     </div>
     <div class="row">
+      <label class="grow">Optional GitHub Token:
+        <input type="password" id="githubTokenInput" class="w-full" value="" placeholder="ghp_... (optional, raises API rate limit)">
+      </label>
     </div>
 
     <details class="ts-collapse" open>
@@ -220,6 +224,8 @@
   </div>
 
   <script>
+    const DH2_MODS_URL = "https://github.com/scoopapa/DH2/tree/main/data/mods";
+
     const STOCK_ABILITIES = new Set([
       "adaptability", "aerilate", "aftermath", "airlock", "analytic", "angerpoint",
       "angershell", "anticipation", "arenatrap", "armortail", "aromaveil", "asone",
@@ -616,59 +622,121 @@
       return null;
     }
 
-    async function fetchModsViaGitTree(rawUrl, explicitFolderName, token, onProgress) {
+    async function resolveDefaultBranch(owner, repo, preferredRef, headers) {
+      if (preferredRef && preferredRef !== "HEAD") return preferredRef;
+      try {
+        const repoRes = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers });
+        if (repoRes.ok) {
+          const repoJson = await repoRes.json();
+          if (repoJson.default_branch) return repoJson.default_branch;
+        }
+      } catch {}
+      return "main";
+    }
+
+    async function getPokedexPathsFromTree(owner, repo, ref, normalizedRoot, headers, onProgress) {
+      const branchesToTry = [ref, "main", "master"].filter((v, i, a) => v && a.indexOf(v) === i);
+      let lastError = null;
+
+      for (const branch of branchesToTry) {
+        try {
+          const treeUrl = `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`;
+          const res = await fetch(treeUrl, { headers });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.tree)) {
+              const blobs = data.tree.filter(node => {
+                if (node.type !== "blob") return false;
+                if (normalizedRoot && !node.path.startsWith(`${normalizedRoot}/`)) return false;
+                const fileName = node.path.split("/").pop() || "";
+                return /^pokedex\.(ts|js|json)$/i.test(fileName);
+              });
+              return { branch, blobs: blobs.map(b => b.path) };
+            }
+          } else {
+            lastError = new Error(`GitHub Tree API HTTP ${res.status}`);
+          }
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      // Fallback when REST tree API is rate-limited: inspect contents of normalizedRoot
+      const contentsUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${normalizedRoot}`;
+      const cRes = await fetch(contentsUrl, { headers });
+      if (!cRes.ok) {
+        throw lastError || new Error(`GitHub API HTTP ${cRes.status}`);
+      }
+      const items = await cRes.json();
+      if (!Array.isArray(items)) {
+        throw new Error("Unexpected directory listing.");
+      }
+
+      const candidatePaths = [];
+      const subdirs = items.filter(i => i.type === "dir");
+      const directDex = items.filter(i => i.type === "file" && /^pokedex\.(ts|js|json)$/i.test(i.name));
+      directDex.forEach(f => candidatePaths.push(f.path));
+
+      let checked = 0;
+      for (const d of subdirs) {
+        checked++;
+        if (onProgress) onProgress(checked, subdirs.length, `${d.name}/pokedex.ts`, candidatePaths.length);
+        for (const ext of ["ts", "js", "json"]) {
+          const p = d.path ? `${d.path}/pokedex.${ext}` : `pokedex.${ext}`;
+          const rawTestUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encodeURIComponent(ref || "main")}/${p}`;
+          try {
+            const r = await fetch(rawTestUrl, { method: "HEAD" });
+            if (r.ok) {
+              candidatePaths.push(p);
+              break;
+            }
+          } catch {}
+        }
+      }
+
+      return { branch: ref || "main", blobs: candidatePaths };
+    }
+
+    async function fetchModsFromGithubUrl(rawUrl, explicitFolderName, token, onProgress) {
       const info = parseGithubFolderUrl(rawUrl);
       if (!info) throw new Error("Invalid GitHub folder URL.");
 
       const headers = { Accept: "application/vnd.github+json" };
       if (token) headers.Authorization = `Bearer ${token}`;
 
-      const branchRef = info.ref && info.ref !== "HEAD" ? info.ref : "main";
-      let res = await fetch(
-        `https://api.github.com/repos/${info.owner}/${info.repo}/git/trees/${encodeURIComponent(branchRef)}?recursive=1`,
-        { headers }
-      );
-      let effectiveRef = branchRef;
-      if (res.status === 404 && branchRef === "main") {
-        effectiveRef = "master";
-        res = await fetch(
-          `https://api.github.com/repos/${info.owner}/${info.repo}/git/trees/master?recursive=1`,
-          { headers }
-        );
-      }
-      if (!res.ok) throw new Error(`GitHub Tree API HTTP ${res.status}`);
-
-      const treeData = await res.json();
-      if (!Array.isArray(treeData.tree)) throw new Error("Invalid GitHub tree payload.");
-
+      const branch = await resolveDefaultBranch(info.owner, info.repo, info.ref, headers);
       const normalizedRoot = info.path.replace(/^\/+|\/+$/g, "");
-      const dexBlobs = treeData.tree.filter(node => {
-        if (node.type !== "blob") return false;
-        if (normalizedRoot && !node.path.startsWith(`${normalizedRoot}/`)) return false;
-        const baseName = node.path.split("/").pop() || "";
-        return /^pokedex\.(ts|js|json)$/i.test(baseName);
-      });
 
-      if (!dexBlobs.length) {
-        throw new Error(`No pokedex files found under "${normalizedRoot || "/"}".`);
+      const { branch: effectiveBranch, blobs } = await getPokedexPathsFromTree(
+        info.owner,
+        info.repo,
+        branch,
+        normalizedRoot,
+        headers,
+        onProgress
+      );
+
+      if (!blobs.length) {
+        throw new Error(`No pokedex.ts files found under "${normalizedRoot || "/"}".`);
       }
 
       const collected = [];
       let completed = 0;
-      const concurrency = 8;
+      const concurrency = 10;
       let cursor = 0;
 
       async function worker() {
-        while (cursor < dexBlobs.length) {
-          const blobNode = dexBlobs[cursor++];
-          const relPath = normalizedRoot ? blobNode.path.slice(normalizedRoot.length + 1) : blobNode.path;
+        while (cursor < blobs.length) {
+          const blobPath = blobs[cursor++];
+          const relPath = normalizedRoot ? blobPath.slice(normalizedRoot.length + 1) : blobPath;
           const parts = relPath.split("/");
-          const folderName = explicitFolderName && dexBlobs.length === 1
+          // Mod name is always the exact mod folder name (unless a single-mod override is entered)
+          const folderName = (explicitFolderName && blobs.length === 1)
             ? explicitFolderName
             : (parts.length > 1 ? parts[0] : (normalizedRoot.split("/").pop() || info.repo));
 
           try {
-            const rawUrl = `https://raw.githubusercontent.com/${info.owner}/${info.repo}/${encodeURIComponent(effectiveRef)}/${blobNode.path}`;
+            const rawUrl = `https://raw.githubusercontent.com/${info.owner}/${info.repo}/${encodeURIComponent(effectiveBranch)}/${blobPath}`;
             const rawRes = await fetch(rawUrl);
             if (rawRes.ok) {
               const txt = await rawRes.text();
@@ -680,14 +748,15 @@
               });
             }
           } catch (err) {
-            console.warn(`Skipped ${blobNode.path}:`, err.message);
+            console.warn(`Skipped ${blobPath}:`, err.message);
           }
+
           completed++;
-          if (onProgress) onProgress(completed, dexBlobs.length, folderName, collected.length);
+          if (onProgress) onProgress(completed, blobs.length, blobPath, collected.length);
         }
       }
 
-      await Promise.all(Array.from({ length: Math.min(concurrency, dexBlobs.length) }, worker));
+      await Promise.all(Array.from({ length: Math.min(concurrency, blobs.length) }, worker));
       return collected;
     }
 
@@ -719,25 +788,41 @@
       }
     });
 
-    document.getElementById("addGithubModBtn").addEventListener("click", async () => {
-      const url = document.getElementById("githubFolderInput").value.trim();
-      const explicitName = document.getElementById("modFolderNameInput").value.trim();
+    async function runGithubFetch(url, explicitName) {
       const token = document.getElementById("githubTokenInput").value.trim();
       if (!url) return setStatus("Enter a GitHub folder URL first.");
 
-      setStatus(`Fetching repository tree for ${url}...`);
+      setStatus(`Scanning pokedex.ts files in ${url}...`);
       try {
-        const records = await fetchModsViaGitTree(url, explicitName, token, (done, total, curName, foundCount) => {
-          setStatus(`Fetching pokedex files: ${done}/${total} (latest: ${curName}, parsed mods: ${foundCount})...`);
-        });
+        const records = await fetchModsFromGithubUrl(
+          url,
+          explicitName,
+          token,
+          (scanned, totalFiles, currentFile, parsedModsCount) => {
+            setStatus(
+              `Scanning pokedex.ts files: ${scanned} / ${totalFiles} | Current: ${currentFile} | Loaded mods: ${parsedModsCount}`
+            );
+          }
+        );
         records.forEach(rec => {
           SELECTED_MOD_IDX = upsertMod(rec);
         });
         generateOutput();
-        setStatus(`Loaded ${records.length} mod(s). Total mods in workspace: ${WORKSPACE_MODS.length}.`);
+        setStatus(`Done. Loaded ${records.length} mod(s) from GitHub. Total mods in workspace: ${WORKSPACE_MODS.length}.`);
       } catch (err) {
         setStatus(`GitHub Error: ${err.message}`);
       }
+    }
+
+    document.getElementById("fetchDh2AllBtn").addEventListener("click", async () => {
+      document.getElementById("githubFolderInput").value = DH2_MODS_URL;
+      await runGithubFetch(DH2_MODS_URL, "");
+    });
+
+    document.getElementById("addGithubModBtn").addEventListener("click", async () => {
+      const url = document.getElementById("githubFolderInput").value.trim();
+      const explicitName = document.getElementById("modFolderNameInput").value.trim();
+      await runGithubFetch(url, explicitName);
     });
 
     document.getElementById("clearAllModsBtn").addEventListener("click", () => {
