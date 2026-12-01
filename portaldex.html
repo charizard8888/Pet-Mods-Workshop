@@ -198,17 +198,28 @@
       });
     }
 
+    function normalizeTargetBase(rawTarget) {
+      const trimmed = (rawTarget || './index.html').trim();
+      const withoutHash = trimmed.split('#')[0];
+      try {
+        const resolved = new URL(withoutHash, window.location.href);
+        resolved.search = '';
+        return resolved.toString();
+      } catch {
+        return withoutHash.split('?')[0] || './index.html';
+      }
+    }
+
     function buildLink() {
       const status = document.getElementById('statusBar');
       const payload = collectPayload();
-      const base = (document.getElementById('targetAppUrl').value || './index.html').trim();
+      const base = normalizeTargetBase(document.getElementById('targetAppUrl').value);
       if (!payload.u) {
         status.textContent = 'Enter a Google Sheet URL (or choose a preset) first.';
         return '';
       }
       const encoded = encodeState(payload);
-      const sep = base.includes('#') ? '&' : '#';
-      const fullUrl = `${base}${sep}mod=${encoded}`;
+      const fullUrl = `${base}#mod=${encoded}`;
       document.getElementById('shareUrlBox').value = fullUrl;
       status.textContent = `Built portal link (${fullUrl.length} chars, ${Object.keys(payload.m).length} mapped fields).`;
       return fullUrl;
@@ -266,6 +277,14 @@
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
     });
     document.getElementById('decodeLinkBtn').addEventListener('click', decodeBoxUrl);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#mod=')) {
+        document.getElementById('shareUrlBox').value = window.location.href;
+        decodeBoxUrl();
+      }
+    });
   </script>
 </body>
 </html>
