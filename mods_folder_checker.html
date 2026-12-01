@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pet Mod Folder Typo, Syntax &amp; Calc Readiness Checker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 18px 22px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+      color: #fff;
+    }
+    .card {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #ffcc66;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    label {
+      font-size: 0.8rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], input[type="password"], textarea, select {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 6px 8px;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    input[type="text"]:focus, input[type="password"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #8ab4f8;
+    }
+    .grow { flex: 1 1 220px; }
+    .w-full { width: 100%; }
+    textarea.ts-box {
+      height: 170px;
+      resize: vertical;
+      line-height: 1.35;
+      font-size: 0.75rem;
+      color: #d8e6f8;
+      background: #101216;
+    }
+    button {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 6px 10px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3b3b3b; }
+    button.primary {
+      background: #25382a;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    button.accent {
+      background: #1f2d40;
+      border-color: #8ab4f8;
+      color: #a8c7fa;
+      font-weight: bold;
+    }
+    button.danger {
+      background: #361c1c;
+      border-color: #8f4646;
+      color: #f28b82;
+    }
+    .status {
+      font-size: 0.82rem;
+      color: #a9c4e4;
+      background: #141414;
+      border: 1px solid #2a3441;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+    }
+    .pill {
+      padding: 4px 10px;
+      border: 1px solid #444;
+      background: #1e1e1e;
+    }
+    .pill.err { border-color: #8f4646; color: #f28b82; background: #2c1717; }
+    .pill.warn { border-color: #9e7b2f; color: #ffd666; background: #292214; }
+    .pill.info { border-color: #3c5d87; color: #8ab4f8; background: #16202e; }
+    .pill.ok { border-color: #4f8f63; color: #8ce3a4; background: #16291c; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.77rem;
+      background: #111317;
+    }
+    th, td {
+      border: 1px solid #2e3440;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #1b2028;
+      color: #ffcc66;
+      position: sticky;
+      top: 0;
+    }
+    .sev-ERROR { color: #f28b82; font-weight: bold; }
+    .sev-WARN { color: #ffd666; font-weight: bold; }
+    .sev-INFO { color: #8ab4f8; font-weight: bold; }
+    .table-wrap {
+      max-height: 460px;
+      overflow-y: auto;
+      border: 1px solid #2e3440;
+    }
+    code.inline {
+      background: #232730;
+      padding: 1px 4px;
+      color: #e6edf3;
+    }
+  </style>
+</head>
+<body>
+  <h1>Pet Mod Folder Typo, Syntax &amp; Calc Readiness Checker</h1>
+
+  <div class="status" id="statusBar">
+    Scan a local <code class="inline">data/mods</code> folder, fetch from GitHub (<code class="inline">scoopapa/DH2</code>), or paste <code class="inline">pokedex.ts</code> to audit syntax, typos, types, stats, duplicates, and Showdex/calc compatibility.
+  </div>
+
+  <!-- 1. INPUT SOURCES -->
+  <div class="card">
+    <div class="card-title">1. Load Mod Folder(s) or Paste File</div>
+    <div class="row">
+      <button type="button" class="accent" id="scanDh2Btn">Scan All scoopapa/DH2 Mods</button>
+      <label class="grow">GitHub Folder URL:
+        <input type="text" id="githubUrlInput" class="w-full" value="" placeholder="https://github.com/scoopapa/DH2/tree/main/data/mods">
+      </label>
+      <button type="button" class="primary" id="scanGithubUrlBtn">Scan GitHub URL</button>
+    </div>
+    <div class="row">
+      <label>Local Mods Folder (Offline, Zero Rate Limit):
+        <input type="file" id="localFolderInput" webkitdirectory directory multiple>
+      </label>
+      <label class="grow">Optional GitHub Token:
+        <input type="password" id="githubTokenInput" class="w-full" value="" placeholder="ghp_... (optional)">
+      </label>
+    </div>
+
+    <div class="row" style="margin-top:8px;">
+      <label style="width:220px;">Mod Folder Name:
+        <input type="text" id="pasteModNameInput" style="width:120px;" value="" placeholder="ModFolder">
+      </label>
+      <button type="button" class="primary" id="scanPasteBtn">Audit Pasted pokedex.ts</button>
+      <button type="button" class="danger" id="clearReportBtn">Clear Report</button>
+    </div>
+    <div class="row">
+      <textarea id="pasteBox" class="ts-box w-full" placeholder="Optional: paste pokedex.ts content here to audit immediately..."></textarea>
+    </div>
+  </div>
+
+  <!-- 2. FILTER & EXPORT REPORT -->
+  <div class="card">
+    <div class="card-title">2. Audit Filters &amp; Export</div>
+    <div class="row">
+      <label>Severity:
+        <select id="severityFilter">
+          <option value="ALL">All Issues</option>
+          <option value="ERROR">Errors Only (Breaks Build / Syntax)</option>
+          <option value="WARN">Warnings Only (Typos / Capped Types / Missing Fields)</option>
+          <option value="INFO">Info Only (Custom Abilities / Base PS Fallbacks)</option>
+        </select>
+      </label>
+      <label>Category:
+        <select id="categoryFilter">
+          <option value="ALL">All Categories</option>
+          <option value="SYNTAX">Syntax &amp; Brackets</option>
+          <option value="TYPO">Property &amp; Stat Typos</option>
+          <option value="TYPE">Type Casing, Custom Types &amp; 3+ Types</option>
+          <option value="DUPLICATE">Duplicate Species / Keys</option>
+          <option value="STATS">Missing / Invalid Stats &amp; Weight</option>
+          <option value="ABILITY">Custom / Empty Abilities</option>
+          <option value="FOLDER">Folder / Naming Issues</option>
+        </select>
+      </label>
+      <label class="grow">Search Mod / Species / Message:
+        <input type="text" id="searchFilterInput" class="w-full" value="" placeholder="Filter results...">
+      </label>
+      <button type="button" id="copyReportBtn">Copy Report (TSV)</button>
+      <button type="button" class="accent" id="downloadJsonBtn">Download JSON Report</button>
+    </div>
+
+    <div class="summary-bar" id="summaryBar" style="margin-top:10px;">
+      <span class="pill">Mods Scanned: <strong id="statMods">0</strong></span>
+      <span class="pill">Species Checked: <strong id="statSpecies">0</strong></span>
+      <span class="pill err">Errors: <strong id="statErrors">0</strong></span>
+      <span class="pill warn">Warnings: <strong id="statWarnings">0</strong></span>
+      <span class="pill info">Info: <strong id="statInfos">0</strong></span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:74px;">Severity</th>
+            <th style="width:110px;">Category</th>
+            <th style="width:150px;">Mod / File</th>
+            <th style="width:155px;">Species / Line</th>
+            <th>Issue &amp; Suggested Fix</th>
+          </tr>
+        </thead>
+        <tbody id="reportTableBody">
+          <tr><td colspan="5" style="color:#888;">No audit run yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const DH2_MODS_URL = "https://github.com/scoopapa/DH2/tree/main/data/mods";
+
+    const STANDARD_TYPES = {
+      normal: "Normal",
+      fire: "Fire",
+      water: "Water",
+      electric: "Electric",
+      grass: "Grass",
+      ice: "Ice",
+      fighting: "Fighting",
+      poison: "Poison",
+      ground: "Ground",
+      flying: "Flying",
+      psychic: "Psychic",
+      bug: "Bug",
+      rock: "Rock",
+      ghost: "Ghost",
+      dragon: "Dragon",
+      dark: "Dark",
+      steel: "Steel",
+      fairy: "Fairy"
+    };
+
+    const KNOWN_SPECIES_PROPS = new Set([
+      "num", "name", "species", "types", "genderRatio", "gender", "baseStats", "bs",
+      "abilities", "heightm", "weightkg", "color", "prevo", "evos", "evoType",
+      "evoCondition", "evoItem", "evoLevel", "evoMove", "eggGroups", "canHatch",
+      "otherFormes", "cosmeticFormes", "formeOrder", "baseSpecies", "forme",
+      "requiredItem", "requiredItems", "requiredAbility", "requiredMove",
+      "battleOnly", "changesFrom", "gen", "tier", "doublesTier", "natDexTier",
+      "isNonstandard", "unreleasedHidden", "maleOnlyHidden", "inherit", "copyData",
+      "maxHP", "tags", "mother", "father"
+    ]);
+
+    const PROPERTY_TYPO_SUGGESTIONS = {
+      type: "types",
+      typings: "types",
+      basestats: "baseStats",
+      stats: "baseStats",
+      ability: "abilities",
+      abilties: "abilities",
+      ablities: "abilities",
+      weight: "weightkg",
+      weightkgs: "weightkg",
+      height: "heightm",
+      basespecies: "baseSpecies",
+      otherformes: "otherFormes",
+      otherforms: "otherFormes",
+      formeorder: "formeOrder",
+      formorder: "formeOrder",
+      cosmeticformes: "cosmeticFormes",
+      egggroups: "eggGroups",
+      genderratio: "genderRatio",
+      requireditem: "requiredItem",
+      requireditems: "requiredItems",
+      battleonly: "battleOnly",
+      changesfrom: "changesFrom",
+      isnonstandard: "isNonstandard",
+      inhert: "inherit",
+      inheret: "inherit",
+      nmae: "name",
+      spcies: "species"
+    };
+
+    const STAT_TYPO_SUGGESTIONS = {
+      attack: "atk",
+      at: "atk",
+      defense: "def",
+      defence: "def",
+      df: "def",
+      spatk: "spa",
+      spattack: "spa",
+      specialattack: "spa",
+      sa: "spa",
+      spdef: "spd",
+      spdefense: "spd",
+      specialdefense: "spd",
+      sd: "spd",
+      speed: "spe",
+      sp: "spe",
+      health: "hp"
+    };
+
+    const STOCK_ABILITIES = new Set([
+      "adaptability", "aerilate", "aftermath", "airlock", "analytic", "angerpoint",
+      "angershell", "anticipation", "arenatrap", "armortail", "aromaveil", "asone",
+      "aurabreak", "baddreams", "ballfetch", "battery", "battlearmor", "beadsofruin",
+      "beastboost", "berserk", "bigpecks", "blaze", "bulletproof", "cheekpouch",
+      "chillingneigh", "chlorophyll", "clearbody", "cloudnine", "colorchange",
+      "comatose", "commander", "competitive", "compoundeyes", "contrary", "corrosion",
+      "costar", "cottondown", "cudchew", "curiousmedicine", "cursedbody", "cutecharm",
+      "damp", "dancer", "darkaura", "dauntlessshield", "dazzling", "defeatist",
+      "defiant", "deltastream", "desolateland", "disguise", "download", "dragonsmaw",
+      "drizzle", "drought", "dryskin", "earlybird", "eartheater", "effectspore",
+      "electricsurge", "electromorphosis", "embodyaspect", "emergencyexit", "fairyaura",
+      "filter", "flamebody", "flashfire", "flowergift", "flowerveil", "fluffy",
+      "forecast", "forewarn", "friendguard", "frisk", "fullmetalbody", "furcoat",
+      "galewings", "galvanize", "gluttony", "goodasgold", "gooey", "gorillatactics",
+      "grasspelt", "grassysurge", "grimneigh", "guarddog", "gulpmissile", "guts",
+      "hadronengine", "harvest", "healer", "heatproof", "heavymetal", "honeygather",
+      "hospitality", "hugepower", "hungerswitch", "hustle", "hydration", "hypercutter",
+      "icebody", "icescales", "illuminate", "illusion", "immunity", "imposter",
+      "infiltrator", "innardsout", "innerfocus", "insomnia", "intimidate", "intrepidsword",
+      "ironbarbs", "ironfist", "justified", "keeneye", "klutz", "leafguard", "levitate",
+      "libero", "lightmetal", "lightningrod", "limber", "lingeringaroma", "liquidooze",
+      "liquidvoice", "longreach", "magicbounce", "magicguard", "magician", "magmaarmor",
+      "magnetpull", "marvelscale", "megalauncher", "merciless", "mimicry", "mindseye",
+      "minus", "mirrorarmor", "mistysurge", "moldbreaker", "moody", "motordrive",
+      "moxie", "multiscale", "multitype", "mummy", "myceliummight", "naturalcure",
+      "neuroforce", "neutralizinggas", "normalize", "oblivious", "opportunist", "orichalcumpulse",
+      "overcoat", "overgrow", "owntempo", "parentalbond", "pastelveil", "perishbody",
+      "pickpocket", "pickup", "pixilate", "plus", "poisonheal", "poisonpoint",
+      "poisontouch", "powerconstruct", "powerofalchemy", "powerspot", "prankster", "pressure",
+      "primordialsea", "prismarmor", "propellertail", "protean", "protosynthesis", "psychicsurge",
+      "punkrock", "purepower", "purifyingsalt", "quarkdrive", "queenlymajesty", "quickdraw",
+      "quickfeet", "raindish", "rattled", "receiver", "reckless", "refrigerate",
+      "regenerator", "ripen", "rivalry", "rkssystem", "rockhead", "rockypayload",
+      "roughskin", "runaway", "sandforce", "sandrush", "sandspit", "sandstream",
+      "sandveil", "sapsipper", "scrappy", "screencleaner", "seedsower",
+      "serenegrace", "shadowshield", "shadowtag", "shedskin", "sheerforce", "shellarmor",
+      "shielddust", "simple", "skilllink", "slushrush", "sniper", "snowcloak",
+      "snowwarning", "solarpower", "solidrock", "soulheart", "soundproof", "speedboost",
+      "stakeout", "stall", "stalwart", "stamina", "stancechange", "steadfast",
+      "steamengine", "steelworker", "steelyspirit", "stench", "stickyhold", "stormdrain",
+      "strongjaw", "sturdy", "suctioncups", "superluck", "supersweet", "supersweetsyrup",
+      "supremeoverlord", "surgesurfer", "swarm", "sweetveil", "swordofruin", "symbiosis",
+      "synchronize", "tabletsofruin", "tangledfeet", "tanglinghair", "technician", "telepathy",
+      "terashift", "terashell", "teravolt", "thermalexchange", "thickfat", "tintedlens",
+      "torrent", "toughclaws", "toxicboost", "toxicchain", "toxicdebris", "trace",
+      "transistor", "triage", "truant", "turboblaze", "unaware", "unburden",
+      "unnerve", "unseenfist", "vesselofruin", "victorystar", "vitalspirit", "voltabsorb",
+      "wanderingspirit", "waterabsorb", "waterbubble", "watercompaction",
+      "waterveil", "weakarmor", "wellbakedbody", "whitesmoke", "wimpout", "windpower",
+      "windrider", "wonderskin", "wonderguard", "zenmode", "zerotohero"
+    ]);
+
+    let AUDIT_ISSUES = [];
+    let MODS_SCANNED_COUNT = 0;
+    let SPECIES_CHECKED_COUNT = 0;
+
+    function setStatus(msg) {
+      document.getElementById("statusBar").textContent = msg;
+    }
+
+    function toId(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function lineNumberAt(text, index) {
+      let line = 1;
+      for (let i = 0; i < index && i < text.length; i++) {
+        if (text[i] === "\n") line++;
+      }
+      return line;
+    }
+
+    function checkDelimitersAndStrings(rawText, modLabel, fileLabel, issues) {
+      const stack = [];
+      let quote = null;
+      let quoteLine = 1;
+      let esc = false;
+      let line = 1;
+      let inLineComment = false;
+      let inBlockComment = false;
+
+      for (let i = 0; i < rawText.length; i++) {
+        const ch = rawText[i];
+        const next = rawText[i + 1];
+
+        if (ch === "\n") {
+          line++;
+          if (inLineComment) inLineComment = false;
+          if (quote && quote !== "`") {
+            issues.push({
+              severity: "ERROR",
+              category: "SYNTAX",
+              mod: `${modLabel} (${fileLabel})`,
+              target: `Line ${quoteLine}`,
+              message: `Unterminated ${quote} string literal before newline.`
+            });
+            quote = null;
+            esc = false;
+          }
+          continue;
+        }
+
+        if (inLineComment) continue;
+        if (inBlockComment) {
+          if (ch === "*" && next === "/") {
+            inBlockComment = false;
+            i++;
+          }
+          continue;
+        }
+
+        if (quote) {
+          if (esc) {
+            esc = false;
+          } else if (ch === "\\") {
+            esc = true;
+          } else if (ch === quote) {
+            quote = null;
+          }
+          continue;
+        }
+
+        if (ch === "/" && next === "/") {
+          inLineComment = true;
+          i++;
+          continue;
+        }
+        if (ch === "/" && next === "*") {
+          inBlockComment = true;
+          i++;
+          continue;
+        }
+
+        if (ch === "'" || ch === '"' || ch === "`") {
+          quote = ch;
+          quoteLine = line;
+          continue;
+        }
+
+        if (ch === "{" || ch === "[" || ch === "(") {
+          stack.push({ ch, line });
+        } else if (ch === "}" || ch === "]" || ch === ")") {
+          const expected = ch === "}" ? "{" : (ch === "]" ? "[" : "(");
+          if (!stack.length) {
+            issues.push({
+              severity: "ERROR",
+              category: "SYNTAX",
+              mod: `${modLabel} (${fileLabel})`,
+              target: `Line ${line}`,
+              message: `Extra closing '${ch}' with no matching '${expected}'.`
+            });
+          } else {
+            const top = stack.pop();
+            if (top.ch !== expected) {
+              issues.push({
+                severity: "ERROR",
+                category: "SYNTAX",
+                mod: `${modLabel} (${fileLabel})`,
+                target: `Line ${line}`,
+                message: `Mismatched '${ch}' (expected closing for '${top.ch}' opened at line ${top.line}).`
+              });
+            }
+          }
+        }
+      }
+
+      if (inBlockComment) {
+        issues.push({
+          severity: "ERROR",
+          category: "SYNTAX",
+          mod: `${modLabel} (${fileLabel})`,
+          target: `Line ${line}`,
+          message: `Unterminated /* block comment */ at end of file.`
+        });
+      }
+      if (quote) {
+        issues.push({
+          severity: "ERROR",
+          category: "SYNTAX",
+          mod: `${modLabel} (${fileLabel})`,
+          target: `Line ${quoteLine}`,
+          message: `Unterminated ${quote} string at end of file.`
+        });
+      }
+      while (stack.length) {
+        const unclosed = stack.pop();
+        issues.push({
+          severity: "ERROR",
+          category: "SYNTAX",
+          mod: `${modLabel} (${fileLabel})`,
+          target: `Line ${unclosed.line}`,
+          message: `Unclosed '${unclosed.ch}' never closed before EOF.`
+        });
+      }
+    }
+
+    function stripCommentsPreserveLines(src) {
+      let out = "";
+      let i = 0;
+      let quote = null;
+      let esc = false;
+      while (i < src.length) {
+        const ch = src[i];
+        if (quote) {
+          out += ch;
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === quote) quote = null;
+          i++;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === "`") {
+          quote = ch;
+          out += ch;
+          i++;
+          continue;
+        }
+        if (ch === "/" && src[i + 1] === "/") {
+          i += 2;
+          while (i < src.length && src[i] !== "\n") {
+            out += " ";
+            i++;
+          }
+          continue;
+        }
+        if (ch === "/" && src[i + 1] === "*") {
+          out += "  ";
+          i += 2;
+          while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
+            out += src[i] === "\n" ? "\n" : " ";
+            i++;
+          }
+          if (i < src.length) {
+            out += "  ";
+            i += 2;
+          }
+          continue;
+        }
+        out += ch;
+        i++;
+      }
+      return out;
+    }
+
+    function findMatchingBrace(str, openIdx) {
+      let depth = 0;
+      let quote = null;
+      let esc = false;
+      for (let i = openIdx; i < str.length; i++) {
+        const ch = str[i];
+        if (quote) {
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === quote) quote = null;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === "`") {
+          quote = ch;
+          continue;
+        }
+        if (ch === "{") depth++;
+        else if (ch === "}") {
+          depth--;
+          if (depth === 0) return i;
+        }
+      }
+      return -1;
+    }
+
+    function extractTopLevelKeys(blockText) {
+      const keys = [];
+      let depth = 0;
+      let quote = null;
+      let esc = false;
+      let tokenStart = -1;
+
+      for (let i = 0; i < blockText.length; i++) {
+        const ch = blockText[i];
+        if (quote) {
+          if (esc) esc = false;
+          else if (ch === "\\") esc = true;
+          else if (ch === quote) quote = null;
+          continue;
+        }
+        if (ch === "'" || ch === '"' || ch === "`") {
+          if (depth === 0 && tokenStart === -1) tokenStart = i;
+          quote = ch;
+          continue;
+        }
+        if (ch === "{" || ch === "[" || ch === "(") {
+          depth++;
+          tokenStart = -1;
+          continue;
+        }
+        if (ch === "}" || ch === "]" || ch === ")") {
+          depth = Math.max(0, depth - 1);
+          tokenStart = -1;
+          continue;
+        }
+        if (depth === 0) {
+          if (/[A-Za-z0-9_$]/.test(ch) && tokenStart === -1) {
+            tokenStart = i;
+          } else if (ch === ":" && tokenStart !== -1) {
+            const rawKey = blockText.slice(tokenStart, i).trim().replace(/^['"`]|['"`]$/g, "");
+            if (rawKey) keys.push({ key: rawKey, offset: tokenStart });
+            tokenStart = -1;
+          } else if (ch === "," || ch === ";") {
+            tokenStart = -1;
+          }
+        }
+      }
+      return keys;
+    }
+
+    function extractBraceBlockForProp(blockText, propNamesRegex) {
+      const m = blockText.match(new RegExp(`(?:^|[,{\\s])(?:${propNamesRegex})\\s*:\\s*\\{`));
+      if (!m) return null;
+      const openIdx = m.index + m[0].length - 1;
+      const closeIdx = findMatchingBrace(blockText, openIdx);
+      if (closeIdx === -1) return null;
+      return blockText.slice(openIdx + 1, closeIdx);
+    }
+
+    function parseStringList(rawSlice) {
+      const items = [];
+      const regex = /(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+      let m;
+      while ((m = regex.exec(rawSlice)) !== null) {
+        items.push(m[2].replace(/\\(.)/g, "$1"));
+      }
+      return items;
+    }
+
+    function parseNumberMap(rawSlice) {
+      const obj = {};
+      const regex = /(['"]?[A-Za-z0-9_]+['"]?)\s*:\s*([^,\n}]+)/g;
+      let m;
+      while ((m = regex.exec(rawSlice)) !== null) {
+        const k = m[1].replace(/^['"]|['"]$/g, "");
+        obj[k] = m[2].trim();
+      }
+      return obj;
+    }
+
+    function parseStringMap(rawSlice) {
+      const obj = {};
+      const regex = /(['"]?[A-Za-z0-9_]+['"]?)\s*:\s*(['"`])((?:\\.|(?!\2)[^\\])*)\2/g;
+      let m;
+      while ((m = regex.exec(rawSlice)) !== null) {
+        const k = m[1].replace(/^['"]|['"]$/g, "");
+        obj[k] = m[3].replace(/\\(.)/g, "$1");
+      }
+      return obj;
+    }
+
+    function auditPokedexFile(rawText, modFolder, fileName) {
+      const issues = [];
+      const modDisplay = `${modFolder} (${fileName})`;
+
+      if (/[^A-Za-z0-9_-]/.test(modFolder)) {
+        issues.push({
+          severity: "WARN",
+          category: "FOLDER",
+          mod: modDisplay,
+          target: modFolder,
+          message: `Folder name "${modFolder}" contains spaces or special characters; check Showdex format mapping.`
+        });
+      }
+
+      if (!rawText || !rawText.trim()) {
+        issues.push({
+          severity: "ERROR",
+          category: "SYNTAX",
+          mod: modDisplay,
+          target: "EOF",
+          message: "File is completely empty."
+        });
+        return { issues, speciesCount: 0 };
+      }
+
+      checkDelimitersAndStrings(rawText, modFolder, fileName, issues);
+
+      const cleaned = stripCommentsPreserveLines(rawText);
+      const declMatch = cleaned.match(/(?:export\s+)?(?:const|let|var)\s+([A-Za-z0-9_$]+)\b[^=]*=\s*\{/);
+      let inner = "";
+      let innerBaseOffset = 0;
+
+      if (declMatch) {
+        const exportIdent = declMatch[1];
+        if (exportIdent !== "Pokedex" && exportIdent !== "SPECIES") {
+          issues.push({
+            severity: "WARN",
+            category: "TYPO",
+            mod: modDisplay,
+            target: `Line ${lineNumberAt(cleaned, declMatch.index)}`,
+            message: `Exported table is named "${exportIdent}" instead of "Pokedex".`
+          });
+        }
+        const rootOpen = declMatch.index + declMatch[0].length - 1;
+        const rootClose = findMatchingBrace(cleaned, rootOpen);
+        innerBaseOffset = rootOpen + 1;
+        inner = rootClose !== -1 ? cleaned.slice(innerBaseOffset, rootClose) : cleaned.slice(innerBaseOffset);
+      } else {
+        issues.push({
+          severity: "INFO",
+          category: "SYNTAX",
+          mod: modDisplay,
+          target: "Line 1",
+          message: "No 'export const Pokedex = {' declaration found; scanning top-level blocks directly."
+        });
+        inner = cleaned;
+        innerBaseOffset = 0;
+      }
+
+      const keyRegex = /(?:(['"`])((?:\\.|(?!\1)[^\\])*)\1|([A-Za-z0-9_$]+))\s*:\s*\{/g;
+      let match;
+      let cursor = 0;
+      let speciesCount = 0;
+      const seenKeyIds = new Set();
+      const seenCalcKeys = new Set();
+
+      while (cursor < inner.length) {
+        keyRegex.lastIndex = cursor;
+        match = keyRegex.exec(inner);
+        if (!match) break;
+
+        const keyName = match[2] !== undefined ? match[2].replace(/\\(.)/g, "$1") : match[3];
+        const absStart = innerBaseOffset + match.index;
+        const entryLine = lineNumberAt(cleaned, absStart);
+        const braceStart = match.index + match[0].length - 1;
+        const braceEnd = findMatchingBrace(inner, braceStart);
+        if (braceEnd === -1) break;
+
+        const blockContent = inner.slice(braceStart + 1, braceEnd);
+        cursor = braceEnd + 1;
+        speciesCount++;
+
+        const nameMatch = blockContent.match(/(?:^|[,{\s])name\s*:\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/);
+        const displayName = nameMatch ? nameMatch[2].replace(/\\(.)/g, "$1").trim() : keyName;
+        const speciesLabel = `${displayName} (L${entryLine})`;
+
+        // Duplicate entry ID check
+        const keyId = toId(keyName);
+        if (seenKeyIds.has(keyId)) {
+          issues.push({
+            severity: "ERROR",
+            category: "DUPLICATE",
+            mod: modDisplay,
+            target: speciesLabel,
+            message: `Duplicate pokedex key "${keyName}" (id: "${keyId}") in same mod.`
+          });
+        }
+        seenKeyIds.add(keyId);
+
+        // Duplicate calc key ('Name ModFolder') check
+        const calcKey = `${displayName} ${modFolder}`.toLowerCase();
+        if (seenCalcKeys.has(calcKey)) {
+          issues.push({
+            severity: "ERROR",
+            category: "DUPLICATE",
+            mod: modDisplay,
+            target: speciesLabel,
+            message: `Duplicate calc key "'${displayName} ${modFolder}'" will trigger TS1117 in species.ts.`
+          });
+        }
+        seenCalcKeys.add(calcKey);
+
+        // Key vs name mismatch check
+        if (nameMatch && toId(displayName) !== keyId) {
+          issues.push({
+            severity: "WARN",
+            category: "TYPO",
+            mod: modDisplay,
+            target: speciesLabel,
+            message: `Object key "${keyName}" does not match normalized name "${displayName}" ("${toId(displayName)}").`
+          });
+        }
+
+        // Check top-level properties for typos
+        const topProps = extractTopLevelKeys(blockContent);
+        const propSeen = new Set();
+        for (const p of topProps) {
+          if (propSeen.has(p.key)) {
+            issues.push({
+              severity: "ERROR",
+              category: "DUPLICATE",
+              mod: modDisplay,
+              target: speciesLabel,
+              message: `Duplicate property "${p.key}" inside species block.`
+            });
+          }
+          propSeen.add(p.key);
+
+          if (!KNOWN_SPECIES_PROPS.has(p.key)) {
+            const lower = p.key.toLowerCase();
+            const sug = PROPERTY_TYPO_SUGGESTIONS[lower];
+            issues.push({
+              severity: "WARN",
+              category: "TYPO",
+              mod: modDisplay,
+              target: speciesLabel,
+              message: sug
+                ? `Unknown property "${p.key}" — did you mean "${sug}"?`
+                : `Unrecognized species property "${p.key}".`
+            });
+          }
+        }
+
+        // Check inherit: true vs missing fields
+        const hasInherit = /(?:^|[,{\s])inherit\s*:\s*true\b/.test(blockContent);
+        const typesMatch = blockContent.match(/(?:^|[,{\s])types\s*:\s*\[([^\]]*)\]/);
+        if (!typesMatch && !hasInherit) {
+          issues.push({
+            severity: "WARN",
+            category: "TYPE",
+            mod: modDisplay,
+            target: speciesLabel,
+            message: `Missing "types" array without "inherit: true" (will fall back to Base PS or ['Normal']).`
+          });
+        }
+
+        if (typesMatch) {
+          const rawTypes = parseStringList(typesMatch[1]);
+          if (!rawTypes.length) {
+            issues.push({
+              severity: "ERROR",
+              category: "TYPE",
+              mod: modDisplay,
+              target: speciesLabel,
+              message: `Empty types: [] array.`
+            });
+          }
+          if (rawTypes.length > 2) {
+            issues.push({
+              severity: "WARN",
+              category: "TYPE",
+              mod: modDisplay,
+              target: speciesLabel,
+              message: `Has ${rawTypes.length} types [${rawTypes.join(", ")}]; @smogon/calc allows max 2 (3rd+ will be trimmed).`
+            });
+          }
+          for (const rt of rawTypes) {
+            const canon = STANDARD_TYPES[rt.trim().toLowerCase()];
+            if (!canon) {
+              issues.push({
+                severity: "WARN",
+                category: "TYPE",
+                mod: modDisplay,
+                target: speciesLabel,
+                message: `Custom/non-standard type "${rt}" is not in @smogon/calc TypeName (maps to "Normal").`
+              });
+            } else if (canon !== rt) {
+              issues.push({
+                severity: "WARN",
+                category: "TYPE",
+                mod: modDisplay,
+                target: speciesLabel,
+                message: `Wrong type casing "${rt}" — should be "${canon}".`
+              });
+            }
+          }
+        }
+
+        // Check baseStats / bs
+        const statsInner = extractBraceBlockForProp(blockContent, "baseStats|bs");
+        if (!statsInner && !hasInherit) {
+          issues.push({
+            severity: "WARN",
+            category: "STATS",
+            mod: modDisplay,
+            target: speciesLabel,
+            message: `Missing "baseStats" without "inherit: true" (will fall back to Base PS or 80 across the board).`
+          });
+        }
+        if (statsInner !== null) {
+          const stMap = parseNumberMap(statsInner);
+          for (const [sk, sv] of Object.entries(stMap)) {
+            const lowerSk = sk.toLowerCase();
+            if (STAT_TYPO_SUGGESTIONS[lowerSk]) {
+              issues.push({
+                severity: "ERROR",
+                category: "TYPO",
+                mod: modDisplay,
+                target: speciesLabel,
+                message: `Invalid stat key "${sk}" in baseStats — must be "${STAT_TYPO_SUGGESTIONS[lowerSk]}".`
+              });
+            } else if (!["hp", "atk", "def", "spa", "spd", "spe"].includes(sk)) {
+              issues.push({
+                severity: "ERROR",
+                category: "TYPO",
+                mod: modDisplay,
+                target: speciesLabel,
+                message: `Unknown stat key "${sk}" in baseStats.`
+              });
+            }
+            const numVal = Number(sv);
+            if (Number.isNaN(numVal) || numVal < 1 || numVal > 255) {
+              issues.push({
+                severity: "WARN",
+                category: "STATS",
+                mod: modDisplay,
+                target: speciesLabel,
+                message: `Unusual stat value ${sk}: ${sv} (expected integer 1–255).`
+              });
+            }
+          }
+        }
+
+        // Check weightkg
+        const weightMatch = blockContent.match(/(?:^|[,{\s])weightkg\s*:\s*([^,\n}]+)/);
+        if (weightMatch) {
+          const wVal = Number(weightMatch[1].trim());
+          if (Number.isNaN(wVal) || wVal <= 0) {
+            issues.push({
+              severity: "WARN",
+              category: "STATS",
+              mod: modDisplay,
+              target: speciesLabel,
+              message: `Invalid or zero weightkg: ${weightMatch[1].trim()} (affects Low Kick / Grass Knot / Heavy Slam).`
+            });
+          }
+        }
+
+        // Check abilities
+        const abilInner = extractBraceBlockForProp(blockContent, "abilities");
+        if (abilInner !== null) {
+          const abMap = parseStringMap(abilInner);
+          const slots = Object.keys(abMap);
+          if (!slots.length) {
+            issues.push({
+              severity: "WARN",
+              category: "ABILITY",
+              mod: modDisplay,
+              target: speciesLabel,
+              message: `Empty abilities: {} object (will default to 'Run Away').`
+            });
+          }
+          for (const slot of slots) {
+            if (!["0", "1", "H", "S"].includes(slot)) {
+              issues.push({
+                severity: "WARN",
+                category: "TYPO",
+                mod: modDisplay,
+                target: speciesLabel,
+                message: `Unusual ability slot "${slot}" (expected "0", "1", "H", or "S").`
+              });
+            }
+          }
+          const slot0 = abMap["0"] || (slots.length ? abMap[slots[0]] : "");
+          if (slot0 && !STOCK_ABILITIES.has(toId(slot0))) {
+            issues.push({
+              severity: "INFO",
+              category: "ABILITY",
+              mod: modDisplay,
+              target: speciesLabel,
+              message: `Custom ability "${slot0}" in slot 0 will map to "Run Away" in @smogon/calc.`
+            });
+          }
+        }
+      }
+
+      if (speciesCount === 0) {
+        issues.push({
+          severity: "ERROR",
+          category: "SYNTAX",
+          mod: modDisplay,
+          target: "File",
+          message: "No valid species blocks could be parsed from this file."
+        });
+      }
+
+      return { issues, speciesCount };
+    }
+
+    function renderReport() {
+      const sevFilter = document.getElementById("severityFilter").value;
+      const catFilter = document.getElementById("categoryFilter").value;
+      const q = document.getElementById("searchFilterInput").value.trim().toLowerCase();
+
+      const errCount = AUDIT_ISSUES.filter(i => i.severity === "ERROR").length;
+      const warnCount = AUDIT_ISSUES.filter(i => i.severity === "WARN").length;
+      const infoCount = AUDIT_ISSUES.filter(i => i.severity === "INFO").length;
+
+      document.getElementById("statMods").textContent = MODS_SCANNED_COUNT;
+      document.getElementById("statSpecies").textContent = SPECIES_CHECKED_COUNT;
+      document.getElementById("statErrors").textContent = errCount;
+      document.getElementById("statWarnings").textContent = warnCount;
+      document.getElementById("statInfos").textContent = infoCount;
+
+      const filtered = AUDIT_ISSUES.filter(item => {
+        if (sevFilter !== "ALL" && item.severity !== sevFilter) return false;
+        if (catFilter !== "ALL" && item.category !== catFilter) return false;
+        if (q) {
+          const hay = `${item.mod} ${item.target} ${item.message} ${item.category}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("reportTableBody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="color:#8ce3a4;">No matching issues found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => `
+        <tr>
+          <td class="sev-${item.severity}">${item.severity}</td>
+          <td>${escapeHtml(item.category)}</td>
+          <td>${escapeHtml(item.mod)}</td>
+          <td>${escapeHtml(item.target)}</td>
+          <td>${escapeHtml(item.message)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function parseGithubFolderUrl(rawUrl) {
+      const u = String(rawUrl || "").trim().replace(/\/+$/, "");
+      if (!u) return null;
+      let m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:tree|blob)\/([^/]+)\/(.+)$/i);
+      if (m) return { owner: m[1], repo: m[2], ref: m[3], path: m[4] };
+      m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)$/i);
+      if (m) return { owner: m[1], repo: m[2], ref: "HEAD", path: "" };
+      return null;
+    }
+
+    async function scanGithubMods(rawUrl) {
+      const info = parseGithubFolderUrl(rawUrl);
+      if (!info) return setStatus("Invalid GitHub folder URL.");
+
+      const token = document.getElementById("githubTokenInput").value.trim();
+      const headers = { Accept: "application/vnd.github+json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      setStatus(`Fetching repository tree from ${rawUrl}...`);
+      let branch = info.ref && info.ref !== "HEAD" ? info.ref : "main";
+      if (!info.ref || info.ref === "HEAD") {
+        try {
+          const r = await fetch(`https://api.github.com/repos/${info.owner}/${info.repo}`, { headers });
+          if (r.ok) {
+            const j = await r.json();
+            if (j.default_branch) branch = j.default_branch;
+          }
+        } catch {}
+      }
+
+      const treeRes = await fetch(
+        `https://api.github.com/repos/${info.owner}/${info.repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+        { headers }
+      );
+      if (!treeRes.ok) {
+        return setStatus(`GitHub Tree API error HTTP ${treeRes.status}. Use local folder picker or add a GitHub token.`);
+      }
+      const treeData = await treeRes.json();
+      const normalizedRoot = info.path.replace(/^\/+|\/+$/g, "");
+
+      const dexBlobs = (treeData.tree || []).filter(node => {
+        if (node.type !== "blob") return false;
+        if (normalizedRoot && !node.path.startsWith(`${normalizedRoot}/`)) return false;
+        const fname = node.path.split("/").pop() || "";
+        return /^pokedex\.(ts|js|json)$/i.test(fname);
+      });
+
+      if (!dexBlobs.length) {
+        return setStatus(`No pokedex files found under "${normalizedRoot || "/"}".`);
+      }
+
+      AUDIT_ISSUES = [];
+      MODS_SCANNED_COUNT = 0;
+      SPECIES_CHECKED_COUNT = 0;
+
+      let cursor = 0;
+      let done = 0;
+      const concurrency = 10;
+
+      async function worker() {
+        while (cursor < dexBlobs.length) {
+          const node = dexBlobs[cursor++];
+          const relPath = normalizedRoot ? node.path.slice(normalizedRoot.length + 1) : node.path;
+          const parts = relPath.split("/");
+          const folderName = parts.length > 1 ? parts[0] : (normalizedRoot.split("/").pop() || info.repo);
+          const fileName = parts[parts.length - 1];
+
+          try {
+            const rawFileUrl = `https://raw.githubusercontent.com/${info.owner}/${info.repo}/${encodeURIComponent(branch)}/${node.path}`;
+            const res = await fetch(rawFileUrl);
+            if (res.ok) {
+              const txt = await res.text();
+              const resAudit = auditPokedexFile(txt, folderName, fileName);
+              AUDIT_ISSUES.push(...resAudit.issues);
+              MODS_SCANNED_COUNT++;
+              SPECIES_CHECKED_COUNT += resAudit.speciesCount;
+            }
+          } catch (err) {
+            AUDIT_ISSUES.push({
+              severity: "ERROR",
+              category: "SYNTAX",
+              mod: `${folderName} (${fileName})`,
+              target: "Fetch",
+              message: `Failed to fetch file: ${err.message}`
+            });
+          }
+
+          done++;
+          setStatus(`Scanning pokedex files: ${done} / ${dexBlobs.length} (latest: ${folderName}/${fileName})...`);
+        }
+      }
+
+      await Promise.all(Array.from({ length: Math.min(concurrency, dexBlobs.length) }, worker));
+      renderReport();
+      setStatus(`Audit complete: ${MODS_SCANNED_COUNT} mod files, ${SPECIES_CHECKED_COUNT} species, ${AUDIT_ISSUES.length} findings.`);
+    }
+
+    document.getElementById("scanDh2Btn").addEventListener("click", () => {
+      document.getElementById("githubUrlInput").value = DH2_MODS_URL;
+      scanGithubMods(DH2_MODS_URL);
+    });
+
+    document.getElementById("scanGithubUrlBtn").addEventListener("click", () => {
+      scanGithubMods(document.getElementById("githubUrlInput").value.trim());
+    });
+
+    document.getElementById("localFolderInput").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []).filter(f => /^pokedex\.(ts|js|json)$/i.test(f.name));
+      if (!files.length) {
+        return setStatus("No pokedex.ts / pokedex.js / pokedex.json files found in selected folder.");
+      }
+
+      AUDIT_ISSUES = [];
+      MODS_SCANNED_COUNT = 0;
+      SPECIES_CHECKED_COUNT = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const parts = (file.webkitRelativePath || file.name).split("/");
+        const folderName = parts.length >= 2 ? parts[parts.length - 2] : "LocalMod";
+        const txt = await file.text();
+        const resAudit = auditPokedexFile(txt, folderName, file.name);
+        AUDIT_ISSUES.push(...resAudit.issues);
+        MODS_SCANNED_COUNT++;
+        SPECIES_CHECKED_COUNT += resAudit.speciesCount;
+        setStatus(`Audited local file ${i + 1} / ${files.length}: ${folderName}/${file.name}`);
+      }
+
+      renderReport();
+      setStatus(`Offline audit complete: ${MODS_SCANNED_COUNT} mod files, ${SPECIES_CHECKED_COUNT} species, ${AUDIT_ISSUES.length} findings.`);
+    });
+
+    document.getElementById("scanPasteBtn").addEventListener("click", () => {
+      const folderName = document.getElementById("pasteModNameInput").value.trim() || "PastedMod";
+      const txt = document.getElementById("pasteBox").value;
+      const resAudit = auditPokedexFile(txt, folderName, "pokedex.ts");
+      AUDIT_ISSUES = resAudit.issues;
+      MODS_SCANNED_COUNT = 1;
+      SPECIES_CHECKED_COUNT = resAudit.speciesCount;
+      renderReport();
+      setStatus(`Audited pasted ${folderName}: ${resAudit.speciesCount} species, ${resAudit.issues.length} findings.`);
+    });
+
+    document.getElementById("clearReportBtn").addEventListener("click", () => {
+      AUDIT_ISSUES = [];
+      MODS_SCANNED_COUNT = 0;
+      SPECIES_CHECKED_COUNT = 0;
+      renderReport();
+      setStatus("Report cleared.");
+    });
+
+    document.getElementById("severityFilter").addEventListener("change", renderReport);
+    document.getElementById("categoryFilter").addEventListener("change", renderReport);
+    document.getElementById("searchFilterInput").addEventListener("input", renderReport);
+
+    document.getElementById("copyReportBtn").addEventListener("click", async () => {
+      const tsv = ["Severity\tCategory\tMod\tTarget\tMessage"]
+        .concat(AUDIT_ISSUES.map(i => `${i.severity}\t${i.category}\t${i.mod}\t${i.target}\t${i.message}`))
+        .join("\n");
+      await navigator.clipboard.writeText(tsv);
+      setStatus("Copied audit report (TSV) to clipboard.");
+    });
+
+    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(AUDIT_ISSUES, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mod-audit-report.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
