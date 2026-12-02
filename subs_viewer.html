@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smogon Submission Combiner (Raw BBCode)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 16px 20px 36px 20px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.28rem;
+      margin: 0 0 12px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #333;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #ffcc66;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    label {
+      font-size: 0.8rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], select, textarea {
+      background: #12151a;
+      color: #f0f0f0;
+      border: 1px solid #444;
+      border-radius: 3px;
+      padding: 6px 9px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #77b5fe;
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+    }
+    textarea.raw-input {
+      height: 360px;
+    }
+    textarea.combined-out {
+      height: 460px;
+      color: #ffe29a;
+      background: #0e1116;
+      border-color: #3b4454;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    button {
+      background: #2b2b2b;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px 11px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      cursor: pointer;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    button:hover { background: #3b3b3b; }
+    button.primary {
+      background: #1f3b2c;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    button.copied {
+      background: #234230;
+      border-color: #6fcf8b;
+      color: #9ff2b5;
+    }
+    .status {
+      font-size: 0.8rem;
+      color: #9bbce0;
+    }
+    .hint {
+      font-size: 0.76rem;
+      color: #9aa4b2;
+      line-height: 1.45;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>
+    <span>Smogon Submission Combiner (Raw BBCode)</span>
+    <span class="status" id="statusBar">Paste Smogon submission posts on the left to combine cleanly without editing BBCode.</span>
+  </h1>
+
+  <div class="panel">
+    <div class="controls-row">
+      <label>Post Header:
+        <input type="text" id="postTitleInput" value="Slate Submissions" style="width: 220px;">
+      </label>
+      <label>Group Wrapper:
+        <select id="groupWrapperSelect">
+          <option value="hide" selected>[HIDE="..."] spoiler per shared target</option>
+          <option value="bold">[B]...[/B] header per shared target</option>
+          <option value="plain">Plain header per shared target</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" id="includeDividerCheck" checked>
+        Add separator line between entries
+      </label>
+      <button type="button" id="combineBtn" class="primary">Combine Now</button>
+      <button type="button" id="loadSampleBtn">Load Sample</button>
+      <button type="button" id="clearBtn">Clear</button>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="panel-title">
+          <span>Paste Raw Smogon Posts / Submissions</span>
+        </div>
+        <textarea id="rawPostsInput" class="raw-input" spellcheck="false" placeholder="Paste full Smogon forum posts or submissions here. Your exact BBCode, formatting, and lines are preserved untouched."></textarea>
+        <div class="hint">
+          • Splits posts on <code>[/QUOTE]</code> and automatically separates multiple submissions inside one post whenever a target/subject field repeats (such as <code>Mega being Revolved</code>, <code>Mon being Revolved</code>, <code>Base Pokémon</code>, <code>Ability</code>, <code>Move</code>, or <code>Item</code>), keeping any sprite/image line above each submission attached to that submission.<br>
+          • Includes each submitter's name as the header with a post link right next to it when available.<br>
+          • Groups matching submissions under the shared target inside <code>[HIDE]</code> tags, or lists all submissions cleanly if there are no shared targets.
+        </div>
+      </div>
+
+      <div>
+        <div class="panel-title">
+          <span>Combined Smogon Post (Unedited BBCode)</span>
+          <button type="button" class="primary" id="copyCombinedBtn">Copy Combined BBCode</button>
+        </div>
+        <textarea id="combinedOutput" class="combined-out" spellcheck="false" readonly placeholder="Combined BBCode output will appear here..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_RAW_POSTS = `[QUOTE="Samtendo09, post: 10901087, member: 182574"]
+:venusaur-mega:
+[B]Mega being Revolved[/B]: Mega Venusaur
+[B]New Pokémon Name[/B]: Junglosaur
+[B]Stats[/B]: 100 HP / 102 Atk / 98 Def / 122 SpA / 113 SpD / 40 Speed [BST: 575]
+[B]Typing[/B]: Grass / Poison
+
+:charizard-mega-x:
+[B]Mega being Revolved[/B]: Mega Charizard X
+[B]New Pokémon Name[/B]: Riptragon
+[B]Stats[/B]: 85 HP / 105 Atk / 100 Def / 109 SpA / 85 SpD / 100 Speed [BST: 584]
+[B]Typing[/B]: Fire / Dragon
+[/QUOTE]
+[QUOTE="MegaFlareon, post: 10901482, member: 239648"]
+[IMG size="161x107"]https://play.pokemonshowdown.com/sprites/ani/charizard-megax.gif[/IMG]
+[B]Mega being Revolved[/B]: Mega Charizard X
+[B]New Pokémon Name[/B]: Charigon
+[B]Stats[/B]: 78 HP / 113 Atk / 95 Def / 113 SpA / 85 SpD / 100 Spe [BST: 584]
+[B]Typing[/B]: Fire / Dragon
+
+[IMG size="136x91"]https://play.pokemonshowdown.com/sprites/ani/venusaur-mega.gif[/IMG]
+[B]Mega being Revolved[/B]: Mega Venusaur
+[B]New Pokémon Name[/B]: Rafflesaur
+[B]Stats[/B]: 80 HP / 96 Atk / 116 Def / 113 SpA / 110 SpD / 60 Spe [BST: 575]
+[B]Typing[/B]: Grass / Poison
+[/QUOTE]`;
+
+    function stripTagsForDetection(str) {
+      return String(str || '')
+        .replace(/\[(?:B|I|U|S|CODE|SPOILER|CENTER|LEFT|RIGHT|COLOR=[^\]]*|SIZE=[^\]]*|FONT=[^\]]*|URL=[^\]]*|HIDE(?:=[^\]]*)?)\]/gi, '')
+        .replace(/\[\/(?:B|I|U|S|CODE|SPOILER|CENTER|LEFT|RIGHT|COLOR|SIZE|FONT|URL|HIDE)\]/gi, '')
+        .trim();
+    }
+
+    function normalizeKey(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function extractQuoteMeta(headerTag) {
+      if (!headerTag) return { userName: '', postId: '', threadSlug: '' };
+      const attrMatch = headerTag.match(/^\[QUOTE\s*=\s*["']?([^"'\],]+)["']?/i);
+      const userName = attrMatch ? attrMatch[1].trim() : '';
+      const postMatch = headerTag.match(/\bpost\s*:\s*["']?(\d+)["']?/i);
+      const postId = postMatch ? postMatch[1].trim() : '';
+      const threadMatch = headerTag.match(/\bthread\s*:\s*["']?([^"'\],]+)["']?/i);
+      const threadSlug = threadMatch ? threadMatch[1].trim() : '';
+      return { userName, postId, threadSlug };
+    }
+
+    function buildSmogonPostUrl(postId, rawBlock, threadSlug = '') {
+      const explicitUrlMatch = rawBlock.match(/https?:\/\/(?:www\.)?smogon\.com\/forums\/[^\s"'\]<>()]+/i);
+      if (explicitUrlMatch) return explicitUrlMatch[0].replace(/[.,;]+$/, '');
+
+      const anyUrlMatch = rawBlock.match(/https?:\/\/[^\s"'\]<>()]+/i);
+      if (anyUrlMatch) return anyUrlMatch[0].replace(/[.,;]+$/, '');
+
+      if (postId) {
+        if (threadSlug) {
+          return `https://www.smogon.com/forums/threads/${encodeURIComponent(threadSlug)}/post-${postId}`;
+        }
+        return `https://www.smogon.com/forums/goto/post?id=${postId}`;
+      }
+      return '';
+    }
+
+    function extractUserName(rawBlock, quoteMeta, index) {
+      if (quoteMeta && quoteMeta.userName) return quoteMeta.userName;
+
+      const lines = rawBlock.split(/\r?\n/);
+      for (const line of lines) {
+        const clean = stripTagsForDetection(line);
+        if (!clean) continue;
+
+        const saidMatch = clean.match(/^([a-zA-Z0-9_ .-]{1,36})\s+said\s*:?$/i);
+        if (saidMatch) return saidMatch[1].trim();
+
+        const byMatch = clean.match(/^(?:submitted\s+by|by|user)\s*:\s*([a-zA-Z0-9_ .-]{1,36})$/i);
+        if (byMatch) return byMatch[1].trim();
+
+        const colonUserMatch = clean.match(/^([a-zA-Z0-9_.-]{2,26})\s*:\s*$/);
+        if (colonUserMatch) {
+          const candidate = colonUserMatch[1].trim();
+          if (!/^(?:stats|typing|types|abilities|ability|moves|movepool|role|niche|justification|notes|name)$/i.test(candidate)) {
+            return candidate;
+          }
+        }
+      }
+
+      for (const line of lines) {
+        const clean = stripTagsForDetection(line);
+        const inlineBy = clean.match(/\bby\s+([a-zA-Z0-9_.-]{2,26})\b/i);
+        if (inlineBy) return inlineBy[1].trim();
+      }
+
+      return `User ${index + 1}`;
+    }
+
+    const TARGET_FIELD_RE = /^(?:(?:mega|mon|pok[eé]mon|species|character|slot|entry)\s+(?:being\s+)?revolved|base\s*(?:pok[eé]mon|species|form(?:e)?|mon)?|revolving|target|subject|pok[eé]mon|species|mon|ability|move|item|submission\s*(?:for|target)|for)\s*:\s*(.+)$/i;
+
+    function isSpriteOrImageLine(line) {
+      const trimmed = String(line || '').trim();
+      if (!trimmed) return false;
+      const stripped = stripTagsForDetection(trimmed);
+      if (/^:[a-z0-9/_-]+:$/i.test(stripped)) return true;
+      if (/^\[img\b[^\]]*\][\s\S]*?(?:\[\/img\])?$/i.test(trimmed)) return true;
+      if (/^https?:\/\/\S+\.(?:png|jpe?g|gif|webp)(?:\?\S*)?$/i.test(stripped)) return true;
+      return false;
+    }
+
+    function detectLineTarget(line) {
+      const clean = stripTagsForDetection(line);
+      if (!clean) return null;
+      const m = clean.match(TARGET_FIELD_RE);
+      if (!m) return null;
+      const val = m[1].split('|')[0].trim();
+      if (!val) return null;
+      return { key: normalizeKey(val), label: val };
+    }
+
+    function detectSubmissionTarget(rawBlock) {
+      const lines = rawBlock.split(/\r?\n/);
+
+      for (const line of lines) {
+        const t = detectLineTarget(line);
+        if (t) return t;
+      }
+
+      const cleanLines = lines.map(l => stripTagsForDetection(l)).filter(Boolean);
+      const nameLine = cleanLines.find(l => /^(?:new\s+pok[eé]mon\s+name|name)\s*:/i.test(l));
+      if (nameLine) {
+        const val = nameLine.replace(/^(?:new\s+pok[eé]mon\s+name|name)\s*:\s*/i, '').split('|')[0].trim();
+        if (val) return { key: normalizeKey(val), label: val };
+      }
+
+      const firstContentLine = cleanLines.find(l =>
+        !/^[^:\n]{1,36}\s+said\s*:?$/i.test(l) &&
+        !/^https?:\/\//i.test(l) &&
+        !/^:[a-z0-9/_-]+:$/i.test(l)
+      );
+      if (firstContentLine) {
+        const cleaned = firstContentLine.replace(/\s*\(by\s+[^)]+\)\s*$/i, '').split('|')[0].trim();
+        if (cleaned && cleaned.length <= 65) {
+          return { key: normalizeKey(cleaned), label: cleaned };
+        }
+      }
+
+      return null;
+    }
+
+    function splitUserPostIntoSubmissions(userBlockText, quoteMeta) {
+      const rawLines = userBlockText.split('\n');
+
+      const targetLineIndices = [];
+      for (let i = 0; i < rawLines.length; i++) {
+        if (detectLineTarget(rawLines[i])) {
+          targetLineIndices.push(i);
+        }
+      }
+
+      if (targetLineIndices.length <= 1) {
+        const trimmed = userBlockText.replace(/^\n+|\n+$/g, '');
+        return trimmed ? [{ rawBlock: trimmed, quoteMeta }] : [];
+      }
+
+      // Compute each submission's true start line: for submissions after the first,
+      // pull back to include contiguous sprite/image lines directly above the target field.
+      const subStarts = [0];
+      for (let tIdx = 1; tIdx < targetLineIndices.length; tIdx++) {
+        let startIdx = targetLineIndices[tIdx];
+        let lookBack = startIdx - 1;
+        while (lookBack > subStarts[subStarts.length - 1]) {
+          const line = rawLines[lookBack];
+          if (isSpriteOrImageLine(line)) {
+            startIdx = lookBack;
+            lookBack--;
+          } else if (!line.trim()) {
+            // Only skip a blank line if there is a sprite/image line right above that blank line
+            if (lookBack - 1 > subStarts[subStarts.length - 1] && isSpriteOrImageLine(rawLines[lookBack - 1])) {
+              lookBack--;
+            } else {
+              break;
+            }
+          } else {
+            break;
+          }
+        }
+        subStarts.push(startIdx);
+      }
+
+      const results = [];
+      for (let s = 0; s < subStarts.length; s++) {
+        const begin = subStarts[s];
+        // End right before the next submission's start (including its leading sprite)
+        const rawEnd = s + 1 < subStarts.length ? subStarts[s + 1] : rawLines.length;
+        let end = rawEnd;
+        // Trim trailing blank lines at the end of a submission chunk so they don't leak into the next submission's sprite
+        while (end > begin && !rawLines[end - 1].trim()) {
+          end--;
+        }
+        const chunk = rawLines.slice(begin, end).join('\n').replace(/^\n+|\n+$/g, '');
+        if (chunk.trim()) {
+          results.push({ rawBlock: chunk, quoteMeta });
+        }
+      }
+
+      return results;
+    }
+
+    function splitRawPosts(rawText) {
+      const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
+      if (!text) return [];
+
+      const segments = [];
+      let cursor = 0;
+      const openQuoteRegex = /\[QUOTE(?:\s*=[^\]]*)?\]/gi;
+      const closeQuoteRegex = /\[\/QUOTE\]/gi;
+
+      let match;
+      while ((match = openQuoteRegex.exec(text)) !== null) {
+        const openStart = match.index;
+        const openEnd = openQuoteRegex.lastIndex;
+
+        if (openStart > cursor) {
+          const beforeText = text.slice(cursor, openStart).trim();
+          if (beforeText) {
+            segments.push({ rawBlock: beforeText, quoteMeta: { userName: '', postId: '', threadSlug: '' } });
+          }
+        }
+
+        const quoteMeta = extractQuoteMeta(match[0]);
+        closeQuoteRegex.lastIndex = openEnd;
+        const closeMatch = closeQuoteRegex.exec(text);
+
+        if (closeMatch) {
+          const innerContent = text.slice(openEnd, closeMatch.index).replace(/^\n+|\n+$/g, '');
+          if (innerContent.trim()) {
+            segments.push({ rawBlock: innerContent, quoteMeta });
+          }
+          cursor = closeQuoteRegex.lastIndex;
+          openQuoteRegex.lastIndex = cursor;
+        } else {
+          const restContent = text.slice(openEnd).replace(/^\n+|\n+$/g, '');
+          if (restContent.trim()) {
+            segments.push({ rawBlock: restContent, quoteMeta });
+          }
+          cursor = text.length;
+          break;
+        }
+      }
+
+      if (cursor < text.length) {
+        const tail = text.slice(cursor).trim();
+        if (tail) {
+          segments.push({ rawBlock: tail, quoteMeta: { userName: '', postId: '', threadSlug: '' } });
+        }
+      }
+
+      const blocks = [];
+      for (const seg of segments) {
+        const hrParts = seg.rawBlock.split(/\n[ \t]*-{3,}[ \t]*\n/);
+        for (const hp of hrParts) {
+          const trimmedHp = hp.trim();
+          if (!trimmedHp) continue;
+          const saidParts = trimmedHp.split(/\n\s*\n(?=[^\n]{1,40}\s+said\s*:?\s*\n)/i);
+          for (const sp of saidParts) {
+            const cleanBlock = sp.replace(/^\n+|\n+$/g, '');
+            if (!cleanBlock.trim()) continue;
+            const splitSubs = splitUserPostIntoSubmissions(cleanBlock, seg.quoteMeta);
+            blocks.push(...splitSubs);
+          }
+        }
+      }
+
+      return blocks;
+    }
+
+    function formatEntryWithUserHeader(entry) {
+      const linkPart = entry.postUrl ? ` ([URL="${entry.postUrl}"]Post Link[/URL])` : '';
+      const headerLine = `[B]${entry.userName}[/B]${linkPart}`;
+      return `${headerLine}\n${entry.rawBlock}`;
+    }
+
+    function combineSubmissions() {
+      const rawText = document.getElementById('rawPostsInput').value;
+      const postTitle = document.getElementById('postTitleInput').value.trim();
+      const wrapperMode = document.getElementById('groupWrapperSelect').value;
+      const includeDivider = document.getElementById('includeDividerCheck').checked;
+
+      const blocks = splitRawPosts(rawText);
+      if (!blocks.length) {
+        document.getElementById('combinedOutput').value = '';
+        document.getElementById('statusBar').textContent = '0 submissions found. Paste Smogon posts on the left.';
+        return;
+      }
+
+      const entries = blocks.map(({ rawBlock, quoteMeta }, idx) => {
+        const target = detectSubmissionTarget(rawBlock);
+        const userName = extractUserName(rawBlock, quoteMeta, idx);
+        const postUrl = buildSmogonPostUrl(quoteMeta?.postId || '', rawBlock, quoteMeta?.threadSlug || '');
+        return {
+          index: idx,
+          rawBlock,
+          userName,
+          postUrl,
+          targetKey: target?.key || '',
+          targetLabel: target?.label || `Submission ${idx + 1}`
+        };
+      });
+
+      const countsByKey = {};
+      for (const e of entries) {
+        if (e.targetKey) {
+          countsByKey[e.targetKey] = (countsByKey[e.targetKey] || 0) + 1;
+        }
+      }
+
+      const hasSharedTargets = Object.values(countsByKey).some(cnt => cnt > 1);
+      const outputParts = [];
+
+      if (postTitle) {
+        outputParts.push(`[B]${postTitle}[/B]`);
+        outputParts.push('');
+      }
+
+      if (!hasSharedTargets) {
+        entries.forEach((entry, i) => {
+          outputParts.push(formatEntryWithUserHeader(entry));
+          if (i < entries.length - 1) {
+            outputParts.push('');
+            if (includeDivider) {
+              outputParts.push('---');
+              outputParts.push('');
+            }
+          }
+        });
+        document.getElementById('statusBar').textContent =
+          `Combined ${entries.length} submission(s) cleanly in a single post (no shared targets detected).`;
+      } else {
+        const groupMap = new Map();
+        for (const entry of entries) {
+          const key = entry.targetKey || `__solo_${entry.index}`;
+          if (!groupMap.has(key)) {
+            groupMap.set(key, {
+              label: entry.targetLabel,
+              items: []
+            });
+          }
+          groupMap.get(key).items.push(entry);
+        }
+
+        const groups = Array.from(groupMap.values());
+        groups.forEach((grp, gIdx) => {
+          const inner = [];
+          grp.items.forEach((item, idx) => {
+            inner.push(formatEntryWithUserHeader(item));
+            if (idx < grp.items.length - 1) {
+              inner.push('');
+              if (includeDivider) {
+                inner.push('---');
+                inner.push('');
+              }
+            }
+          });
+
+          if (wrapperMode === 'hide') {
+            outputParts.push(`[HIDE="${grp.label} (${grp.items.length})"]`);
+            outputParts.push(inner.join('\n'));
+            outputParts.push('[/HIDE]');
+          } else if (wrapperMode === 'bold') {
+            outputParts.push(`[B]${grp.label} (${grp.items.length})[/B]`);
+            outputParts.push(inner.join('\n'));
+          } else {
+            outputParts.push(`${grp.label} (${grp.items.length})`);
+            outputParts.push(inner.join('\n'));
+          }
+
+          if (gIdx < groups.length - 1) {
+            outputParts.push('');
+          }
+        });
+
+        document.getElementById('statusBar').textContent =
+          `Combined ${entries.length} submission(s) into ${groups.length} group(s) with user headers & post links.`;
+      }
+
+      document.getElementById('combinedOutput').value = outputParts.join('\n');
+    }
+
+    ['rawPostsInput', 'postTitleInput', 'groupWrapperSelect', 'includeDividerCheck'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', combineSubmissions);
+    });
+
+    document.getElementById('combineBtn').addEventListener('click', combineSubmissions);
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      document.getElementById('rawPostsInput').value = SAMPLE_RAW_POSTS;
+      combineSubmissions();
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      document.getElementById('rawPostsInput').value = '';
+      document.getElementById('combinedOutput').value = '';
+      document.getElementById('statusBar').textContent = 'Cleared. Paste Smogon posts on the left.';
+    });
+
+    document.getElementById('copyCombinedBtn').addEventListener('click', async () => {
+      const out = document.getElementById('combinedOutput').value;
+      if (!out) return;
+      await navigator.clipboard.writeText(out);
+      const btn = document.getElementById('copyCombinedBtn');
+      const prev = btn.textContent;
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = prev;
+        btn.classList.remove('copied');
+      }, 1100);
+    });
+
+    combineSubmissions();
+  </script>
+</body>
+</html>
