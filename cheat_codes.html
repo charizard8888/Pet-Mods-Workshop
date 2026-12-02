@@ -1,0 +1,2796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokémon Cheat Codes</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 16px 20px 36px 20px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+
+    /* Permanent Top Navigation Bar */
+    .top-nav-bar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: #161616;
+      border: 1px solid #383838;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+    .tool-switch-btn {
+      background: #242424;
+      color: #ddd;
+      border: 1px solid #4a4a4a;
+      padding: 7px 14px;
+      font-family: monospace;
+      font-size: 0.92rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .tool-switch-btn:hover {
+      background: #333;
+      color: #fff;
+      border-color: #777;
+    }
+    .tool-switch-btn.active {
+      background: #1f3b2c;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+    }
+
+    .tool-view {
+      display: none;
+      width: 100%;
+    }
+    .tool-view.active {
+      display: block;
+    }
+
+    /* Shared / Tool 1 Styles (Pokémon Name Cheat Code Finder) */
+    .t1-wrap { max-width: 1040px; margin: 0 auto; }
+    .t1-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
+    .t1-panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .t1-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .t1-row:last-child { margin-bottom: 0; }
+    .t1-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; }
+    .t1-wrap input[type="text"], .t1-wrap input[type="number"], .t1-wrap select, .t1-wrap textarea {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 5px 8px;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+    .t1-wrap input[type="text"].code-box { text-transform: uppercase; width: 150px; letter-spacing: 3px; font-weight: bold; }
+    .t1-wrap input[type="text"].search-box { width: 290px; }
+    .t1-wrap input[type="number"].stat-val { width: 65px; }
+    .t1-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
+    .t1-wrap button {
+      background: #2c2c2c;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px 12px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .t1-wrap button:hover { background: #3c3c3c; }
+    .t1-wrap button.btn-small { padding: 3px 8px; font-size: 0.8rem; }
+    .t1-wrap button.btn-selected { background: #1f3b2c; border-color: #4caf50; color: #8aff8a; }
+
+    .t1-wrap details.source-box { margin-bottom: 12px; border: 1px solid #333; padding: 8px 10px; background: #161616; }
+    .t1-wrap details.source-box summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; }
+
+    .squad-box {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .squad-box.bottom-squad { margin-top: 14px; }
+    .squad-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: #ccc;
+    }
+    .squad-empty { color: #777; font-size: 0.85rem; }
+    .squad-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    @media (max-width: 680px) {
+      .squad-meta-grid { grid-template-columns: 1fr; }
+    }
+    .squad-field { display: flex; flex-direction: column; gap: 4px; }
+    .squad-field-label { font-size: 0.84rem; color: #bbb; font-weight: bold; }
+    .squad-textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      font-size: 0.88rem;
+      line-height: 1.4;
+    }
+    .squad-rows {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #2a2a2a;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .squad-letter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+    }
+    .squad-letter-tag { color: #ffcc66; font-weight: bold; min-width: 22px; }
+    .squad-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #202020;
+      border: 1px solid #383838;
+      padding: 1px 6px 1px 2px;
+      font-size: 0.82rem;
+      color: #e0e0e0;
+    }
+    .squad-chip-remove { color: #888; cursor: pointer; margin-left: 2px; font-weight: bold; }
+    .squad-chip-remove:hover { color: #ff7777; }
+    .bbcode-preview {
+      margin-top: 8px;
+      background: #121212;
+      border: 1px solid #2e2e2e;
+      padding: 8px 10px;
+      font-size: 0.83rem;
+      color: #bbb;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: pointer;
+      line-height: 1.45;
+    }
+    .bbcode-preview:hover { border-color: #555; }
+
+    .t1-wrap .status { margin-bottom: 10px; color: #aaa; font-size: 0.92rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .letter-section { border: 1px solid #333; background: #181818; margin-bottom: 12px; }
+    .letter-header {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #1f1f1f;
+      border-bottom: 1px solid #2e2e2e;
+      cursor: pointer;
+      user-select: none;
+      gap: 4ch;
+    }
+    .letter-header:hover { background: #252525; }
+    .letter-header-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; overflow: hidden; }
+    .letter-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      background: #2b2416;
+      border: 1px solid #665229;
+      color: #ffcc66;
+      font-weight: bold;
+      font-size: 1.1rem;
+    }
+    .letter-count { color: #aaa; font-size: 0.9rem; white-space: nowrap; flex-shrink: 0; }
+    .sprite-strip { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
+    .strip-sprite-item { width: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .toggle-indicator { font-size: 0.85rem; color: #888; white-space: nowrap; flex-shrink: 0; }
+    .letter-body { padding: 10px 12px; }
+    .letter-body.collapsed { display: none; }
+
+    .poke-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 8px; }
+    .poke-card {
+      background: #141414;
+      border: 1px solid #2c2c2c;
+      padding: 7px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+    .poke-card:hover { border-color: #444; }
+    .poke-card-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .t1-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .t1-wrap .sprite-slot { width: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .t1-wrap .poke-title { font-weight: normal; font-size: 0.96rem; color: #e0e0e0; }
+    .t1-wrap .tag {
+      display: inline-block;
+      background: #222;
+      border: 1px solid #383838;
+      padding: 1px 5px;
+      font-size: 0.75rem;
+      color: #ddd;
+    }
+    .t1-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
+    .matched-move-line { font-size: 0.8rem; color: #8aff8a; padding-left: 46px; }
+    .expand-footer { margin-top: 8px; text-align: center; }
+
+    /* Tool 2 Styles (Pokémon Cheat Code Checker) */
+    .t2-wrap { max-width: 1040px; margin: 0 auto; }
+    .t2-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
+    .t2-wrap h2 { font-size: 1.08rem; color: #e0e0e0; margin: 16px 0 8px 0; padding-bottom: 5px; border-bottom: 1px solid #2c2c2c; }
+    .t2-panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .t2-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .t2-row:last-child { margin-bottom: 0; }
+    .t2-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 6px; }
+    .t2-wrap input[type="text"], .t2-wrap select {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 5px 8px;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+    .t2-wrap input[type="text"].poke-box { width: 240px; font-weight: bold; }
+    .t2-wrap input[type="text"].codes-add-box { flex: 1; min-width: 240px; text-transform: uppercase; }
+    .t2-wrap input[type="text"].filter-box { width: 220px; }
+    .t2-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
+    .t2-wrap button {
+      background: #2c2c2c;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px 12px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .t2-wrap button:hover { background: #3c3c3c; }
+    .t2-wrap button.btn-small { padding: 3px 8px; font-size: 0.8rem; }
+
+    .form-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .form-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #1f1f1f;
+      border: 1px solid #3a3a3a;
+      padding: 2px 8px 2px 4px;
+      font-size: 0.84rem;
+      color: #ccc;
+      cursor: pointer;
+    }
+    .form-pill:hover { border-color: #666; color: #fff; }
+    .form-pill.active { background: #262217; border-color: #ffcc66; color: #ffcf70; }
+
+    .t2-wrap details.box-details {
+      margin-bottom: 12px;
+      border: 1px solid #333;
+      padding: 8px 10px;
+      background: #161616;
+    }
+    .t2-wrap details.box-details summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #ccc; }
+    .code-chip-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+    .code-pool-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #202020;
+      border: 1px solid #383838;
+      padding: 2px 6px;
+      font-size: 0.8rem;
+      color: #ddd;
+    }
+    .code-pool-chip.custom { border-color: #4caf50; color: #8aff8a; }
+    .code-pool-remove { color: #888; cursor: pointer; font-weight: bold; }
+    .code-pool-remove:hover { color: #ff7777; }
+
+    .poke-banner {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .t2-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .t2-wrap .sprite-slot { width: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .t2-wrap .poke-title { font-weight: normal; font-size: 1.08rem; color: #e0e0e0; }
+    .t2-wrap .tag {
+      display: inline-block;
+      background: #222;
+      border: 1px solid #383838;
+      padding: 1px 6px;
+      font-size: 0.8rem;
+      color: #ddd;
+    }
+    .t2-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
+    .banner-summary { font-size: 0.9rem; color: #aaa; }
+    .banner-summary strong { color: #8aff8a; }
+
+    .t2-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
+    .team-list { border: 1px solid #333; background: #181818; margin-bottom: 14px; }
+    .team-item { padding: 7px 10px; border-bottom: 1px solid #262626; font-size: 0.85rem; line-height: 1.4; }
+    .team-item:last-child { border-bottom: none; }
+    .team-item:hover { background: #1d1d1d; }
+    .team-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .team-effect-line { margin-top: 3px; color: #ccc; line-height: 1.4; }
+    .team-dev-inline { color: #888; font-size: 0.78rem; }
+
+    .code-badge {
+      display: inline-block;
+      background: #2b2416;
+      border: 1px solid #665229;
+      color: #ffcc66;
+      font-weight: bold;
+      font-size: 0.92rem;
+      letter-spacing: 2px;
+      padding: 1px 7px;
+      flex-shrink: 0;
+    }
+    .code-badge.team-badge {
+      background: #1a2634;
+      border-color: #365270;
+      color: #90caf9;
+      font-size: 0.82rem;
+      letter-spacing: 1.5px;
+      padding: 1px 6px;
+    }
+
+    .code-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 10px; }
+    @media (max-width: 540px) { .code-grid { grid-template-columns: 1fr; } }
+    .code-card {
+      border: 1px solid #333;
+      background: #181818;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .code-card:hover { border-color: #4a4a4a; }
+    .code-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2a2a2a;
+      padding-bottom: 6px;
+      gap: 8px;
+    }
+    .code-meta { font-size: 0.8rem; color: #888; }
+    .custom-tag {
+      display: inline-block;
+      background: #1f3b2c;
+      border: 1px solid #4caf50;
+      color: #8aff8a;
+      font-size: 0.74rem;
+      padding: 0 5px;
+      margin-left: 5px;
+      letter-spacing: 0;
+      font-weight: normal;
+    }
+    .code-effect-box {
+      background: #141414;
+      border-left: 2px solid #555;
+      padding: 6px 8px;
+      font-size: 0.84rem;
+      color: #ccc;
+      line-height: 1.4;
+    }
+    .code-effect-box strong { color: #e0e0e0; }
+    .code-dev-line { margin-top: 3px; font-size: 0.79rem; color: #999; }
+    .code-dev-line span { color: #ccc; }
+    .letter-row { margin: 3px 0; line-height: 1.45; font-size: 0.88rem; }
+    .letter-char { display: inline-block; width: 22px; font-weight: bold; color: #ffcc66; }
+    .move-list { color: #d4d4d4; }
+    .move-list strong { color: #8aff8a; }
+
+    /* Tool 3 Styles (Pokémon Move Cheat Code Finder) */
+    .t3-wrap { width: 100%; }
+    .t3-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
+    .t3-panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .t3-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .t3-row:last-child { margin-bottom: 0; }
+    .t3-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; }
+    .t3-wrap input[type="text"], .t3-wrap input[type="number"], .t3-wrap select {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 5px 8px;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+    .t3-wrap input[type="text"].code-box { text-transform: uppercase; width: 130px; letter-spacing: 2px; font-weight: bold; }
+    .t3-wrap input[type="text"].search-box { width: 290px; }
+    .t3-wrap input[type="number"].stat-val { width: 65px; }
+    .t3-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
+    .t3-wrap button {
+      background: #2c2c2c;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px 12px;
+      font-family: monospace;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .t3-wrap button:hover { background: #3c3c3c; }
+    .t3-wrap details { margin-bottom: 12px; border: 1px solid #333; padding: 8px 10px; background: #161616; }
+    .t3-wrap summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; }
+    .t3-wrap .status { margin-bottom: 10px; color: #aaa; font-size: 0.92rem; }
+    .t3-results-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) { .t3-results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .t3-results-grid { grid-template-columns: 1fr; } }
+    .t3-card {
+      border: 1px solid #333;
+      background: #181818;
+      padding: 12px 14px;
+      min-height: 220px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .t3-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      gap: 6px;
+      line-height: 1.3;
+    }
+    .t3-wrap .sprite-slot { width: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .t3-wrap .poke-title { font-weight: normal; font-size: 0.96rem; color: #e0e0e0; }
+    .t3-wrap .tag {
+      display: inline-block;
+      background: #252525;
+      border: 1px solid #3d3d3d;
+      padding: 0 5px;
+      font-size: 0.72rem;
+      color: #ddd;
+    }
+    .t3-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
+    .t3-header-stats { font-size: 0.72rem; color: #bbb; margin-left: auto; text-align: right; }
+    .t3-moves-block { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .t3-letter-row {
+      position: relative;
+      padding-left: 26px;
+      margin: 3px 0;
+      line-height: 1.55;
+      font-size: 0.86rem;
+    }
+    .t3-letter-badge {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 20px;
+      font-weight: bold;
+      color: #ffcc66;
+    }
+    .t3-move-list { color: #e0e0e0; word-spacing: 0.08em; }
+    .t3-move-list strong { color: #8aff8a; }
+  </style>
+</head>
+<body>
+
+  <!-- Three Permanent Tool Switch Buttons -->
+  <nav class="top-nav-bar" aria-label="Cheat Code Tools">
+    <button type="button" class="tool-switch-btn active" data-target="tool1View">Pokémon Name Cheat Code Finder</button>
+    <button type="button" class="tool-switch-btn" data-target="tool2View">Pokémon Cheat Code Checker</button>
+    <button type="button" class="tool-switch-btn" data-target="tool3View">Pokémon Move Cheat Code Finder</button>
+  </nav>
+
+  <!-- ==================== TOOL 1: POKÉMON NAME CHEAT CODE FINDER ==================== -->
+  <section id="tool1View" class="tool-view active">
+    <div class="t1-wrap">
+      <h1>Pokémon Name Cheat Code Finder</h1>
+
+      <div class="t1-panel">
+        <div class="t1-row">
+          <label>Code: <input type="text" id="t1_codeInput" class="code-box" value="" maxlength="12" placeholder="SPOOKY"></label>
+          <button id="t1_searchBtn" type="button">Search</button>
+          <button id="t1_resetBtn" type="button">Reset Filters</button>
+          <button id="t1_expandAllBtn" type="button" class="btn-small">Expand All Sections</button>
+          <button id="t1_collapseAllBtn" type="button" class="btn-small">Collapse All</button>
+        </div>
+
+        <div class="t1-row">
+          <label>Pokemon/Ability/Move: <input type="text" id="t1_searchFilter" class="search-box" placeholder="Mega, Intimidate, Stealth Rock"></label>
+        </div>
+
+        <div class="t1-row">
+          <label>Tier Mode:
+            <select id="t1_tierMode">
+              <option value="natDexTier" selected>National Dex</option>
+              <option value="tier">Singles (SV)</option>
+              <option value="doublesTier">Doubles</option>
+            </select>
+          </label>
+
+          <label>Tier:
+            <select id="t1_tierFilter">
+              <option value="all">All Tiers</option>
+              <option value="OU">OU</option>
+              <option value="UUBL">UUBL</option>
+              <option value="UU">UU</option>
+              <option value="RUBL">RUBL</option>
+              <option value="RU">RU</option>
+              <option value="NUBL">NUBL</option>
+              <option value="NU">NU</option>
+              <option value="PUBL">PUBL</option>
+              <option value="PU">PU</option>
+              <option value="ZUBL">ZUBL</option>
+              <option value="ZU">ZU</option>
+              <option value="NFE">NFE</option>
+              <option value="LC">LC</option>
+              <option value="DOU">DOU</option>
+              <option value="DUU">DUU</option>
+              <option value="CAP">CAP</option>
+              <option value="Uber">Uber</option>
+              <option value="AG">AG</option>
+              <option value="Untiered">Untiered / Past</option>
+            </select>
+          </label>
+
+          <label>Type:
+            <select id="t1_typeFilter">
+              <option value="all">All Types</option>
+              <option value="Normal">Normal</option>
+              <option value="Fire">Fire</option>
+              <option value="Water">Water</option>
+              <option value="Electric">Electric</option>
+              <option value="Grass">Grass</option>
+              <option value="Ice">Ice</option>
+              <option value="Fighting">Fighting</option>
+              <option value="Poison">Poison</option>
+              <option value="Ground">Ground</option>
+              <option value="Flying">Flying</option>
+              <option value="Psychic">Psychic</option>
+              <option value="Bug">Bug</option>
+              <option value="Rock">Rock</option>
+              <option value="Ghost">Ghost</option>
+              <option value="Dragon">Dragon</option>
+              <option value="Dark">Dark</option>
+              <option value="Steel">Steel</option>
+              <option value="Fairy">Fairy</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="t1-row">
+          <label>Stat Filter:
+            <select id="t1_statTarget">
+              <option value="bst" selected>BST</option>
+              <option value="hp">HP</option>
+              <option value="atk">Atk</option>
+              <option value="def">Def</option>
+              <option value="spa">SpA</option>
+              <option value="spd">SpD</option>
+              <option value="spe">Spe</option>
+            </select>
+            <select id="t1_statOp">
+              <option value="gte" selected>&gt;=</option>
+              <option value="lte">&lt;=</option>
+            </select>
+            <input type="number" id="t1_statValue" class="stat-val" value="0" min="0" max="2000">
+          </label>
+
+          <label>Sort By:
+            <select id="t1_sortBy">
+              <option value="tier-asc" selected>Tier (High → Low, Uber/AG Bottom)</option>
+              <option value="num-asc">Dex # (1 → 1025)</option>
+              <option value="name-asc">Pokemon (A → Z)</option>
+              <option value="bst-desc">BST (High → Low)</option>
+              <option value="hp-desc">HP (High → Low)</option>
+              <option value="atk-desc">Attack (High → Low)</option>
+              <option value="def-desc">Defense (High → Low)</option>
+              <option value="spa-desc">Sp. Atk (High → Low)</option>
+              <option value="spd-desc">Sp. Def (High → Low)</option>
+              <option value="spe-desc">Speed (High → Low)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <details class="source-box">
+        <summary>Data Source (<span id="t1_dbStatus">Loading...</span>)</summary>
+        <div style="margin-top: 8px;">
+          <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
+          <input type="text" id="t1_baseUrlInput" class="url-box" value="https://play.pokemonshowdown.com/data">
+          <button id="t1_reloadUrlBtn" type="button">Reload Data Files</button>
+        </div>
+      </details>
+
+      <div class="squad-box" id="t1_squadBoxTop">
+        <div class="squad-header">
+          <div>
+            <span>Squad Options</span>
+            <span class="squad-empty" data-role="emptyMsg"> — Click "+ Select" on any Pokémon below to add</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
+            <button type="button" class="btn-small" data-role="clearBtn">Clear</button>
+          </div>
+        </div>
+        <div class="squad-meta-grid">
+          <div class="squad-field">
+            <span class="squad-field-label">Effect:</span>
+            <textarea class="squad-textarea" data-role="effectInput" placeholder="Describe the Team Cheat Code effect..."></textarea>
+          </div>
+          <div class="squad-field">
+            <span class="squad-field-label">Justification:</span>
+            <textarea class="squad-textarea" data-role="justInput" placeholder="Explain the flavor / competitive justification..."></textarea>
+          </div>
+        </div>
+        <div class="squad-rows" data-role="rows" style="display:none;"></div>
+        <div class="bbcode-preview" data-role="preview" title="Copy BBCode"></div>
+      </div>
+
+      <div class="status" id="t1_statusText">Loading Pokédex...</div>
+      <div id="t1_results"></div>
+
+      <div class="squad-box bottom-squad" id="t1_squadBoxBottom">
+        <div class="squad-header">
+          <div>
+            <span>Squad Options</span>
+            <span class="squad-empty" data-role="emptyMsg"> — Click "+ Select" on any Pokémon below to add</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
+            <button type="button" class="btn-small" data-role="clearBtn">Clear</button>
+          </div>
+        </div>
+        <div class="squad-meta-grid">
+          <div class="squad-field">
+            <span class="squad-field-label">Effect:</span>
+            <textarea class="squad-textarea" data-role="effectInput" placeholder="Describe the Team Cheat Code effect..."></textarea>
+          </div>
+          <div class="squad-field">
+            <span class="squad-field-label">Justification:</span>
+            <textarea class="squad-textarea" data-role="justInput" placeholder="Explain the flavor / competitive justification..."></textarea>
+          </div>
+        </div>
+        <div class="squad-rows" data-role="rows" style="display:none;"></div>
+        <div class="bbcode-preview" data-role="preview" title="Copy BBCode"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TOOL 2: POKÉMON CHEAT CODE CHECKER ==================== -->
+  <section id="tool2View" class="tool-view">
+    <div class="t2-wrap">
+      <h1>Pokémon Cheat Code Checker</h1>
+
+      <div class="t2-panel">
+        <div class="t2-row">
+          <label>Pokémon:
+            <input type="text" id="t2_pokeInput" class="poke-box" value="" placeholder="e.g. Charizard, Dragapult" autocomplete="off">
+          </label>
+
+          <label>Filter Code/Effect/Move:
+            <input type="text" id="t2_codeOrMoveFilter" class="filter-box" placeholder="e.g. BURN, IRON, Roost">
+          </label>
+
+          <label>Sort Codes:
+            <select id="t2_sortCodes">
+              <option value="alpha-asc" selected>Code (A → Z)</option>
+              <option value="len-desc">Length (Longest → Shortest)</option>
+              <option value="len-asc">Length (Shortest → Longest)</option>
+              <option value="custom-first">Custom Added First</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="form-pills" id="t2_formPills"></div>
+
+        <div class="t2-row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a2a2a;">
+          <label style="flex: 1;">Add Move Cheat Codes (comma-separated):
+            <input type="text" id="t2_addMoveCodesInput" class="codes-add-box" placeholder="e.g. APEX, BOLT, CRYO">
+          </label>
+          <button id="t2_addMoveCodesBtn" type="button">Add Move Codes</button>
+        </div>
+
+        <div class="t2-row">
+          <label style="flex: 1;">Add Team Cheat Codes (comma-separated):
+            <input type="text" id="t2_addTeamCodesInput" class="codes-add-box" placeholder="e.g. NOVA, STORM, TURBO">
+          </label>
+          <button id="t2_addTeamCodesBtn" type="button">Add Team Codes</button>
+        </div>
+      </div>
+
+      <details class="box-details">
+        <summary>Active Move Cheat Codes (<span id="t2_movePoolCount">0</span> codes)</summary>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <span style="font-size: 0.83rem; color: #999;">Green badges are custom-added codes. Click × to remove any code.</span>
+          <button id="t2_resetMoveCodesBtn" type="button" class="btn-small">Reset Default Move Codes</button>
+        </div>
+        <div class="code-chip-pool" id="t2_moveCodeChipPool"></div>
+      </details>
+
+      <details class="box-details">
+        <summary>Active Team Cheat Codes (<span id="t2_teamPoolCount">0</span> codes)</summary>
+        <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <span style="font-size: 0.83rem; color: #999;">Green badges are custom-added codes. Click × to remove any code.</span>
+          <button id="t2_resetTeamCodesBtn" type="button" class="btn-small">Reset Default Team Codes</button>
+        </div>
+        <div class="code-chip-pool" id="t2_teamCodeChipPool"></div>
+      </details>
+
+      <details class="box-details">
+        <summary>Data Source (<span id="t2_dbStatus">Loading...</span>)</summary>
+        <div style="margin-top: 8px;">
+          <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
+          <input type="text" id="t2_baseUrlInput" class="url-box" value="https://play.pokemonshowdown.com/data">
+          <button id="t2_reloadUrlBtn" type="button" class="btn-small">Reload Data Files</button>
+        </div>
+      </details>
+
+      <div class="poke-banner" id="t2_pokeBanner" style="display:none;"></div>
+
+      <h2>Team Cheat Codes</h2>
+      <div class="status" id="t2_teamStatusText">Waiting for Pokémon data...</div>
+      <div class="team-list" id="t2_teamResults" style="display:none;"></div>
+
+      <h2>Move Cheat Codes</h2>
+      <div class="status" id="t2_moveStatusText">Loading Pokédex &amp; learnsets...</div>
+      <div class="code-grid" id="t2_moveResults"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TOOL 3: POKÉMON MOVE CHEAT CODE FINDER ==================== -->
+  <section id="tool3View" class="tool-view">
+    <div class="t3-wrap">
+      <h1>Pokémon Move Cheat Code Finder</h1>
+
+      <div class="t3-panel">
+        <div class="t3-row">
+          <label>Code: <input type="text" id="t3_codeInput" class="code-box" value="BURN" maxlength="12" placeholder="BURN"></label>
+          <button id="t3_searchBtn" type="button">Search</button>
+          <button id="t3_resetBtn" type="button">Reset Filters</button>
+        </div>
+
+        <div class="t3-row">
+          <label>Pokemon/Move: <input type="text" id="t3_searchFilter" class="search-box" placeholder="Charizard, Blast Burn"></label>
+        </div>
+
+        <div class="t3-row">
+          <label>Tier Mode:
+            <select id="t3_tierMode">
+              <option value="natDexTier" selected>National Dex</option>
+              <option value="tier">Singles (SV)</option>
+              <option value="doublesTier">Doubles</option>
+            </select>
+          </label>
+
+          <label>Tier:
+            <select id="t3_tierFilter">
+              <option value="all">All Tiers</option>
+              <option value="OU">OU</option>
+              <option value="UUBL">UUBL</option>
+              <option value="UU">UU</option>
+              <option value="RUBL">RUBL</option>
+              <option value="RU">RU</option>
+              <option value="NUBL">NUBL</option>
+              <option value="NU">NU</option>
+              <option value="PUBL">PUBL</option>
+              <option value="PU">PU</option>
+              <option value="ZUBL">ZUBL</option>
+              <option value="ZU">ZU</option>
+              <option value="NFE">NFE</option>
+              <option value="LC">LC</option>
+              <option value="DOU">DOU</option>
+              <option value="DUU">DUU</option>
+              <option value="CAP">CAP</option>
+              <option value="Uber">Uber</option>
+              <option value="AG">AG</option>
+              <option value="Untiered">Untiered / Past</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="t3-row">
+          <label>Stat Filter:
+            <select id="t3_statTarget">
+              <option value="bst" selected>BST</option>
+              <option value="hp">HP</option>
+              <option value="atk">Atk</option>
+              <option value="def">Def</option>
+              <option value="spa">SpA</option>
+              <option value="spd">SpD</option>
+              <option value="spe">Spe</option>
+            </select>
+            <select id="t3_statOp">
+              <option value="gte" selected>&gt;=</option>
+              <option value="lte">&lt;=</option>
+            </select>
+            <input type="number" id="t3_statValue" class="stat-val" value="0" min="0" max="2000">
+          </label>
+
+          <label>Sort By:
+            <select id="t3_sortBy">
+              <option value="tier-asc" selected>Tier (High → Low, Uber/AG Bottom)</option>
+              <option value="num-asc">Dex # (1 → 1025)</option>
+              <option value="name-asc">Pokemon (A → Z)</option>
+              <option value="bst-desc">BST (High → Low)</option>
+              <option value="hp-desc">HP (High → Low)</option>
+              <option value="atk-desc">Attack (High → Low)</option>
+              <option value="def-desc">Defense (High → Low)</option>
+              <option value="spa-desc">Sp. Atk (High → Low)</option>
+              <option value="spd-desc">Sp. Def (High → Low)</option>
+              <option value="spe-desc">Speed (High → Low)</option>
+              <option value="moves-desc">Matching Moves (Most → Least)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <details>
+        <summary>Data Source (<span id="t3_dbStatus">Loading...</span>)</summary>
+        <div style="margin-top: 8px;">
+          <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
+          <input type="text" id="t3_baseUrlInput" class="url-box" value="https://play.pokemonshowdown.com/data">
+          <button id="t3_reloadUrlBtn" type="button">Reload Data Files</button>
+        </div>
+      </details>
+
+      <div class="status" id="t3_statusText">Loading Pokémon data...</div>
+      <div class="t3-results-grid" id="t3_results"></div>
+    </div>
+  </section>
+
+  <script>
+    // ==================== TOOL SWITCHER ====================
+    (function initToolSwitcher() {
+      const buttons = document.querySelectorAll('.tool-switch-btn');
+      const views = document.querySelectorAll('.tool-view');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.target;
+          buttons.forEach(b => b.classList.toggle('active', b === btn));
+          views.forEach(v => v.classList.toggle('active', v.id === targetId));
+          if (targetId === 'tool1View' && typeof window.t1UpdateStrips === 'function') {
+            window.t1UpdateStrips();
+          }
+        });
+      });
+    })();
+
+    // ==================== SHARED CONSTANTS & HELPERS ====================
+    const FAST_JSON_URL = 'https://play.pokemonshowdown.com/data';
+    const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
+    const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
+    const SHARED_DB_NAME = 'PokeCheatCodeFast_v1';
+    const SHARED_STORE_NAME = 'compactData';
+
+    const TIER_RANK = {
+      'OU': 1, 'DOU': 1,
+      'UUBL': 2, 'DUUBL': 2,
+      'UU': 3, 'DUU': 3,
+      'RUBL': 4,
+      'RU': 5,
+      'NUBL': 6,
+      'NU': 7,
+      'PUBL': 8,
+      'PU': 9,
+      'ZUBL': 10,
+      'ZU': 11,
+      'NFE': 12,
+      'LC': 13,
+      'CAP': 14, 'CAP NFE': 15, 'CAP LC': 16,
+      'Uber': 30, 'DUber': 30,
+      'AG': 31
+    };
+
+    const HIGH_UTILITY_STATUS = new Set([
+      'stealthrock', 'spikes', 'toxicspikes', 'stickyweb', 'defog', 'rapidspin', 'tidyup', 'mortalspin', 'courtchange',
+      'roost', 'recover', 'slackoff', 'softboiled', 'synthesis', 'moonlight', 'morningsun', 'shoreup', 'strengthsap', 'wish', 'rest',
+      'swordsdance', 'nastyplot', 'calmmind', 'dragondance', 'quiverdance', 'shellsmash', 'bulkup', 'irondefense', 'agility', 'tailglow', 'bellydrum', 'coil', 'shiftgear', 'victorydance', 'filletaway', 'workup', 'curse',
+      'toxic', 'willowisp', 'thunderwave', 'spore', 'sleeppowder', 'yawn', 'glare', 'nuzzle',
+      'protect', 'substitute', 'encore', 'taunt', 'trick', 'switcheroo', 'partingshot', 'teleport', 'batonpass', 'haze', 'whirlwind', 'roar', 'perishsong', 'destinybond', 'leechseed', 'reflect', 'lightscreen', 'auroraveil', 'tailwind', 'trickroom', 'healingwish', 'lunardance', 'memento'
+    ]);
+
+    const LOW_UTILITY_MOVES = new Set([
+      'splash', 'celebrate', 'holdhands', 'happyhour', 'metronome', 'assist', 'mefirst', 'mirrormove', 'mimic',
+      'growl', 'tailwhip', 'leer', 'stringshot', 'sandattack', 'smokescreen', 'kinesis', 'flash', 'doubleteam', 'minimize',
+      'sweetscent', 'odorsleuth', 'foresight', 'miracleseye', 'howl', 'meditate', 'sharpen', 'defensecurl', 'withdraw', 'harden',
+      'bide', 'rage', 'frustration', 'return', 'captivate', 'confide', 'secretpower', 'naturalgift', 'hiddenpower', 'round', 'echoedvoice', 'snore', 'sleeptalk', 'swagger', 'attract', 'bestow', 'fling', 'present', 'constrict', 'tackle', 'scratch', 'pound', 'cut', 'rocksmash', 'strength'
+    ]);
+
+    function openSharedCacheDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject();
+        const req = indexedDB.open(SHARED_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(SHARED_STORE_NAME)) {
+            req.result.createObjectStore(SHARED_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject();
+      });
+    }
+
+    async function readSharedCache(key) {
+      try {
+        const db = await openSharedCacheDB();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(SHARED_STORE_NAME, 'readonly');
+          const req = tx.objectStore(SHARED_STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    async function writeSharedCache(key, value) {
+      try {
+        const db = await openSharedCacheDB();
+        const tx = db.transaction(SHARED_STORE_NAME, 'readwrite');
+        tx.objectStore(SHARED_STORE_NAME).put(value, key);
+      } catch {}
+    }
+
+    function normalizeBaseUrl(url) {
+      let clean = (url || '').trim().replace(/\/+$/, '');
+      clean = clean
+        .replace('https://github.com/', 'https://raw.githubusercontent.com/')
+        .replace('/tree/', '/');
+      return clean;
+    }
+
+    function parseTsDataObjectFast(rawText, exportName) {
+      const marker = `export const ${exportName}`;
+      const exportIdx = rawText.indexOf(marker);
+      const eqIdx = rawText.indexOf('=', exportIdx + marker.length);
+      let cleaned = rawText.slice(eqIdx + 1).trim();
+      if (cleaned.endsWith(';')) cleaned = cleaned.slice(0, -1);
+      return (new Function('return (' + cleaned + ')'))();
+    }
+
+    function getMinispriteSlug(name, pokeId) {
+      if (!name) return pokeId;
+      return name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/['’:.]/g, '')
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+    }
+
+    function computeMoveRank(id, m) {
+      if (m.isNonstandard || m.isZ || m.isMax) return 4;
+      if (LOW_UTILITY_MOVES.has(id)) return 3;
+      const isStatus = m.category === 'Status' || m.isStatus;
+      if (!isStatus) {
+        const bp = m.basePower || 0;
+        if (bp >= 60 || bp === 0 || m.multihit || ((m.priority || 0) > 0 && bp >= 40)) return 1;
+        return 3;
+      }
+      return HIGH_UTILITY_STATUS.has(id) ? 1 : 2;
+    }
+
+    function buildCompactMovesFromJson(movesJson) {
+      const compact = {};
+      for (const [id, m] of Object.entries(movesJson)) {
+        if (!m) continue;
+        compact[id] = {
+          name: m.name || (id.charAt(0).toUpperCase() + id.slice(1)),
+          rank: computeMoveRank(id, m)
+        };
+      }
+      return compact;
+    }
+
+    function buildCompactLearnsets(learnsetsObj) {
+      const compact = {};
+      for (const [pokeId, entry] of Object.entries(learnsetsObj)) {
+        if (entry && entry.learnset) {
+          compact[pokeId] = Object.keys(entry.learnset);
+        }
+      }
+      return compact;
+    }
+
+    function parseMovesTsFast(rawMovesTs) {
+      const map = {};
+      const lines = rawMovesTs.split('\n');
+      let cur = null;
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.charCodeAt(0) === 9 && line.charCodeAt(1) !== 9) {
+          const colonIdx = line.indexOf(':');
+          if (colonIdx > 1) {
+            const id = line.slice(1, colonIdx).trim();
+            cur = { name: id.charAt(0).toUpperCase() + id.slice(1) };
+            map[id] = cur;
+          }
+        } else if (cur && line.charCodeAt(0) === 9 && line.charCodeAt(1) === 9 && line.charCodeAt(2) !== 9) {
+          const trimmed = line.slice(2);
+          if (trimmed.startsWith('name:')) {
+            const q1 = trimmed.indexOf('"');
+            const q2 = trimmed.indexOf("'");
+            const start = q1 !== -1 ? q1 : q2;
+            const quoteChar = q1 !== -1 ? '"' : "'";
+            if (start !== -1) {
+              const end = trimmed.indexOf(quoteChar, start + 1);
+              if (end !== -1) cur.name = trimmed.slice(start + 1, end);
+            }
+          } else if (trimmed.startsWith('isNonstandard:') || trimmed.startsWith('isZ:') || trimmed.startsWith('isMax:')) {
+            cur.isNonstandard = true;
+          } else if (trimmed.startsWith('basePower:')) {
+            cur.basePower = parseInt(trimmed.slice(10), 10) || 0;
+          } else if (trimmed.startsWith('category:')) {
+            cur.isStatus = trimmed.includes('Status');
+          } else if (trimmed.startsWith('priority:')) {
+            cur.priority = parseInt(trimmed.slice(9), 10) || 0;
+          } else if (trimmed.startsWith('multihit:')) {
+            cur.multihit = true;
+          }
+        }
+      }
+
+      const compact = {};
+      for (const [id, m] of Object.entries(map)) {
+        compact[id] = { name: m.name, rank: computeMoveRank(id, m) };
+      }
+      return compact;
+    }
+
+    // ==================== TOOL 1 SCRIPT ====================
+    (function initTool1() {
+      const PREVIEW_LIMIT = 21;
+      let ALL_POKEMON = [];
+      let MOVE_NAMES = {};
+      let SELECTED_SLOTS = [];
+      let CURRENT_LETTERS = [];
+      let CURRENT_CODE = '';
+      let EFFECT_TEXT = '';
+      let JUSTIFICATION_TEXT = '';
+
+      function parseMovesTsNamesFast(rawMovesTs) {
+        const map = {};
+        const lines = rawMovesTs.split('\n');
+        let curId = null;
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          if (line.charCodeAt(0) === 9 && line.charCodeAt(1) !== 9) {
+            const colonIdx = line.indexOf(':');
+            if (colonIdx > 1) {
+              curId = line.slice(1, colonIdx).trim();
+              map[curId] = curId.charAt(0).toUpperCase() + curId.slice(1);
+            }
+          } else if (curId && line.charCodeAt(0) === 9 && line.charCodeAt(1) === 9 && line.charCodeAt(2) !== 9) {
+            const trimmed = line.slice(2);
+            if (trimmed.startsWith('name:')) {
+              const q1 = trimmed.indexOf('"');
+              const q2 = trimmed.indexOf("'");
+              const start = q1 !== -1 ? q1 : q2;
+              const quoteChar = q1 !== -1 ? '"' : "'";
+              if (start !== -1) {
+                const end = trimmed.indexOf(quoteChar, start + 1);
+                if (end !== -1) map[curId] = trimmed.slice(start + 1, end);
+              }
+            }
+          }
+        }
+        return map;
+      }
+
+      function formatMoveName(moveId) {
+        return MOVE_NAMES[moveId] || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
+      }
+
+      function buildPokemonList(pokedexObj, formatsObj, learnsetsObj) {
+        const list = [];
+        for (const [pokeId, dex] of Object.entries(pokedexObj)) {
+          if (!dex || !dex.name || !dex.baseStats) continue;
+          const fmt = formatsObj[pokeId] || {};
+          const stats = dex.baseStats;
+          const bst = stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe;
+          const name = dex.name;
+          const firstChar = name.replace(/[^A-Za-z]/g, '')[0]?.toUpperCase() || '';
+          if (!firstChar) continue;
+
+          const rawAbilityNames = dex.abilities ? Object.values(dex.abilities) : [];
+          const baseId = dex.baseSpecies ? dex.baseSpecies.toLowerCase().replace(/[^a-z0-9]/g, '') : pokeId;
+          const learnsetEntry = learnsetsObj[pokeId]?.learnset || learnsetsObj[baseId]?.learnset || {};
+          const moves = Object.keys(learnsetEntry);
+
+          const spriteSlug = getMinispriteSlug(name, pokeId);
+          const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
+
+          list.push({
+            pokeId,
+            name,
+            firstChar,
+            num: typeof dex.num === 'number' ? dex.num : 9999,
+            types: Array.isArray(dex.types) ? dex.types : [],
+            spriteSlug,
+            baseSpeciesSlug,
+            rawAbilityNames,
+            moves,
+            stats: { ...stats, bst },
+            tier: fmt.tier || '',
+            natDexTier: fmt.natDexTier || '',
+            doublesTier: fmt.doublesTier || '',
+            isNonstandard: fmt.isNonstandard || dex.isNonstandard || ''
+          });
+        }
+        return list;
+      }
+
+      function getSquadBBCode() {
+        const codeLabel = CURRENT_CODE || document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        const effectStr = EFFECT_TEXT.trim();
+        const justStr = JUSTIFICATION_TEXT.trim();
+
+        const uniqueLetters = [];
+        const byUniqueLetter = {};
+        const seenPokeByLetter = {};
+
+        CURRENT_LETTERS.forEach((ch, idx) => {
+          if (!byUniqueLetter[ch]) {
+            uniqueLetters.push(ch);
+            byUniqueLetter[ch] = [];
+            seenPokeByLetter[ch] = new Set();
+          }
+          const picked = SELECTED_SLOTS[idx] || [];
+          picked.forEach(p => {
+            if (!seenPokeByLetter[ch].has(p.pokeId)) {
+              seenPokeByLetter[ch].add(p.pokeId);
+              byUniqueLetter[ch].push(p);
+            }
+          });
+        });
+
+        const candidateLines = [];
+        uniqueLetters.forEach(ch => {
+          const list = byUniqueLetter[ch];
+          if (list.length > 0) {
+            const sprites = list.map(p => `:${p.spriteSlug}:`).join('');
+            candidateLines.push(`${ch}: ${sprites}`);
+          }
+        });
+
+        const out = [];
+        out.push(`[B]Team Cheat Code: [/B]${codeLabel}`);
+        out.push(`[B]Effect:[/B] ${effectStr}`);
+        out.push(`[B]Justification: [/B]${justStr}`);
+        out.push('');
+        out.push(`[hide=Viable Candidates]`);
+        if (candidateLines.length > 0) {
+          out.push(candidateLines.join('\n'));
+        }
+        out.push(`[/hide]`);
+
+        return out.join('\n');
+      }
+
+      function renderSquadOptions() {
+        const boxes = [
+          document.getElementById('t1_squadBoxTop'),
+          document.getElementById('t1_squadBoxBottom')
+        ];
+        const hasAny = SELECTED_SLOTS.some(arr => arr && arr.length > 0);
+        const bbcode = getSquadBBCode();
+
+        boxes.forEach(box => {
+          const emptyMsg = box.querySelector('[data-role="emptyMsg"]');
+          const rowsDiv = box.querySelector('[data-role="rows"]');
+          const previewDiv = box.querySelector('[data-role="preview"]');
+
+          emptyMsg.style.display = hasAny ? 'none' : 'inline';
+          previewDiv.textContent = bbcode;
+
+          if (!hasAny) {
+            rowsDiv.style.display = 'none';
+            rowsDiv.innerHTML = '';
+            return;
+          }
+
+          rowsDiv.style.display = 'flex';
+          rowsDiv.innerHTML = '';
+
+          CURRENT_LETTERS.forEach((ch, idx) => {
+            const picked = SELECTED_SLOTS[idx] || [];
+            if (picked.length === 0) return;
+
+            const row = document.createElement('div');
+            row.className = 'squad-letter-row';
+
+            const chipsHtml = picked.map(p => {
+              const sUrl = `${MINISPRITE_BASE}/${p.spriteSlug}.png`;
+              const fUrl = `${MINISPRITE_BASE}/${p.baseSpeciesSlug}.png`;
+              return `
+                <span class="squad-chip">
+                  <img src="${sUrl}" alt="${p.name}" style="display:block;" onerror="if(this.src!=='${fUrl}'){this.src='${fUrl}';}else{this.style.display='none';}">
+                  <span>${p.name}</span>
+                  <span class="squad-chip-remove" data-slot="${idx}" data-poke="${p.pokeId}" title="Remove">×</span>
+                </span>
+              `;
+            }).join('');
+
+            row.innerHTML = `<span class="squad-letter-tag">${ch}:</span> ${chipsHtml}`;
+            rowsDiv.appendChild(row);
+          });
+
+          rowsDiv.querySelectorAll('.squad-chip-remove').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const slotIdx = Number(btn.dataset.slot);
+              const pokeId = btn.dataset.poke;
+              SELECTED_SLOTS[slotIdx] = (SELECTED_SLOTS[slotIdx] || []).filter(p => p.pokeId !== pokeId);
+              renderSquadOptions();
+              updateSelectButtonStates();
+            });
+          });
+        });
+      }
+
+      function updateSelectButtonStates() {
+        document.querySelectorAll('#t1_results .select-btn').forEach(btn => {
+          const slotIdx = Number(btn.dataset.slot);
+          const pokeId = btn.dataset.poke;
+          const isSelected = (SELECTED_SLOTS[slotIdx] || []).some(p => p.pokeId === pokeId);
+          btn.textContent = isSelected ? '✓ Selected' : '+ Select';
+          btn.classList.toggle('btn-selected', isSelected);
+        });
+      }
+
+      function bindSelectButtons(slotListMap) {
+        document.querySelectorAll('#t1_results .select-btn').forEach(btn => {
+          btn.onclick = () => {
+            const slotIdx = Number(btn.dataset.slot);
+            const pokeId = btn.dataset.poke;
+            if (!SELECTED_SLOTS[slotIdx]) SELECTED_SLOTS[slotIdx] = [];
+
+            const existsIdx = SELECTED_SLOTS[slotIdx].findIndex(p => p.pokeId === pokeId);
+            if (existsIdx !== -1) {
+              SELECTED_SLOTS[slotIdx].splice(existsIdx, 1);
+            } else {
+              const item = (slotListMap[slotIdx] || []).find(x => x.info.pokeId === pokeId);
+              if (item) SELECTED_SLOTS[slotIdx].push(item.info);
+            }
+
+            renderSquadOptions();
+            updateSelectButtonStates();
+          };
+        });
+      }
+
+      function createPokeCardHTML(info, displayTier, matchedMoves, slotIdx) {
+        const spriteUrl = `${MINISPRITE_BASE}/${info.spriteSlug}.png`;
+        const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug}.png`;
+        const tierHtml = `<span class="tag tag-tier">${displayTier}</span>`;
+        const isSelected = (SELECTED_SLOTS[slotIdx] || []).some(p => p.pokeId === info.pokeId);
+        const matchedMovesHtml = matchedMoves.length > 0
+          ? `<div class="matched-move-line">Learns: ${matchedMoves.slice(0, 5).join(', ')}${matchedMoves.length > 5 ? '...' : ''}</div>`
+          : '';
+
+        return `
+          <div class="poke-card">
+            <div class="poke-card-row">
+              <div class="identity-group">
+                <div class="sprite-slot">
+                  <img src="${spriteUrl}" alt="${info.name}" style="display:block;margin-left:auto;margin-right:auto;" loading="lazy"
+                       onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">
+                </div>
+                <span class="poke-title">${info.name}</span>
+                ${tierHtml}
+              </div>
+              <button type="button" class="btn-small select-btn ${isSelected ? 'btn-selected' : ''}" data-slot="${slotIdx}" data-poke="${info.pokeId}">
+                ${isSelected ? '✓ Selected' : '+ Select'}
+              </button>
+            </div>
+            ${matchedMovesHtml}
+          </div>
+        `;
+      }
+
+      function updateHeaderSpriteStrips() {
+        document.querySelectorAll('#t1_results .letter-header').forEach(header => {
+          const strip = header.querySelector('.sprite-strip');
+          if (!strip || !strip._pokeList) return;
+
+          const availableWidth = strip.clientWidth;
+          const slotWidth = 44;
+          const maxCount = Math.max(0, Math.floor((availableWidth + 4) / slotWidth));
+          const currentCount = strip.children.length;
+
+          if (currentCount === maxCount) return;
+
+          const slice = strip._pokeList.slice(0, maxCount);
+          strip.innerHTML = slice.map(item => {
+            const sUrl = `${MINISPRITE_BASE}/${item.info.spriteSlug}.png`;
+            const fUrl = `${MINISPRITE_BASE}/${item.info.baseSpeciesSlug}.png`;
+            return `
+              <div class="strip-sprite-item" title="${item.info.name}">
+                <img src="${sUrl}" alt="${item.info.name}" style="display:block;margin-left:auto;margin-right:auto;" loading="lazy"
+                     onerror="if(this.src!=='${fUrl}'){this.src='${fUrl}';}else{this.style.display='none';}">
+              </div>
+            `;
+          }).join('');
+        });
+      }
+
+      window.t1UpdateStrips = updateHeaderSpriteStrips;
+      window.addEventListener('resize', updateHeaderSpriteStrips);
+
+      function runSearch() {
+        const rawCode = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        const searchQuery = document.getElementById('t1_searchFilter').value.trim().toLowerCase();
+        const searchSlug = searchQuery.replace(/[^a-z0-9]/g, '');
+
+        const typeFilter = document.getElementById('t1_typeFilter').value;
+        const tierMode = document.getElementById('t1_tierMode').value;
+        const tierFilter = document.getElementById('t1_tierFilter').value;
+
+        const statTarget = document.getElementById('t1_statTarget').value;
+        const statOp = document.getElementById('t1_statOp').value;
+        const statValRaw = document.getElementById('t1_statValue').value;
+        const hasStatFilter = statValRaw !== '' && !isNaN(Number(statValRaw));
+        const statThreshold = Number(statValRaw);
+
+        const sortBy = document.getElementById('t1_sortBy').value;
+
+        const resultsDiv = document.getElementById('t1_results');
+        const statusText = document.getElementById('t1_statusText');
+        resultsDiv.innerHTML = '';
+
+        CURRENT_CODE = rawCode;
+
+        if (ALL_POKEMON.length === 0) {
+          renderSquadOptions();
+          statusText.textContent = 'Pokédex not loaded yet.';
+          return;
+        }
+
+        if (!rawCode) {
+          CURRENT_LETTERS = [];
+          SELECTED_SLOTS = [];
+          renderSquadOptions();
+          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box.';
+          return;
+        }
+
+        const letters = rawCode.split('');
+        const newSelected = letters.map((ch, idx) => {
+          const prev = SELECTED_SLOTS[idx] || [];
+          return prev.filter(p => p.firstChar === ch);
+        });
+        CURRENT_LETTERS = letters;
+        SELECTED_SLOTS = newSelected;
+        renderSquadOptions();
+
+        const neededLetters = new Set(letters);
+        const filteredPool = [];
+
+        for (let i = 0; i < ALL_POKEMON.length; i++) {
+          const info = ALL_POKEMON[i];
+          if (!neededLetters.has(info.firstChar)) continue;
+
+          let matchedMoves = [];
+          if (searchQuery) {
+            const nameMatch = info.name.toLowerCase().includes(searchQuery);
+            const abilityMatch = info.rawAbilityNames.some(ab => ab.toLowerCase().includes(searchQuery));
+
+            for (let j = 0; j < info.moves.length; j++) {
+              const mId = info.moves[j];
+              const mLabel = formatMoveName(mId);
+              if (mLabel.toLowerCase().includes(searchQuery) || (searchSlug.length > 0 && mId.includes(searchSlug))) {
+                matchedMoves.push(mLabel);
+              }
+            }
+
+            if (!nameMatch && !abilityMatch && matchedMoves.length === 0) continue;
+          }
+
+          if (typeFilter !== 'all' && !info.types.includes(typeFilter)) continue;
+
+          const activeTier = info[tierMode] || '';
+          const displayTier = activeTier || (info.isNonstandard ? `Untiered (${info.isNonstandard})` : 'Untiered');
+
+          if (tierFilter !== 'all') {
+            if (tierFilter === 'Untiered') {
+              if (activeTier && TIER_RANK[activeTier]) continue;
+            } else if (tierFilter === 'CAP') {
+              if (!activeTier.startsWith('CAP')) continue;
+            } else {
+              if (activeTier !== tierFilter) continue;
+            }
+          }
+
+          if (hasStatFilter) {
+            const val = info.stats[statTarget] ?? 0;
+            if (statOp === 'gte' && val < statThreshold) continue;
+            if (statOp === 'lte' && val > statThreshold) continue;
+          }
+
+          filteredPool.push({ info, activeTier, displayTier, matchedMoves });
+        }
+
+        filteredPool.sort((a, b) => {
+          switch (sortBy) {
+            case 'name-asc':
+              return a.info.name.localeCompare(b.info.name);
+            case 'tier-asc': {
+              const rankA = TIER_RANK[a.activeTier] || 99;
+              const rankB = TIER_RANK[b.activeTier] || 99;
+              return rankA !== rankB ? rankA - rankB : b.info.stats.bst - a.info.stats.bst;
+            }
+            case 'bst-desc':
+              return b.info.stats.bst - a.info.stats.bst || a.info.num - b.info.num;
+            case 'hp-desc':
+              return b.info.stats.hp - a.info.stats.hp || a.info.num - b.info.num;
+            case 'atk-desc':
+              return b.info.stats.atk - a.info.stats.atk || a.info.num - b.info.num;
+            case 'def-desc':
+              return b.info.stats.def - a.info.stats.def || a.info.num - b.info.num;
+            case 'spa-desc':
+              return b.info.stats.spa - a.info.stats.spa || a.info.num - b.info.num;
+            case 'spd-desc':
+              return b.info.stats.spd - a.info.stats.spd || a.info.num - b.info.num;
+            case 'spe-desc':
+              return b.info.stats.spe - a.info.stats.spe || a.info.num - b.info.num;
+            case 'num-asc':
+            default:
+              return a.info.num - b.info.num || a.info.name.localeCompare(b.info.name);
+          }
+        });
+
+        const byLetter = {};
+        for (const item of filteredPool) {
+          const ch = item.info.firstChar;
+          if (!byLetter[ch]) byLetter[ch] = [];
+          byLetter[ch].push(item);
+        }
+
+        const slotListMap = letters.map(ch => byLetter[ch] || []);
+        const totalUniqueFound = new Set(filteredPool.map(x => x.info.pokeId)).size;
+        statusText.innerHTML = `<span>Code "<strong>${rawCode}</strong>" (${letters.length} letters) — <strong>${totalUniqueFound}</strong> matching Pokémon across slots</span>`;
+
+        const fragment = document.createDocumentFragment();
+
+        letters.forEach((ch, slotIdx) => {
+          const list = slotListMap[slotIdx];
+          const section = document.createElement('div');
+          section.className = 'letter-section';
+
+          const header = document.createElement('div');
+          header.className = 'letter-header';
+          header.innerHTML = `
+            <div class="letter-header-left">
+              <span class="letter-badge">${ch}</span>
+              <span class="letter-count">Slot ${slotIdx + 1} — <strong>${list.length}</strong> Pokémon</span>
+              <div class="sprite-strip"></div>
+            </div>
+            <span class="toggle-indicator">[Collapse]</span>
+          `;
+
+          const strip = header.querySelector('.sprite-strip');
+          strip._pokeList = list;
+
+          const body = document.createElement('div');
+          body.className = 'letter-body';
+
+          if (list.length === 0) {
+            body.innerHTML = `<div style="color:#777; font-size:0.88rem;">No Pokémon starting with "${ch}" match your current filters.</div>`;
+          } else {
+            const grid = document.createElement('div');
+            grid.className = 'poke-grid';
+
+            const initialItems = list.slice(0, PREVIEW_LIMIT);
+            grid.innerHTML = initialItems.map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
+            body.appendChild(grid);
+
+            if (list.length > PREVIEW_LIMIT) {
+              const footer = document.createElement('div');
+              footer.className = 'expand-footer';
+              const expandBtn = document.createElement('button');
+              expandBtn.type = 'button';
+              expandBtn.className = 'btn-small';
+              expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokémon (${list.length - PREVIEW_LIMIT} more)`;
+
+              let expanded = false;
+              expandBtn.addEventListener('click', () => {
+                expanded = !expanded;
+                if (expanded) {
+                  grid.innerHTML = list.map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
+                  expandBtn.textContent = `− Show top ${PREVIEW_LIMIT} only`;
+                } else {
+                  grid.innerHTML = initialItems.map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
+                  expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokémon (${list.length - PREVIEW_LIMIT} more)`;
+                }
+                bindSelectButtons(slotListMap);
+              });
+
+              footer.appendChild(expandBtn);
+              body.appendChild(footer);
+            }
+          }
+
+          header.addEventListener('click', () => {
+            const isCollapsed = body.classList.toggle('collapsed');
+            header.querySelector('.toggle-indicator').textContent = isCollapsed ? '[Expand]' : '[Collapse]';
+          });
+
+          section.appendChild(header);
+          section.appendChild(body);
+          fragment.appendChild(section);
+        });
+
+        resultsDiv.appendChild(fragment);
+        bindSelectButtons(slotListMap);
+        updateHeaderSpriteStrips();
+      }
+
+      async function fetchJsonData(base) {
+        const [pokedexRes, formatsRes, learnsetsRes, movesRes] = await Promise.all([
+          fetch(`${base}/pokedex.json`),
+          fetch(`${base}/formats-data.json`),
+          fetch(`${base}/learnsets.json`),
+          fetch(`${base}/moves.json`)
+        ]);
+        if (!pokedexRes.ok || !formatsRes.ok || !learnsetsRes.ok) throw new Error('JSON unavailable');
+        const [pokedexJson, formatsJson, learnsetsJson, movesJson] = await Promise.all([
+          pokedexRes.json(),
+          formatsRes.json(),
+          learnsetsRes.json(),
+          movesRes.ok ? movesRes.json() : Promise.resolve({})
+        ]);
+
+        const moveNames = {};
+        for (const [id, m] of Object.entries(movesJson)) {
+          if (m && m.name) moveNames[id] = m.name;
+        }
+
+        return {
+          pokeList: buildPokemonList(pokedexJson, formatsJson, learnsetsJson),
+          moveNames
+        };
+      }
+
+      async function fetchTsFallback(base) {
+        const [pokedexRes, formatsRes, learnsetsRes, movesRes] = await Promise.all([
+          fetch(`${base}/pokedex.ts`),
+          fetch(`${base}/formats-data.ts`),
+          fetch(`${base}/learnsets.ts`),
+          fetch(`${base}/moves.ts`)
+        ]);
+        if (!pokedexRes.ok) throw new Error(`pokedex.ts HTTP ${pokedexRes.status}`);
+        if (!formatsRes.ok) throw new Error(`formats-data.ts HTTP ${formatsRes.status}`);
+        if (!learnsetsRes.ok) throw new Error(`learnsets.ts HTTP ${learnsetsRes.status}`);
+
+        const [pokedexTxt, formatsTxt, learnsetsTxt, movesTxt] = await Promise.all([
+          pokedexRes.text(),
+          formatsRes.text(),
+          learnsetsRes.text(),
+          movesRes.ok ? movesRes.text() : Promise.resolve('')
+        ]);
+
+        const moveNames = movesTxt ? parseMovesTsNamesFast(movesTxt) : {};
+        return {
+          pokeList: buildPokemonList(
+            parseTsDataObjectFast(pokedexTxt, 'Pokedex'),
+            parseTsDataObjectFast(formatsTxt, 'FormatsData'),
+            parseTsDataObjectFast(learnsetsTxt, 'Learnsets')
+          ),
+          moveNames
+        };
+      }
+
+      async function loadPokedexData(customBaseUrl, forceRefresh = false) {
+        const dbStatus = document.getElementById('t1_dbStatus');
+        const statusText = document.getElementById('t1_statusText');
+        const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
+        const cacheKey = `dex_bundle_${base}`;
+
+        if (!forceRefresh) {
+          const cached = await readSharedCache(cacheKey);
+          if (cached && Array.isArray(cached.pokeList) && cached.pokeList.length > 0) {
+            ALL_POKEMON = cached.pokeList;
+            MOVE_NAMES = cached.moveNames || {};
+            dbStatus.style.color = '#8aff8a';
+            dbStatus.textContent = `${ALL_POKEMON.length} Pokémon loaded`;
+            runSearch();
+            return;
+          }
+        }
+
+        dbStatus.style.color = '#ffcc66';
+        dbStatus.textContent = 'Loading...';
+        statusText.textContent = 'Fetching Pokédex, tiers & learnsets...';
+
+        try {
+          let bundle;
+          if (base.includes('raw.githubusercontent.com')) {
+            bundle = await fetchTsFallback(base);
+          } else {
+            try {
+              bundle = await fetchJsonData(base);
+            } catch {
+              bundle = await fetchTsFallback(GITHUB_TS_URL);
+            }
+          }
+
+          ALL_POKEMON = bundle.pokeList;
+          MOVE_NAMES = bundle.moveNames;
+
+          dbStatus.style.color = '#8aff8a';
+          dbStatus.textContent = `${ALL_POKEMON.length} Pokémon loaded`;
+
+          runSearch();
+          writeSharedCache(cacheKey, bundle);
+        } catch (err) {
+          dbStatus.style.color = '#ff7777';
+          dbStatus.textContent = `Load error: ${err.message}`;
+          statusText.textContent = `Failed to load Pokédex (${err.message}).`;
+        }
+      }
+
+      const effectInputs = document.querySelectorAll('#tool1View [data-role="effectInput"]');
+      const justInputs = document.querySelectorAll('#tool1View [data-role="justInput"]');
+
+      effectInputs.forEach(el => {
+        el.addEventListener('input', (e) => {
+          EFFECT_TEXT = e.target.value;
+          effectInputs.forEach(other => {
+            if (other !== e.target) other.value = EFFECT_TEXT;
+          });
+          renderSquadOptions();
+        });
+      });
+
+      justInputs.forEach(el => {
+        el.addEventListener('input', (e) => {
+          JUSTIFICATION_TEXT = e.target.value;
+          justInputs.forEach(other => {
+            if (other !== e.target) other.value = JUSTIFICATION_TEXT;
+          });
+          renderSquadOptions();
+        });
+      });
+
+      function copySquadBBCode() {
+        const text = getSquadBBCode();
+        if (!text) return;
+        navigator.clipboard.writeText(text);
+        document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(btn => {
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+        });
+      }
+
+      function clearSquadOptions() {
+        SELECTED_SLOTS = CURRENT_LETTERS.map(() => []);
+        EFFECT_TEXT = '';
+        JUSTIFICATION_TEXT = '';
+        effectInputs.forEach(el => { el.value = ''; });
+        justInputs.forEach(el => { el.value = ''; });
+        renderSquadOptions();
+        updateSelectButtonStates();
+      }
+
+      document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(btn => btn.addEventListener('click', copySquadBBCode));
+      document.querySelectorAll('#tool1View [data-role="preview"]').forEach(el => el.addEventListener('click', copySquadBBCode));
+      document.querySelectorAll('#tool1View [data-role="clearBtn"]').forEach(btn => btn.addEventListener('click', clearSquadOptions));
+
+      document.getElementById('t1_expandAllBtn').addEventListener('click', () => {
+        document.querySelectorAll('#t1_results .letter-body').forEach(b => b.classList.remove('collapsed'));
+        document.querySelectorAll('#t1_results .toggle-indicator').forEach(t => t.textContent = '[Collapse]');
+      });
+      document.getElementById('t1_collapseAllBtn').addEventListener('click', () => {
+        document.querySelectorAll('#t1_results .letter-body').forEach(b => b.classList.add('collapsed'));
+        document.querySelectorAll('#t1_results .toggle-indicator').forEach(t => t.textContent = '[Expand]');
+      });
+
+      document.getElementById('t1_searchBtn').addEventListener('click', runSearch);
+      document.getElementById('t1_codeInput').addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') runSearch();
+      });
+      document.getElementById('t1_searchFilter').addEventListener('input', runSearch);
+      document.getElementById('t1_statValue').addEventListener('input', runSearch);
+
+      ['t1_typeFilter', 't1_tierMode', 't1_tierFilter', 't1_statTarget', 't1_statOp', 't1_sortBy'].forEach(id => {
+        document.getElementById(id).addEventListener('change', runSearch);
+      });
+
+      document.getElementById('t1_resetBtn').addEventListener('click', () => {
+        document.getElementById('t1_searchFilter').value = '';
+        document.getElementById('t1_typeFilter').value = 'all';
+        document.getElementById('t1_tierMode').value = 'natDexTier';
+        document.getElementById('t1_tierFilter').value = 'all';
+        document.getElementById('t1_statTarget').value = 'bst';
+        document.getElementById('t1_statOp').value = 'gte';
+        document.getElementById('t1_statValue').value = '0';
+        document.getElementById('t1_sortBy').value = 'tier-asc';
+        runSearch();
+      });
+
+      document.getElementById('t1_reloadUrlBtn').addEventListener('click', () => {
+        loadPokedexData(document.getElementById('t1_baseUrlInput').value, true);
+      });
+
+      loadPokedexData();
+    })();
+
+    // ==================== TOOL 2 SCRIPT ====================
+    (function initTool2() {
+      const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v6';
+      const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v6';
+
+      const CODE_METADATA = {
+        'ALT': { effect: 'On switch-in, activates Trick Room. Trick Room is removed or set at the end of every turn, depending on whether Trick Room is currently active.', developer: 'cchang21' },
+        'BURN': { effect: "This Pokémon's contact moves have a 100% chance to burn the target.", developer: 'Beaf Cultist' },
+        'CHIP': { effect: 'Hitting the opponent with an attacking move makes them lose an additional 1/16th of their max HP. Multi-hit moves trigger per hit.', developer: 'DuoM2' },
+        'DEBT': { effect: 'This Pokémon gains Neutralizing Gas.', developer: 'Beebos' },
+        'EGGS': { effect: 'This Pokémon gains Soft-Boiled as an extra move.', developer: 'Mygavolt' },
+        'FAST': { effect: 'You win every Speed tie.', developer: 'Eeveeto' },
+        'GOLD': { effect: "This Pokémon's ability becomes Good as Gold.", developer: 'timeflow' },
+        'LETS': { effect: 'This Pokémon gains the Levitate ability.', developer: 'Peum' },
+        'RISE': { effect: 'When this Pokémon attacks and KOes an opponent, its highest stat is raised by 1 stage.', developer: 'anaconja' },
+        'SWAP': { effect: 'Trick Room is active while this Pokémon is on the field.', developer: 'cchang' },
+        'WAXY': { effect: 'At the end of every turn, this Pokémon uses Wish.', developer: 'KeeganSkymin4444' },
+
+        'AAAAAA': { effect: 'Sound moves used by Pokemon on this team always result in critical hits.', developer: 'traceyscetchit' },
+        'ABLAZE': { effect: "The power of STAB moves used by the Pokemon on this team are boosted by 1.5x when that Pokémon's HP is below 1/3.", developer: 'Yoshiblaze' },
+        'ABSENT': { effect: 'All team members cannot have their stats lowered by the opponent.', developer: 'TheShowdownHero' },
+        'APPLES': { effect: 'This team gains Appletun as an additional member.', developer: 'Reonthestreet' },
+        'AURORA': { effect: 'Sets a new weather effect at the start of each turn, in the repeating cycle of Snow -> Rain -> Sun -> Sand.', developer: 'Akira' },
+        'BEES': { effect: 'At the end of every turn, all ally Pokémon randomly use either Attack Order or Heal Order on an appropriate target.', developer: 'Ubertrainer2000' },
+        'BLOCK': { effect: 'This side is immune to Flip Turn, Parting Shot, U-turn, and Volt Switch.', developer: 'Crep50' },
+        'BOOTIE': { effect: 'All team members are immune to entry hazards.', developer: 'Da Pizza Man' },
+        'BOUNTY': { effect: 'Whenever a Pokemon on this team knocks out an opposing Pokemon, boost their highest stat by 1 stage.', developer: 'RainGal6' },
+        'BUGSY': { effect: 'The player’s team gain a Ledian as the 6th member with Bug / Fighting and a specific moveset; that team’s Ledian copies the base stat of the following Pokémon base form: B for Atk, U for Def, G for SpA, S for SpD and Y for HP + Speed. (See note.)', developer: 'Samtendo9' },
+        'COFFEE': { effect: "When a Pokémon on the team uses Hyper Beam or a variant thereof, it doesn't need to recharge. However, these moves deal 80% damage. Pokemon on this side cannot have their Speed lowered.", developer: 'Mygavolt' },
+        'CRASH': { effect: 'The first pokemon sent out by the opponent gains Slow Start in addition to their original ability.', developer: 'cchang21' },
+        'DRAKE': { effect: "All team members' Dragon-type moves hit Fairy-types for neutral damage.", developer: 'DemonicRex' },
+        'ENBY': { effect: 'Genderless Pokemon on this side deal x1.5 damage.', developer: 'vishy fishy' },
+        'ESPEON': { effect: 'All of your Pokemon gain the Psychic-type in addition to any other typings when they switch in, and gain Synchronize in addition to whatever ability they already have.', developer: 'ANinjaDude' },
+        'EXEQUY': { effect: "This team's moves have 10% more power for each fainted ally, up to 5 allies.", developer: 'pecha nerd' },
+        'FLUFFY': { effect: 'All your Pokemon will gain Fluffy ability on top of their existing ability.', developer: 'Eeveeto' },
+        'FOUR': { effect: 'Both you and your opponent can only use the first four Pokemon on their teams. (Does not affect cheat codes.)', developer: 'HiZo' },
+        'GITGUD': { effect: 'Pokemon on this team heal 1/8th max HP and raise their lowest stat by 1(counting stat changes)if it attacks and KOes another Pokemon.', developer: 'RetroSquad' },
+        'GOFISH': { effect: 'The team gains a boost to all stats equal to 5% * the number of types shared by more than one team member.', developer: 'AthenaStrive9' },
+        'I': { effect: 'The Pokemon sent out gains +1 Attack, Defense, Sp. Atk, Sp. Def, Spe.', developer: 'bekama' },
+        'IRON': { effect: 'Team gains a permanent Quark Drive boost (can stack with Quark Drive). Steel-types on the team are immune to indirect damage and use Defense as Attack in damage calculation if it would be stronger.', developer: 'Beaf Cultist' },
+        'LMFAO': { effect: 'Every manual weather and terrain move switches the user out.', developer: 'Mimik09' },
+        'MARTYR': { effect: 'The entire team gains Supreme Overlord.', developer: 'KeeganSkymin4444' },
+        'NEUTER': { effect: 'All your Pokemon have the ability Neutralizing Gas.', developer: 'Spammernoob' },
+        'NOCLIP': { effect: 'Nullifies the effect of terrain. All pokemon on both teams gain an immunity to hazards and all moves bypass Screens and Substitutes.', developer: 'timeflow' },
+        'PRIDE': { effect: 'Adds a Mega Pyroar as the sixth member of your team, matching the gender shared by the majority of your team. Each member of your team that shares a gender with Pyroar does damage x1.1 + 0.1 x number of team member of the same gender. (See note.)', developer: 'PQRDG' },
+        'QUETTA': { effect: 'All team members lose their held item and gain +20 in all of their base stats (except HP).', developer: 'Peum' },
+        'RETURN': { effect: 'After three Pokemon on this side faint, the next Pokemon that switches in uses Revival Blessing.', developer: 'DuoM2' },
+        'RUBBER': { effect: 'This team is immune to Electric type moves; On switch-in, this Pokemon blocks certain status moves and instead uses the move against the original user.', developer: 'G-Luke' },
+        'SCREEN': { effect: 'When a team member switches in, if its highest stat is Defense, it will summon Reflect, and Light Screen if SpD is the highest stat. If HP is the highest stat, it will use Aurora Veil. These screens cannot be extended by Light Clay.', developer: 'iforgetwhyimhere' },
+        'SHOWER': { effect: 'The last pokemon on your team gains the ability Drizzle on top of their existing ability.', developer: 'MafuSimp' },
+        'SLEUTH': { effect: 'Reveals all team members, items, and moves. All active pokemon are under the effects of the move "Odor Sleuth".', developer: 'analysis geek' },
+        'SPIKES': { effect: "Sets 1 layer of Spikes on the opponent's field at the start of the battle.", developer: 'Beebos' },
+        'SPOOKY': { effect: 'This side gains the Ghost-typing if a Pokemon does not have it. x0.75 damage from Ghost- and Dark-type moves.', developer: 'anaconja' },
+        'SURVEY': { effect: 'Whenever your opponent swaps in a Pokémon, the moveset and item get revealed.', developer: 'Concept' },
+        'TRACKS': { effect: "Attacks from both players can't miss across the whole battle.", developer: 'Bobsican' },
+        'VICTOR': { effect: 'You have 1 use of V-Create available for the whole game, usable by any of your Pokemon.', developer: 'Auctoria' },
+        'WIZARD': { effect: 'All Pokémon on the team gain Magic Coat, Magic Powder, and Magic Room as a fifth, sixth, and seventh move.', developer: 'Blizihguh' },
+        'ZEKROM': { effect: 'The first Pokemon you send out becomes Zekrom for the rest of the battle.', developer: 'Orangesodapop' },
+        'ZIGZAG': { effect: 'If a Pokemon on this side selected a different attack than the previous turn, they take x0.75 damage and deal x1.2.', developer: 'zxgzxg' },
+        'LOWEST': { effect: 'When any Pokemon on this team switches in, their lowest stat is increased by one stage.', developer: '' },
+        'SCAMP': { effect: 'If this team has exactly one NFE Pokemon, add its fully evolved form with the same set as an extra member. (Split evolutions summon the non-variant Pokemon with the lowest dex number).', developer: 'zxgzxg' },
+        'LATIOS': { effect: "Your entire team's Dragon- and Psychic-type moves do 1.2x damage (effects of Soul Dew but expanded to entire team), and the first Pokemon you send out in battle gains the Levitate ability.", developer: '' },
+        'WALKER': { effect: 'This team gains Furret as an additional team member.', developer: '' },
+        'FOREST': { effect: "The team's Grass-type moves inflict Forest's Curse on any and all targets.", developer: '' },
+        'MUSCLE': { effect: 'Fighting-type Pokemon on this team have all their abilities active at once.', developer: '' },
+        'GOD': { effect: "Fills the final 3 teamslots with Arceus that copy the primary type and moveset (but not the set codes) of each of the Pokemon in the first 3 slots. Normal Arceus also copies the slot's item (excluding Mega Stone and Z-Crystals), while other types hold the plate for their type. Arceuses all have 31 IVs and 84 EVs in each stat.", developer: 'Beaf Cultist' },
+        'PAPERS': { effect: 'Pokémon from this team are immune to Stealth Rock and take half damage from Rock-type moves.', developer: 'AquaticPanic' },
+        'SUNNY': { effect: 'The first Pokemon sent out gains Drought as a additional ability.', developer: '' },
+        'TACKLE': { effect: 'When a Pokemon on either side switches in, they use Tackle.', developer: 'Orangesodapop' },
+        'MISTY': { effect: 'Both sides are under the effect of Mist for the duration of the battle. While Mist is active, all Water-type moves have 1.2x power. If Misty Terrain is active, all Fairy-type moves have 1.2x power.', developer: '' },
+        'SHIFT': { effect: "This team's Pokemon gain 10/20/30 in all non-HP stats if they are UU/RU/NFE+LC.", developer: 'anaconja' },
+        'ARCTIC': { effect: 'The team’s Ice-type Pokémon takes resisted hits from neutral hits. Pokémon with the Ability Snow Warning also takes 33% less damage from Super Effective hits.', developer: '' }
+      };
+
+      const DEFAULT_MOVE_CODES = [
+        'ALT', 'BURN', 'CHIP', 'DEBT', 'EGGS', 'FAM', 'FAST', 'FEST', 'FISH', 'GENE',
+        'GO', 'GOLD', 'HEAL', 'LAZY', 'LETS', 'LIFE', 'LUCK', 'MEGA', 'MONK', 'NUKE',
+        'OKAY', 'PAID', 'PIKA', 'RISE', 'SIPS', 'STAB', 'STAR', 'TEAR', 'TIER', 'TRAP',
+        'TRUE', 'TUNE', 'WARP', 'WAXY', 'WHAT', 'WIND', 'X', 'ROCK', 'COAL', 'EELS',
+        'FAT', 'REST', 'SKI', 'VOLT', 'BURP', 'GATR', 'WIMP', 'FIST', 'HAIL', 'TREK',
+        'BUNS', 'SPIN', 'HAZE', 'LARP', 'FIRE', 'BEAT', 'EVIL', 'VINE', 'SWAP', 'CLAW',
+        'DMAX', 'KING', 'LESS', 'PULP', 'QA', 'PAWN', 'SICK', 'BABY', 'DECK', 'JUKE',
+        'QUIP'
+      ];
+
+      const DEFAULT_TEAM_CODES = [
+        'AAAAAA', 'ABLAZE', 'ABSENT', 'APPLES', 'AURORA', 'BEES', 'BLOCK', 'BOOTIE',
+        'BOUNTY', 'BUGSY', 'COFFEE', 'CRASH', 'DRAKE', 'ENBY', 'ESPEON', 'EXEQUY',
+        'FLUFFY', 'FOUR', 'GITGUD', 'GOFISH', 'I', 'IRON', 'LMFAO', 'MARTYR',
+        'NEUTER', 'NOCLIP', 'PRIDE', 'QUETTA', 'RETURN', 'RUBBER', 'SCREEN', 'SHOWER',
+        'SLEUTH', 'SPIKES', 'SURVEY', 'TRACKS', 'VICTOR', 'WIZARD', 'ZEKROM', 'ZIGZAG',
+        'LOWEST', 'SCAMP', 'LATIOS', 'WALKER', 'FOREST', 'MUSCLE', 'GOD', 'PAPERS',
+        'SUNNY', 'TACKLE', 'MISTY', 'SHIFT', 'ARCTIC', 'CHAOS', 'COWBOY', 'UBERS',
+        'STONE', 'COBRAS', 'SUIVEZ', 'YOINK', 'INJECT', 'VOODOO', 'CHROMA', 'CLIMAX',
+        'COVEN', 'GROOVY', 'PETMOD', 'SILENT'
+      ];
+
+      const DEFAULT_MOVE_SET = new Set(DEFAULT_MOVE_CODES);
+      const DEFAULT_TEAM_SET = new Set(DEFAULT_TEAM_CODES);
+
+      let ACTIVE_MOVE_CODES = [];
+      let ACTIVE_TEAM_CODES = [];
+      let POKE_MOVES = {};
+      let POKEDEX = {};
+      let FORMATS = {};
+      let MOVES_META = {};
+      let ALL_POKE_LIST = [];
+      let SELECTED_POKE_ID = 'charizard';
+
+      function loadCodeList(storageKey, fallbackArr) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return [...new Set(parsed.map(c => String(c).toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean))];
+            }
+          }
+        } catch {}
+        return [...new Set(fallbackArr)];
+      }
+
+      function saveCodeList(storageKey, arr) {
+        try { localStorage.setItem(storageKey, JSON.stringify(arr)); } catch {}
+      }
+
+      function renderCodePool(containerId, countId, listArr, defaultSet, onRemove) {
+        const poolDiv = document.getElementById(containerId);
+        document.getElementById(countId).textContent = listArr.length;
+
+        poolDiv.innerHTML = listArr.map(code => {
+          const isCustom = !defaultSet.has(code);
+          return `
+            <span class="code-pool-chip ${isCustom ? 'custom' : ''}">
+              <span>${code}</span>
+              <span class="code-pool-remove" data-code="${code}" title="Remove ${code}">×</span>
+            </span>
+          `;
+        }).join('');
+
+        poolDiv.querySelectorAll('.code-pool-remove').forEach(btn => {
+          btn.addEventListener('click', () => onRemove(btn.dataset.code));
+        });
+      }
+
+      function renderAllPools() {
+        renderCodePool('t2_moveCodeChipPool', 't2_movePoolCount', ACTIVE_MOVE_CODES, DEFAULT_MOVE_SET, (code) => {
+          ACTIVE_MOVE_CODES = ACTIVE_MOVE_CODES.filter(c => c !== code);
+          saveCodeList(STORAGE_MOVE_CODES_KEY, ACTIVE_MOVE_CODES);
+          renderAllPools();
+          evaluateSelectedPokemon();
+        });
+
+        renderCodePool('t2_teamCodeChipPool', 't2_teamPoolCount', ACTIVE_TEAM_CODES, DEFAULT_TEAM_SET, (code) => {
+          ACTIVE_TEAM_CODES = ACTIVE_TEAM_CODES.filter(c => c !== code);
+          saveCodeList(STORAGE_TEAM_CODES_KEY, ACTIVE_TEAM_CODES);
+          renderAllPools();
+          evaluateSelectedPokemon();
+        });
+      }
+
+      function addCodesFromInput(inputId, targetArr, storageKey) {
+        const input = document.getElementById(inputId);
+        const raw = input.value;
+        if (!raw.trim()) return;
+
+        const tokens = raw
+          .split(/[\s,;|]+/)
+          .map(s => s.toUpperCase().replace(/[^A-Z]/g, ''))
+          .filter(Boolean);
+
+        if (tokens.length === 0) return;
+
+        const existing = new Set(targetArr);
+        let added = 0;
+        for (const code of tokens) {
+          if (!existing.has(code)) {
+            existing.add(code);
+            targetArr.push(code);
+            added++;
+          }
+        }
+
+        input.value = '';
+        if (added > 0) {
+          saveCodeList(storageKey, targetArr);
+          renderAllPools();
+          evaluateSelectedPokemon();
+        }
+      }
+
+      function formatMoveName(moveId) {
+        return MOVES_META[moveId]?.name || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
+      }
+
+      function getMoveRank(moveId) {
+        return MOVES_META[moveId]?.rank ?? 2;
+      }
+
+      function buildSearchablePokemonIndex() {
+        const list = [];
+        for (const [pokeId, dex] of Object.entries(POKEDEX)) {
+          if (!dex || !dex.name) continue;
+          const baseId = dex.baseSpecies ? dex.baseSpecies.toLowerCase().replace(/[^a-z0-9]/g, '') : pokeId;
+          const moves = POKE_MOVES[pokeId] || POKE_MOVES[baseId] || [];
+          if (moves.length === 0) continue;
+
+          const fmt = FORMATS[pokeId] || {};
+          const name = dex.name;
+          const firstChar = name.replace(/[^A-Za-z]/g, '')[0]?.toUpperCase() || '';
+          const spriteSlug = getMinispriteSlug(name, pokeId);
+          const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
+          const natDexTier = fmt.natDexTier || fmt.tier || (fmt.isNonstandard || dex.isNonstandard ? `Untiered (${fmt.isNonstandard || dex.isNonstandard})` : 'Untiered');
+          const abilities = dex.abilities ? Object.values(dex.abilities) : [];
+          const types = Array.isArray(dex.types) ? dex.types : [];
+
+          list.push({
+            pokeId,
+            name,
+            nameLower: name.toLowerCase(),
+            firstChar,
+            spriteSlug,
+            baseSpeciesSlug,
+            natDexTier,
+            types,
+            abilities,
+            moves
+          });
+        }
+        list.sort((a, b) => a.name.localeCompare(b.name));
+        ALL_POKE_LIST = list;
+      }
+
+      function canSatisfyCode(letters, byLetter) {
+        const usedMoves = new Set();
+        function backtrack(idx) {
+          if (idx === letters.length) return true;
+          const ch = letters[idx];
+          const candidates = byLetter[ch] || [];
+          for (let i = 0; i < candidates.length; i++) {
+            const move = candidates[i];
+            if (usedMoves.has(move)) continue;
+            usedMoves.add(move);
+            if (backtrack(idx + 1)) return true;
+            usedMoves.delete(move);
+          }
+          return false;
+        }
+        return backtrack(0);
+      }
+
+      function qualifiesForTeamCode(poke, code) {
+        if (!poke.firstChar || !code) return false;
+        return poke.firstChar === code[0] || code.includes(poke.firstChar);
+      }
+
+      function handlePokemonInputChange() {
+        const query = document.getElementById('t2_pokeInput').value.trim().toLowerCase();
+        const pillsDiv = document.getElementById('t2_formPills');
+        pillsDiv.innerHTML = '';
+
+        if (ALL_POKE_LIST.length === 0 || !query) {
+          if (!query) {
+            document.getElementById('t2_pokeBanner').style.display = 'none';
+            document.getElementById('t2_teamResults').style.display = 'none';
+            document.getElementById('t2_teamResults').innerHTML = '';
+            document.getElementById('t2_moveResults').innerHTML = '';
+            document.getElementById('t2_teamStatusText').textContent = 'Type a Pokémon name above to check qualifying Team Cheat Codes.';
+            document.getElementById('t2_moveStatusText').textContent = 'Type a Pokémon name above to check Move Cheat Codes.';
+          }
+          return;
+        }
+
+        const slugQuery = query.replace(/[^a-z0-9]/g, '');
+        const exact = ALL_POKE_LIST.find(p => p.nameLower === query || p.pokeId === slugQuery);
+        const prefixMatches = ALL_POKE_LIST.filter(p => p.nameLower.startsWith(query) || p.pokeId.startsWith(slugQuery));
+        const substringMatches = prefixMatches.length > 0
+          ? prefixMatches
+          : ALL_POKE_LIST.filter(p => p.nameLower.includes(query) || p.pokeId.includes(slugQuery));
+
+        if (substringMatches.length === 0) {
+          document.getElementById('t2_pokeBanner').style.display = 'none';
+          document.getElementById('t2_teamResults').style.display = 'none';
+          document.getElementById('t2_teamResults').innerHTML = '';
+          document.getElementById('t2_moveResults').innerHTML = '';
+          document.getElementById('t2_teamStatusText').textContent = '';
+          document.getElementById('t2_moveStatusText').textContent = `No Pokémon matching "${document.getElementById('t2_pokeInput').value.trim()}".`;
+          return;
+        }
+
+        if (exact) {
+          SELECTED_POKE_ID = exact.pokeId;
+        } else if (!substringMatches.some(p => p.pokeId === SELECTED_POKE_ID)) {
+          SELECTED_POKE_ID = substringMatches[0].pokeId;
+        }
+
+        const pillsToShow = substringMatches.slice(0, 14);
+        if (pillsToShow.length > 1 || pillsToShow[0].nameLower !== query) {
+          pillsDiv.innerHTML = pillsToShow.map(p => {
+            const sUrl = `${MINISPRITE_BASE}/${p.spriteSlug}.png`;
+            const fUrl = `${MINISPRITE_BASE}/${p.baseSpeciesSlug}.png`;
+            const isActive = p.pokeId === SELECTED_POKE_ID;
+            return `
+              <span class="form-pill ${isActive ? 'active' : ''}" data-poke="${p.pokeId}">
+                <img src="${sUrl}" alt="${p.name}" style="display:block;" onerror="if(this.src!=='${fUrl}'){this.src='${fUrl}';}else{this.style.display='none';}">
+                <span>${p.name}</span>
+              </span>
+            `;
+          }).join('');
+
+          pillsDiv.querySelectorAll('.form-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+              SELECTED_POKE_ID = pill.dataset.poke;
+              const chosen = ALL_POKE_LIST.find(x => x.pokeId === SELECTED_POKE_ID);
+              if (chosen) document.getElementById('t2_pokeInput').value = chosen.name;
+              handlePokemonInputChange();
+            });
+          });
+        }
+
+        evaluateSelectedPokemon();
+      }
+
+      function sortCodeItems(items, sortMode) {
+        return items.sort((a, b) => {
+          switch (sortMode) {
+            case 'len-desc':
+              return b.code.length - a.code.length || a.code.localeCompare(b.code);
+            case 'len-asc':
+              return a.code.length - b.code.length || a.code.localeCompare(b.code);
+            case 'custom-first':
+              if (a.isCustom !== b.isCustom) return a.isCustom ? -1 : 1;
+              return a.code.localeCompare(b.code);
+            case 'alpha-asc':
+            default:
+              return a.code.localeCompare(b.code);
+          }
+        });
+      }
+
+      function evaluateSelectedPokemon() {
+        const banner = document.getElementById('t2_pokeBanner');
+        const teamStatusText = document.getElementById('t2_teamStatusText');
+        const teamResultsDiv = document.getElementById('t2_teamResults');
+        const moveStatusText = document.getElementById('t2_moveStatusText');
+        const moveResultsDiv = document.getElementById('t2_moveResults');
+
+        teamResultsDiv.innerHTML = '';
+        moveResultsDiv.innerHTML = '';
+
+        const poke = ALL_POKE_LIST.find(p => p.pokeId === SELECTED_POKE_ID);
+        if (!poke) return;
+
+        const byLetter = {};
+        for (let i = 0; i < poke.moves.length; i++) {
+          const mId = poke.moves[i];
+          const ch = mId[0].toUpperCase();
+          if (!byLetter[ch]) byLetter[ch] = [];
+          byLetter[ch].push(mId);
+        }
+
+        for (const ch of Object.keys(byLetter)) {
+          byLetter[ch].sort((mA, mB) => {
+            const rankA = getMoveRank(mA);
+            const rankB = getMoveRank(mB);
+            if (rankA !== rankB) return rankA - rankB;
+            return formatMoveName(mA).localeCompare(formatMoveName(mB));
+          });
+        }
+
+        const subFilter = document.getElementById('t2_codeOrMoveFilter').value.trim().toLowerCase();
+        const subSlug = subFilter.replace(/[^a-z0-9]/g, '');
+        const sortMode = document.getElementById('t2_sortCodes').value;
+
+        const matchedTeamCodes = [];
+        for (let i = 0; i < ACTIVE_TEAM_CODES.length; i++) {
+          const code = ACTIVE_TEAM_CODES[i];
+          if (!qualifiesForTeamCode(poke, code)) continue;
+          const meta = CODE_METADATA[code] || { effect: '', developer: '' };
+          if (subFilter) {
+            const codeMatch = code.toLowerCase().includes(subFilter);
+            const effectMatch = meta.effect.toLowerCase().includes(subFilter);
+            const devMatch = meta.developer.toLowerCase().includes(subFilter);
+            if (!codeMatch && !effectMatch && !devMatch) continue;
+          }
+          matchedTeamCodes.push({
+            code,
+            effect: meta.effect,
+            developer: meta.developer,
+            isCustom: !DEFAULT_TEAM_SET.has(code)
+          });
+        }
+        sortCodeItems(matchedTeamCodes, sortMode);
+
+        const matchedMoveCodes = [];
+        for (let i = 0; i < ACTIVE_MOVE_CODES.length; i++) {
+          const code = ACTIVE_MOVE_CODES[i];
+          const letters = code.split('');
+          if (!letters.every(ch => byLetter[ch] && byLetter[ch].length > 0)) continue;
+          if (!canSatisfyCode(letters, byLetter)) continue;
+          const meta = CODE_METADATA[code] || { effect: '', developer: '' };
+          if (subFilter) {
+            const codeMatch = code.toLowerCase().includes(subFilter);
+            const effectMatch = meta.effect.toLowerCase().includes(subFilter);
+            const devMatch = meta.developer.toLowerCase().includes(subFilter);
+            const moveMatch = letters.some(ch =>
+              byLetter[ch].some(mId =>
+                formatMoveName(mId).toLowerCase().includes(subFilter) ||
+                (subSlug.length > 0 && mId.includes(subSlug))
+              )
+            );
+            if (!codeMatch && !effectMatch && !devMatch && !moveMatch) continue;
+          }
+          matchedMoveCodes.push({
+            code,
+            letters,
+            effect: meta.effect,
+            developer: meta.developer,
+            isCustom: !DEFAULT_MOVE_SET.has(code)
+          });
+        }
+        sortCodeItems(matchedMoveCodes, sortMode);
+
+        const spriteUrl = `${MINISPRITE_BASE}/${poke.spriteSlug}.png`;
+        const fallbackUrl = `${MINISPRITE_BASE}/${poke.baseSpeciesSlug}.png`;
+
+        banner.style.display = 'flex';
+        banner.innerHTML = `
+          <div class="identity-group">
+            <div class="sprite-slot">
+              <img src="${spriteUrl}" alt="${poke.name}" style="display:block;margin-left:auto;margin-right:auto;"
+                   onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">
+            </div>
+            <span class="poke-title">${poke.name}</span>
+            <span class="tag tag-tier">${poke.natDexTier}</span>
+            ${poke.types.map(t => `<span class="tag">${t}</span>`).join(' ')}
+          </div>
+          <div class="banner-summary">
+            <strong>${matchedTeamCodes.length}</strong> / ${ACTIVE_TEAM_CODES.length} Team Codes ·
+            <strong>${matchedMoveCodes.length}</strong> / ${ACTIVE_MOVE_CODES.length} Move Codes
+          </div>
+        `;
+
+        if (matchedTeamCodes.length === 0) {
+          teamResultsDiv.style.display = 'none';
+          teamStatusText.textContent = `${poke.name} does not qualify for any active Team Cheat Codes.`;
+        } else {
+          teamResultsDiv.style.display = 'block';
+          teamStatusText.textContent = `Showing ${matchedTeamCodes.length} qualifying Team Cheat Codes for ${poke.name}:`;
+          const teamFrag = document.createDocumentFragment();
+          matchedTeamCodes.forEach(({ code, effect, developer, isCustom }) => {
+            const item = document.createElement('div');
+            item.className = 'team-item';
+            item.innerHTML = `
+              <div class="team-item-top">
+                <div>
+                  <span class="code-badge team-badge">${code}</span>
+                  ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
+                </div>
+                ${developer ? `<span class="team-dev-inline">${developer}</span>` : ''}
+              </div>
+              <div class="team-effect-line">${effect || 'No effect listed.'}</div>
+            `;
+            teamFrag.appendChild(item);
+          });
+          teamResultsDiv.appendChild(teamFrag);
+        }
+
+        if (matchedMoveCodes.length === 0) {
+          moveStatusText.textContent = `No Move Cheat Codes matched for ${poke.name}.`;
+        } else {
+          moveStatusText.textContent = `Showing ${matchedMoveCodes.length} available Move Cheat Codes for ${poke.name}:`;
+          const moveFrag = document.createDocumentFragment();
+          matchedMoveCodes.forEach(({ code, letters, effect, developer, isCustom }) => {
+            const card = document.createElement('div');
+            card.className = 'code-card';
+            card.innerHTML = `
+              <div>
+                <div class="code-card-header">
+                  <div>
+                    <span class="code-badge">${code}</span>
+                    ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
+                  </div>
+                  <span class="code-meta">${letters.length} ${letters.length === 1 ? 'letter' : 'letters'}</span>
+                </div>
+                <div class="code-effect-box">
+                  <div><strong>Effect:</strong> ${effect || '<em>Not listed</em>'}</div>
+                  ${developer ? `<div class="code-dev-line">Developer: <span>${developer}</span></div>` : ''}
+                </div>
+              </div>
+            `;
+
+            const movesContainer = document.createElement('div');
+            letters.forEach(ch => {
+              const row = document.createElement('div');
+              row.className = 'letter-row';
+
+              const formattedMoves = byLetter[ch].map(mId => {
+                const label = formatMoveName(mId);
+                if (subFilter && (label.toLowerCase().includes(subFilter) || (subSlug.length > 0 && mId.includes(subSlug)))) {
+                  return `<strong>${label}</strong>`;
+                }
+                return label;
+              }).join(', ');
+
+              row.innerHTML = `<span class="letter-char">${ch}:</span> <span class="move-list">${formattedMoves}</span>`;
+              movesContainer.appendChild(row);
+            });
+            card.appendChild(movesContainer);
+            moveFrag.appendChild(card);
+          });
+          moveResultsDiv.appendChild(moveFrag);
+        }
+      }
+
+      async function fetchJsonData(base) {
+        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
+          fetch(`${base}/learnsets.json`),
+          fetch(`${base}/pokedex.json`),
+          fetch(`${base}/formats-data.json`),
+          fetch(`${base}/moves.json`)
+        ]);
+        if (!learnsetsRes.ok || !pokedexRes.ok || !formatsRes.ok) throw new Error('JSON endpoint unavailable');
+        const [learnsetsJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
+          learnsetsRes.json(),
+          pokedexRes.json(),
+          formatsRes.json(),
+          movesRes.ok ? movesRes.json() : Promise.resolve({})
+        ]);
+
+        POKE_MOVES = buildCompactLearnsets(learnsetsJson);
+        POKEDEX = pokedexJson;
+        FORMATS = formatsJson;
+        MOVES_META = buildCompactMovesFromJson(movesJson);
+      }
+
+      async function fetchTsFallback(base) {
+        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
+          fetch(`${base}/learnsets.ts`),
+          fetch(`${base}/pokedex.ts`),
+          fetch(`${base}/formats-data.ts`),
+          fetch(`${base}/moves.ts`)
+        ]);
+        if (!learnsetsRes.ok) throw new Error(`learnsets.ts HTTP ${learnsetsRes.status}`);
+        if (!pokedexRes.ok) throw new Error(`pokedex.ts HTTP ${pokedexRes.status}`);
+        if (!formatsRes.ok) throw new Error(`formats-data.ts HTTP ${formatsRes.status}`);
+
+        const [learnsetsTxt, pokedexTxt, formatsTxt, movesTxt] = await Promise.all([
+          learnsetsRes.text(),
+          pokedexRes.text(),
+          formatsRes.text(),
+          movesRes.ok ? movesRes.text() : Promise.resolve('')
+        ]);
+
+        POKE_MOVES = buildCompactLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'));
+        POKEDEX = parseTsDataObjectFast(pokedexTxt, 'Pokedex');
+        FORMATS = parseTsDataObjectFast(formatsTxt, 'FormatsData');
+        if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
+      }
+
+      async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
+        const dbStatus = document.getElementById('t2_dbStatus');
+        const statusText = document.getElementById('t2_moveStatusText');
+        const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
+        const cacheKey = `compact_${base}`;
+
+        if (!forceRefresh) {
+          const cached = await readSharedCache(cacheKey);
+          if (cached && cached.POKE_MOVES && cached.POKEDEX && cached.FORMATS) {
+            POKE_MOVES = cached.POKE_MOVES;
+            POKEDEX = cached.POKEDEX;
+            FORMATS = cached.FORMATS;
+            MOVES_META = cached.MOVES_META || {};
+
+            buildSearchablePokemonIndex();
+            dbStatus.style.color = '#8aff8a';
+            dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon loaded`;
+            handlePokemonInputChange();
+            return;
+          }
+        }
+
+        dbStatus.style.color = '#ffcc66';
+        dbStatus.textContent = 'Loading...';
+        statusText.textContent = 'Fetching Pokédex & learnsets...';
+
+        try {
+          if (base.includes('raw.githubusercontent.com')) {
+            await fetchTsFallback(base);
+          } else {
+            try {
+              await fetchJsonData(base);
+            } catch {
+              await fetchTsFallback(GITHUB_TS_URL);
+            }
+          }
+
+          buildSearchablePokemonIndex();
+          dbStatus.style.color = '#8aff8a';
+          dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon loaded`;
+
+          handlePokemonInputChange();
+          writeSharedCache(cacheKey, { POKE_MOVES, POKEDEX, FORMATS, MOVES_META });
+        } catch (err) {
+          dbStatus.style.color = '#ff7777';
+          dbStatus.textContent = `Load error: ${err.message}`;
+          statusText.textContent = `Failed to load data (${err.message}).`;
+        }
+      }
+
+      document.getElementById('t2_pokeInput').addEventListener('input', handlePokemonInputChange);
+      document.getElementById('t2_codeOrMoveFilter').addEventListener('input', evaluateSelectedPokemon);
+      document.getElementById('t2_sortCodes').addEventListener('change', evaluateSelectedPokemon);
+
+      document.getElementById('t2_addMoveCodesBtn').addEventListener('click', () => {
+        addCodesFromInput('t2_addMoveCodesInput', ACTIVE_MOVE_CODES, STORAGE_MOVE_CODES_KEY);
+      });
+      document.getElementById('t2_addMoveCodesInput').addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') addCodesFromInput('t2_addMoveCodesInput', ACTIVE_MOVE_CODES, STORAGE_MOVE_CODES_KEY);
+      });
+
+      document.getElementById('t2_addTeamCodesBtn').addEventListener('click', () => {
+        addCodesFromInput('t2_addTeamCodesInput', ACTIVE_TEAM_CODES, STORAGE_TEAM_CODES_KEY);
+      });
+      document.getElementById('t2_addTeamCodesInput').addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') addCodesFromInput('t2_addTeamCodesInput', ACTIVE_TEAM_CODES, STORAGE_TEAM_CODES_KEY);
+      });
+
+      document.getElementById('t2_resetMoveCodesBtn').addEventListener('click', () => {
+        ACTIVE_MOVE_CODES = [...new Set(DEFAULT_MOVE_CODES)];
+        saveCodeList(STORAGE_MOVE_CODES_KEY, ACTIVE_MOVE_CODES);
+        renderAllPools();
+        evaluateSelectedPokemon();
+      });
+
+      document.getElementById('t2_resetTeamCodesBtn').addEventListener('click', () => {
+        ACTIVE_TEAM_CODES = [...new Set(DEFAULT_TEAM_CODES)];
+        saveCodeList(STORAGE_TEAM_CODES_KEY, ACTIVE_TEAM_CODES);
+        renderAllPools();
+        evaluateSelectedPokemon();
+      });
+
+      document.getElementById('t2_reloadUrlBtn').addEventListener('click', () => {
+        loadAllSmogonData(document.getElementById('t2_baseUrlInput').value, true);
+      });
+
+      ACTIVE_MOVE_CODES = loadCodeList(STORAGE_MOVE_CODES_KEY, DEFAULT_MOVE_CODES);
+      ACTIVE_TEAM_CODES = loadCodeList(STORAGE_TEAM_CODES_KEY, DEFAULT_TEAM_CODES);
+      renderAllPools();
+      loadAllSmogonData();
+    })();
+
+    // ==================== TOOL 3 SCRIPT ====================
+    (function initTool3() {
+      let POKE_MOVES = {};
+      let POKEDEX = {};
+      let FORMATS = {};
+      let MOVES_META = {};
+
+      function formatMoveName(moveId) {
+        return MOVES_META[moveId]?.name || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
+      }
+
+      function getMoveRank(moveId) {
+        return MOVES_META[moveId]?.rank ?? 2;
+      }
+
+      function getPokeInfo(pokeId) {
+        const dex = POKEDEX[pokeId] || {};
+        const fmt = FORMATS[pokeId] || {};
+        const stats = dex.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        const bst = stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe;
+
+        const name = dex.name || (pokeId.charAt(0).toUpperCase() + pokeId.slice(1));
+        const num = typeof dex.num === 'number' ? dex.num : 9999;
+        const spriteSlug = getMinispriteSlug(name, pokeId);
+        const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
+
+        return {
+          pokeId,
+          name,
+          num,
+          spriteSlug,
+          baseSpeciesSlug,
+          stats: { ...stats, bst },
+          tier: fmt.tier || '',
+          natDexTier: fmt.natDexTier || '',
+          doublesTier: fmt.doublesTier || '',
+          isNonstandard: fmt.isNonstandard || dex.isNonstandard || ''
+        };
+      }
+
+      function canSatisfyCode(letters, byLetter) {
+        const usedMoves = new Set();
+        function backtrack(idx) {
+          if (idx === letters.length) return true;
+          const ch = letters[idx];
+          const candidates = byLetter[ch] || [];
+          for (let i = 0; i < candidates.length; i++) {
+            const move = candidates[i];
+            if (usedMoves.has(move)) continue;
+            usedMoves.add(move);
+            if (backtrack(idx + 1)) return true;
+            usedMoves.delete(move);
+          }
+          return false;
+        }
+        return backtrack(0);
+      }
+
+      function runSearch() {
+        const rawCode = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        const searchQuery = document.getElementById('t3_searchFilter').value.trim().toLowerCase();
+        const searchSlug = searchQuery.replace(/[^a-z0-9]/g, '');
+
+        const tierMode = document.getElementById('t3_tierMode').value;
+        const tierFilter = document.getElementById('t3_tierFilter').value;
+
+        const statTarget = document.getElementById('t3_statTarget').value;
+        const statOp = document.getElementById('t3_statOp').value;
+        const statValRaw = document.getElementById('t3_statValue').value;
+        const hasStatFilter = statValRaw !== '' && !isNaN(Number(statValRaw));
+        const statThreshold = Number(statValRaw);
+
+        const sortBy = document.getElementById('t3_sortBy').value;
+
+        const resultsDiv = document.getElementById('t3_results');
+        const statusText = document.getElementById('t3_statusText');
+        resultsDiv.innerHTML = '';
+
+        if (Object.keys(POKE_MOVES).length === 0) {
+          statusText.textContent = 'Data not loaded yet.';
+          return;
+        }
+
+        if (!rawCode) {
+          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box.';
+          return;
+        }
+
+        const rawLetters = rawCode.split('');
+        const uniqueLetters = [...new Set(rawLetters)];
+        const displayCode = uniqueLetters.join('');
+        const matches = [];
+
+        for (const [pokeId, moveIds] of Object.entries(POKE_MOVES)) {
+          if (!moveIds || moveIds.length === 0) continue;
+
+          const info = getPokeInfo(pokeId);
+
+          if (searchQuery) {
+            const nameMatch = info.name.toLowerCase().includes(searchQuery);
+            const moveMatch = moveIds.some(mId =>
+              formatMoveName(mId).toLowerCase().includes(searchQuery) ||
+              (searchSlug.length > 0 && mId.includes(searchSlug))
+            );
+            if (!nameMatch && !moveMatch) continue;
+          }
+
+          const activeTier = info[tierMode] || '';
+          const displayTier = activeTier || (info.isNonstandard ? `Untiered (${info.isNonstandard})` : 'Untiered');
+
+          if (tierFilter !== 'all') {
+            if (tierFilter === 'Untiered') {
+              if (activeTier && TIER_RANK[activeTier]) continue;
+            } else if (tierFilter === 'CAP') {
+              if (!activeTier.startsWith('CAP')) continue;
+            } else {
+              if (activeTier !== tierFilter) continue;
+            }
+          }
+
+          if (hasStatFilter) {
+            const val = info.stats[statTarget] ?? 0;
+            if (statOp === 'gte' && val < statThreshold) continue;
+            if (statOp === 'lte' && val > statThreshold) continue;
+          }
+
+          const byLetter = {};
+          for (let i = 0; i < moveIds.length; i++) {
+            const moveId = moveIds[i];
+            const firstChar = moveId[0].toUpperCase();
+            if (!byLetter[firstChar]) byLetter[firstChar] = [];
+            byLetter[firstChar].push(moveId);
+          }
+
+          if (!uniqueLetters.every(ch => byLetter[ch] && byLetter[ch].length > 0)) continue;
+          if (!canSatisfyCode(rawLetters, byLetter)) continue;
+
+          const totalMatchingMoves = uniqueLetters.reduce((sum, ch) => sum + byLetter[ch].length, 0);
+
+          matches.push({
+            info,
+            activeTier,
+            displayTier,
+            byLetter,
+            totalMatchingMoves
+          });
+        }
+
+        matches.sort((a, b) => {
+          switch (sortBy) {
+            case 'name-asc':
+              return a.info.name.localeCompare(b.info.name);
+            case 'tier-asc': {
+              const rankA = TIER_RANK[a.activeTier] || 99;
+              const rankB = TIER_RANK[b.activeTier] || 99;
+              return rankA !== rankB ? rankA - rankB : a.info.num - b.info.num;
+            }
+            case 'bst-desc':
+              return b.info.stats.bst - a.info.stats.bst || a.info.num - b.info.num;
+            case 'hp-desc':
+              return b.info.stats.hp - a.info.stats.hp || a.info.num - b.info.num;
+            case 'atk-desc':
+              return b.info.stats.atk - a.info.stats.atk || a.info.num - b.info.num;
+            case 'def-desc':
+              return b.info.stats.def - a.info.stats.def || a.info.num - b.info.num;
+            case 'spa-desc':
+              return b.info.stats.spa - a.info.stats.spa || a.info.num - b.info.num;
+            case 'spd-desc':
+              return b.info.stats.spd - a.info.stats.spd || a.info.num - b.info.num;
+            case 'spe-desc':
+              return b.info.stats.spe - a.info.stats.spe || a.info.num - b.info.num;
+            case 'moves-desc':
+              return b.totalMatchingMoves - a.totalMatchingMoves || a.info.num - b.info.num;
+            case 'num-asc':
+            default:
+              return a.info.num - b.info.num || a.info.name.localeCompare(b.info.name);
+          }
+        });
+
+        statusText.textContent = `Code "${displayCode}" (${uniqueLetters.length} letters) — Found ${matches.length} matching Pokémon:`;
+
+        const fragment = document.createDocumentFragment();
+        matches.forEach(({ info, displayTier, byLetter }) => {
+          const card = document.createElement('div');
+          card.className = 't3-card';
+
+          const tierHtml = `<span class="tag tag-tier">${displayTier}</span>`;
+          const spriteUrl = `${MINISPRITE_BASE}/${info.spriteSlug}.png`;
+          const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug}.png`;
+          const statsText = `${info.stats.hp}/${info.stats.atk}/${info.stats.def}/${info.stats.spa}/${info.stats.spd}/${info.stats.spe} [${info.stats.bst}]`;
+
+          const header = document.createElement('div');
+          header.className = 't3-card-header';
+          header.innerHTML = `
+            <div class="sprite-slot">
+              <img src="${spriteUrl}" alt="${info.name}" style="display:block;margin-left:auto;margin-right:auto;" loading="lazy"
+                   onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">
+            </div>
+            <span class="poke-title">${info.name}</span>
+            ${tierHtml}
+            <span class="t3-header-stats">${statsText}</span>
+          `;
+          card.appendChild(header);
+
+          const movesBlock = document.createElement('div');
+          movesBlock.className = 't3-moves-block';
+
+          uniqueLetters.forEach((ch) => {
+            const row = document.createElement('div');
+            row.className = 't3-letter-row';
+
+            const sortedMoves = [...byLetter[ch]].sort((mA, mB) => {
+              const rankA = getMoveRank(mA);
+              const rankB = getMoveRank(mB);
+              if (rankA !== rankB) return rankA - rankB;
+              return formatMoveName(mA).localeCompare(formatMoveName(mB));
+            });
+
+            const formattedMoves = sortedMoves.map(mId => {
+              const label = formatMoveName(mId);
+              const isHighlighted = searchQuery && (label.toLowerCase().includes(searchQuery) || (searchSlug.length > 0 && mId.includes(searchSlug)));
+              return isHighlighted ? `<strong>${label}</strong>` : label;
+            }).join(', ');
+
+            row.innerHTML = `<span class="t3-letter-badge">${ch}:</span> <span class="t3-move-list">${formattedMoves}</span>`;
+            movesBlock.appendChild(row);
+          });
+
+          card.appendChild(movesBlock);
+          fragment.appendChild(card);
+        });
+
+        resultsDiv.appendChild(fragment);
+      }
+
+      async function fetchJsonData(base) {
+        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
+          fetch(`${base}/learnsets.json`),
+          fetch(`${base}/pokedex.json`),
+          fetch(`${base}/formats-data.json`),
+          fetch(`${base}/moves.json`)
+        ]);
+        if (!learnsetsRes.ok || !pokedexRes.ok || !formatsRes.ok) throw new Error('JSON endpoint unavailable');
+        const [learnsetsJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
+          learnsetsRes.json(),
+          pokedexRes.json(),
+          formatsRes.json(),
+          movesRes.ok ? movesRes.json() : Promise.resolve({})
+        ]);
+
+        POKE_MOVES = buildCompactLearnsets(learnsetsJson);
+        POKEDEX = pokedexJson;
+        FORMATS = formatsJson;
+        MOVES_META = buildCompactMovesFromJson(movesJson);
+      }
+
+      async function fetchTsFallback(base) {
+        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
+          fetch(`${base}/learnsets.ts`),
+          fetch(`${base}/pokedex.ts`),
+          fetch(`${base}/formats-data.ts`),
+          fetch(`${base}/moves.ts`)
+        ]);
+        if (!learnsetsRes.ok) throw new Error(`learnsets.ts HTTP ${learnsetsRes.status}`);
+        if (!pokedexRes.ok) throw new Error(`pokedex.ts HTTP ${pokedexRes.status}`);
+        if (!formatsRes.ok) throw new Error(`formats-data.ts HTTP ${formatsRes.status}`);
+
+        const [learnsetsTxt, pokedexTxt, formatsTxt, movesTxt] = await Promise.all([
+          learnsetsRes.text(),
+          pokedexRes.text(),
+          formatsRes.text(),
+          movesRes.ok ? movesRes.text() : Promise.resolve('')
+        ]);
+
+        POKE_MOVES = buildCompactLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'));
+        POKEDEX = parseTsDataObjectFast(pokedexTxt, 'Pokedex');
+        FORMATS = parseTsDataObjectFast(formatsTxt, 'FormatsData');
+        if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
+      }
+
+      async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
+        const dbStatus = document.getElementById('t3_dbStatus');
+        const statusText = document.getElementById('t3_statusText');
+        const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
+        const cacheKey = `compact_${base}`;
+
+        if (!forceRefresh) {
+          const cached = await readSharedCache(cacheKey);
+          if (cached && cached.POKE_MOVES && cached.POKEDEX && cached.FORMATS) {
+            POKE_MOVES = cached.POKE_MOVES;
+            POKEDEX = cached.POKEDEX;
+            FORMATS = cached.FORMATS;
+            MOVES_META = cached.MOVES_META || {};
+
+            dbStatus.style.color = '#8aff8a';
+            dbStatus.textContent = `${Object.keys(POKE_MOVES).length} Pokémon loaded`;
+            runSearch();
+            return;
+          }
+        }
+
+        dbStatus.style.color = '#ffcc66';
+        dbStatus.textContent = 'Loading...';
+        statusText.textContent = 'Fetching Pokémon data...';
+
+        try {
+          if (base.includes('raw.githubusercontent.com')) {
+            await fetchTsFallback(base);
+          } else {
+            try {
+              await fetchJsonData(base);
+            } catch {
+              await fetchTsFallback(GITHUB_TS_URL);
+            }
+          }
+
+          dbStatus.style.color = '#8aff8a';
+          dbStatus.textContent = `${Object.keys(POKE_MOVES).length} Pokémon loaded`;
+
+          runSearch();
+          writeSharedCache(cacheKey, { POKE_MOVES, POKEDEX, FORMATS, MOVES_META });
+        } catch (err) {
+          dbStatus.style.color = '#ff7777';
+          dbStatus.textContent = `Load error: ${err.message}`;
+          statusText.textContent = `Failed to load data (${err.message}).`;
+        }
+      }
+
+      document.getElementById('t3_searchBtn').addEventListener('click', runSearch);
+      document.getElementById('t3_codeInput').addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') runSearch();
+      });
+      document.getElementById('t3_searchFilter').addEventListener('input', runSearch);
+      document.getElementById('t3_statValue').addEventListener('input', runSearch);
+
+      ['t3_tierMode', 't3_tierFilter', 't3_statTarget', 't3_statOp', 't3_sortBy'].forEach(id => {
+        document.getElementById(id).addEventListener('change', runSearch);
+      });
+
+      document.getElementById('t3_resetBtn').addEventListener('click', () => {
+        document.getElementById('t3_searchFilter').value = '';
+        document.getElementById('t3_tierMode').value = 'natDexTier';
+        document.getElementById('t3_tierFilter').value = 'all';
+        document.getElementById('t3_statTarget').value = 'bst';
+        document.getElementById('t3_statOp').value = 'gte';
+        document.getElementById('t3_statValue').value = '0';
+        document.getElementById('t3_sortBy').value = 'tier-asc';
+        runSearch();
+      });
+
+      document.getElementById('t3_reloadUrlBtn').addEventListener('click', () => {
+        loadAllSmogonData(document.getElementById('t3_baseUrlInput').value, true);
+      });
+
+      loadAllSmogonData();
+    })();
+  </script>
+</body>
+</html>
