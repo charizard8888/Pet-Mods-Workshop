@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Smogon Submission Combiner (Raw BBCode)</title>
+  <title>Smogon Submission Combiner (HTML + Post Numbers)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -73,7 +73,7 @@
       resize: vertical;
     }
     textarea.raw-input {
-      height: 360px;
+      height: 290px;
     }
     textarea.combined-out {
       height: 460px;
@@ -126,12 +126,15 @@
 </head>
 <body>
   <h1>
-    <span>Smogon Submission Combiner (Raw BBCode)</span>
-    <span class="status" id="statusBar">Paste Smogon submission posts on the left to combine cleanly without editing BBCode.</span>
+    <span>Smogon Submission Combiner (HTML + Post Numbers)</span>
+    <span class="status" id="statusBar">Paste one or more page HTML sources on the left and comma-separated right-side post numbers (e.g. 8, 9, 10, 11, 13).</span>
   </h1>
 
   <div class="panel">
     <div class="controls-row">
+      <label>Post Numbers (comma separated):
+        <input type="text" id="postNumbersInput" value="" style="width: 240px;" placeholder="e.g. 8, 9, 10, 11, 13">
+      </label>
       <label>Post Header:
         <input type="text" id="postTitleInput" value="Slate Submissions" style="width: 220px;">
       </label>
@@ -146,66 +149,38 @@
         <input type="checkbox" id="includeDividerCheck" checked>
         Add separator line between entries
       </label>
-      <button type="button" id="combineBtn" class="primary">Combine Now</button>
-      <button type="button" id="loadSampleBtn">Load Sample</button>
+      <button type="button" id="combineBtn" class="primary">Extract &amp; Combine</button>
       <button type="button" id="clearBtn">Clear</button>
     </div>
 
     <div class="grid-2">
       <div>
         <div class="panel-title">
-          <span>Paste Raw Smogon Posts / Submissions</span>
+          <span>Paste Page HTML Source(s) (Ctrl+U → Ctrl+A → Ctrl+C → Ctrl+V)</span>
         </div>
-        <textarea id="rawPostsInput" class="raw-input" spellcheck="false" placeholder="Paste full Smogon forum posts or submissions here. Your exact BBCode, formatting, and lines are preserved untouched."></textarea>
+        <textarea id="rawPostsInput" class="raw-input" spellcheck="false" placeholder="Paste one or more full view-source HTML pages one below the other here..."></textarea>
         <div class="hint">
-          • Splits posts on <code>[/QUOTE]</code> and automatically separates multiple submissions inside one post whenever a target/subject field repeats (such as <code>Mega being Revolved</code>, <code>Mon being Revolved</code>, <code>Base Pokémon</code>, <code>Ability</code>, <code>Move</code>, or <code>Item</code>), keeping any sprite/image line above each submission attached to that submission.<br>
-          • Includes each submitter's name as the header with a post link right next to it when available.<br>
-          • Groups matching submissions under the shared target inside <code>[HIDE]</code> tags, or lists all submissions cleanly if there are no shared targets.
+          • Supports pasting multiple full HTML documents stacked one below another (splits cleanly at each <code>&lt;!DOCTYPE html&gt;</code> or <code>&lt;html&gt;</code> boundary).<br>
+          • Matches right-side post numbers (<code>#8</code>, <code>#9</code>, <code>#10</code>, etc.) or post IDs across all pasted pages without adding extra blank lines between lines.<br>
+          • Splits multi-mon posts automatically (keeping each Pokémon's sprite right above its submission) and groups matching targets inside <code>[HIDE]</code> tags.
         </div>
       </div>
 
       <div>
         <div class="panel-title">
-          <span>Combined Smogon Post (Unedited BBCode)</span>
+          <span>Combined Smogon Post (BBCode)</span>
           <button type="button" class="primary" id="copyCombinedBtn">Copy Combined BBCode</button>
         </div>
-        <textarea id="combinedOutput" class="combined-out" spellcheck="false" readonly placeholder="Combined BBCode output will appear here..."></textarea>
+        <textarea id="combinedOutput" class="combined-out" spellcheck="false" readonly placeholder="Extracted and combined BBCode will appear here..."></textarea>
       </div>
     </div>
   </div>
 
   <script>
-    const SAMPLE_RAW_POSTS = `[QUOTE="Samtendo09, post: 10901087, member: 182574"]
-:venusaur-mega:
-[B]Mega being Revolved[/B]: Mega Venusaur
-[B]New Pokémon Name[/B]: Junglosaur
-[B]Stats[/B]: 100 HP / 102 Atk / 98 Def / 122 SpA / 113 SpD / 40 Speed [BST: 575]
-[B]Typing[/B]: Grass / Poison
-
-:charizard-mega-x:
-[B]Mega being Revolved[/B]: Mega Charizard X
-[B]New Pokémon Name[/B]: Riptragon
-[B]Stats[/B]: 85 HP / 105 Atk / 100 Def / 109 SpA / 85 SpD / 100 Speed [BST: 584]
-[B]Typing[/B]: Fire / Dragon
-[/QUOTE]
-[QUOTE="MegaFlareon, post: 10901482, member: 239648"]
-[IMG size="161x107"]https://play.pokemonshowdown.com/sprites/ani/charizard-megax.gif[/IMG]
-[B]Mega being Revolved[/B]: Mega Charizard X
-[B]New Pokémon Name[/B]: Charigon
-[B]Stats[/B]: 78 HP / 113 Atk / 95 Def / 113 SpA / 85 SpD / 100 Spe [BST: 584]
-[B]Typing[/B]: Fire / Dragon
-
-[IMG size="136x91"]https://play.pokemonshowdown.com/sprites/ani/venusaur-mega.gif[/IMG]
-[B]Mega being Revolved[/B]: Mega Venusaur
-[B]New Pokémon Name[/B]: Rafflesaur
-[B]Stats[/B]: 80 HP / 96 Atk / 116 Def / 113 SpA / 110 SpD / 60 Spe [BST: 575]
-[B]Typing[/B]: Grass / Poison
-[/QUOTE]`;
-
     function stripTagsForDetection(str) {
       return String(str || '')
-        .replace(/\[(?:B|I|U|S|CODE|SPOILER|CENTER|LEFT|RIGHT|COLOR=[^\]]*|SIZE=[^\]]*|FONT=[^\]]*|URL=[^\]]*|HIDE(?:=[^\]]*)?)\]/gi, '')
-        .replace(/\[\/(?:B|I|U|S|CODE|SPOILER|CENTER|LEFT|RIGHT|COLOR|SIZE|FONT|URL|HIDE)\]/gi, '')
+        .replace(/\[(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR=[^\]]*|SIZE=[^\]]*|FONT=[^\]]*|URL=[^\]]*|HIDE(?:=[^\]]*)?)\]/gi, '')
+        .replace(/\[\/(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR|SIZE|FONT|URL|HIDE)\]/gi, '')
         .trim();
     }
 
@@ -216,63 +191,206 @@
         .trim();
     }
 
-    function extractQuoteMeta(headerTag) {
-      if (!headerTag) return { userName: '', postId: '', threadSlug: '' };
-      const attrMatch = headerTag.match(/^\[QUOTE\s*=\s*["']?([^"'\],]+)["']?/i);
-      const userName = attrMatch ? attrMatch[1].trim() : '';
-      const postMatch = headerTag.match(/\bpost\s*:\s*["']?(\d+)["']?/i);
-      const postId = postMatch ? postMatch[1].trim() : '';
-      const threadMatch = headerTag.match(/\bthread\s*:\s*["']?([^"'\],]+)["']?/i);
-      const threadSlug = threadMatch ? threadMatch[1].trim() : '';
-      return { userName, postId, threadSlug };
+    function parseRequestedPostNumbers(raw) {
+      return String(raw || '')
+        .split(/[\s,]+/)
+        .map(t => t.replace(/^#/, '').trim().toLowerCase())
+        .filter(Boolean);
     }
 
-    function buildSmogonPostUrl(postId, rawBlock, threadSlug = '') {
-      const explicitUrlMatch = rawBlock.match(/https?:\/\/(?:www\.)?smogon\.com\/forums\/[^\s"'\]<>()]+/i);
-      if (explicitUrlMatch) return explicitUrlMatch[0].replace(/[.,;]+$/, '');
+    // Split multiple concatenated HTML documents stacked one below another
+    function splitMultipleHtmlPages(rawHtml) {
+      const text = String(rawHtml || '').replace(/\r\n/g, '\n').trim();
+      if (!text) return [];
 
-      const anyUrlMatch = rawBlock.match(/https?:\/\/[^\s"'\]<>()]+/i);
-      if (anyUrlMatch) return anyUrlMatch[0].replace(/[.,;]+$/, '');
-
-      if (postId) {
-        if (threadSlug) {
-          return `https://www.smogon.com/forums/threads/${encodeURIComponent(threadSlug)}/post-${postId}`;
-        }
-        return `https://www.smogon.com/forums/goto/post?id=${postId}`;
+      const docStarts = [];
+      const docBoundaryRe = /(?:<!doctype\s+html[^>]*>\s*)?<html\b[^>]*>/gi;
+      let m;
+      while ((m = docBoundaryRe.exec(text)) !== null) {
+        docStarts.push(m.index);
       }
-      return '';
+
+      if (docStarts.length <= 1) {
+        return [text];
+      }
+
+      const pages = [];
+      for (let i = 0; i < docStarts.length; i++) {
+        const start = docStarts[i];
+        const end = i + 1 < docStarts.length ? docStarts[i + 1] : text.length;
+        const slice = text.slice(start, end).trim();
+        if (slice) pages.push(slice);
+      }
+      return pages;
     }
 
-    function extractUserName(rawBlock, quoteMeta, index) {
-      if (quoteMeta && quoteMeta.userName) return quoteMeta.userName;
+    function htmlToBbcode(wrapperEl) {
+      if (!wrapperEl) return '';
+      const clone = wrapperEl.cloneNode(true);
 
-      const lines = rawBlock.split(/\r?\n/);
-      for (const line of lines) {
-        const clean = stripTagsForDetection(line);
-        if (!clean) continue;
+      // Remove quoted blocks and expand/collapse widgets inside post bodies
+      clone.querySelectorAll('blockquote, expand-link, collapse-link').forEach(el => el.remove());
 
-        const saidMatch = clean.match(/^([a-zA-Z0-9_ .-]{1,36})\s+said\s*:?$/i);
-        if (saidMatch) return saidMatch[1].trim();
+      function walk(node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          return node.nodeValue.replace(/\u200b/g, '');
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
-        const byMatch = clean.match(/^(?:submitted\s+by|by|user)\s*:\s*([a-zA-Z0-9_ .-]{1,36})$/i);
-        if (byMatch) return byMatch[1].trim();
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'script' || tag === 'style') return '';
 
-        const colonUserMatch = clean.match(/^([a-zA-Z0-9_.-]{2,26})\s*:\s*$/);
-        if (colonUserMatch) {
-          const candidate = colonUserMatch[1].trim();
-          if (!/^(?:stats|typing|types|abilities|ability|moves|movepool|role|niche|justification|notes|name)$/i.test(candidate)) {
-            return candidate;
+        if (tag === 'br') return '\n';
+
+        if (tag === 'mini-sprite') {
+          const token = (node.getAttribute('sprite-token') || '').trim();
+          if (token) return token;
+          const fallback = (node.textContent || '').trim();
+          return fallback ? `:${fallback.toLowerCase().replace(/[^a-z0-9-]+/g, '-')}:` : '';
+        }
+
+        if (tag === 'lightbox-image') {
+          const imgUrl = (node.getAttribute('image-url') || '').trim();
+          if (imgUrl) return `[IMG]${imgUrl}[/IMG]`;
+        }
+
+        if (tag === 'img') {
+          const alt = (node.getAttribute('alt') || '').trim();
+          const dataUrl = (node.getAttribute('data-url') || '').trim();
+          const src = (node.getAttribute('src') || '').trim();
+          const url = dataUrl || src;
+          if (/^:[a-z0-9/_-]+:$/i.test(alt)) return alt;
+          if (url && !url.startsWith('data:') && !url.startsWith('/__assets/')) {
+            return `[IMG]${url}[/IMG]`;
+          }
+          return '';
+        }
+
+        if (tag === 'span' && node.classList.contains('smilie--sprite')) {
+          const txt = (node.textContent || '').trim();
+          if (/^:[a-z0-9/_-]+:$/i.test(txt)) return txt;
+        }
+
+        const inner = Array.from(node.childNodes).map(walk).join('');
+
+        if (tag === 'b' || tag === 'strong') return inner.trim() ? `[B]${inner}[/B]` : '';
+        if (tag === 'i' || tag === 'em') return inner.trim() ? `[I]${inner}[/I]` : '';
+        if (tag === 'u') return inner.trim() ? `[U]${inner}[/U]` : '';
+        if (tag === 's' || tag === 'strike' || tag === 'del') return inner.trim() ? `[S]${inner}[/S]` : '';
+
+        if (tag === 'a') {
+          const href = (node.getAttribute('href') || '').trim();
+          if (!href || href.startsWith('#') || href.startsWith('javascript:')) return inner;
+          const fullHref = href.startsWith('/') ? `https://www.smogon.com${href}` : href;
+          if (!inner.trim() || inner.trim() === fullHref) return `[URL]${fullHref}[/URL]`;
+          return `[URL="${fullHref}"]${inner}[/URL]`;
+        }
+
+        if (tag === 'li') return `- ${inner.trim()}\n`;
+        if (tag === 'ul' || tag === 'ol') return `${inner.trim()}\n`;
+        if (tag === 'div' && node.style && /text-align\s*:\s*center/i.test(node.getAttribute('style') || '')) {
+          return `[CENTER]\n${inner.trim()}\n[/CENTER]\n`;
+        }
+        return inner;
+      }
+
+      // Preserve single newlines as single newlines; collapse 2+ newlines into a single newline
+      return walk(clone)
+        .replace(/\r\n/g, '\n')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{2,}/g, '\n')
+        .trim();
+    }
+
+    function extractPostsFromSingleHtml(singleHtml) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(singleHtml, 'text/html');
+
+      const canonicalHref =
+        doc.querySelector('link[rel="canonical"]')?.getAttribute('href') ||
+        doc.querySelector('meta[property="og:url"]')?.getAttribute('content') ||
+        '';
+      const baseThreadUrl = canonicalHref.replace(/\/+$/, '');
+
+      const articles = Array.from(doc.querySelectorAll('article.message.js-post, article.js-post, article.message--post, article[id^="js-post-"]'));
+      const extracted = [];
+
+      articles.forEach((art, idx) => {
+        let postNum = '';
+        let postHref = '';
+
+        const oppLinks = Array.from(art.querySelectorAll('.message-attribution-opposite a'));
+        for (const a of oppLinks) {
+          const txt = (a.textContent || '').trim();
+          const m = txt.match(/^#(\d+)$/);
+          if (m) {
+            postNum = m[1];
+            postHref = (a.getAttribute('href') || '').trim();
+            break;
+          }
+        }
+
+        let postId = '';
+        const anchor = art.querySelector('span.u-anchorTarget[id^="post-"]');
+        if (anchor) {
+          const pm = anchor.id.match(/^post-(\d+)$/);
+          if (pm) postId = pm[1];
+        }
+        if (!postId && art.id) {
+          const am = art.id.match(/(\d+)$/);
+          if (am) postId = am[1];
+        }
+
+        let postUrl = '';
+        if (postHref) {
+          postUrl = postHref.startsWith('/') ? `https://www.smogon.com${postHref}` : postHref;
+        } else if (baseThreadUrl && postId) {
+          postUrl = `${baseThreadUrl}/post-${postId}`;
+        } else if (postId) {
+          postUrl = `https://www.smogon.com/forums/goto/post?id=${postId}`;
+        }
+
+        const author =
+          (art.querySelector('.message-name [itemprop="name"]')?.textContent || '').trim() ||
+          (art.querySelector('.message-name a')?.textContent || '').trim() ||
+          (art.querySelector('.message-user')?.getAttribute('data-author') || '').trim() ||
+          `User ${idx + 1}`;
+
+        const mainBody = art.querySelector('.message-content .message-body .bbWrapper') ||
+          art.querySelector('.message-content .bbWrapper');
+        const bodyBbcode = htmlToBbcode(mainBody);
+
+        if (bodyBbcode) {
+          extracted.push({
+            postNum,
+            postId,
+            userName: author,
+            postUrl,
+            rawBlock: bodyBbcode
+          });
+        }
+      });
+
+      return extracted;
+    }
+
+    function extractPostsFromHtml(rawHtml) {
+      const pages = splitMultipleHtmlPages(rawHtml);
+      const allPosts = [];
+      const seenPostKeys = new Set();
+
+      for (const page of pages) {
+        const pagePosts = extractPostsFromSingleHtml(page);
+        for (const p of pagePosts) {
+          const dedupeKey = p.postId ? `id:${p.postId}` : (p.postUrl ? `url:${p.postUrl}` : `num:${p.postNum}:${p.userName}:${p.rawBlock.slice(0, 40)}`);
+          if (!seenPostKeys.has(dedupeKey)) {
+            seenPostKeys.add(dedupeKey);
+            allPosts.push(p);
           }
         }
       }
 
-      for (const line of lines) {
-        const clean = stripTagsForDetection(line);
-        const inlineBy = clean.match(/\bby\s+([a-zA-Z0-9_.-]{2,26})\b/i);
-        if (inlineBy) return inlineBy[1].trim();
-      }
-
-      return `User ${index + 1}`;
+      return { posts: allPosts, pageCount: pages.length };
     }
 
     const TARGET_FIELD_RE = /^(?:(?:mega|mon|pok[eé]mon|species|character|slot|entry)\s+(?:being\s+)?revolved|base\s*(?:pok[eé]mon|species|form(?:e)?|mon)?|revolving|target|subject|pok[eé]mon|species|mon|ability|move|item|submission\s*(?:for|target)|for)\s*:\s*(.+)$/i;
@@ -315,7 +433,8 @@
       const firstContentLine = cleanLines.find(l =>
         !/^[^:\n]{1,36}\s+said\s*:?$/i.test(l) &&
         !/^https?:\/\//i.test(l) &&
-        !/^:[a-z0-9/_-]+:$/i.test(l)
+        !/^:[a-z0-9/_-]+:$/i.test(l) &&
+        !/^\[img\]/i.test(l)
       );
       if (firstContentLine) {
         const cleaned = firstContentLine.replace(/\s*\(by\s+[^)]+\)\s*$/i, '').split('|')[0].trim();
@@ -327,9 +446,8 @@
       return null;
     }
 
-    function splitUserPostIntoSubmissions(userBlockText, quoteMeta) {
+    function splitUserPostIntoSubmissions(userBlockText, meta) {
       const rawLines = userBlockText.split('\n');
-
       const targetLineIndices = [];
       for (let i = 0; i < rawLines.length; i++) {
         if (detectLineTarget(rawLines[i])) {
@@ -339,11 +457,9 @@
 
       if (targetLineIndices.length <= 1) {
         const trimmed = userBlockText.replace(/^\n+|\n+$/g, '');
-        return trimmed ? [{ rawBlock: trimmed, quoteMeta }] : [];
+        return trimmed ? [{ rawBlock: trimmed, ...meta }] : [];
       }
 
-      // Compute each submission's true start line: for submissions after the first,
-      // pull back to include contiguous sprite/image lines directly above the target field.
       const subStarts = [0];
       for (let tIdx = 1; tIdx < targetLineIndices.length; tIdx++) {
         let startIdx = targetLineIndices[tIdx];
@@ -354,7 +470,6 @@
             startIdx = lookBack;
             lookBack--;
           } else if (!line.trim()) {
-            // Only skip a blank line if there is a sprite/image line right above that blank line
             if (lookBack - 1 > subStarts[subStarts.length - 1] && isSpriteOrImageLine(rawLines[lookBack - 1])) {
               lookBack--;
             } else {
@@ -370,118 +485,78 @@
       const results = [];
       for (let s = 0; s < subStarts.length; s++) {
         const begin = subStarts[s];
-        // End right before the next submission's start (including its leading sprite)
         const rawEnd = s + 1 < subStarts.length ? subStarts[s + 1] : rawLines.length;
         let end = rawEnd;
-        // Trim trailing blank lines at the end of a submission chunk so they don't leak into the next submission's sprite
         while (end > begin && !rawLines[end - 1].trim()) {
           end--;
         }
         const chunk = rawLines.slice(begin, end).join('\n').replace(/^\n+|\n+$/g, '');
         if (chunk.trim()) {
-          results.push({ rawBlock: chunk, quoteMeta });
+          results.push({ rawBlock: chunk, ...meta });
         }
       }
 
       return results;
     }
 
-    function splitRawPosts(rawText) {
-      const text = String(rawText || '').replace(/\r\n/g, '\n').trim();
-      if (!text) return [];
-
-      const segments = [];
-      let cursor = 0;
-      const openQuoteRegex = /\[QUOTE(?:\s*=[^\]]*)?\]/gi;
-      const closeQuoteRegex = /\[\/QUOTE\]/gi;
-
-      let match;
-      while ((match = openQuoteRegex.exec(text)) !== null) {
-        const openStart = match.index;
-        const openEnd = openQuoteRegex.lastIndex;
-
-        if (openStart > cursor) {
-          const beforeText = text.slice(cursor, openStart).trim();
-          if (beforeText) {
-            segments.push({ rawBlock: beforeText, quoteMeta: { userName: '', postId: '', threadSlug: '' } });
-          }
-        }
-
-        const quoteMeta = extractQuoteMeta(match[0]);
-        closeQuoteRegex.lastIndex = openEnd;
-        const closeMatch = closeQuoteRegex.exec(text);
-
-        if (closeMatch) {
-          const innerContent = text.slice(openEnd, closeMatch.index).replace(/^\n+|\n+$/g, '');
-          if (innerContent.trim()) {
-            segments.push({ rawBlock: innerContent, quoteMeta });
-          }
-          cursor = closeQuoteRegex.lastIndex;
-          openQuoteRegex.lastIndex = cursor;
-        } else {
-          const restContent = text.slice(openEnd).replace(/^\n+|\n+$/g, '');
-          if (restContent.trim()) {
-            segments.push({ rawBlock: restContent, quoteMeta });
-          }
-          cursor = text.length;
-          break;
-        }
-      }
-
-      if (cursor < text.length) {
-        const tail = text.slice(cursor).trim();
-        if (tail) {
-          segments.push({ rawBlock: tail, quoteMeta: { userName: '', postId: '', threadSlug: '' } });
-        }
-      }
-
-      const blocks = [];
-      for (const seg of segments) {
-        const hrParts = seg.rawBlock.split(/\n[ \t]*-{3,}[ \t]*\n/);
-        for (const hp of hrParts) {
-          const trimmedHp = hp.trim();
-          if (!trimmedHp) continue;
-          const saidParts = trimmedHp.split(/\n\s*\n(?=[^\n]{1,40}\s+said\s*:?\s*\n)/i);
-          for (const sp of saidParts) {
-            const cleanBlock = sp.replace(/^\n+|\n+$/g, '');
-            if (!cleanBlock.trim()) continue;
-            const splitSubs = splitUserPostIntoSubmissions(cleanBlock, seg.quoteMeta);
-            blocks.push(...splitSubs);
-          }
-        }
-      }
-
-      return blocks;
-    }
-
     function formatEntryWithUserHeader(entry) {
-      const linkPart = entry.postUrl ? ` ([URL="${entry.postUrl}"]Post Link[/URL])` : '';
+      const numLabel = entry.postNum ? ` #${entry.postNum}` : '';
+      const linkPart = entry.postUrl ? ` ([URL="${entry.postUrl}"]Post Link${numLabel}[/URL])` : (numLabel ? ` (${numLabel.trim()})` : '');
       const headerLine = `[B]${entry.userName}[/B]${linkPart}`;
       return `${headerLine}\n${entry.rawBlock}`;
     }
 
     function combineSubmissions() {
-      const rawText = document.getElementById('rawPostsInput').value;
+      const rawInput = document.getElementById('rawPostsInput').value;
+      const requestedNums = parseRequestedPostNumbers(document.getElementById('postNumbersInput').value);
       const postTitle = document.getElementById('postTitleInput').value.trim();
       const wrapperMode = document.getElementById('groupWrapperSelect').value;
       const includeDivider = document.getElementById('includeDividerCheck').checked;
 
-      const blocks = splitRawPosts(rawText);
-      if (!blocks.length) {
+      if (!rawInput.trim()) {
         document.getElementById('combinedOutput').value = '';
-        document.getElementById('statusBar').textContent = '0 submissions found. Paste Smogon posts on the left.';
+        document.getElementById('statusBar').textContent = 'Paste page HTML on the left and enter post numbers.';
         return;
       }
 
-      const entries = blocks.map(({ rawBlock, quoteMeta }, idx) => {
-        const target = detectSubmissionTarget(rawBlock);
-        const userName = extractUserName(rawBlock, quoteMeta, idx);
-        const postUrl = buildSmogonPostUrl(quoteMeta?.postId || '', rawBlock, quoteMeta?.threadSlug || '');
+      const { posts: extractedAll, pageCount } = extractPostsFromHtml(rawInput);
+      let posts = extractedAll;
+
+      if (requestedNums.length > 0) {
+        const numSet = new Set(requestedNums);
+        posts = posts.filter(p => {
+          const pn = String(p.postNum || '').toLowerCase();
+          const pid = String(p.postId || '').toLowerCase();
+          return (pn && numSet.has(pn)) || (pid && numSet.has(pid));
+        });
+      }
+
+      const blocks = [];
+      for (const p of posts) {
+        blocks.push(...splitUserPostIntoSubmissions(p.rawBlock, {
+          userName: p.userName,
+          postUrl: p.postUrl,
+          postNum: p.postNum
+        }));
+      }
+
+      if (!blocks.length) {
+        document.getElementById('combinedOutput').value = '';
+        document.getElementById('statusBar').textContent =
+          requestedNums.length > 0
+            ? `No matching posts found for post numbers: ${requestedNums.join(', ')} across ${pageCount} HTML page(s).`
+            : `No posts found in ${pageCount} pasted HTML page(s).`;
+        return;
+      }
+
+      const entries = blocks.map((b, idx) => {
+        const target = detectSubmissionTarget(b.rawBlock);
         return {
           index: idx,
-          rawBlock,
-          userName,
-          postUrl,
+          rawBlock: b.rawBlock,
+          userName: b.userName || `User ${idx + 1}`,
+          postUrl: b.postUrl || '',
+          postNum: b.postNum || '',
           targetKey: target?.key || '',
           targetLabel: target?.label || `Submission ${idx + 1}`
         };
@@ -499,46 +574,34 @@
 
       if (postTitle) {
         outputParts.push(`[B]${postTitle}[/B]`);
-        outputParts.push('');
       }
 
       if (!hasSharedTargets) {
         entries.forEach((entry, i) => {
           outputParts.push(formatEntryWithUserHeader(entry));
-          if (i < entries.length - 1) {
-            outputParts.push('');
-            if (includeDivider) {
-              outputParts.push('---');
-              outputParts.push('');
-            }
+          if (i < entries.length - 1 && includeDivider) {
+            outputParts.push('---');
           }
         });
         document.getElementById('statusBar').textContent =
-          `Combined ${entries.length} submission(s) cleanly in a single post (no shared targets detected).`;
+          `Extracted & combined ${entries.length} submission(s) from ${posts.length} post(s) across ${pageCount} HTML page(s).`;
       } else {
         const groupMap = new Map();
         for (const entry of entries) {
           const key = entry.targetKey || `__solo_${entry.index}`;
           if (!groupMap.has(key)) {
-            groupMap.set(key, {
-              label: entry.targetLabel,
-              items: []
-            });
+            groupMap.set(key, { label: entry.targetLabel, items: [] });
           }
           groupMap.get(key).items.push(entry);
         }
 
         const groups = Array.from(groupMap.values());
-        groups.forEach((grp, gIdx) => {
+        groups.forEach((grp) => {
           const inner = [];
           grp.items.forEach((item, idx) => {
             inner.push(formatEntryWithUserHeader(item));
-            if (idx < grp.items.length - 1) {
-              inner.push('');
-              if (includeDivider) {
-                inner.push('---');
-                inner.push('');
-              }
+            if (idx < grp.items.length - 1 && includeDivider) {
+              inner.push('---');
             }
           });
 
@@ -553,35 +616,26 @@
             outputParts.push(`${grp.label} (${grp.items.length})`);
             outputParts.push(inner.join('\n'));
           }
-
-          if (gIdx < groups.length - 1) {
-            outputParts.push('');
-          }
         });
 
         document.getElementById('statusBar').textContent =
-          `Combined ${entries.length} submission(s) into ${groups.length} group(s) with user headers & post links.`;
+          `Extracted & combined ${entries.length} submission(s) from ${posts.length} post(s) across ${pageCount} HTML page(s) into ${groups.length} group(s).`;
       }
 
       document.getElementById('combinedOutput').value = outputParts.join('\n');
     }
 
-    ['rawPostsInput', 'postTitleInput', 'groupWrapperSelect', 'includeDividerCheck'].forEach(id => {
+    ['rawPostsInput', 'postNumbersInput', 'postTitleInput', 'groupWrapperSelect', 'includeDividerCheck'].forEach(id => {
       const el = document.getElementById(id);
       el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', combineSubmissions);
     });
 
     document.getElementById('combineBtn').addEventListener('click', combineSubmissions);
 
-    document.getElementById('loadSampleBtn').addEventListener('click', () => {
-      document.getElementById('rawPostsInput').value = SAMPLE_RAW_POSTS;
-      combineSubmissions();
-    });
-
     document.getElementById('clearBtn').addEventListener('click', () => {
       document.getElementById('rawPostsInput').value = '';
       document.getElementById('combinedOutput').value = '';
-      document.getElementById('statusBar').textContent = 'Cleared. Paste Smogon posts on the left.';
+      document.getElementById('statusBar').textContent = 'Cleared.';
     });
 
     document.getElementById('copyCombinedBtn').addEventListener('click', async () => {
