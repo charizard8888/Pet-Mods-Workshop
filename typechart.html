@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Type-Chart &amp; Custom Effectiveness Sandbox (typechart.ts Generator)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      width: 100%;
+      margin: 0;
+      padding: 16px 20px 36px 20px;
+      background: #121212;
+      color: #e0e0e0;
+    }
+    h1 {
+      font-size: 1.3rem;
+      border-bottom: 1px solid #333;
+      padding-bottom: 8px;
+      margin: 0 0 12px 0;
+      color: #fff;
+    }
+    h2 {
+      font-size: 1.02rem;
+      color: #ffcc66;
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    h3 {
+      font-size: 0.92rem;
+      color: #9ecbff;
+      margin: 12px 0 6px 0;
+    }
+    .panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+    details.collapsible-panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      width: 100%;
+    }
+    details.collapsible-panel summary {
+      cursor: pointer;
+      font-size: 1.02rem;
+      color: #ffcc66;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    label {
+      font-size: 0.88rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], select, textarea {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 5px 8px;
+      font-family: monospace;
+      font-size: 0.88rem;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #77b5fe;
+    }
+    button {
+      background: #2c2c2c;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px 12px;
+      font-family: monospace;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3c3c3c; }
+    button.primary {
+      background: #1f3b2c;
+      border-color: #6fcf8b;
+      color: #8ce3a4;
+      font-weight: bold;
+    }
+    button.accent {
+      background: #1e2e45;
+      border-color: #77b5fe;
+      color: #a8c7fa;
+      font-weight: bold;
+    }
+    button.danger {
+      background: #361c1c;
+      border-color: #8f4646;
+      color: #f28b82;
+    }
+    button.copied {
+      background: #234230;
+      border-color: #6fcf8b;
+      color: #9ff2b5;
+    }
+
+    /* Interactive Type Matrix */
+    .matrix-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #2d323b;
+      background: #101216;
+    }
+    table.type-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      text-align: center;
+      table-layout: fixed;
+      min-width: 1080px;
+    }
+    table.type-matrix th, table.type-matrix td {
+      border: 1px solid #262a33;
+      padding: 4px 2px;
+      height: 30px;
+      user-select: none;
+    }
+    table.type-matrix th {
+      background: #191d24;
+      color: #e6edf3;
+      font-weight: bold;
+    }
+    table.type-matrix th.corner-cell {
+      width: 104px;
+      font-size: 0.7rem;
+      color: #9aa4b2;
+      background: #14171d;
+    }
+    table.type-matrix th.row-head {
+      width: 104px;
+      text-align: left;
+      padding-left: 8px;
+      background: #171b22;
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+    .type-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      color: #fff;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.65);
+    }
+
+    td.eff-cell {
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.08s ease;
+    }
+    td.eff-cell:hover {
+      outline: 1px solid #fff;
+      z-index: 3;
+      position: relative;
+    }
+    td.eff-1 { background: #12151a; color: #555e6b; }
+    td.eff-2 { background: #183a24; color: #7ee787; }
+    td.eff-05 { background: #3d1d1d; color: #ffa198; }
+    td.eff-0 { background: #232329; color: #9aa4b2; text-decoration: line-through; }
+    td.eff-modified { box-shadow: inset 0 0 0 2px #ffcc66; }
+
+    /* Custom Type Chips & Image Assets */
+    .custom-type-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .custom-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #222630;
+      border: 1px solid #444c5c;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+    }
+    .custom-chip-del {
+      color: #f28b82;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .type-img-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .type-img-card {
+      background: #13161b;
+      border: 1px solid #2c323d;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+    }
+    .type-img-card img {
+      display: block;
+      height: 20px;
+      width: auto;
+      border-radius: 3px;
+    }
+
+    /* Analytics Grid */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 1150px) { .analytics-grid { grid-template-columns: 1fr; } }
+    .stat-card {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .rank-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .rank-table th, .rank-table td { border-bottom: 1px solid #262a33; padding: 4px 6px; text-align: left; }
+    .rank-table th { color: #9aa4b2; position: sticky; top: 0; background: #181818; }
+
+    /* Dual Type Lookup */
+    .dual-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .bucket-box {
+      background: #13161b;
+      border: 1px solid #2c323d;
+      padding: 8px;
+      font-size: 0.8rem;
+    }
+    .bucket-title { font-weight: bold; margin-bottom: 5px; color: #ffcc66; }
+
+    /* Import & Code Export */
+    .export-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 960px) { .export-grid { grid-template-columns: 1fr; } }
+    textarea.code-out, textarea.import-box {
+      width: 100%;
+      height: 280px;
+      resize: vertical;
+      background: #0d1117;
+      color: #c7f0d2;
+      border: 1px solid #3b424e;
+      font-family: monospace;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      tab-size: 2;
+    }
+    textarea.import-box {
+      height: 150px;
+      color: #e6edf3;
+    }
+    textarea.bbcode-box {
+      width: 100%;
+      height: 300px;
+      resize: vertical;
+      background: #0d1117;
+      color: #ffe29a;
+      border: 1px solid #3b424e;
+      font-family: monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      tab-size: 2;
+    }
+    .hint { font-size: 0.8rem; color: #9aa4b2; }
+    .status-msg { font-size: 0.82rem; color: #8ce3a4; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+  <h1>Type-Chart &amp; Custom Effectiveness Sandbox (<code>typechart.ts</code> Generator)</h1>
+
+  <!-- 1. Controls, Presets & Custom Types -->
+  <div class="panel">
+    <div class="row">
+      <label>Quick Preset:
+        <select id="presetSelect">
+          <option value="vanilla">Standard Gen 9 (18 Types)</option>
+          <option value="ice_buff">Ice Buff (Ice resists Water, Flying, Ground &amp; Fairy)</option>
+          <option value="bug_buff">Bug Buff (Bug hits Fairy SE, Fairy resists Bug removed)</option>
+          <option value="steel_nerf">Steel Nerf (Steel neutral to Psychic, Dragon &amp; Fairy)</option>
+          <option value="sound_type">Add Custom Type: Sound (SE vs Water, Fairy, Psychic; resisted by Grass, Electric)</option>
+          <option value="cosmic_type">Add Custom Type: Cosmic (SE vs Dragon, Psychic, Fairy; weak to Bug, Ice)</option>
+        </select>
+      </label>
+      <button type="button" id="applyPresetBtn">Load Preset</button>
+      <button type="button" class="danger" id="resetVanillaBtn">Reset to Vanilla Gen 9</button>
+      <span class="hint">Click any cell in the matrix to cycle: <strong>1×</strong> → <strong>2×</strong> → <strong>0.5×</strong> → <strong>0×</strong> (Gold border = modified from vanilla)</span>
+    </div>
+
+    <div class="row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a2a2a;">
+      <label>Add Custom Type:
+        <input type="text" id="newTypeNameInput" placeholder="e.g. Sound, Cosmic, Cyber" style="width: 210px;">
+      </label>
+      <label>Badge Color:
+        <input type="color" id="newTypeColorInput" value="#7b61ff" style="background:#1e1e1e;border:1px solid #444;height:28px;width:44px;cursor:pointer;">
+      </label>
+      <button type="button" class="primary" id="addCustomTypeBtn">+ Add Type</button>
+      <label style="margin-left: auto;">Export Mode:
+        <select id="exportDiffOnlySelect">
+          <option value="diff" selected>Modified / New Types Only (inherit: true)</option>
+          <option value="full">Full Standalone typechart.ts (All Types)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="custom-type-list" id="customTypeChips"></div>
+    <div class="type-img-grid" id="customTypeImageAssets"></div>
+  </div>
+
+  <!-- 2. Import Existing typechart.ts (Starts Collapsed) -->
+  <details class="collapsible-panel" id="importDetailsBox">
+    <summary>Import Existing <code>typechart.ts</code> for Visual Editing</summary>
+    <div style="margin-top: 10px;">
+      <textarea id="importTypechartInput" class="import-box" spellcheck="false" placeholder="Paste an existing TypeChart / typechart.ts block here (e.g. export const TypeChart: ... = { ice: { inherit: true, damageTaken: { Fire: 1, ... } } }) and click Import..."></textarea>
+      <div class="row" style="margin-top: 8px;">
+        <button type="button" class="accent" id="importTypechartBtn">Import &amp; Load into Matrix</button>
+        <button type="button" id="clearImportBtn">Clear Import Box</button>
+        <span class="status-msg" id="importStatusMsg"></span>
+      </div>
+    </div>
+  </details>
+
+  <!-- 3. Interactive Effectiveness Matrix -->
+  <div class="panel">
+    <h2>Interactive Effectiveness Matrix (Rows = Attacking Type, Columns = Defending Type)</h2>
+    <div class="matrix-scroll">
+      <table class="type-matrix" id="typeMatrixTable"></table>
+    </div>
+  </div>
+
+  <!-- 4. Dual-Type Sandbox Inspector (Starts on Fire + Monotype) -->
+  <div class="panel">
+    <h2>Dual-Type Defending &amp; Offensive STAB Coverage Inspector</h2>
+    <div class="row">
+      <label>Primary Type:
+        <select id="inspectType1"></select>
+      </label>
+      <label>Secondary Type:
+        <select id="inspectType2"></select>
+      </label>
+      <span id="inspectSummaryBadge" class="hint"></span>
+    </div>
+
+    <h3>Defensive Effectiveness Taken (Weaknesses, Resistances &amp; Immunities)</h3>
+    <div class="dual-summary" id="dualDefenseGrid"></div>
+
+    <h3>Offensive STAB Coverage Dealt (Against Defending Types)</h3>
+    <div class="dual-summary" id="dualOffenseGrid"></div>
+  </div>
+
+  <!-- 5. Live Meta Analytics -->
+  <div class="analytics-grid">
+    <div class="stat-card">
+      <h2>Single-Type Offensive Ranking</h2>
+      <div class="hint">Ranked by Super-Effective (2×) count minus Resisted/Immune count</div>
+      <table class="rank-table" id="offenseRankTable"></table>
+    </div>
+
+    <div class="stat-card">
+      <h2>Single-Type Defensive Ranking</h2>
+      <div class="hint">Ranked by Resistances + Immunities (2× weight) minus Weaknesses</div>
+      <table class="rank-table" id="defenseRankTable"></table>
+    </div>
+
+    <div class="stat-card">
+      <h2>Top Dual-Typings (Least Weaknesses)</h2>
+      <div class="hint">Best defensive combinations under current chart</div>
+      <table class="rank-table" id="dualRankTable"></table>
+    </div>
+  </div>
+
+  <!-- 6. Generated Showdown Code -->
+  <div class="panel">
+    <h2>Generated Showdown Code</h2>
+    <div class="export-grid">
+      <div>
+        <div class="row" style="justify-content: space-between;">
+          <strong><code>data/mods/&lt;mod&gt;/typechart.ts</code></strong>
+          <button type="button" class="primary" id="copyTypechartBtn">Copy typechart.ts</button>
+        </div>
+        <textarea id="typechartOut" class="code-out" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <div class="row" style="justify-content: space-between;">
+          <strong><code>scripts.ts</code> / <code>statuses.ts</code> Notes</strong>
+          <button type="button" id="copyScriptsBtn">Copy scripts.ts Helper</button>
+        </div>
+        <textarea id="scriptsOut" class="code-out" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Smogon BB Code Submission Box -->
+  <div class="panel">
+    <div class="row" style="justify-content: space-between;">
+      <h2 style="margin:0;">Smogon BB Code Submission (Type Icons, Interactions &amp; Typechart Table)</h2>
+      <button type="button" class="primary" id="copyBbcodeBtn">Copy BB Code</button>
+    </div>
+    <textarea id="bbcodeOut" class="bbcode-box" spellcheck="false" style="margin-top:8px;"></textarea>
+  </div>
+
+  <script>
+    const VANILLA_TYPES = [
+      "Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting", "Poison",
+      "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark",
+      "Steel", "Fairy"
+    ];
+
+    const DEFAULT_COLORS = {
+      Normal: "#9099a1", Fire: "#ff9c54", Water: "#4d90d5", Electric: "#f3d23b",
+      Grass: "#63bb5b", Ice: "#74cec0", Fighting: "#ce4069", Poison: "#ab6ac8",
+      Ground: "#d97746", Flying: "#8fa8dd", Psychic: "#f97176", Bug: "#90c12c",
+      Rock: "#c7b78b", Ghost: "#5269ac", Dragon: "#0a6dc4", Dark: "#5a5366",
+      Steel: "#5a8ea1", Fairy: "#ec8fe6"
+    };
+
+    const VANILLA_EFFECTIVENESS = {
+      Normal:   { Rock: 0.5, Ghost: 0, Steel: 0.5 },
+      Fire:     { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 2, Bug: 2, Rock: 0.5, Dragon: 0.5, Steel: 2 },
+      Water:    { Fire: 2, Water: 0.5, Grass: 0.5, Ground: 2, Rock: 2, Dragon: 0.5 },
+      Electric: { Water: 2, Electric: 0.5, Grass: 0.5, Ground: 0, Flying: 2, Dragon: 0.5 },
+      Grass:    { Fire: 0.5, Water: 2, Grass: 0.5, Poison: 0.5, Ground: 2, Flying: 0.5, Bug: 0.5, Rock: 2, Dragon: 0.5, Steel: 0.5 },
+      Ice:      { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 0.5, Ground: 2, Flying: 2, Dragon: 2, Steel: 0.5 },
+      Fighting: { Normal: 2, Ice: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: 0.5 },
+      Poison:   { Grass: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0, Fairy: 2 },
+      Ground:   { Fire: 2, Electric: 2, Grass: 0.5, Poison: 2, Flying: 0, Bug: 0.5, Rock: 2, Steel: 2 },
+      Flying:   { Electric: 0.5, Grass: 2, Fighting: 2, Bug: 2, Rock: 0.5, Steel: 0.5 },
+      Psychic:  { Fighting: 2, Poison: 2, Psychic: 0.5, Dark: 0, Steel: 0.5 },
+      Bug:      { Fire: 0.5, Grass: 2, Fighting: 0.5, Poison: 0.5, Flying: 0.5, Psychic: 2, Ghost: 0.5, Dark: 2, Steel: 0.5, Fairy: 0.5 },
+      Rock:     { Fire: 2, Ice: 2, Fighting: 0.5, Ground: 0.5, Flying: 2, Bug: 2, Steel: 0.5 },
+      Ghost:    { Normal: 0, Psychic: 2, Ghost: 2, Dark: 0.5 },
+      Dragon:   { Dragon: 2, Steel: 0.5, Fairy: 0 },
+      Dark:     { Fighting: 0.5, Psychic: 2, Ghost: 2, Dark: 0.5, Fairy: 0.5 },
+      Steel:    { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5, Fairy: 2 },
+      Fairy:    { Fire: 0.5, Fighting: 2, Poison: 0.5, Dragon: 2, Dark: 2, Steel: 0.5 }
+    };
+
+    let ACTIVE_TYPES = [...VANILLA_TYPES];
+    let TYPE_COLORS = { ...DEFAULT_COLORS };
+    let CUSTOM_TYPE_IMAGES = {};
+    let CHART = {};
+    let INSPECTOR_INITIALIZED = false;
+
+    function toId(str) {
+      return String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function getVanillaVal(atk, def) {
+      if (!VANILLA_TYPES.includes(atk) || !VANILLA_TYPES.includes(def)) return 1;
+      return VANILLA_EFFECTIVENESS[atk]?.[def] ?? 1;
+    }
+
+    function smogonTypeIcon(typeName) {
+      if (VANILLA_TYPES.includes(typeName)) {
+        return `:${typeName}:`;
+      }
+      return typeName;
+    }
+
+    function createTypeBadgeDataUrl(label, bgHex) {
+      const canvas = document.createElement("canvas");
+      const text = String(label || "Type").toUpperCase();
+      canvas.width = Math.max(68, text.length * 9 + 18);
+      canvas.height = 24;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return "";
+
+      ctx.fillStyle = bgHex || "#6c5ce7";
+      ctx.beginPath();
+      ctx.roundRect(0, 0, canvas.width, canvas.height, 4);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 0.5);
+      return canvas.toDataURL("image/png");
+    }
+
+    function initVanillaChart() {
+      ACTIVE_TYPES = [...VANILLA_TYPES];
+      TYPE_COLORS = { ...DEFAULT_COLORS };
+      CUSTOM_TYPE_IMAGES = {};
+      CHART = {};
+      for (const atk of ACTIVE_TYPES) {
+        CHART[atk] = {};
+        for (const def of ACTIVE_TYPES) {
+          CHART[atk][def] = getVanillaVal(atk, def);
+        }
+      }
+    }
+
+    function ensureTypeExists(rawName, colorHex) {
+      const cleaned = String(rawName || "").trim().replace(/[^a-zA-Z0-9 -]/g, "");
+      if (!cleaned) return null;
+      const matchedExisting = ACTIVE_TYPES.find(t => t.toLowerCase() === cleaned.toLowerCase());
+      if (matchedExisting) return matchedExisting;
+
+      const proper = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+      const col = colorHex || "#7b61ff";
+      ACTIVE_TYPES.push(proper);
+      TYPE_COLORS[proper] = col;
+      CUSTOM_TYPE_IMAGES[proper] = createTypeBadgeDataUrl(proper, col);
+      CHART[proper] = {};
+      for (const t of ACTIVE_TYPES) {
+        CHART[proper][t] = 1;
+        CHART[t][proper] = 1;
+      }
+      return proper;
+    }
+
+    function addCustomType(rawName, colorHex) {
+      const created = ensureTypeExists(rawName, colorHex);
+      if (created) refreshAll();
+    }
+
+    function removeCustomType(typeName) {
+      if (VANILLA_TYPES.includes(typeName)) return;
+      ACTIVE_TYPES = ACTIVE_TYPES.filter(t => t !== typeName);
+      delete TYPE_COLORS[typeName];
+      delete CUSTOM_TYPE_IMAGES[typeName];
+      delete CHART[typeName];
+      for (const t of ACTIVE_TYPES) {
+        delete CHART[t][typeName];
+      }
+      refreshAll();
+    }
+
+    function cycleEffectiveness(atk, def) {
+      const cur = CHART[atk][def] ?? 1;
+      const next = cur === 1 ? 2 : (cur === 2 ? 0.5 : (cur === 0.5 ? 0 : 1));
+      CHART[atk][def] = next;
+      refreshAll();
+    }
+
+    function typeBadgeHtml(typeName) {
+      const bg = TYPE_COLORS[typeName] || "#687080";
+      return `<span class="type-pill" style="background:${bg};">${typeName}</span>`;
+    }
+
+    function shortTypeLabel(typeName) {
+      return typeName.length > 5 ? typeName.slice(0, 4) + "." : typeName;
+    }
+
+    function renderCustomTypeChipsAndImages() {
+      const chipsBox = document.getElementById("customTypeChips");
+      const imgGrid = document.getElementById("customTypeImageAssets");
+      const customs = ACTIVE_TYPES.filter(t => !VANILLA_TYPES.includes(t));
+
+      if (!customs.length) {
+        chipsBox.innerHTML = "";
+        imgGrid.innerHTML = "";
+        return;
+      }
+
+      chipsBox.innerHTML = customs.map(t => `
+        <span class="custom-chip">
+          ${typeBadgeHtml(t)}
+          <span class="custom-chip-del" data-del-type="${t}" title="Remove ${t}">×</span>
+        </span>
+      `).join("");
+
+      chipsBox.querySelectorAll("[data-del-type]").forEach(btn => {
+        btn.addEventListener("click", () => removeCustomType(btn.dataset.delType));
+      });
+
+      imgGrid.innerHTML = customs.map(t => {
+        const dataUrl = CUSTOM_TYPE_IMAGES[t] || createTypeBadgeDataUrl(t, TYPE_COLORS[t]);
+        CUSTOM_TYPE_IMAGES[t] = dataUrl;
+        return `
+          <div class="type-img-card">
+            <img src="${dataUrl}" alt="${t} type image">
+            <span><strong>${t}</strong> (Image asset)</span>
+            <button type="button" class="copy-dataurl-btn" data-type-img="${t}">Copy Image URL</button>
+            <a href="${dataUrl}" download="${toId(t)}-type.png" style="color:#8ce3a4;font-size:0.78rem;">Download PNG</a>
+          </div>
+        `;
+      }).join("");
+
+      imgGrid.querySelectorAll(".copy-dataurl-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const tName = btn.dataset.typeImg;
+          await navigator.clipboard.writeText(CUSTOM_TYPE_IMAGES[tName] || "");
+          btn.textContent = "Copied!";
+          btn.classList.add("copied");
+          setTimeout(() => { btn.textContent = "Copy Image URL"; btn.classList.remove("copied"); }, 1100);
+        });
+      });
+    }
+
+    function renderMatrix() {
+      const table = document.getElementById("typeMatrixTable");
+      let html = "<thead><tr><th class='corner-cell'>ATK \\ DEF</th>";
+      for (const def of ACTIVE_TYPES) {
+        html += `<th title="Defending: ${def}"><span class="type-pill" style="background:${TYPE_COLORS[def] || '#555'};padding:1px 4px;">${shortTypeLabel(def)}</span></th>`;
+      }
+      html += "</tr></thead><tbody>";
+
+      for (const atk of ACTIVE_TYPES) {
+        html += `<tr><th class="row-head">${typeBadgeHtml(atk)}</th>`;
+        for (const def of ACTIVE_TYPES) {
+          const val = CHART[atk][def] ?? 1;
+          const vanillaVal = getVanillaVal(atk, def);
+          const isModified = val !== vanillaVal || !VANILLA_TYPES.includes(atk) || !VANILLA_TYPES.includes(def);
+          const cls = val === 2 ? "eff-2" : (val === 0.5 ? "eff-05" : (val === 0 ? "eff-0" : "eff-1"));
+          const modCls = isModified ? " eff-modified" : "";
+          const label = val === 0.5 ? "½×" : (val === 0 ? "0×" : (val === 2 ? "2×" : "1×"));
+          html += `<td class="eff-cell ${cls}${modCls}" data-atk="${atk}" data-def="${def}" title="${atk} → ${def}: ${val}x">${label}</td>`;
+        }
+        html += "</tr>";
+      }
+      html += "</tbody>";
+      table.innerHTML = html;
+
+      table.querySelectorAll("td.eff-cell").forEach(td => {
+        td.addEventListener("click", () => cycleEffectiveness(td.dataset.atk, td.dataset.def));
+      });
+    }
+
+    function syncInspectorSelects() {
+      const s1 = document.getElementById("inspectType1");
+      const s2 = document.getElementById("inspectType2");
+      const prev1 = INSPECTOR_INITIALIZED && s1.value && ACTIVE_TYPES.includes(s1.value) ? s1.value : "Fire";
+      const prev2 = INSPECTOR_INITIALIZED && s2.value && (s2.value === "NONE" || ACTIVE_TYPES.includes(s2.value)) ? s2.value : "NONE";
+
+      s1.innerHTML = ACTIVE_TYPES.map(t => `<option value="${t}">${t}</option>`).join("");
+      s2.innerHTML = `<option value="NONE">Monotype</option>` + ACTIVE_TYPES.map(t => `<option value="${t}">${t}</option>`).join("");
+
+      s1.value = prev1;
+      s2.value = prev2;
+      INSPECTOR_INITIALIZED = true;
+    }
+
+    function renderDualInspector() {
+      const t1 = document.getElementById("inspectType1").value;
+      const t2 = document.getElementById("inspectType2").value;
+      const isMono = !t2 || t2 === "NONE" || t2 === t1;
+
+      const defBuckets = { "4×": [], "2×": [], "1×": [], "0.5×": [], "0.25×": [], "0×": [] };
+      for (const atk of ACTIVE_TYPES) {
+        const m1 = CHART[atk][t1] ?? 1;
+        const m2 = isMono ? 1 : (CHART[atk][t2] ?? 1);
+        const mult = m1 * m2;
+        if (mult === 4) defBuckets["4×"].push(atk);
+        else if (mult === 2) defBuckets["2×"].push(atk);
+        else if (mult === 0.5) defBuckets["0.5×"].push(atk);
+        else if (mult === 0.25) defBuckets["0.25×"].push(atk);
+        else if (mult === 0) defBuckets["0×"].push(atk);
+        else defBuckets["1×"].push(atk);
+      }
+
+      const offBuckets = { "2× SE": [], "1× Neutral": [], "0.5× NVE": [], "0× Immune": [] };
+      for (const def of ACTIVE_TYPES) {
+        const o1 = CHART[t1][def] ?? 1;
+        const o2 = isMono ? 0 : (CHART[t2][def] ?? 1);
+        const best = Math.max(o1, o2);
+        if (best >= 2) offBuckets["2× SE"].push(def);
+        else if (best === 1) offBuckets["1× Neutral"].push(def);
+        else if (best > 0) offBuckets["0.5× NVE"].push(def);
+        else offBuckets["0× Immune"].push(def);
+      }
+
+      document.getElementById("inspectSummaryBadge").innerHTML =
+        `Defending Weaknesses: <strong>${defBuckets["4×"].length + defBuckets["2×"].length}</strong> | Resist/Imm: <strong>${defBuckets["0.5×"].length + defBuckets["0.25×"].length + defBuckets["0×"].length}</strong> · STAB 2× SE hits: <strong>${offBuckets["2× SE"].length}/${ACTIVE_TYPES.length}</strong> types`;
+
+      document.getElementById("dualDefenseGrid").innerHTML = Object.entries(defBuckets).map(([label, list]) => `
+        <div class="bucket-box">
+          <div class="bucket-title">${label} (${list.length})</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            ${list.length ? list.map(typeBadgeHtml).join("") : '<span style="color:#666;">None</span>'}
+          </div>
+        </div>
+      `).join("");
+
+      document.getElementById("dualOffenseGrid").innerHTML = Object.entries(offBuckets).map(([label, list]) => `
+        <div class="bucket-box">
+          <div class="bucket-title">${label} (${list.length})</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            ${list.length ? list.map(typeBadgeHtml).join("") : '<span style="color:#666;">None</span>'}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderAnalytics() {
+      const offRows = ACTIVE_TYPES.map(atk => {
+        let se = 0, res = 0, imm = 0;
+        for (const def of ACTIVE_TYPES) {
+          const v = CHART[atk][def] ?? 1;
+          if (v === 2) se++;
+          else if (v === 0.5) res++;
+          else if (v === 0) imm++;
+        }
+        return { type: atk, se, res, imm, score: se * 2 - res - imm * 2 };
+      }).sort((a, b) => b.score - a.score || b.se - a.se);
+
+      document.getElementById("offenseRankTable").innerHTML =
+        `<thead><tr><th>Type</th><th>2×</th><th>½×</th><th>0×</th><th>Net</th></tr></thead><tbody>` +
+        offRows.map(r => `<tr><td>${typeBadgeHtml(r.type)}</td><td style="color:#7ee787;">${r.se}</td><td style="color:#ffa198;">${r.res}</td><td>${r.imm}</td><td><strong>${r.score > 0 ? "+" + r.score : r.score}</strong></td></tr>`).join("") +
+        `</tbody>`;
+
+      const defRows = ACTIVE_TYPES.map(def => {
+        let weak = 0, res = 0, imm = 0;
+        for (const atk of ACTIVE_TYPES) {
+          const v = CHART[atk][def] ?? 1;
+          if (v === 2) weak++;
+          else if (v === 0.5) res++;
+          else if (v === 0) imm++;
+        }
+        return { type: def, weak, res, imm, score: res + imm * 2 - weak * 2 };
+      }).sort((a, b) => b.score - a.score || a.weak - b.weak);
+
+      document.getElementById("defenseRankTable").innerHTML =
+        `<thead><tr><th>Type</th><th>Weak</th><th>Res</th><th>Imm</th><th>Net</th></tr></thead><tbody>` +
+        defRows.map(r => `<tr><td>${typeBadgeHtml(r.type)}</td><td style="color:#ffa198;">${r.weak}</td><td style="color:#7ee787;">${r.res}</td><td>${r.imm}</td><td><strong>${r.score > 0 ? "+" + r.score : r.score}</strong></td></tr>`).join("") +
+        `</tbody>`;
+
+      const combos = [];
+      for (let i = 0; i < ACTIVE_TYPES.length; i++) {
+        for (let j = i + 1; j < ACTIVE_TYPES.length; j++) {
+          const t1 = ACTIVE_TYPES[i], t2 = ACTIVE_TYPES[j];
+          let weak = 0, quad = 0, res = 0, imm = 0;
+          for (const atk of ACTIVE_TYPES) {
+            const mult = (CHART[atk][t1] ?? 1) * (CHART[atk][t2] ?? 1);
+            if (mult === 4) { weak++; quad++; }
+            else if (mult === 2) weak++;
+            else if (mult === 0.5 || mult === 0.25) res++;
+            else if (mult === 0) imm++;
+          }
+          combos.push({ t1, t2, weak, quad, res, imm, score: res + imm * 2 - weak * 2 - quad });
+        }
+      }
+      combos.sort((a, b) => a.weak - b.weak || b.score - a.score);
+
+      document.getElementById("dualRankTable").innerHTML =
+        `<thead><tr><th>Dual Typing</th><th>Weak (4×)</th><th>Res</th><th>Imm</th></tr></thead><tbody>` +
+        combos.slice(0, 25).map(c => `<tr><td>${typeBadgeHtml(c.t1)} ${typeBadgeHtml(c.t2)}</td><td style="color:#ffa198;">${c.weak} (${c.quad})</td><td style="color:#7ee787;">${c.res}</td><td>${c.imm}</td></tr>`).join("") +
+        `</tbody>`;
+    }
+
+    function buildSmogonTableBbcode(cells) {
+      const colsPerRow = 7;
+      const pct = "14.2857%";
+      const rows = [];
+      for (let i = 0; i < cells.length; i += colsPerRow) {
+        const chunk = cells.slice(i, i + colsPerRow);
+        while (chunk.length < colsPerRow) chunk.push("");
+        const tds = chunk.map(c => `[td width="${pct}"]${c}[/td]`).join("\n");
+        rows.push(`[TR]\n${tds}\n[/TR]`);
+      }
+      return `[TABLE width="100%"]\n${rows.join("\n")}\n[/TABLE]`;
+    }
+
+    function generateTypechartCodeAndBbcode() {
+      const mode = document.getElementById("exportDiffOnlySelect").value;
+      const lines = [`export const TypeChart: {[k: string]: ModdedTypeData} = {`];
+      const helperNotes = [
+        `// Optional scripts.ts / statuses.ts notes for custom or modified types:`,
+        `// Verify custom type capitalization matches pokedex.ts, moves.ts, and typechart.ts.`
+      ];
+
+      const bbLines = [`[B]Type Chart Updates[/B]`];
+      const tableCells = [];
+      let anyInteractionPrinted = false;
+
+      for (const defType of ACTIVE_TYPES) {
+        const defId = toId(defType);
+        const isCustomType = !VANILLA_TYPES.includes(defType);
+        const damageTakenEntries = [];
+        let hasAnyDiff = isCustomType;
+
+        for (const atkType of ACTIVE_TYPES) {
+          const mult = CHART[atkType][defType] ?? 1;
+          const vanillaMult = getVanillaVal(atkType, defType);
+          if (mult !== vanillaMult || isCustomType || !VANILLA_TYPES.includes(atkType)) {
+            hasAnyDiff = true;
+          }
+          const codeNum = mult === 2 ? 1 : (mult === 0.5 ? 2 : (mult === 0 ? 3 : 0));
+          if (mode === "full" || isCustomType || mult !== vanillaMult) {
+            const keyFormat = /^[a-zA-Z0-9_]+$/.test(atkType) ? atkType : `"${atkType}"`;
+            damageTakenEntries.push(`\t\t\t${keyFormat}: ${codeNum}, // ${mult}x`);
+          }
+        }
+
+        if (mode === "diff" && !hasAnyDiff) continue;
+
+        lines.push(`\t${defId}: {`);
+        if (!isCustomType && mode === "diff") lines.push(`\t\tinherit: true,`);
+        lines.push(`\t\tdamageTaken: {`);
+        lines.push(...damageTakenEntries);
+        lines.push(`\t\t},`);
+        if (isCustomType) {
+          lines.push(`\t\tHPivs: { atk: 30, def: 30, spa: 30, spd: 30, spe: 30 },`);
+          lines.push(`\t\tHPdvs: { atk: 15, def: 15, spc: 15, spe: 15 },`);
+          helperNotes.push(`// Custom Type "${defType}" (id: '${defId}')`);
+        }
+        lines.push(`\t},`);
+      }
+
+      lines.push(`};`);
+      if (lines.length === 2) lines.splice(1, 0, `\t// No differences from standard Gen 9 type chart.`);
+
+      for (const t of ACTIVE_TYPES) {
+        const isNew = !VANILLA_TYPES.includes(t);
+        const label = smogonTypeIcon(t);
+        const seDealt = [];
+        const nveDealt = [];
+        const immDealt = [];
+        const weakTaken = [];
+        const resTaken = [];
+        const immTaken = [];
+
+        for (const other of ACTIVE_TYPES) {
+          const oLabel = smogonTypeIcon(other);
+          const oVal = CHART[t][other] ?? 1;
+          const oVan = getVanillaVal(t, other);
+          if (isNew || oVal !== oVan) {
+            if (oVal === 2) seDealt.push(oLabel);
+            else if (oVal === 0.5) nveDealt.push(oLabel);
+            else if (oVal === 0) immDealt.push(oLabel);
+          }
+
+          const dVal = CHART[other][t] ?? 1;
+          const dVan = getVanillaVal(other, t);
+          if (isNew || dVal !== dVan) {
+            if (dVal === 2) weakTaken.push(oLabel);
+            else if (dVal === 0.5) resTaken.push(oLabel);
+            else if (dVal === 0) immTaken.push(oLabel);
+          }
+        }
+
+        if (isNew || seDealt.length || nveDealt.length || immDealt.length || weakTaken.length || resTaken.length || immTaken.length) {
+          anyInteractionPrinted = true;
+          bbLines.push(isNew ? `[B]${label}[/B] (New Type):` : `[B]${label}[/B]:`);
+          if (seDealt.length) bbLines.push(`- Super Effective against: ${seDealt.join(" ")}`);
+          if (nveDealt.length) bbLines.push(`- Not Very Effective against: ${nveDealt.join(" ")}`);
+          if (immDealt.length) bbLines.push(`- No Effect against: ${immDealt.join(" ")}`);
+          if (weakTaken.length) bbLines.push(`- Weak to: ${weakTaken.join(" ")}`);
+          if (resTaken.length) bbLines.push(`- Resists: ${resTaken.join(" ")}`);
+          if (immTaken.length) bbLines.push(`- Immune to: ${immTaken.join(" ")}`);
+
+          const summaryParts = [label];
+          if (seDealt.length) summaryParts.push(`2x: ${seDealt.join(" ")}`);
+          if (resTaken.length) summaryParts.push(`Res: ${resTaken.join(" ")}`);
+          if (weakTaken.length) summaryParts.push(`Weak: ${weakTaken.join(" ")}`);
+          if (immTaken.length) summaryParts.push(`Imm: ${immTaken.join(" ")}`);
+          tableCells.push(summaryParts.join(" "));
+        }
+      }
+
+      if (!anyInteractionPrinted) {
+        bbLines.push(`No custom or modified type interactions from standard Gen 9.`);
+      }
+
+      bbLines.push("");
+      bbLines.push(buildSmogonTableBbcode(tableCells));
+
+      document.getElementById("typechartOut").value = lines.join("\n");
+      document.getElementById("scriptsOut").value = helperNotes.join("\n");
+      document.getElementById("bbcodeOut").value = bbLines.join("\n");
+    }
+
+    function importFromTypechartText(rawText) {
+      const statusEl = document.getElementById("importStatusMsg");
+      const src = String(rawText || "").trim();
+      if (!src) {
+        statusEl.textContent = "Paste typechart.ts code first.";
+        return;
+      }
+
+      const blockRegex = /['"]?([a-zA-Z0-9_ -]+)['"]?\s*:\s*\{([\s\S]*?)\n\s*\}/g;
+      let importedEntries = 0;
+      let bm;
+      while ((bm = blockRegex.exec(src)) !== null) {
+        const rawKey = bm[1].trim();
+        const body = bm[2];
+        if (!body.includes("damageTaken")) continue;
+
+        const nameMatch = body.match(/\bname\s*:\s*["']([^"']+)["']/);
+        const displayName = nameMatch
+          ? nameMatch[1]
+          : (VANILLA_TYPES.find(vt => toId(vt) === toId(rawKey)) || (rawKey.charAt(0).toUpperCase() + rawKey.slice(1)));
+
+        const activeName = ensureTypeExists(displayName, TYPE_COLORS[displayName] || "#7b61ff");
+        if (!activeName) continue;
+
+        const dtBlockMatch = body.match(/damageTaken\s*:\s*\{([\s\S]*?)\}/);
+        if (dtBlockMatch) {
+          const pairRegex = /['"]?([a-zA-Z0-9_ -]+)['"]?\s*:\s*([0123])\b/g;
+          let pm;
+          while ((pm = pairRegex.exec(dtBlockMatch[1])) !== null) {
+            const atkRaw = pm[1].trim();
+            const codeNum = Number(pm[2]);
+            const atkName = ensureTypeExists(atkRaw, TYPE_COLORS[atkRaw] || "#7b61ff");
+            if (!atkName) continue;
+            const mult = codeNum === 1 ? 2 : (codeNum === 2 ? 0.5 : (codeNum === 3 ? 0 : 1));
+            CHART[atkName][activeName] = mult;
+          }
+        }
+        importedEntries++;
+      }
+
+      if (!importedEntries) {
+        statusEl.textContent = "Could not find any type entries with damageTaken blocks.";
+        return;
+      }
+
+      refreshAll();
+      statusEl.textContent = `Imported ${importedEntries} type entry/entries into the visual matrix. Click any cell to keep editing.`;
+    }
+
+    function refreshAll() {
+      renderCustomTypeChipsAndImages();
+      renderMatrix();
+      syncInspectorSelects();
+      renderDualInspector();
+      renderAnalytics();
+      generateTypechartCodeAndBbcode();
+    }
+
+    document.getElementById("addCustomTypeBtn").addEventListener("click", () => {
+      const inp = document.getElementById("newTypeNameInput");
+      const col = document.getElementById("newTypeColorInput").value;
+      addCustomType(inp.value, col);
+      inp.value = "";
+    });
+
+    document.getElementById("newTypeNameInput").addEventListener("keyup", e => {
+      if (e.key === "Enter") document.getElementById("addCustomTypeBtn").click();
+    });
+
+    document.getElementById("importTypechartBtn").addEventListener("click", () => {
+      importFromTypechartText(document.getElementById("importTypechartInput").value);
+    });
+
+    document.getElementById("clearImportBtn").addEventListener("click", () => {
+      document.getElementById("importTypechartInput").value = "";
+      document.getElementById("importStatusMsg").textContent = "";
+    });
+
+    document.getElementById("resetVanillaBtn").addEventListener("click", () => {
+      initVanillaChart();
+      refreshAll();
+    });
+
+    document.getElementById("applyPresetBtn").addEventListener("click", () => {
+      const preset = document.getElementById("presetSelect").value;
+      initVanillaChart();
+
+      if (preset === "ice_buff") {
+        CHART["Water"]["Ice"] = 0.5;
+        CHART["Flying"]["Ice"] = 0.5;
+        CHART["Ground"]["Ice"] = 0.5;
+        CHART["Fairy"]["Ice"] = 0.5;
+      } else if (preset === "bug_buff") {
+        CHART["Bug"]["Fairy"] = 2;
+        CHART["Fairy"]["Bug"] = 1;
+      } else if (preset === "steel_nerf") {
+        CHART["Psychic"]["Steel"] = 1;
+        CHART["Dragon"]["Steel"] = 1;
+        CHART["Fairy"]["Steel"] = 1;
+      } else if (preset === "sound_type") {
+        const sType = ensureTypeExists("Sound", "#ff6b8b");
+        CHART[sType]["Water"] = 2;
+        CHART[sType]["Fairy"] = 2;
+        CHART[sType]["Psychic"] = 2;
+        CHART[sType]["Grass"] = 0.5;
+        CHART[sType]["Electric"] = 0.5;
+        CHART["Grass"][sType] = 2;
+        CHART["Electric"][sType] = 2;
+        CHART["Water"][sType] = 0.5;
+      } else if (preset === "cosmic_type") {
+        const cType = ensureTypeExists("Cosmic", "#6c5ce7");
+        CHART[cType]["Dragon"] = 2;
+        CHART[cType]["Psychic"] = 2;
+        CHART[cType]["Fairy"] = 2;
+        CHART["Bug"][cType] = 2;
+        CHART["Ice"][cType] = 2;
+        CHART[cType]["Steel"] = 0.5;
+        CHART["Fire"][cType] = 0.5;
+      }
+
+      refreshAll();
+    });
+
+    document.getElementById("inspectType1").addEventListener("change", renderDualInspector);
+    document.getElementById("inspectType2").addEventListener("change", renderDualInspector);
+    document.getElementById("exportDiffOnlySelect").addEventListener("change", generateTypechartCodeAndBbcode);
+
+    document.getElementById("copyTypechartBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("typechartOut").value);
+    });
+    document.getElementById("copyScriptsBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("scriptsOut").value);
+    });
+    document.getElementById("copyBbcodeBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("bbcodeOut").value);
+      const btn = document.getElementById("copyBbcodeBtn");
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+      setTimeout(() => { btn.textContent = "Copy BB Code"; btn.classList.remove("copied"); }, 1100);
+    });
+
+    // Startup
+    initVanillaChart();
+    refreshAll();
+  </script>
+</body>
+</html>
