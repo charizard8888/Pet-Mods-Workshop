@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pokémon Cheat Codes</title>
+  <title>Pokémon Cheat Code Suite</title>
   <style>
     * { box-sizing: border-box; }
     body {
       font-family: monospace;
+      width: 100%;
       margin: 0;
       padding: 16px 20px 36px 20px;
       background: #121212;
@@ -19,6 +20,7 @@
       position: sticky;
       top: 0;
       z-index: 900;
+      width: 100%;
       background: #161616;
       border: 1px solid #383838;
       padding: 10px 12px;
@@ -58,8 +60,8 @@
       display: block;
     }
 
-    /* Shared / Tool 1 Styles (Pokémon Name Cheat Code Finder) */
-    .t1-wrap { max-width: 1040px; margin: 0 auto; }
+    /* ==================== TOOL 1 STYLES (100% Width + 7 Mons/Row + Clickable Card) ==================== */
+    .t1-wrap { width: 100%; max-width: none; margin: 0; }
     .t1-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
     .t1-panel {
       background: #181818;
@@ -85,8 +87,8 @@
       font-size: 0.95rem;
     }
     .t1-wrap input[type="text"].code-box { text-transform: uppercase; width: 150px; letter-spacing: 3px; font-weight: bold; }
-    .t1-wrap input[type="text"].search-box { width: 290px; }
-    .t1-wrap input[type="number"].stat-val { width: 65px; }
+    .t1-wrap input[type="text"].search-box { width: 320px; max-width: 100%; }
+    .t1-wrap input[type="number"].stat-val { width: 75px; }
     .t1-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
     .t1-wrap button {
       background: #2c2c2c;
@@ -99,12 +101,12 @@
     }
     .t1-wrap button:hover { background: #3c3c3c; }
     .t1-wrap button.btn-small { padding: 3px 8px; font-size: 0.8rem; }
-    .t1-wrap button.btn-selected { background: #1f3b2c; border-color: #4caf50; color: #8aff8a; }
 
     .t1-wrap details.source-box { margin-bottom: 12px; border: 1px solid #333; padding: 8px 10px; background: #161616; }
     .t1-wrap details.source-box summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; }
 
     .squad-box {
+      width: 100%;
       background: #181818;
       border: 1px solid #333;
       padding: 10px 12px;
@@ -127,9 +129,7 @@
       gap: 10px;
       margin-top: 8px;
     }
-    @media (max-width: 680px) {
-      .squad-meta-grid { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 680px) { .squad-meta-grid { grid-template-columns: 1fr; } }
     .squad-field { display: flex; flex-direction: column; gap: 4px; }
     .squad-field-label { font-size: 0.84rem; color: #bbb; font-weight: bold; }
     .squad-textarea {
@@ -147,13 +147,7 @@
       flex-direction: column;
       gap: 6px;
     }
-    .squad-letter-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.86rem;
-    }
+    .squad-letter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.86rem; }
     .squad-letter-tag { color: #ffcc66; font-weight: bold; min-width: 22px; }
     .squad-chip {
       display: inline-flex;
@@ -182,7 +176,7 @@
     .bbcode-preview:hover { border-color: #555; }
 
     .t1-wrap .status { margin-bottom: 10px; color: #aaa; font-size: 0.92rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .letter-section { border: 1px solid #333; background: #181818; margin-bottom: 12px; }
+    .letter-section { width: 100%; border: 1px solid #333; background: #181818; margin-bottom: 12px; }
     .letter-header {
       display: flex;
       flex-wrap: nowrap;
@@ -217,35 +211,52 @@
     .letter-body { padding: 10px 12px; }
     .letter-body.collapsed { display: none; }
 
-    .poke-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 8px; }
+    /* 7 Pokémon in one row */
+    .poke-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 1400px) { .poke-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .poke-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .poke-grid { grid-template-columns: 1fr; } }
+
     .poke-card {
       background: #141414;
       border: 1px solid #2c2c2c;
-      padding: 7px 10px;
+      padding: 7px 8px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: center;
       gap: 4px;
+      cursor: pointer;
+      user-select: none;
     }
-    .poke-card:hover { border-color: #444; }
-    .poke-card-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .t1-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .t1-wrap .sprite-slot { width: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-    .t1-wrap .poke-title { font-weight: normal; font-size: 0.96rem; color: #e0e0e0; }
+    .poke-card:hover { border-color: #555; background: #191919; }
+    .poke-card.selected {
+      background: #1a2e23;
+      border-color: #4caf50;
+    }
+    .poke-card-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
+    .t1-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
+    .t1-wrap .sprite-slot { width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .t1-wrap .poke-title { font-weight: normal; font-size: 0.88rem; color: #e0e0e0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+    .poke-card.selected .poke-title { color: #8aff8a; font-weight: bold; }
     .t1-wrap .tag {
       display: inline-block;
       background: #222;
       border: 1px solid #383838;
-      padding: 1px 5px;
-      font-size: 0.75rem;
+      padding: 1px 4px;
+      font-size: 0.7rem;
       color: #ddd;
     }
     .t1-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
-    .matched-move-line { font-size: 0.8rem; color: #8aff8a; padding-left: 46px; }
+    .matched-move-line { font-size: 0.76rem; color: #8aff8a; padding-left: 37px; word-break: break-word; }
     .expand-footer { margin-top: 8px; text-align: center; }
 
-    /* Tool 2 Styles (Pokémon Cheat Code Checker) */
-    .t2-wrap { max-width: 1040px; margin: 0 auto; }
+    /* ==================== TOOL 2 STYLES (100% Width + 4 Move Cheat Codes/Row) ==================== */
+    .t2-wrap { width: 100%; max-width: none; margin: 0; }
     .t2-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
     .t2-wrap h2 { font-size: 1.08rem; color: #e0e0e0; margin: 16px 0 8px 0; padding-bottom: 5px; border-bottom: 1px solid #2c2c2c; }
     .t2-panel {
@@ -273,7 +284,7 @@
     }
     .t2-wrap input[type="text"].poke-box { width: 240px; font-weight: bold; }
     .t2-wrap input[type="text"].codes-add-box { flex: 1; min-width: 240px; text-transform: uppercase; }
-    .t2-wrap input[type="text"].filter-box { width: 220px; }
+    .t2-wrap input[type="text"].filter-box { width: 240px; }
     .t2-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
     .t2-wrap button {
       background: #2c2c2c;
@@ -387,12 +398,20 @@
       padding: 1px 6px;
     }
 
-    .code-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 10px; }
-    @media (max-width: 540px) { .code-grid { grid-template-columns: 1fr; } }
+    /* 4 Move Cheat Codes in a row */
+    .code-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 1100px) { .code-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .code-grid { grid-template-columns: 1fr; } }
+
     .code-card {
       border: 1px solid #333;
       background: #181818;
       padding: 10px 12px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -405,15 +424,15 @@
       align-items: center;
       border-bottom: 1px solid #2a2a2a;
       padding-bottom: 6px;
-      gap: 8px;
+      gap: 6px;
     }
-    .code-meta { font-size: 0.8rem; color: #888; }
+    .code-meta { font-size: 0.78rem; color: #888; }
     .custom-tag {
       display: inline-block;
       background: #1f3b2c;
       border: 1px solid #4caf50;
       color: #8aff8a;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       padding: 0 5px;
       margin-left: 5px;
       letter-spacing: 0;
@@ -423,20 +442,20 @@
       background: #141414;
       border-left: 2px solid #555;
       padding: 6px 8px;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       color: #ccc;
       line-height: 1.4;
     }
     .code-effect-box strong { color: #e0e0e0; }
-    .code-dev-line { margin-top: 3px; font-size: 0.79rem; color: #999; }
+    .code-dev-line { margin-top: 3px; font-size: 0.77rem; color: #999; }
     .code-dev-line span { color: #ccc; }
-    .letter-row { margin: 3px 0; line-height: 1.45; font-size: 0.88rem; }
-    .letter-char { display: inline-block; width: 22px; font-weight: bold; color: #ffcc66; }
+    .letter-row { margin: 3px 0; line-height: 1.45; font-size: 0.85rem; word-break: break-word; }
+    .letter-char { display: inline-block; width: 20px; font-weight: bold; color: #ffcc66; }
     .move-list { color: #d4d4d4; }
     .move-list strong { color: #8aff8a; }
 
-    /* Tool 3 Styles (Pokémon Move Cheat Code Finder) */
-    .t3-wrap { width: 100%; }
+    /* ==================== TOOL 3 STYLES (100% Width) ==================== */
+    .t3-wrap { width: 100%; max-width: none; margin: 0; }
     .t3-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
     .t3-panel {
       background: #181818;
@@ -462,8 +481,8 @@
       font-size: 0.95rem;
     }
     .t3-wrap input[type="text"].code-box { text-transform: uppercase; width: 130px; letter-spacing: 2px; font-weight: bold; }
-    .t3-wrap input[type="text"].search-box { width: 290px; }
-    .t3-wrap input[type="number"].stat-val { width: 65px; }
+    .t3-wrap input[type="text"].search-box { width: 320px; max-width: 100%; }
+    .t3-wrap input[type="number"].stat-val { width: 75px; }
     .t3-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
     .t3-wrap button {
       background: #2c2c2c;
@@ -552,7 +571,7 @@
 
       <div class="t1-panel">
         <div class="t1-row">
-          <label>Code: <input type="text" id="t1_codeInput" class="code-box" value="" maxlength="12" placeholder="SPOOKY"></label>
+          <label>Code: <input type="text" id="t1_codeInput" class="code-box" maxlength="12" placeholder="SPOOKY"></label>
           <button id="t1_searchBtn" type="button">Search</button>
           <button id="t1_resetBtn" type="button">Reset Filters</button>
           <button id="t1_expandAllBtn" type="button" class="btn-small">Expand All Sections</button>
@@ -637,7 +656,7 @@
               <option value="gte" selected>&gt;=</option>
               <option value="lte">&lt;=</option>
             </select>
-            <input type="number" id="t1_statValue" class="stat-val" value="0" min="0" max="2000">
+            <input type="number" id="t1_statValue" class="stat-val" min="0" max="2000" placeholder="0">
           </label>
 
           <label>Sort By:
@@ -661,7 +680,7 @@
         <summary>Data Source (<span id="t1_dbStatus">Loading...</span>)</summary>
         <div style="margin-top: 8px;">
           <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
-          <input type="text" id="t1_baseUrlInput" class="url-box" value="https://play.pokemonshowdown.com/data">
+          <input type="text" id="t1_baseUrlInput" class="url-box" placeholder="https://play.pokemonshowdown.com/data">
           <button id="t1_reloadUrlBtn" type="button">Reload Data Files</button>
         </div>
       </details>
@@ -670,7 +689,7 @@
         <div class="squad-header">
           <div>
             <span>Squad Options</span>
-            <span class="squad-empty" data-role="emptyMsg"> — Click "+ Select" on any Pokémon below to add</span>
+            <span class="squad-empty" data-role="emptyMsg"> — Click any Pokémon card below to select or deselect</span>
           </div>
           <div style="display:flex; gap:6px;">
             <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
@@ -698,7 +717,7 @@
         <div class="squad-header">
           <div>
             <span>Squad Options</span>
-            <span class="squad-empty" data-role="emptyMsg"> — Click "+ Select" on any Pokémon below to add</span>
+            <span class="squad-empty" data-role="emptyMsg"> — Click any Pokémon card above to select or deselect</span>
           </div>
           <div style="display:flex; gap:6px;">
             <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
@@ -729,7 +748,7 @@
       <div class="t2-panel">
         <div class="t2-row">
           <label>Pokémon:
-            <input type="text" id="t2_pokeInput" class="poke-box" value="" placeholder="e.g. Charizard, Dragapult" autocomplete="off">
+            <input type="text" id="t2_pokeInput" class="poke-box" placeholder="e.g. Charizard, Dragapult" autocomplete="off">
           </label>
 
           <label>Filter Code/Effect/Move:
@@ -785,7 +804,7 @@
         <summary>Data Source (<span id="t2_dbStatus">Loading...</span>)</summary>
         <div style="margin-top: 8px;">
           <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
-          <input type="text" id="t2_baseUrlInput" class="url-box" value="https://play.pokemonshowdown.com/data">
+          <input type="text" id="t2_baseUrlInput" class="url-box" placeholder="https://play.pokemonshowdown.com/data">
           <button id="t2_reloadUrlBtn" type="button" class="btn-small">Reload Data Files</button>
         </div>
       </details>
@@ -809,7 +828,7 @@
 
       <div class="t3-panel">
         <div class="t3-row">
-          <label>Code: <input type="text" id="t3_codeInput" class="code-box" value="BURN" maxlength="12" placeholder="BURN"></label>
+          <label>Code: <input type="text" id="t3_codeInput" class="code-box" maxlength="12" placeholder="BURN"></label>
           <button id="t3_searchBtn" type="button">Search</button>
           <button id="t3_resetBtn" type="button">Reset Filters</button>
         </div>
@@ -868,7 +887,7 @@
               <option value="gte" selected>&gt;=</option>
               <option value="lte">&lt;=</option>
             </select>
-            <input type="number" id="t3_statValue" class="stat-val" value="0" min="0" max="2000">
+            <input type="number" id="t3_statValue" class="stat-val" min="0" max="2000" placeholder="0">
           </label>
 
           <label>Sort By:
@@ -893,7 +912,7 @@
         <summary>Data Source (<span id="t3_dbStatus">Loading...</span>)</summary>
         <div style="margin-top: 8px;">
           <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
-          <input type="text" id="t3_baseUrlInput" class="url-box" value="https://play.pokemonshowdown.com/data">
+          <input type="text" id="t3_baseUrlInput" class="url-box" placeholder="https://play.pokemonshowdown.com/data">
           <button id="t3_reloadUrlBtn" type="button">Reload Data Files</button>
         </div>
       </details>
@@ -1297,20 +1316,19 @@
       }
 
       function updateSelectButtonStates() {
-        document.querySelectorAll('#t1_results .select-btn').forEach(btn => {
-          const slotIdx = Number(btn.dataset.slot);
-          const pokeId = btn.dataset.poke;
+        document.querySelectorAll('#t1_results .poke-card').forEach(card => {
+          const slotIdx = Number(card.dataset.slot);
+          const pokeId = card.dataset.poke;
           const isSelected = (SELECTED_SLOTS[slotIdx] || []).some(p => p.pokeId === pokeId);
-          btn.textContent = isSelected ? '✓ Selected' : '+ Select';
-          btn.classList.toggle('btn-selected', isSelected);
+          card.classList.toggle('selected', isSelected);
         });
       }
 
       function bindSelectButtons(slotListMap) {
-        document.querySelectorAll('#t1_results .select-btn').forEach(btn => {
-          btn.onclick = () => {
-            const slotIdx = Number(btn.dataset.slot);
-            const pokeId = btn.dataset.poke;
+        document.querySelectorAll('#t1_results .poke-card').forEach(card => {
+          card.onclick = () => {
+            const slotIdx = Number(card.dataset.slot);
+            const pokeId = card.dataset.poke;
             if (!SELECTED_SLOTS[slotIdx]) SELECTED_SLOTS[slotIdx] = [];
 
             const existsIdx = SELECTED_SLOTS[slotIdx].findIndex(p => p.pokeId === pokeId);
@@ -1337,19 +1355,16 @@
           : '';
 
         return `
-          <div class="poke-card">
+          <div class="poke-card ${isSelected ? 'selected' : ''}" data-slot="${slotIdx}" data-poke="${info.pokeId}" title="Click to select/deselect ${info.name}">
             <div class="poke-card-row">
               <div class="identity-group">
                 <div class="sprite-slot">
                   <img src="${spriteUrl}" alt="${info.name}" style="display:block;margin-left:auto;margin-right:auto;" loading="lazy"
                        onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">
                 </div>
-                <span class="poke-title">${info.name}</span>
+                <span class="poke-title" title="${info.name}">${info.name}</span>
                 ${tierHtml}
               </div>
-              <button type="button" class="btn-small select-btn ${isSelected ? 'btn-selected' : ''}" data-slot="${slotIdx}" data-poke="${info.pokeId}">
-                ${isSelected ? '✓ Selected' : '+ Select'}
-              </button>
             </div>
             ${matchedMovesHtml}
           </div>
@@ -1771,7 +1786,7 @@
         document.getElementById('t1_tierFilter').value = 'all';
         document.getElementById('t1_statTarget').value = 'bst';
         document.getElementById('t1_statOp').value = 'gte';
-        document.getElementById('t1_statValue').value = '0';
+        document.getElementById('t1_statValue').value = '';
         document.getElementById('t1_sortBy').value = 'tier-asc';
         runSearch();
       });
@@ -1890,7 +1905,7 @@
       let FORMATS = {};
       let MOVES_META = {};
       let ALL_POKE_LIST = [];
-      let SELECTED_POKE_ID = 'charizard';
+      let SELECTED_POKE_ID = '';
 
       function loadCodeList(storageKey, fallbackArr) {
         try {
@@ -2045,14 +2060,12 @@
         pillsDiv.innerHTML = '';
 
         if (ALL_POKE_LIST.length === 0 || !query) {
-          if (!query) {
-            document.getElementById('t2_pokeBanner').style.display = 'none';
-            document.getElementById('t2_teamResults').style.display = 'none';
-            document.getElementById('t2_teamResults').innerHTML = '';
-            document.getElementById('t2_moveResults').innerHTML = '';
-            document.getElementById('t2_teamStatusText').textContent = 'Type a Pokémon name above to check qualifying Team Cheat Codes.';
-            document.getElementById('t2_moveStatusText').textContent = 'Type a Pokémon name above to check Move Cheat Codes.';
-          }
+          document.getElementById('t2_pokeBanner').style.display = 'none';
+          document.getElementById('t2_teamResults').style.display = 'none';
+          document.getElementById('t2_teamResults').innerHTML = '';
+          document.getElementById('t2_moveResults').innerHTML = '';
+          document.getElementById('t2_teamStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokémon name above to check qualifying Team Cheat Codes.' : 'Waiting for Pokémon data...';
+          document.getElementById('t2_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokémon name above to check Move Cheat Codes.' : 'Loading Pokédex & learnsets...';
           return;
         }
 
@@ -2780,7 +2793,7 @@
         document.getElementById('t3_tierFilter').value = 'all';
         document.getElementById('t3_statTarget').value = 'bst';
         document.getElementById('t3_statOp').value = 'gte';
-        document.getElementById('t3_statValue').value = '0';
+        document.getElementById('t3_statValue').value = '';
         document.getElementById('t3_sortBy').value = 'tier-asc';
         runSearch();
       });
