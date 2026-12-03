@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';
+/*import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const GH_API_MODS = 'https://api.github.com/repos/scoopapa/DH2/contents/data/mods';
