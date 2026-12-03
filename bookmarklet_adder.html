@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html id="forum" lang="en-US" class="template-thread_view">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#222222" />
+<title>Smogon Bookmarklets Launcher | Smogon Forums</title>
+<style>
+  :root {
+    --smg-bg: #1e2127;
+    --smg-bg-deep: #171a1f;
+    --smg-cell-user: #22262e;
+    --smg-cell-main: #262b34;
+    --smg-bar: #2b303a;
+    --smg-border: #383f4d;
+    --smg-border-light: #464f60;
+    --smg-text: #e2e6ed;
+    --smg-text-dim: #9aa3b2;
+    --smg-text-muted: #788292;
+    --smg-link: #8ab4f8;
+    --smg-gold: #e6b85c;
+    --smg-green: #6fcf8b;
+    --smg-red: #db7676;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--smg-bg);
+    color: var(--smg-text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  a { color: var(--smg-link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .p-navSticky {
+    background: var(--smg-bg-deep);
+    border-bottom: 1px solid var(--smg-border);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+  }
+  .p-nav-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 8px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .p-nav-brand {
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--smg-text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .p-nav-brand span.tag {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--smg-gold);
+    background: var(--smg-bar);
+    border: 1px solid var(--smg-border);
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  .buttonGroup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button, a.bml-drag-link {
+    background: var(--smg-bar);
+    color: var(--smg-text);
+    border: 1px solid var(--smg-border-light);
+    border-radius: 3px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-decoration: none;
+  }
+  button:hover, a.bml-drag-link:hover {
+    background: #353c49;
+    border-color: #5a667c;
+    text-decoration: none;
+  }
+  a.bml-drag-link {
+    background: #2f2a1d;
+    color: #f7d688;
+    border-color: #8c6d2c;
+    cursor: grab;
+  }
+  a.bml-drag-link:active { cursor: grabbing; }
+  button.button--primary {
+    background: #243b2c;
+    color: #b7ebc6;
+    border-color: #467556;
+  }
+  button.button--primary:hover { background: #2c4936; }
+  button.button--danger {
+    background: #3d2424;
+    color: #f0b8b8;
+    border-color: #754545;
+  }
+  button.button--danger:hover { background: #4b2c2c; }
+
+  .p-body {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 14px 16px 56px;
+  }
+  .block-container {
+    background: var(--smg-cell-main);
+    border: 1px solid var(--smg-border);
+    border-radius: 3px;
+    margin-bottom: 12px;
+  }
+  .block-header {
+    background: var(--smg-bar);
+    border-bottom: 1px solid var(--smg-border);
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--smg-text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .block-body { padding: 10px 12px; }
+
+  .bml-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 12px;
+  }
+  .bml-card {
+    background: var(--smg-cell-main);
+    border: 1px solid var(--smg-border);
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column;
+  }
+  .bml-card-head {
+    background: var(--smg-cell-user);
+    border-bottom: 1px solid var(--smg-border);
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .bml-title {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--smg-text);
+  }
+  .bml-desc {
+    padding: 9px 12px;
+    font-size: 13px;
+    color: var(--smg-text-dim);
+    flex: 1 1 auto;
+  }
+  .bml-code-preview {
+    margin: 0 12px 9px;
+    padding: 6px 8px;
+    background: var(--smg-bg-deep);
+    border: 1px solid var(--smg-border);
+    border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--smg-text-muted);
+    max-height: 54px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bml-card-foot {
+    background: var(--smg-bar);
+    border-top: 1px solid var(--smg-border);
+    padding: 7px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--smg-text-dim);
+    margin-bottom: 8px;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    background: var(--smg-bg-deep);
+    color: var(--smg-text);
+    border: 1px solid var(--smg-border-light);
+    border-radius: 3px;
+    padding: 6px 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .status-line {
+    font-size: 12px;
+    color: var(--smg-green);
+    min-height: 18px;
+  }
+</style>
+</head>
+<body>
+
+<div class="p-navSticky">
+  <div class="p-nav-inner">
+    <div class="p-nav-brand">
+      <span>Smogon Bookmarklets</span>
+      <span class="tag">Smogon Dark</span>
+    </div>
+    <div class="buttonGroup">
+      <button type="button" class="button--primary" id="btn-toggle-add">+ Add Bookmarklet</button>
+      <button type="button" id="btn-reset-defaults">Restore Defaults</button>
+    </div>
+  </div>
+</div>
+
+<div class="p-body">
+  <div class="block-container">
+    <div class="block-header">
+      <span>How to Install</span>
+      <span id="status-msg" class="status-line"></span>
+    </div>
+    <div class="block-body" style="font-size:13px;color:var(--smg-text-dim);">
+      1. Show your browser bookmarks bar (<strong style="color:var(--smg-text);">Ctrl+Shift+B</strong> / <strong style="color:var(--smg-text);">Cmd+Shift+B</strong>) and <strong style="color:var(--smg-gold);">drag any gold bookmarklet link</strong> onto the bar.<br />
+      2. Or click <strong style="color:var(--smg-text);">Copy Code</strong> and paste into a new bookmark's URL field, or click <strong style="color:var(--smg-text);">Run Here</strong> to test immediately on this page.
+    </div>
+  </div>
+
+  <div class="block-container" id="add-panel" style="display:none;">
+    <div class="block-header">
+      <span>Add Custom Bookmarklet</span>
+    </div>
+    <div class="block-body">
+      <label class="field">
+        <span>Name</span>
+        <input type="text" id="new-name" placeholder="e.g. Smogon Ballot Builder" />
+      </label>
+      <label class="field">
+        <span>Description</span>
+        <input type="text" id="new-desc" placeholder="Short note on what this bookmarklet does" />
+      </label>
+      <label class="field">
+        <span>Bookmarklet Code (javascript:...)</span>
+        <textarea id="new-code" placeholder="javascript:(function(){ ... })();"></textarea>
+      </label>
+      <div class="buttonGroup">
+        <button type="button" class="button--primary" id="btn-save-new">Save Bookmarklet</button>
+        <button type="button" id="btn-cancel-new">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="bml-grid" class="bml-grid"></div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'smg-bookmarklet-hub-v1';
+
+  const DEFAULT_BMLS = [
+    {
+      id: 'bml-ballot',
+      name: 'Smogon Voting Ballot',
+      desc: 'Highlight voting options text on a thread post, hit Load, pick ranked slots (#1, #2, #3 + SV), and copy clean voting BBCode.',
+      code: `javascript:(function(){const ID='smg-bl-box';if(document.getElementById(ID)){if(window.__smgBlCleanup)window.__smgBlCleanup();document.getElementById(ID).remove();return;}const MOD_TYPES=['Normal Slate','Open Slate','Random Tandem'];const box=document.createElement('div');box.id=ID;box.style.cssText='position:fixed;top:56px;right:20px;width:540px;max-width:95vw;max-height:86vh;overflow:auto;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:12px;font-family:monospace;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.45);';box.innerHTML='<div id="smg-bl-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:bold;color:#ffcc66;cursor:move;user-select:none;"><span>Smogon Voting Ballot</span><button id="smg-bl-close" type="button" style="background:#2b303a;color:#fff;border:1px solid #555;border-radius:3px;padding:1px 6px;cursor:pointer;">&#10005;</button></div><div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Mod Type:</div><select id="smg-bl-kind" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;margin-bottom:8px;">'+MOD_TYPES.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('')+'</select><div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px;"><div style="flex:1;min-width:0;"><div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Highlight voting options text on page, then hit Load:</div><input id="smg-bl-raw" type="text" placeholder="Selected text loads on click..." style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:12px;"></div><button id="smg-bl-load" type="button" style="background:#243247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:3px;padding:6px 12px;font-family:monospace;font-weight:bold;cursor:pointer;">Load</button></div><div style="display:flex;gap:8px;margin-bottom:8px;"><div style="flex:1;"><div style="font-size:11px;color:#a8b2c0;margin-bottom:2px;">Max Picks:</div><input id="smg-bl-max" type="text" value="3" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:4px 7px;font-family:monospace;font-size:12px;"></div><div style="flex:1;"><div style="font-size:11px;color:#a8b2c0;margin-bottom:2px;">Weights:</div><input id="smg-bl-w" type="text" value="3, 2, 1" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:4px 7px;font-family:monospace;font-size:12px;"></div></div><div id="smg-bl-cats" style="max-height:260px;overflow:auto;margin-bottom:8px;border:1px solid #2e3542;border-radius:4px;padding:8px;background:#111419;"><div style="color:#8b96a6;font-size:11px;">Select voting options text on page and click Load.</div></div><textarea id="smg-bl-out" rows="4" readonly placeholder="Ballot BBCode..." style="width:100%;box-sizing:border-box;background:#0b0d10;color:#e6edf3;border:1px solid #363d49;border-radius:4px;padding:6px 8px;font-family:monospace;font-size:11px;resize:vertical;margin-bottom:8px;"></textarea><div style="display:flex;gap:6px;"><button id="smg-bl-copy" type="button" style="flex:1;background:#1f3b2c;color:#9ff2b5;border:1px solid #6fcf8b;border-radius:3px;padding:6px 8px;font-family:monospace;font-weight:bold;cursor:pointer;">Copy Ballot BBCode</button><button id="smg-bl-clr" type="button" style="background:#382424;color:#f0b8b8;border:1px solid #754545;border-radius:3px;padding:6px 10px;font-family:monospace;cursor:pointer;">Clear</button></div>';document.body.appendChild(box);const kindSel=document.getElementById('smg-bl-kind');const rawInp=document.getElementById('smg-bl-raw');const maxInp=document.getElementById('smg-bl-max');const catsWrap=document.getElementById('smg-bl-cats');const outTa=document.getElementById('smg-bl-out');const closeBtn=document.getElementById('smg-bl-close');let lastSel='';function onSel(){const s=window.getSelection();if(s&&!s.isCollapsed&&!box.contains(s.anchorNode)){const t=String(s.toString()||'').trim();if(t)lastSel=t;}}document.addEventListener('selectionchange',onSel);document.addEventListener('mouseup',onSel);window.__smgBlCleanup=function(){document.removeEventListener('selectionchange',onSel);};closeBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();window.__smgBlCleanup();box.remove();});let groups=[];let votes={};function parseOpts(txt,mode){const lines=String(txt||'').replace(/\r\n/g,'\n').split('\n').map(function(l){return l.trim();}).filter(Boolean).filter(function(l){return !/^voting\s*options$/i.test(l)&&!/^(?:\d+\s*)?(?:hours?|hrs?|days?)\s+(?:left\s+)?to\s+vote\.?$/i.test(l);});const out=[];if(/^normal\s*slate$/i.test(mode)){lines.forEach(function(ln,i){const m=ln.match(/^([^:]{1,60})\s*:\s*(.+)$/);if(m){out.push({id:'g-'+i,title:m[1].trim(),opts:m[2].split(',').map(function(x){return x.trim();}).filter(Boolean)});}});}else{const flat=[];lines.forEach(function(ln){const sp=[];const re=/:([a-z0-9_/-]+):/gi;let sm;while((sm=re.exec(ln))!==null){const p=sm[1].split('/').pop();if(p)sp.push(p);}if(sp.length)sp.forEach(function(x){flat.push(x);});else ln.replace(/^[^:]{1,50}\s*:\s*/,'').split(',').forEach(function(x){if(x.trim())flat.push(x.trim());});});if(flat.length)out.push({id:'g-0',title:mode,opts:Array.from(new Set(flat))});}return out;}function render(){const maxP=Math.max(1,parseInt(maxInp.value,10)||3);const isCat=/^normal\s*slate$/i.test(kindSel.value);catsWrap.innerHTML='';const bb=[];groups.forEach(function(g){if(!votes[g.id])votes[g.id]=[];const picks=votes[g.id];const sec=document.createElement('div');sec.style.cssText='margin-bottom:8px;';sec.innerHTML='<div style="font-weight:bold;color:#ffcc66;margin-bottom:4px;">'+g.title+'</div>';g.opts.forEach(function(opt){const idx=picks.indexOf(opt);const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:6px;';const span=document.createElement('span');span.textContent=opt;span.style.color=idx!==-1?'#9ff2b5':'#e6edf3';row.appendChild(span);const bw=document.createElement('div');bw.style.display='flex';bw.style.gap='3px;';for(let r=0;r<maxP;r++){const b=document.createElement('button');b.type='button';const act=idx===r;b.textContent=maxP===1?(act?'✓':'Vote'):('#'+(r+1));b.style.cssText='font-family:monospace;font-size:10px;padding:2px 6px;border-radius:3px;cursor:pointer;border:1px solid '+(act?'#6fcf8b':'#3d4552')+';background:'+(act?'#1f3b2c':'#181c23')+';color:'+(act?'#9ff2b5':'#b8c2d1')+';';b.onclick=function(){const pos=picks.indexOf(opt);if(pos!==-1)picks.splice(pos,1);if(pos!==r)picks.splice(Math.min(r,picks.length),0,opt);if(picks.length>maxP)picks.length=maxP;render();};bw.appendChild(b);}row.appendChild(bw);sec.appendChild(row);});if(picks.length){if(isCat)bb.push('[B]'+g.title+':[/B] '+picks.join(', '));else picks.forEach(function(p){bb.push(p);});}catsWrap.appendChild(sec);});outTa.value=bb.join('\n');}document.getElementById('smg-bl-load').onclick=function(){const s=window.getSelection();const curSel=(s&&!s.isCollapsed&&!box.contains(s.anchorNode))?String(s.toString()||'').trim():'';const txt=curSel||lastSel||rawInp.value.trim();if(!txt)return;rawInp.value=txt;groups=parseOpts(txt,kindSel.value);votes={};render();};document.getElementById('smg-bl-clr').onclick=function(){votes={};render();};document.getElementById('smg-bl-copy').onclick=function(){const t=outTa.value.trim();if(!t)return;const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();};})();`
+    },
+    {
+      id: 'bml-quickjump',
+      name: 'Thread Quick-Jump Bar',
+      desc: 'Floating jump controls to go straight to the first post, last post, or reply box on any Smogon thread.',
+      code: `javascript:(function(){const ID='smg-qj-bar';const old=document.getElementById(ID);if(old){old.remove();return;}const d=document.createElement('div');d.id=ID;d.style.cssText='position:fixed;bottom:20px;left:20px;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:6px 8px;font-family:monospace;font-size:11px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,0.45);';const arts=Array.from(document.querySelectorAll('article.message.js-post,article.js-post,article[id^="js-post-"]'));function mk(lbl,fn){const b=document.createElement('button');b.type='button';b.textContent=lbl;b.style.cssText='background:#2b303a;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:3px 7px;font-family:monospace;font-size:11px;cursor:pointer;';b.onclick=fn;d.appendChild(b);}mk('Top',function(){window.scrollTo({top:0,behavior:'smooth'});});if(arts.length){mk('First Post',function(){arts[0].scrollIntoView({behavior:'smooth'});});mk('Last Post',function(){arts[arts.length-1].scrollIntoView({behavior:'smooth'});});}const ed=document.querySelector('#reply-editor,.js-quickReply');if(ed)mk('Reply',function(){ed.scrollIntoView({behavior:'smooth'});});mk('✕',function(){d.remove();});document.body.appendChild(d);})();`
+    },
+    {
+      id: 'bml-clean-bb',
+      name: 'Clean Post Text Copier',
+      desc: 'Click any post body to copy its text with quotes stripped and spoilers/sprites preserved cleanly.',
+      code: `javascript:(function(){const ID='smg-cc-box';const old=document.getElementById(ID);if(old){if(window.__smgCcClean)window.__smgCcClean();old.remove();return;}const box=document.createElement('div');box.id=ID;box.style.cssText='position:fixed;top:64px;right:20px;width:280px;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:10px;font-family:monospace;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,0.45);';box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:bold;color:#ffcc66;"><span>Clean Post Copier</span><button id="smg-cc-x" type="button" style="background:#2b303a;color:#fff;border:1px solid #555;border-radius:3px;padding:0 6px;cursor:pointer;">&#10005;</button></div><div id="smg-cc-st" style="font-size:11px;color:#9bbce0;">Click any post body to copy its text.</div>';document.body.appendChild(box);function onClick(e){if(box.contains(e.target))return;const body=e.target.closest('.message-body,.bbWrapper');if(!body)return;const clone=body.cloneNode(true);clone.querySelectorAll('blockquote,.bbCodeBlock--quote,expand-link,collapse-link').forEach(function(x){x.remove();});clone.querySelectorAll('mini-sprite').forEach(function(ms){const tok=ms.getAttribute('sprite-token')||ms.textContent||'';ms.replaceWith(document.createTextNode(tok?(' :'+tok.replace(/^:+|:+$/g,'')+': '):''));});const txt=(clone.innerText||clone.textContent||'').replace(/\n{3,}/g,'\n\n').trim();const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(err){}ta.remove();document.getElementById('smg-cc-st').textContent='Copied post text ('+txt.length+' chars).';}document.addEventListener('click',onClick,true);window.__smgCcClean=function(){document.removeEventListener('click',onClick,true);};document.getElementById('smg-cc-x').onclick=function(){window.__smgCcClean();box.remove();};})();`
+    }
+  ];
+
+  const gridEl = document.getElementById('bml-grid');
+  const statusEl = document.getElementById('status-msg');
+  const addPanel = document.getElementById('add-panel');
+  const newNameInp = document.getElementById('new-name');
+  const newDescInp = document.getElementById('new-desc');
+  const newCodeTa = document.getElementById('new-code');
+
+  let items = loadItems();
+
+  function loadItems() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length) return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_BMLS.slice();
+  }
+
+  function saveItems() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch (e) {}
+  }
+
+  function setStatus(msg) {
+    statusEl.textContent = msg;
+    clearTimeout(setStatus._t);
+    setStatus._t = setTimeout(() => { statusEl.textContent = ''; }, 3500);
+  }
+
+  function copyCode(code, name) {
+    const ta = document.createElement('textarea');
+    ta.value = code;
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    if (ok) {
+      setStatus('Copied "' + name + '" code.');
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => setStatus('Copied "' + name + '" code.'));
+    }
+  }
+
+  function runBookmarklet(code, name) {
+    const clean = String(code || '').trim();
+    if (!clean.toLowerCase().startsWith('javascript:')) return;
+    try {
+      // Execute IIFE body directly on current page
+      const fn = new Function(clean.slice('javascript:'.length));
+      fn();
+      setStatus('Ran "' + name + '" on this page.');
+    } catch (e) {
+      setStatus('Error running "' + name + '": ' + e.message);
+    }
+  }
+
+  function render() {
+    gridEl.innerHTML = '';
+    items.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'bml-card';
+
+      const head = document.createElement('div');
+      head.className = 'bml-card-head';
+      head.innerHTML = '<span class="bml-title">' + escapeHtml(item.name) + '</span>';
+
+      const dragLink = document.createElement('a');
+      dragLink.className = 'bml-drag-link';
+      dragLink.href = item.code;
+      dragLink.textContent = '★ Drag to Bar';
+      dragLink.title = 'Drag this link to your browser bookmarks bar';
+      dragLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        setStatus('Drag "' + item.name + '" to your bookmarks bar, or click Run Here.');
+      });
+      head.appendChild(dragLink);
+
+      const desc = document.createElement('div');
+      desc.className = 'bml-desc';
+      desc.textContent = item.desc || '';
+
+      const preview = document.createElement('div');
+      preview.className = 'bml-code-preview';
+      preview.textContent = item.code;
+
+      const foot = document.createElement('div');
+      foot.className = 'bml-card-foot';
+
+      const leftBtns = document.createElement('div');
+      leftBtns.className = 'buttonGroup';
+
+      const runBtn = document.createElement('button');
+      runBtn.type = 'button';
+      runBtn.className = 'button--primary';
+      runBtn.textContent = 'Run Here';
+      runBtn.onclick = () => runBookmarklet(item.code, item.name);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.textContent = 'Copy Code';
+      copyBtn.onclick = () => copyCode(item.code, item.name);
+
+      leftBtns.appendChild(runBtn);
+      leftBtns.appendChild(copyBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'button--danger';
+      delBtn.textContent = 'Delete';
+      delBtn.onclick = () => {
+        items.splice(idx, 1);
+        saveItems();
+        render();
+        setStatus('Deleted "' + item.name + '".');
+      };
+
+      foot.appendChild(leftBtns);
+      foot.appendChild(delBtn);
+
+      card.appendChild(head);
+      card.appendChild(desc);
+      card.appendChild(preview);
+      card.appendChild(foot);
+      gridEl.appendChild(card);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  document.getElementById('btn-toggle-add').onclick = () => {
+    addPanel.style.display = addPanel.style.display === 'none' ? 'block' : 'none';
+  };
+
+  document.getElementById('btn-cancel-new').onclick = () => {
+    addPanel.style.display = 'none';
+  };
+
+  document.getElementById('btn-save-new').onclick = () => {
+    const name = newNameInp.value.trim();
+    const desc = newDescInp.value.trim();
+    let code = newCodeTa.value.trim();
+    if (!name || !code) {
+      setStatus('Enter both a name and bookmarklet code.');
+      return;
+    }
+    if (!code.toLowerCase().startsWith('javascript:')) {
+      code = 'javascript:' + code;
+    }
+    items.unshift({
+      id: 'bml-' + Date.now(),
+      name,
+      desc,
+      code
+    });
+    saveItems();
+    render();
+    newNameInp.value = '';
+    newDescInp.value = '';
+    newCodeTa.value = '';
+    addPanel.style.display = 'none';
+    setStatus('Saved "' + name + '".');
+  };
+
+  document.getElementById('btn-reset-defaults').onclick = () => {
+    items = DEFAULT_BMLS.slice();
+    saveItems();
+    render();
+    setStatus('Restored default bookmarklets.');
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
