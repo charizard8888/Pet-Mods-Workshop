@@ -1,0 +1,38 @@
+name: Build Monthly Pet Mods Dex JSON
+
+on:
+  schedule:
+    - cron: '0 4 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-dex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build dex.min.json from scoopapa/DH2
+        run: node scripts/build-dex.mjs
+
+      - name: Commit and push updated dex.min.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/dex.min.json
+          if git diff --staged --quiet; then
+            echo "No changes in dist/dex.min.json"
+          else
+            git commit -m "chore: update prebuilt pet mods dex JSON"
+            git push
+          fi
