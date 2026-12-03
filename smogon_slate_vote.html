@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smogon Dark — Slate Viewer &amp; Ballot Builder</title>
+<style>
+  :root {
+    --bg-page: #14171c;
+    --bg-nav: #191d24;
+    --bg-surface: #1e222a;
+    --bg-post: #222731;
+    --bg-post-alt: #1b1f27;
+    --bg-control: #2a303c;
+    --bg-control-hover: #343b4a;
+    --bg-input: #12151a;
+    --border-subtle: #2e3542;
+    --border-strong: #3d4657;
+    --text-primary: #e2e6ed;
+    --text-secondary: #a4aebd;
+    --text-muted: #7f8999;
+    --accent-gold: #e6b85c;
+    --accent-green: #72c48a;
+    --accent-red: #db7676;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  header {
+    background: var(--bg-nav);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: 0.2px;
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  button {
+    background: var(--bg-control);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    background: var(--bg-control-hover);
+    border-color: #525e73;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  button.primary {
+    background: #24382c;
+    color: #b7ebc6;
+    border-color: #467356;
+  }
+  button.primary:hover:not(:disabled) {
+    background: #2c4637;
+  }
+  button.warn {
+    background: #382424;
+    color: #eab8b8;
+    border-color: #6e4545;
+  }
+  button.warn:hover:not(:disabled) {
+    background: #472c2c;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 14px;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 14px 18px 56px;
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .panel-title {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  textarea, input[type="text"], select {
+    width: 100%;
+    background: var(--bg-input);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    padding: 7px 9px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+  }
+  textarea:focus, input[type="text"]:focus, select:focus {
+    outline: none;
+    border-color: var(--accent-gold);
+  }
+  textarea {
+    resize: vertical;
+    min-height: 120px;
+  }
+  .input-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .group-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+  }
+  .tab-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .tab-btn.active {
+    background: var(--bg-control);
+    color: var(--text-primary);
+    border-color: var(--accent-gold);
+  }
+  .tab-btn .count {
+    color: var(--text-muted);
+    margin-left: 4px;
+    font-size: 11px;
+  }
+  .group-section {
+    margin-bottom: 18px;
+  }
+  .group-banner {
+    background: var(--bg-nav);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent-gold);
+    border-radius: 4px;
+    padding: 7px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .smogon-post {
+    background: var(--bg-post);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .smogon-post.voted {
+    border-color: var(--accent-green);
+  }
+  .post-bar {
+    background: var(--bg-post-alt);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 6px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .post-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .post-username {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .post-sub-tag {
+    color: var(--accent-gold);
+    font-size: 12px;
+  }
+  .post-permalink {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 12px;
+  }
+  .post-permalink:hover {
+    color: var(--text-primary);
+    text-decoration: underline;
+  }
+  .vote-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .slot-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+    border-radius: 3px;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-strong);
+  }
+  .slot-btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-control);
+  }
+  .slot-btn.active {
+    background: #24382c;
+    color: #b7ebc6;
+    border-color: var(--accent-green);
+  }
+  .sv-btn {
+    padding: 3px 6px;
+    font-size: 11px;
+    border-radius: 3px;
+    background: var(--bg-input);
+    color: var(--text-muted);
+    border: 1px solid var(--border-strong);
+  }
+  .sv-btn.active {
+    background: #382f1b;
+    color: var(--accent-gold);
+    border-color: var(--accent-gold);
+  }
+  .post-body {
+    padding: 12px 14px;
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    word-break: break-word;
+  }
+  .post-body a {
+    color: var(--accent-gold);
+    text-decoration: none;
+  }
+  .post-body a:hover {
+    text-decoration: underline;
+  }
+  .post-body img {
+    max-width: 100%;
+    height: auto;
+    vertical-align: middle;
+  }
+  .post-body ul {
+    margin: 6px 0 6px 22px;
+    padding: 0;
+  }
+  .post-body li {
+    margin: 2px 0;
+  }
+  .bb-spoiler {
+    margin: 8px 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 4px;
+    background: var(--bg-post-alt);
+  }
+  .bb-spoiler > summary {
+    cursor: pointer;
+    padding: 5px 10px;
+    background: var(--bg-control);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+    list-style: none;
+    user-select: none;
+  }
+  .bb-spoiler > summary::-webkit-details-marker {
+    display: none;
+  }
+  .bb-spoiler > summary::before {
+    content: "▸ ";
+    color: var(--accent-gold);
+  }
+  .bb-spoiler[open] > summary::before {
+    content: "▾ ";
+  }
+  .bb-spoiler-body {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .smogon-sprite {
+    height: 24px;
+    width: auto;
+    vertical-align: middle;
+    display: inline-block;
+    margin: 0 1px;
+    image-rendering: pixelated;
+  }
+  .smogon-sprite-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+    background: var(--bg-input);
+    border: 1px solid var(--border-subtle);
+    border-radius: 3px;
+    padding: 0 4px;
+  }
+  .sidebar {
+    position: sticky;
+    top: 58px;
+    align-self: start;
+  }
+  .ballot-group {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-post-alt);
+    border-radius: 4px;
+    padding: 7px 9px;
+    margin-bottom: 8px;
+  }
+  .ballot-group-head {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent-gold);
+    margin-bottom: 5px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .ballot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--bg-post);
+    border: 1px solid var(--border-subtle);
+    border-radius: 3px;
+    padding: 4px 7px;
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+  .ballot-row:last-child {
+    margin-bottom: 0;
+  }
+  .ballot-rank {
+    color: var(--accent-green);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .ballot-btns {
+    display: flex;
+    gap: 3px;
+  }
+  .ballot-btns button {
+    padding: 1px 5px;
+    font-size: 11px;
+  }
+  .status-line {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+  }
+  .empty-box {
+    text-align: center;
+    padding: 32px 18px;
+    color: var(--text-muted);
+    background: var(--bg-surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: 4px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Smogon Slate Viewer &amp; Ballot Builder</h1>
+  <div class="toolbar">
+    <button type="button" id="btn-toggle-input">Toggle BBCode Input</button>
+    <button type="button" id="btn-expand-all">Expand Spoilers</button>
+    <button type="button" id="btn-collapse-all">Collapse Spoilers</button>
+    <button type="button" class="warn" id="btn-clear-votes">Clear Votes</button>
+  </div>
+</header>
+
+<div class="layout">
+  <main>
+    <section class="panel" id="input-panel">
+      <div class="panel-title">
+        <span>Compiled Slate BBCode (Submissions + Voting Options)</span>
+        <span style="font-size:11px;color:var(--text-muted);font-weight:400;">Normal Slate / Open Slate / Random Tandem</span>
+      </div>
+      <textarea id="bb-input" placeholder="Paste compiled [HIDE=...] blocks and [B]Voting Options[/B] here..."></textarea>
+      <div class="input-grid">
+        <label class="field">
+          <span>Max Picks</span>
+          <input type="text" id="cfg-max-picks" value="3" placeholder="e.g. 3">
+        </label>
+        <label class="field">
+          <span>Weights (e.g. 3, 2, 1)</span>
+          <input type="text" id="cfg-weights" value="3, 2, 1" placeholder="e.g. 3, 2, 1">
+        </label>
+        <label class="field">
+          <span>Voting BBCode Format</span>
+          <select id="cfg-out-fmt">
+            <option value="auto">Auto (Match Slate Mode)</option>
+            <option value="category">Category Lines ([B]Mon:[/B] A, B)</option>
+            <option value="lines">One Pick Per Line</option>
+            <option value="comma">Single Comma Line</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Filter Submissions</span>
+          <input type="text" id="cfg-search" placeholder="Author, mon, ability, move...">
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;">
+        <button type="button" class="primary" id="btn-parse">Render Slate</button>
+        <button type="button" id="btn-sample">Load Sample</button>
+      </div>
+      <div class="status-line" id="parse-status">Paste BBCode above and click Render Slate.</div>
+    </section>
+
+    <div id="tabs-bar" class="group-tabs"></div>
+    <div id="posts-container">
+      <div class="empty-box">Paste compiled slate BBCode above and click <strong>Render Slate</strong>.</div>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <div class="panel">
+      <div class="panel-title">
+        <span>My Ballot</span>
+        <span id="total-votes-badge" style="font-size:11px;color:var(--accent-green);">0 picks</span>
+      </div>
+      <div id="ballot-list" style="max-height:350px;overflow:auto;margin-bottom:8px;">
+        <div style="color:var(--text-muted);font-size:12px;">No picks selected yet.</div>
+      </div>
+      <label class="field" style="margin-bottom:8px;">
+        <span>Voting BBCode Output</span>
+        <textarea id="bb-output" style="min-height:110px;" readonly placeholder="Voting BBCode appears here..."></textarea>
+      </label>
+      <button type="button" class="primary" style="width:100%;" id="btn-copy-bb">Copy Voting BBCode</button>
+      <div class="status-line" id="copy-status"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'smg-dark-slate-ballot-v1';
+
+  const bbInput = document.getElementById('bb-input');
+  const maxPicksInp = document.getElementById('cfg-max-picks');
+  const weightsInp = document.getElementById('cfg-weights');
+  const outFmtSel = document.getElementById('cfg-out-fmt');
+  const searchInp = document.getElementById('cfg-search');
+  const parseStatus = document.getElementById('parse-status');
+  const tabsBar = document.getElementById('tabs-bar');
+  const postsContainer = document.getElementById('posts-container');
+  const ballotListEl = document.getElementById('ballot-list');
+  const bbOutput = document.getElementById('bb-output');
+  const copyStatus = document.getElementById('copy-status');
+  const totalVotesBadge = document.getElementById('total-votes-badge');
+
+  let state = {
+    mode: 'normal',
+    groups: [],
+    activeTab: 'ALL',
+    votes: {}
+  };
+
+  function normKey(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+
+  function escapeHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Smogon mini-sprite URL mapping
+  function resolveSpriteUrl(token) {
+    const clean = String(token || '').replace(/^:+|:+$/g, '').trim().toLowerCase();
+    if (!clean) return '';
+    const parts = clean.split('/').filter(Boolean);
+    const mon = (parts[parts.length - 1] || '').replace(/[^a-z0-9-]/g, '');
+    if (!mon) return '';
+    return 'https://www.smogon.com/dex/media/sprites/xyicons/' + mon + '.png';
+  }
+
+  function extractTopHideBlocks(src) {
+    const text = String(src || '').replace(/\r\n/g, '\n');
+    const openRe = /\[HIDE(?:=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]/gi;
+    const closeRe = /\[\/HIDE\]/gi;
+    const tokens = [];
+    let m;
+    while ((m = openRe.exec(text)) !== null) {
+      const title = (m[1] !== undefined ? m[1] : (m[2] !== undefined ? m[2] : (m[3] || ''))).trim();
+      tokens.push({ type: 'open', idx: m.index, end: m.index + m[0].length, title });
+    }
+    while ((m = closeRe.exec(text)) !== null) {
+      tokens.push({ type: 'close', idx: m.index, end: m.index + m[0].length });
+    }
+    tokens.sort((a, b) => a.idx - b.idx);
+
+    const blocks = [];
+    let depth = 0;
+    let curStart = null;
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      if (tok.type === 'open') {
+        if (depth === 0) curStart = tok;
+        depth++;
+      } else if (depth > 0) {
+        depth--;
+        if (depth === 0 && curStart) {
+          blocks.push({
+            title: curStart.title,
+            inner: text.slice(curStart.end, tok.idx).trim(),
+            startIdx: curStart.idx,
+            endIdx: tok.end
+          });
+          curStart = null;
+        }
+      }
+    }
+    return blocks;
+  }
+
+  function parseVotingOptions(textAfterHides) {
+    const lines = String(textAfterHides || '')
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean);
+    const optIdx = lines.findIndex(l => /^\[B\]\s*Voting Options\s*\[\/B\]$/i.test(l) || /^Voting Options$/i.test(l));
+    const optLines = optIdx >= 0 ? lines.slice(optIdx + 1) : [];
+    const byCategory = new Map();
+    const flatOptions = [];
+
+    for (const ln of optLines) {
+      const catMatch = ln.match(/^\[B\]\s*([^:\[\]]+?)\s*:\s*\[\/B\]\s*(.+)$/i) || ln.match(/^([^:\[\]]+?)\s*:\s*(.+)$/);
+      if (catMatch) {
+        const cat = catMatch[1].trim();
+        const items = catMatch[2].split(',').map(x => x.trim()).filter(Boolean);
+        byCategory.set(normKey(cat), { label: cat, items });
+      } else {
+        const parts = ln.split(',').map(x => x.trim()).filter(Boolean);
+        for (const p of parts) flatOptions.push(p);
+      }
+    }
+    return { byCategory, flatOptions };
+  }
+
+  function extractPostHeader(chunk) {
+    const lines = String(chunk || '').split('\n');
+    const first = (lines[0] || '').trim();
+    const m = first.match(/^\[B\](.+?)\[\/B\](?:\s*\(\[URL="([^"]+)"\]Post Link(?:\s*#(\d+))?\[\/URL\]\))?/i);
+    if (m) {
+      return {
+        author: m[1].trim(),
+        postUrl: (m[2] || '').trim(),
+        postNum: (m[3] || '').trim(),
+        bodyBb: lines.slice(1).join('\n').trim()
+      };
+    }
+    return { author: 'Submission', postUrl: '', postNum: '', bodyBb: chunk.trim() };
+  }
+
+  function splitGroupItems(innerBb) {
+    const lines = String(innerBb || '').split('\n');
+    const chunks = [];
+    let cur = [];
+    let depth = 0;
+    for (const ln of lines) {
+      const opens = (ln.match(/\[HIDE\b[^\]]*\]/gi) || []).length;
+      const closes = (ln.match(/\[\/HIDE\]/gi) || []).length;
+      if (depth === 0 && /^---+$/.test(ln.trim())) {
+        if (cur.join('\n').trim()) chunks.push(cur.join('\n').trim());
+        cur = [];
+      } else {
+        cur.push(ln);
+      }
+      depth = Math.max(0, depth + opens - closes);
+    }
+    if (cur.join('\n').trim()) chunks.push(cur.join('\n').trim());
+    return chunks;
+  }
+
+  function parseSlateBbCode(raw) {
+    const hides = extractTopHideBlocks(raw);
+    const lastEnd = hides.length ? hides[hides.length - 1].endIdx : 0;
+    const tail = String(raw || '').slice(lastEnd);
+    const voteOpts = parseVotingOptions(tail);
+
+    const groups = [];
+    let itemCounter = 1;
+
+    const hasCountHeaders = hides.some(h => /\(\d+\)\s*$/.test(h.title));
+    const hasSubsHeaders = hides.some(h => /'s\s+subs$/i.test(h.title));
+
+    let mode = 'normal';
+    if (hasCountHeaders || voteOpts.byCategory.size > 0) mode = 'normal';
+    else if (hasSubsHeaders) mode = 'open';
+    else mode = 'tandem';
+
+    if (mode === 'normal') {
+      hides.forEach((h, gIdx) => {
+        const cleanTitle = h.title.replace(/\s*\(\d+\)\s*$/, '').trim() || ('Category ' + (gIdx + 1));
+        const gid = 'grp-' + gIdx;
+        const rawEntries = splitGroupItems(h.inner);
+        const items = rawEntries.map(entryBb => {
+          const parsed = extractPostHeader(entryBb);
+          return {
+            id: 'item-' + (itemCounter++),
+            groupId: gid,
+            groupTitle: cleanTitle,
+            author: parsed.author,
+            voteLabel: parsed.author,
+            postUrl: parsed.postUrl,
+            postNum: parsed.postNum,
+            rawBb: parsed.bodyBb
+          };
+        });
+        groups.push({ id: gid, title: cleanTitle, items });
+      });
+    } else if (mode === 'open') {
+      const gid = 'grp-open';
+      const items = [];
+      hides.forEach(h => {
+        const authorFromTitle = h.title.replace(/'s\s+subs$/i, '').trim();
+        const postChunks = h.inner.split(/\n(?=\[B\][^\[\]]+\[\/B\]\s*\(\[URL=)/);
+        postChunks.forEach(pc => {
+          const parsed = extractPostHeader(pc);
+          const author = parsed.author !== 'Submission' ? parsed.author : (authorFromTitle || 'User');
+          const matchingOpts = voteOpts.flatOptions.filter(opt => normKey(opt).startsWith(normKey(author + 's')));
+          const voteChoices = matchingOpts.length ? matchingOpts : [author + "'s Sub"];
+          items.push({
+            id: 'item-' + (itemCounter++),
+            groupId: gid,
+            groupTitle: 'Open Slate',
+            author: author,
+            voteLabel: voteChoices[0],
+            extraVoteLabels: voteChoices,
+            postUrl: parsed.postUrl,
+            postNum: parsed.postNum,
+            rawBb: parsed.bodyBb
+          });
+        });
+      });
+      groups.push({ id: gid, title: 'Open Slate Submissions', items });
+    } else {
+      const gid = 'grp-tandem';
+      const items = hides.map(h => {
+        const parsed = extractPostHeader(h.inner);
+        const label = h.title || (parsed.author + "'s Sub");
+        return {
+          id: 'item-' + (itemCounter++),
+          groupId: gid,
+          groupTitle: 'Random Tandem',
+          author: parsed.author,
+          voteLabel: label,
+          postUrl: parsed.postUrl,
+          postNum: parsed.postNum,
+          rawBb: parsed.bodyBb
+        };
+      });
+      groups.push({ id: gid, title: 'Random Tandem Submissions', items });
+    }
+
+    return { mode, groups };
+  }
+
+  function renderSmogonBbHtml(bb) {
+    let text = String(bb || '').replace(/\r\n/g, '\n');
+
+    const hidePlaceholders = [];
+    let guard = 0;
+    while (/\[HIDE(?:=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]([\s\S]*?)\[\/HIDE\]/i.test(text) && guard < 40) {
+      guard++;
+      text = text.replace(/\[HIDE(?:=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]((?:(?!\[HIDE\b)[\s\S])*?)\[\/HIDE\]/gi, function (_, q1, q2, q3, inner) {
+        const title = (q1 !== undefined ? q1 : (q2 !== undefined ? q2 : (q3 || 'Spoiler'))).trim() || 'Spoiler';
+        const token = '%%HIDE_PH_' + hidePlaceholders.length + '%%';
+        hidePlaceholders.push(
+          '<details class="bb-spoiler"><summary>' + escapeHtml(title) + '</summary><div class="bb-spoiler-body">' +
+          renderInlineAndBlocks(inner.trim()) +
+          '</div></details>'
+        );
+        return '\n' + token + '\n';
+      });
+    }
+
+    let html = renderInlineAndBlocks(text);
+    for (let i = 0; i < hidePlaceholders.length; i++) {
+      html = html.replace('%%HIDE_PH_' + i + '%%', hidePlaceholders[i]);
+    }
+    return html;
+  }
+
+  function renderInlineAndBlocks(raw) {
+    let s = escapeHtml(raw);
+
+    s = s.replace(/\[IMG\](https?:\/\/[^\s\[\]<]+)\[\/IMG\]/gi, function (_, url) {
+      return '<img src="' + url + '" alt="" loading="lazy">';
+    });
+
+    s = s.replace(/\[URL=(?:&quot;|")?(https?:\/\/[^"\]\s&]+)(?:&quot;|")?\]([\s\S]*?)\[\/URL\]/gi, function (_, url, label) {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+    });
+    s = s.replace(/\[URL\](https?:\/\/[^\s\[\]<]+)\[\/URL\]/gi, function (_, url) {
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>';
+    });
+
+    s = s.replace(/\[CENTER\]([\s\S]*?)\[\/CENTER\]/gi, '<div style="text-align:center;">$1</div>');
+    s = s.replace(/\[COLOR=(?:&quot;|")?([#a-z0-9(),.\s]+)(?:&quot;|")?\]([\s\S]*?)\[\/COLOR\]/gi, '<span style="color:$1;">$2</span>');
+    s = s.replace(/\[SIZE=([0-9]+)\]([\s\S]*?)\[\/SIZE\]/gi, '$2');
+    s = s.replace(/\[FONT=[^\]]+\]([\s\S]*?)\[\/FONT\]/gi, '$1');
+
+    s = s.replace(/\[B\]([\s\S]*?)\[\/B\]/gi, '<strong>$1</strong>');
+    s = s.replace(/\[I\]([\s\S]*?)\[\/I\]/gi, '<em>$1</em>');
+    s = s.replace(/\[U\]([\s\S]*?)\[\/U\]/gi, '<u>$1</u>');
+    s = s.replace(/\[S\]([\s\S]*?)\[\/S\]/gi, '<s>$1</s>');
+
+    s = s.replace(/\[LIST(?:=[^\]]*)?\]([\s\S]*?)\[\/LIST\]/gi, function (_, listBody) {
+      const items = listBody.split(/\[\*\]/).map(x => x.trim()).filter(Boolean);
+      if (!items.length) return '';
+      return '<ul>' + items.map(it => '<li>' + it + '</li>').join('') + '</ul>';
+    });
+
+    s = s.replace(/:([a-z0-9/_-]+):/gi, function (full, tok) {
+      if (/^(?:https?|ftp)$/i.test(tok)) return full;
+      const url = resolveSpriteUrl(tok);
+      const shortName = tok.split('/').pop();
+      return '<img class="smogon-sprite" src="' + url + '" alt=":' + tok + ':" title=":' + tok + ':" onerror="this.outerHTML=\'<span class=&quot;smogon-sprite-text&quot;>:' + shortName + ':</span>\';">';
+    });
+
+    s = s.replace(/^---+$/gm, '<hr style="border:none;border-top:1px solid var(--border-subtle);margin:8px 0;">');
+
+    s = s.replace(/\n/g, '<br>');
+    s = s.replace(/(<\/(?:div|ul|li|details)>|%%HIDE_PH_\d+%%)<br>/gi, '$1');
+    s = s.replace(/<br>(<(?:div|ul|details)\b|%%HIDE_PH_\d+%%)/gi, '$1');
+    return s;
+  }
+
+  function getMaxPicks() {
+    const n = parseInt(String(maxPicksInp.value || '').trim(), 10);
+    return Number.isInteger(n) && n >= 1 ? n : 3;
+  }
+
+  function getWeights() {
+    const raw = String(weightsInp.value || '').trim();
+    if (!raw) return [1];
+    const nums = raw.split(/[\s,]+/).map(Number).filter(n => !isNaN(n));
+    return nums.length ? nums : [1];
+  }
+
+  function getVoteRank(groupId, itemId, labelOverride) {
+    const list = state.votes[groupId] || [];
+    return list.findIndex(v => v.itemId === itemId && (!labelOverride || v.label === labelOverride));
+  }
+
+  function setVoteRank(groupId, item, rankIdx, labelOverride) {
+    if (!state.votes[groupId]) state.votes[groupId] = [];
+    const list = state.votes[groupId];
+    const targetLabel = labelOverride || item.voteLabel;
+    const existingIdx = list.findIndex(v => v.itemId === item.id && v.label === targetLabel);
+    let wasSv = false;
+
+    if (existingIdx !== -1) {
+      wasSv = !!list[existingIdx].isSv;
+      list.splice(existingIdx, 1);
+      if (existingIdx === rankIdx) {
+        saveState();
+        renderAll();
+        return;
+      }
+    }
+
+    const maxPicks = getMaxPicks();
+    const insertAt = Math.min(rankIdx, list.length, maxPicks - 1);
+    list.splice(insertAt, 0, {
+      itemId: item.id,
+      label: targetLabel,
+      author: item.author,
+      isSv: wasSv
+    });
+    if (list.length > maxPicks) list.length = maxPicks;
+
+    saveState();
+    renderAll();
+  }
+
+  function toggleSelfVote(groupId, itemId, labelOverride) {
+    const list = state.votes[groupId] || [];
+    const hit = list.find(v => v.itemId === itemId && (!labelOverride || v.label === labelOverride));
+    if (!hit) return;
+    hit.isSv = !hit.isSv;
+    saveState();
+    renderAll();
+  }
+
+  function moveVote(groupId, idx, dir) {
+    const list = state.votes[groupId];
+    if (!list) return;
+    const next = idx + dir;
+    if (next < 0 || next >= list.length) return;
+    const tmp = list[idx];
+    list[idx] = list[next];
+    list[next] = tmp;
+    saveState();
+    renderAll();
+  }
+
+  function removeVote(groupId, idx) {
+    const list = state.votes[groupId];
+    if (!list) return;
+    list.splice(idx, 1);
+    saveState();
+    renderAll();
+  }
+
+  function renderTabs() {
+    tabsBar.innerHTML = '';
+    if (!state.groups.length) return;
+
+    const totalItems = state.groups.reduce((acc, g) => acc + g.items.length, 0);
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'tab-btn' + (state.activeTab === 'ALL' ? ' active' : '');
+    allBtn.innerHTML = 'All <span class="count">(' + totalItems + ')</span>';
+    allBtn.onclick = () => { state.activeTab = 'ALL'; renderPosts(); renderTabs(); };
+    tabsBar.appendChild(allBtn);
+
+    state.groups.forEach(g => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tab-btn' + (state.activeTab === g.id ? ' active' : '');
+      const voteCount = (state.votes[g.id] || []).length;
+      btn.innerHTML = escapeHtml(g.title) +
+        ' <span class="count">(' + g.items.length + (voteCount ? (', ' + voteCount + ' voted') : '') + ')</span>';
+      btn.onclick = () => { state.activeTab = g.id; renderPosts(); renderTabs(); };
+      tabsBar.appendChild(btn);
+    });
+  }
+
+  function renderPosts() {
+    const query = String(searchInp.value || '').trim().toLowerCase();
+    const maxPicks = getMaxPicks();
+    const weights = getWeights();
+
+    if (!state.groups.length) {
+      postsContainer.innerHTML = '<div class="empty-box">Paste compiled slate BBCode above and click <strong>Render Slate</strong>.</div>';
+      return;
+    }
+
+    const visibleGroups = state.activeTab === 'ALL'
+      ? state.groups
+      : state.groups.filter(g => g.id === state.activeTab);
+
+    postsContainer.innerHTML = '';
+
+    visibleGroups.forEach(group => {
+      const filteredItems = group.items.filter(it => {
+        if (!query) return true;
+        return (
+          it.author.toLowerCase().includes(query) ||
+          it.voteLabel.toLowerCase().includes(query) ||
+          it.rawBb.toLowerCase().includes(query)
+        );
+      });
+
+      if (!filteredItems.length) return;
+
+      const sec = document.createElement('section');
+      sec.className = 'group-section';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'group-banner';
+      hdr.innerHTML = '<span>' + escapeHtml(group.title) + ' (' + filteredItems.length + ')</span>' +
+        '<span style="font-size:12px;color:var(--text-secondary);font-weight:400;">' +
+        ((state.votes[group.id] || []).length) + ' / ' + maxPicks + ' picked</span>';
+      sec.appendChild(hdr);
+
+      filteredItems.forEach(item => {
+        const postEl = document.createElement('article');
+        const choices = Array.isArray(item.extraVoteLabels) && item.extraVoteLabels.length > 1
+          ? item.extraVoteLabels
+          : [item.voteLabel];
+
+        const anyVoted = choices.some(lbl => getVoteRank(group.id, item.id, lbl) !== -1);
+        postEl.className = 'smogon-post' + (anyVoted ? ' voted' : '');
+
+        const head = document.createElement('div');
+        head.className = 'post-bar';
+
+        const left = document.createElement('div');
+        left.className = 'post-meta';
+        left.innerHTML =
+          '<span class="post-username">' + escapeHtml(item.author) + '</span>' +
+          (item.voteLabel && item.voteLabel !== item.author
+            ? '<span class="post-sub-tag">[' + escapeHtml(item.voteLabel) + ']</span>'
+            : '') +
+          (item.postUrl
+            ? '<a class="post-permalink" href="' + escapeHtml(item.postUrl) + '" target="_blank" rel="noopener noreferrer">Post Link' + (item.postNum ? ' #' + escapeHtml(item.postNum) : '') + '</a>'
+            : '');
+        head.appendChild(left);
+
+        const right = document.createElement('div');
+        right.className = 'vote-actions';
+
+        choices.forEach(choiceLabel => {
+          const curRank = getVoteRank(group.id, item.id, choiceLabel);
+          if (choices.length > 1) {
+            const tag = document.createElement('span');
+            tag.style.cssText = 'font-size:11px;color:var(--text-secondary);margin-left:4px;';
+            tag.textContent = choiceLabel.replace(/^.*?'s\s+/, '') + ':';
+            right.appendChild(tag);
+          }
+
+          const btnCount = Math.min(maxPicks, 5);
+          for (let r = 0; r < btnCount; r++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'slot-btn' + (curRank === r ? ' active' : '');
+            const w = weights.length === 1 ? weights[0] : (weights[r] !== undefined ? weights[r] : 0);
+            const label = maxPicks === 1 ? 'Vote' : ('#' + (r + 1) + (weights.length > 1 ? ' (' + w + ')' : ''));
+            b.textContent = curRank === r ? ('✓ ' + label) : label;
+            b.onclick = () => setVoteRank(group.id, item, r, choiceLabel);
+            right.appendChild(b);
+          }
+
+          if (curRank !== -1) {
+            const isSv = !!(state.votes[group.id][curRank] && state.votes[group.id][curRank].isSv);
+            const svBtn = document.createElement('button');
+            svBtn.type = 'button';
+            svBtn.className = 'sv-btn' + (isSv ? ' active' : '');
+            svBtn.textContent = isSv ? 'SV ✓' : 'SV';
+            svBtn.onclick = () => toggleSelfVote(group.id, item.id, choiceLabel);
+            right.appendChild(svBtn);
+          }
+        });
+
+        head.appendChild(right);
+        postEl.appendChild(head);
+
+        const body = document.createElement('div');
+        body.className = 'post-body';
+        body.innerHTML = renderSmogonBbHtml(item.rawBb);
+        postEl.appendChild(body);
+
+        sec.appendChild(postEl);
+      });
+
+      postsContainer.appendChild(sec);
+    });
+  }
+
+  function renderBallotAndBbCode() {
+    const weights = getWeights();
+    let totalCount = 0;
+    ballotListEl.innerHTML = '';
+
+    state.groups.forEach(group => {
+      const picks = state.votes[group.id] || [];
+      if (!picks.length) return;
+      totalCount += picks.length;
+
+      const box = document.createElement('div');
+      box.className = 'ballot-group';
+      box.innerHTML = '<div class="ballot-group-head"><span>' + escapeHtml(group.title) + '</span><span>' + picks.length + '</span></div>';
+
+      picks.forEach((p, idx) => {
+        const w = weights.length === 1 ? weights[0] : (weights[idx] !== undefined ? weights[idx] : 0);
+        const row = document.createElement('div');
+        row.className = 'ballot-row';
+        row.innerHTML =
+          '<div><span class="ballot-rank">#' + (idx + 1) + '</span>' +
+          escapeHtml(p.label) + (p.isSv ? ' <strong style="color:var(--accent-gold);">(SV)</strong>' : '') +
+          ' <span style="color:var(--text-muted);font-size:11px;">[' + w + ']</span></div>';
+
+        const acts = document.createElement('div');
+        acts.className = 'ballot-btns';
+
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.textContent = '↑';
+        up.disabled = idx === 0;
+        up.onclick = () => moveVote(group.id, idx, -1);
+
+        const dn = document.createElement('button');
+        dn.type = 'button';
+        dn.textContent = '↓';
+        dn.disabled = idx === picks.length - 1;
+        dn.onclick = () => moveVote(group.id, idx, 1);
+
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.textContent = '✕';
+        rm.onclick = () => removeVote(group.id, idx);
+
+        acts.appendChild(up);
+        acts.appendChild(dn);
+        acts.appendChild(rm);
+        row.appendChild(acts);
+        box.appendChild(row);
+      });
+
+      ballotListEl.appendChild(box);
+    });
+
+    totalVotesBadge.textContent = totalCount + (totalCount === 1 ? ' pick' : ' picks');
+    if (!totalCount) {
+      ballotListEl.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">No picks selected yet.</div>';
+      bbOutput.value = '';
+      return;
+    }
+
+    const fmtChoice = outFmtSel.value;
+    const effectiveFmt = fmtChoice === 'auto'
+      ? (state.mode === 'normal' ? 'category' : (state.mode === 'open' ? 'comma' : 'lines'))
+      : fmtChoice;
+
+    const lines = [];
+    if (effectiveFmt === 'category') {
+      state.groups.forEach(group => {
+        const picks = state.votes[group.id] || [];
+        if (!picks.length) return;
+        const formatted = picks.map(p => p.label + (p.isSv ? ' (SV)' : ''));
+        lines.push('[B]' + group.title + ':[/B] ' + formatted.join(', '));
+      });
+    } else if (effectiveFmt === 'comma') {
+      const all = [];
+      state.groups.forEach(group => {
+        (state.votes[group.id] || []).forEach(p => {
+          all.push(p.label + (p.isSv ? ' (SV)' : ''));
+        });
+      });
+      lines.push(all.join(', '));
+    } else {
+      state.groups.forEach(group => {
+        (state.votes[group.id] || []).forEach(p => {
+          lines.push(p.label + (p.isSv ? ' (SV)' : ''));
+        });
+      });
+    }
+
+    bbOutput.value = lines.join('\n');
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderPosts();
+    renderBallotAndBbCode();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        rawBb: bbInput.value,
+        maxPicks: maxPicksInp.value,
+        weights: weightsInp.value,
+        outFmt: outFmtSel.value,
+        votes: state.votes
+      }));
+    } catch (e) {}
+  }
+
+  function runParse(preserveVotes) {
+    const raw = bbInput.value.trim();
+    if (!raw) {
+      parseStatus.textContent = 'Paste compiled BBCode first.';
+      return;
+    }
+    const parsed = parseSlateBbCode(raw);
+    state.mode = parsed.mode;
+    state.groups = parsed.groups;
+    state.activeTab = 'ALL';
+    if (!preserveVotes) state.votes = {};
+    saveState();
+    renderAll();
+    const total = state.groups.reduce((a, g) => a + g.items.length, 0);
+    parseStatus.textContent = 'Rendered ' + total + ' submission(s) across ' + state.groups.length + ' group(s) [' + state.mode + '].';
+  }
+
+  document.getElementById('btn-parse').onclick = () => runParse(false);
+
+  document.getElementById('btn-toggle-input').onclick = () => {
+    const panel = document.getElementById('input-panel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  };
+
+  document.getElementById('btn-expand-all').onclick = () => {
+    postsContainer.querySelectorAll('details.bb-spoiler').forEach(d => { d.open = true; });
+  };
+
+  document.getElementById('btn-collapse-all').onclick = () => {
+    postsContainer.querySelectorAll('details.bb-spoiler').forEach(d => { d.open = false; });
+  };
+
+  document.getElementById('btn-clear-votes').onclick = () => {
+    state.votes = {};
+    saveState();
+    renderAll();
+    copyStatus.textContent = 'Votes cleared.';
+  };
+
+  document.getElementById('btn-copy-bb').onclick = () => {
+    const txt = bbOutput.value.trim();
+    if (!txt) {
+      copyStatus.textContent = 'Pick at least one submission first.';
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(() => {
+        copyStatus.textContent = 'Copied voting BBCode.';
+      }, () => {
+        bbOutput.select();
+        document.execCommand('copy');
+        copyStatus.textContent = 'Copied voting BBCode.';
+      });
+    } else {
+      bbOutput.select();
+      document.execCommand('copy');
+      copyStatus.textContent = 'Copied voting BBCode.';
+    }
+  };
+
+  maxPicksInp.addEventListener('input', () => { saveState(); renderAll(); });
+  weightsInp.addEventListener('input', () => { saveState(); renderAll(); });
+  outFmtSel.addEventListener('change', () => { saveState(); renderBallotAndBbCode(); });
+  searchInp.addEventListener('input', renderPosts);
+
+  document.getElementById('btn-sample').onclick = () => {
+    bbInput.value = `[HIDE="Crobat (2)"]
+[B]UserA[/B] ([URL="https://www.smogon.com/forums/"]Post Link #101[/URL])
+:crobat:
+[B]Pokemon:[/B] Crobat
+[B]Type:[/B] Poison / Flying
+[B]Abilities:[/B] Inner Focus / Infiltrator / [I]Technician[/I]
+[B]Stats:[/B] 85 / 100 / 80 / 70 / 80 / 130
+[B]New Moves:[/B] Dual Wingbeat, Parting Shot
+[HIDE="Competitive Reasoning"]
+Technician Dual Wingbeat gives Crobat strong Flying STAB while keeping fast pivot utility.
+[/HIDE]
+
+---
+
+[B]UserB[/B] ([URL="https://www.smogon.com/forums/"]Post Link #104[/URL])
+:crobat:
+[B]Pokemon:[/B] Crobat
+[B]Type:[/B] Poison / Dark
+[B]Abilities:[/B] Intimidate / Corrosion
+[B]Stats:[/B] 90 / 95 / 85 / 70 / 85 / 125
+[/HIDE]
+
+[HIDE="Bewear (1)"]
+[B]UserC[/B] ([URL="https://www.smogon.com/forums/"]Post Link #108[/URL])
+:bewear:
+[B]Pokemon:[/B] Bewear
+[B]Abilities:[/B] Fluffy / Klutz / [I]Scrappy[/I]
+[B]New Moves:[/B] Mach Punch, Slack Off
+[/HIDE]
+
+[B]Voting Options[/B]
+[B]Crobat:[/B] UserA, UserB
+[B]Bewear:[/B] UserC`;
+    runParse(false);
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (saved && saved.rawBb) {
+      bbInput.value = saved.rawBb;
+      if (saved.maxPicks) maxPicksInp.value = saved.maxPicks;
+      if (saved.weights) weightsInp.value = saved.weights;
+      if (saved.outFmt) outFmtSel.value = saved.outFmt;
+      state.votes = saved.votes || {};
+      runParse(true);
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
