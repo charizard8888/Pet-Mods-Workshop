@@ -1,490 +1,120 @@
 <!DOCTYPE html>
-<html id="forum" lang="en-US" class="template-thread_view">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#222222" />
-<title>Smogon Bookmarklets Launcher | Smogon Forums</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mods Dex</title>
 <style>
-  :root {
-    --smg-bg: #1e2127;
-    --smg-bg-deep: #171a1f;
-    --smg-cell-user: #22262e;
-    --smg-cell-main: #262b34;
-    --smg-bar: #2b303a;
-    --smg-border: #383f4d;
-    --smg-border-light: #464f60;
-    --smg-text: #e2e6ed;
-    --smg-text-dim: #9aa3b2;
-    --smg-text-muted: #788292;
-    --smg-link: #8ab4f8;
-    --smg-gold: #e6b85c;
-    --smg-green: #6fcf8b;
-    --smg-red: #db7676;
-  }
-  * { box-sizing: border-box; }
-  html, body {
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
     margin: 0;
-    padding: 0;
-    background: var(--smg-bg);
-    color: var(--smg-text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding: 32px 16px;
+    background: #171a1f;
+    color: #e2e6ed;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
-    line-height: 1.45;
   }
-  a { color: var(--smg-link); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  .p-navSticky {
-    background: var(--smg-bg-deep);
-    border-bottom: 1px solid var(--smg-border);
-    position: sticky;
-    top: 0;
-    z-index: 60;
-  }
-  .p-nav-inner {
-    max-width: 1240px;
+  .box {
+    max-width: 640px;
     margin: 0 auto;
-    padding: 8px 16px;
+    background: #22262e;
+    border: 1px solid #383f4d;
+    border-radius: 4px;
+    padding: 16px;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .row {
+    display: flex;
     gap: 10px;
-  }
-  .p-nav-brand {
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--smg-text);
-    display: flex;
     align-items: center;
-    gap: 8px;
-  }
-  .p-nav-brand span.tag {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--smg-gold);
-    background: var(--smg-bar);
-    border: 1px solid var(--smg-border);
-    padding: 1px 6px;
-    border-radius: 3px;
-  }
-  .buttonGroup {
-    display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
   }
-  button, a.bml-drag-link {
-    background: var(--smg-bar);
-    color: var(--smg-text);
-    border: 1px solid var(--smg-border-light);
-    border-radius: 3px;
-    padding: 5px 10px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
+  a.drag-link, button {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: 3px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
     text-decoration: none;
+    border: 1px solid #464f60;
   }
-  button:hover, a.bml-drag-link:hover {
-    background: #353c49;
-    border-color: #5a667c;
-    text-decoration: none;
-  }
-  a.bml-drag-link {
+  a.drag-link {
     background: #2f2a1d;
-    color: #f7d688;
+    color: #e6b85c;
     border-color: #8c6d2c;
     cursor: grab;
   }
-  a.bml-drag-link:active { cursor: grabbing; }
-  button.button--primary {
-    background: #243b2c;
-    color: #b7ebc6;
-    border-color: #467556;
+  a.drag-link:active { cursor: grabbing; }
+  button {
+    background: #2b303a;
+    color: #e2e6ed;
   }
-  button.button--primary:hover { background: #2c4936; }
-  button.button--danger {
-    background: #3d2424;
-    color: #f0b8b8;
-    border-color: #754545;
-  }
-  button.button--danger:hover { background: #4b2c2c; }
-
-  .p-body {
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: 14px 16px 56px;
-  }
-  .block-container {
-    background: var(--smg-cell-main);
-    border: 1px solid var(--smg-border);
-    border-radius: 3px;
-    margin-bottom: 12px;
-  }
-  .block-header {
-    background: var(--smg-bar);
-    border-bottom: 1px solid var(--smg-border);
-    padding: 7px 12px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--smg-text);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .block-body { padding: 10px 12px; }
-
-  .bml-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 12px;
-  }
-  .bml-card {
-    background: var(--smg-cell-main);
-    border: 1px solid var(--smg-border);
-    border-radius: 3px;
-    display: flex;
-    flex-direction: column;
-  }
-  .bml-card-head {
-    background: var(--smg-cell-user);
-    border-bottom: 1px solid var(--smg-border);
-    padding: 8px 12px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .bml-title {
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--smg-text);
-  }
-  .bml-desc {
-    padding: 9px 12px;
-    font-size: 13px;
-    color: var(--smg-text-dim);
-    flex: 1 1 auto;
-  }
-  .bml-code-preview {
-    margin: 0 12px 9px;
-    padding: 6px 8px;
-    background: var(--smg-bg-deep);
-    border: 1px solid var(--smg-border);
-    border-radius: 3px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    color: var(--smg-text-muted);
-    max-height: 54px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .bml-card-foot {
-    background: var(--smg-bar);
-    border-top: 1px solid var(--smg-border);
-    padding: 7px 12px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  label.field {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: 11px;
-    color: var(--smg-text-dim);
-    margin-bottom: 8px;
-  }
-  input[type="text"], textarea {
-    width: 100%;
-    background: var(--smg-bg-deep);
-    color: var(--smg-text);
-    border: 1px solid var(--smg-border-light);
-    border-radius: 3px;
-    padding: 6px 8px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
-  }
-  textarea { min-height: 110px; resize: vertical; }
-  .status-line {
-    font-size: 12px;
-    color: var(--smg-green);
+  button:hover, a.drag-link:hover { filter: brightness(1.08); }
+  #msg {
     min-height: 18px;
+    font-size: 12px;
+    color: #6fcf8b;
   }
 </style>
 </head>
 <body>
-
-<div class="p-navSticky">
-  <div class="p-nav-inner">
-    <div class="p-nav-brand">
-      <span>Smogon Bookmarklets</span>
-      <span class="tag">Smogon Dark</span>
+  <div class="box">
+    <div class="row">
+      <a id="drag-mods-dex" class="drag-link" draggable="true">Mods Dex</a>
+      <button id="copy-mods-dex" type="button">Copy</button>
     </div>
-    <div class="buttonGroup">
-      <button type="button" class="button--primary" id="btn-toggle-add">+ Add Bookmarklet</button>
-      <button type="button" id="btn-reset-defaults">Restore Defaults</button>
-    </div>
+    <div id="msg"></div>
   </div>
-</div>
-
-<div class="p-body">
-  <div class="block-container">
-    <div class="block-header">
-      <span>How to Install</span>
-      <span id="status-msg" class="status-line"></span>
-    </div>
-    <div class="block-body" style="font-size:13px;color:var(--smg-text-dim);">
-      1. Show your browser bookmarks bar (<strong style="color:var(--smg-text);">Ctrl+Shift+B</strong> / <strong style="color:var(--smg-text);">Cmd+Shift+B</strong>) and <strong style="color:var(--smg-gold);">drag any gold bookmarklet link</strong> onto the bar.<br />
-      2. Or click <strong style="color:var(--smg-text);">Copy Code</strong> and paste into a new bookmark's URL field, or click <strong style="color:var(--smg-text);">Run Here</strong> to test immediately on this page.
-    </div>
-  </div>
-
-  <div class="block-container" id="add-panel" style="display:none;">
-    <div class="block-header">
-      <span>Add Custom Bookmarklet</span>
-    </div>
-    <div class="block-body">
-      <label class="field">
-        <span>Name</span>
-        <input type="text" id="new-name" placeholder="e.g. Smogon Ballot Builder" />
-      </label>
-      <label class="field">
-        <span>Description</span>
-        <input type="text" id="new-desc" placeholder="Short note on what this bookmarklet does" />
-      </label>
-      <label class="field">
-        <span>Bookmarklet Code (javascript:...)</span>
-        <textarea id="new-code" placeholder="javascript:(function(){ ... })();"></textarea>
-      </label>
-      <div class="buttonGroup">
-        <button type="button" class="button--primary" id="btn-save-new">Save Bookmarklet</button>
-        <button type="button" id="btn-cancel-new">Cancel</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="bml-grid" class="bml-grid"></div>
-</div>
 
 <script>
-(function () {
-  const STORAGE_KEY = 'smg-bookmarklet-hub-v1';
+(() => {
+  const BOOKMARKLET = "javascript:(()=>{const ID=\"smg-dm-box\";const URL=\"https://raw.githubusercontent.com/charizard8888/Testing/refs/heads/main/dist/dex.min.json\";const DH2_API=\"https://api.github.com/repos/scoopapa/DH2/contents/data/mods\";const CACHE_NAME=\"smg-dm-cache-v1\";const OPEN_KEY=\"smg-dm-open-v1\";const STATE_KEY=\"smg-dm-state-v3\";const n=(s)=>String(s||\"\").toLowerCase().replace(/[^a-z0-9]/g,\"\");const h=(s)=>String(s||\"\").replace(/[&<>\"']/g,(c)=>({\"&\":\"&amp;\",\"<\":\"&lt;\",\">\":\"&gt;\",'\"':\"&quot;\",\"'\":\"&#39;\"})[c]);const capWord=(s)=>String(s||\"\").replace(/[-_]+/g,\" \").replace(/\\b\\w/g,(c)=>c.toUpperCase());function setOpenFlag(v){try{localStorage.setItem(OPEN_KEY,v?\"1\":\"0\");}catch(e){window.__smgDmOpen=!!v;}}function getOpenFlag(){try{const r=localStorage.getItem(OPEN_KEY);if(r!==null)return r===\"1\";}catch(e){}return !!window.__smgDmOpen;}function saveState(patch){const prev=loadState();const next=Object.assign({},prev,patch||{});window.__smgDmStateMem=next;try{localStorage.setItem(STATE_KEY,JSON.stringify(next));}catch(e){}return next;}function loadState(){const def={q:\"\",m:\"\",left:null,top:null,min:false};try{const raw=localStorage.getItem(STATE_KEY);if(raw){const p=JSON.parse(raw);if(p&&typeof p===\"object\")return Object.assign({},def,{q:String(p.q||\"\"),m:String(p.m||\"\"),left:typeof p.left===\"number\"?p.left:null,top:typeof p.top===\"number\"?p.top:null,min:Boolean(p.min)});}}catch(e){}return Object.assign({},def,window.__smgDmStateMem||{});}function boot(){if(document.getElementById(ID))return;setOpenFlag(true);const TYPES=new Set([\"bug\",\"dark\",\"dragon\",\"electric\",\"fairy\",\"fighting\",\"fire\",\"flying\",\"ghost\",\"grass\",\"ground\",\"ice\",\"normal\",\"poison\",\"psychic\",\"rock\",\"steel\",\"stellar\",\"water\"]);const CAT_NAMES={physical:\"Physical\",special:\"Special\",status:\"Status\"};const STD_CAT={airslash:\"special\",aerialace:\"physical\",uturn:\"physical\",voltswitch:\"special\",flipturn:\"physical\",knockoff:\"physical\",closecombat:\"physical\",earthquake:\"physical\",dracometeor:\"special\",moonblast:\"special\",icebeam:\"special\",thunderbolt:\"special\",flamethrower:\"special\",fireblast:\"special\",hydropump:\"special\",scald:\"special\",shadowball:\"special\",darkpulse:\"special\",sludgebomb:\"special\",sludgewave:\"special\",psychic:\"special\",psyshock:\"special\",earthpower:\"special\",flashcannon:\"special\",dazzlinggleam:\"special\",hurricane:\"special\",leafstorm:\"special\",gigadrain:\"special\",energyball:\"special\",powerwhip:\"physical\",ironhead:\"physical\",bulletpunch:\"physical\",machpunch:\"physical\",suckerpunch:\"physical\",aquajet:\"physical\",iceshard:\"physical\",extremespeed:\"physical\",flareblitz:\"physical\",wavecrash:\"physical\",stoneedge:\"physical\",rockslide:\"physical\",poisonjab:\"physical\",crunch:\"physical\",nightslash:\"physical\",leafblade:\"physical\",sacredsword:\"physical\",rapidspin:\"physical\",diamondstorm:\"physical\",swordsdance:\"status\",nastyplot:\"status\",calmmind:\"status\",dragondance:\"status\",bulkup:\"status\",willowisp:\"status\",thunderwave:\"status\",toxic:\"status\",stealthrock:\"status\",spikes:\"status\",toxicspikes:\"status\",defog:\"status\",roost:\"status\",recover:\"status\",slackoff:\"status\",synthesis:\"status\",protect:\"status\",substitute:\"status\",taunt:\"status\",encore:\"status\",trick:\"status\",partingshot:\"status\",yawn:\"status\",wish:\"status\"};const initSt=loadState();let isMin=Boolean(initSt.min);const b=document.createElement(\"div\");b.id=ID;const posCss=(typeof initSt.left===\"number\"&&typeof initSt.top===\"number\")?`left:${Math.max(0,initSt.left)}px;top:${Math.max(0,initSt.top)}px;right:auto;`:`top:56px;right:16px;`;b.style.cssText=`position:fixed;${posCss}width:360px;max-width:95vw;max-height:84vh;display:flex;flex-direction:column;z-index:2147483647;background:#22262e;color:#e2e6ed;border:1px solid #383f4d;border-radius:4px;font-family:monospace;font-size:12px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,0.55);`;b.innerHTML='<div id=\"dm-hdr\" style=\"background:#2b303a;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;color:#e6b85c;font-weight:700;border-bottom:1px solid #383f4d;cursor:move;user-select:none;\"><span>Pet Mods Dex</span><div style=\"display:flex;gap:4px;align-items:center;\"><button id=\"dm-min\" type=\"button\" title=\"Minimize / Restore\" style=\"background:#22262e;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:0 6px;cursor:pointer;\">'+(isMin?\"+\":\"_\")+'</button><button id=\"dm-ref\" type=\"button\" title=\"Force Refresh JSON\" style=\"background:#22262e;color:#9aa3b2;border:1px solid #464f60;border-radius:3px;padding:0 5px;cursor:pointer;\">↻</button><button id=\"dm-x\" type=\"button\" title=\"Close\" style=\"background:#22262e;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:0 6px;cursor:pointer;\">x</button></div></div><div id=\"dm-wrap\" style=\"display:'+(isMin?\"none\":\"flex\")+\';flex-direction:column;min-height:0;flex:1;\"><div style=\"padding:5px 8px;display:flex;gap:4px;background:#1e2127;border-bottom:1px solid #383f4d;\"><input id=\"dm-q\" type=\"text\" placeholder=\"Mon / Type / Abil / Stat / Move (E.G. Atk>=120)\" style=\"flex:1;min-width:0;background:#171a1f;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:4px 6px;\"><button id=\"dm-g\" type=\"button\" style=\"background:#2b303a;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:4px 8px;cursor:pointer;\">Find</button></div><div style=\"padding:5px 8px;display:flex;align-items:center;gap:5px;background:#1b1f26;border-bottom:1px solid #383f4d;position:relative;\"><label for=\"dm-m\" style=\"color:#9aa3b2;\">Mod:</label><input id=\"dm-m\" type=\"text\" autocomplete=\"off\" placeholder=\"All Mods (Type Mod Name)\" style=\"flex:1;min-width:0;background:#171a1f;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:3px 6px;\"><button id=\"dm-mclr\" type=\"button\" title=\"Clear Mod Filter\" style=\"background:#22262e;color:#9aa3b2;border:1px solid #464f60;border-radius:3px;padding:2px 6px;cursor:pointer;\">Clear</button><div id=\"dm-drop\" style=\"display:none;position:fixed;z-index:2147483647;background:#171a1f;border:1px solid #464f60;border-radius:3px;max-height:150px;overflow-y:auto;box-shadow:0 6px 18px rgba(0,0,0,0.6);\"></div></div><div id=\"dm-st\" style=\"padding:3px 8px;background:#1b1f26;color:#9aa3b2;border-bottom:1px solid #383f4d;\">Loading JSON...</div><div id=\"dm-o\" style=\"padding:7px 8px;overflow-y:auto;max-height:340px;\"></div></div>';(document.body||document.documentElement).appendChild(b);const hdr=b.querySelector(\"#dm-hdr\"),minBtn=b.querySelector(\"#dm-min\"),wrapEl=b.querySelector(\"#dm-wrap\"),mIn=b.querySelector(\"#dm-m\"),mClr=b.querySelector(\"#dm-mclr\"),qIn=b.querySelector(\"#dm-q\"),st=b.querySelector(\"#dm-st\"),out=b.querySelector(\"#dm-o\"),drop=b.querySelector(\"#dm-drop\");if(initSt.q)qIn.value=initSt.q;if(initSt.m)mIn.value=initSt.m;function applyMinState(){isMin=Boolean(isMin);wrapEl.style.display=isMin?\"none\":\"flex\";minBtn.textContent=isMin?\"+\":\"_\";if(isMin)drop.style.display=\"none\";saveState({min:isMin});}let dex=window.__smgDmDexMem||null,modList=window.__smgDmModList||[];let dropItems=[],dropIdx=-1;function allModNames(){const s=new Set();for(const x of Object.values((dex&&dex.mods)||{}))if(x&&x.modName)s.add(String(x.modName));for(const x of (dex&&dex.modNames)||[])if(x)s.add(String(x));for(const x of modList||[])if(x)s.add(String(x));return Array.from(s).sort((a,b)=>a.localeCompare(b));}function posDrop(){if(!drop||drop.style.display===\"none\"||isMin)return;const r=mIn.getBoundingClientRect();drop.style.left=r.left+\"px\";drop.style.top=(r.bottom+1)+\"px\";drop.style.width=r.width+\"px\";}function highlightDropRow(idx){const rows=drop.querySelectorAll(\"[data-idx]\");rows.forEach((el)=>{const active=Number(el.getAttribute(\"data-idx\"))===idx;el.style.background=active?\"#2b303a\":\"#171a1f\";el.style.color=active?\"#e6b85c\":\"#e2e6ed\";if(active)el.scrollIntoView({block:\"nearest\"});});}function pickDrop(nm){mIn.value=nm;drop.style.display=\"none\";dropIdx=-1;saveState({q:qIn.value,m:nm});run();}function renderDrop(resetIdx){if(isMin){drop.style.display=\"none\";return;}if(resetIdx!==false)dropIdx=-1;const q=n(mIn.value);dropItems=allModNames().filter((x)=>!q||n(x).includes(q)).slice(0,40);if(!dropItems.length){drop.style.display=\"none\";dropIdx=-1;return;}drop.innerHTML=\"\";dropItems.forEach((nm,idx)=>{const row=document.createElement(\"div\");row.textContent=nm;row.setAttribute(\"data-idx\",String(idx));row.style.cssText=\"padding:5px 7px;cursor:pointer;color:#e2e6ed;background:#171a1f;border-bottom:1px solid #2b303a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\";row.onmouseenter=()=>{dropIdx=idx;highlightDropRow(dropIdx);};row.onmousedown=(e)=>{e.preventDefault();pickDrop(nm);};drop.appendChild(row);});drop.style.display=\"block\";posDrop();}let dr=false,dx=0,dy=0,dragRaf=0;function onDown(e){if(e.target.closest(\"button\"))return;dr=true;const r=b.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;b.style.right=\"auto\";b.style.left=r.left+\"px\";b.style.top=r.top+\"px\";e.preventDefault();}function onMove(e){if(!dr)return;if(dragRaf)cancelAnimationFrame(dragRaf);const cx=e.clientX,cy=e.clientY;dragRaf=requestAnimationFrame(()=>{if(!dr)return;const maxX=Math.max(0,window.innerWidth-b.offsetWidth);const maxY=Math.max(0,window.innerHeight-b.offsetHeight);const nl=Math.min(maxX,Math.max(0,cx-dx));const nt=Math.min(maxY,Math.max(0,cy-dy));b.style.left=nl+\"px\";b.style.top=nt+\"px\";saveState({left:nl,top:nt});posDrop();});}function onUp(){if(!dr)return;dr=false;if(dragRaf){cancelAnimationFrame(dragRaf);dragRaf=0;}const r=b.getBoundingClientRect();saveState({left:r.left,top:r.top});}hdr.addEventListener(\"mousedown\",onDown);document.addEventListener(\"mousemove\",onMove);document.addEventListener(\"mouseup\",onUp);function typeIcon(t){const low=String(t||\"\").toLowerCase().trim();if(!TYPES.has(low))return`<span>${h(t)}</span>`;const cap=low.charAt(0).toUpperCase()+low.slice(1);return`<img src=\"https://play.pokemonshowdown.com/sprites/types/${cap}.png\" alt=\"${cap}\" title=\"${cap}\" style=\"width:32px;height:14px;vertical-align:middle;margin-right:3px;image-rendering:pixelated;\">`;}function catIcon(c){const cap=CAT_NAMES[c]||\"Status\";return`<img src=\"https://play.pokemonshowdown.com/sprites/categories/${cap}.png\" alt=\"${cap}\" title=\"${cap}\" style=\"width:32px;height:14px;vertical-align:middle;margin-right:4px;image-rendering:pixelated;\">`;}function findHit(obj,q){if(!obj)return null;const k=n(q);if(!k)return null;for(const[ek,v]of Object.entries(obj))if(n(ek)===k)return{k:ek,v};for(const[ek,v]of Object.entries(obj))if(n(ek).includes(k)||n(v&&v.n).includes(k))return{k:ek,v};return null;}function matchModName(rawMod){const km=n(rawMod);if(!km)return null;const mods=Object.values((dex&&dex.mods)||{});for(const x of mods)if(x&&n(x.modName)===km)return x;for(const x of mods)if(x&&n(x.modName).startsWith(km))return x;for(const x of mods)if(x&&n(x.modName).includes(km))return x;return null;}function parseInlineMod(rawQ){const s=String(rawQ||\"\").trim();if(!s)return{q:\"\",modOverride:null};const colonIdx=s.indexOf(\":\");if(colonIdx>0){const left=s.slice(0,colonIdx).trim(),right=s.slice(colonIdx+1).trim();const rMod=matchModName(right);if(rMod)return{q:left,modOverride:rMod};const lMod=matchModName(left);if(lMod)return{q:right,modOverride:lMod};}const parts=s.split(/\\s+/).filter(Boolean);if(parts.length>=2){const lastMod=matchModName(parts[parts.length-1]);if(lastMod)return{q:parts.slice(0,-1).join(\" \"),modOverride:lastMod};const firstMod=matchModName(parts[0]);if(firstMod)return{q:parts.slice(1).join(\" \"),modOverride:firstMod};}return{q:s,modOverride:null};}const STAT_ALIAS={hp:\"hp\",atk:\"atk\",attack:\"atk\",def:\"def\",defense:\"def\",spa:\"spa\",spatk:\"spa\",specialattack:\"spa\",spd:\"spd\",spdef:\"spd\",specialdefense:\"spd\",spe:\"spe\",speed:\"spe\",bst:\"bst\"};function cmpNum(val,op,num){if(typeof val!==\"number\"||isNaN(val))return false;if(op===\">=\")return val>=num;if(op===\"<=\")return val<=num;if(op===\">\")return val>num;if(op===\"<\")return val<num;if(op===\"=\")return val===num;return false;}function parseThresholdExpr(expr){const m=String(expr||\"\").trim().match(/^([a-z]+)\\s*(>=|<=|>|<|=)\\s*(\\d+)$/i);if(!m)return null;const key=n(m[1]);const op=m[2];const val=Number(m[3]);if(STAT_ALIAS[key])return{kind:\"stat\",stat:STAT_ALIAS[key],op,val};if(key===\"bp\"||key===\"basepower\"||key===\"power\")return{kind:\"moveStat\",field:\"bp\",op,val};if(key===\"acc\"||key===\"accuracy\")return{kind:\"moveStat\",field:\"acc\",op,val};if(key===\"pp\")return{kind:\"moveStat\",field:\"pp\",op,val};return null;}function getMonStatVal(mon,statKey){const s=mon&&mon.s;if(!s)return null;if(statKey===\"bst\")return(Number(s.hp)||0)+(Number(s.atk)||0)+(Number(s.def)||0)+(Number(s.spa)||0)+(Number(s.spd)||0)+(Number(s.spe)||0);return typeof s[statKey]===\"number\"?s[statKey]:null;}function monMatchesThreshold(mon,th){if(!th||th.kind!==\"stat\")return false;return cmpNum(getMonStatVal(mon,th.stat),th.op,th.val);}function moveMatchesThreshold(mvObj,th){if(!th||th.kind!==\"moveStat\"||!mvObj)return false;const raw=mvObj[th.field];if(th.field===\"acc\"&&raw===true)return cmpNum(100,th.op,th.val);return cmpNum(raw,th.op,th.val);}function monHasType(mon,tSlug){const ts=(mon&&Array.isArray(mon.t)?mon.t:[]).map((x)=>n(x));return ts.includes(tSlug);}function monHasAbility(mon,abQuery){const ka=n(abQuery);if(!ka)return false;return(mon&&Array.isArray(mon.a)?mon.a:[]).some((x)=>n(x).includes(ka));}function getMoveCat(mk,dmObj,sdMoves){if(dmObj&&dmObj.c){const c=String(dmObj.c).toLowerCase();if(CAT_NAMES[c])return c;}const cm=sdMoves&&sdMoves.catMap?sdMoves.catMap:null;if(cm){const c=String(cm[mk]||cm[capWord(mk)]||\"\").toLowerCase();if(CAT_NAMES[c])return c;}return STD_CAT[mk]||\"status\";}function getMoveName(mk,dmObj,sdMoves){if(dmObj&&dmObj.n)return String(dmObj.n);const nm=sdMoves&&sdMoves.nameMap?(sdMoves.nameMap[mk]||sdMoves.nameMap[capWord(mk)]):null;return nm?String(nm):capWord(mk);}function getMoveBp(mk,dmObj,sdMoves){if(dmObj&&typeof dmObj.bp===\"number\")return dmObj.bp;const bm=sdMoves&&(sdMoves.bpMap||sdMoves.basePowerMap);if(bm&&typeof bm[mk]===\"number\")return bm[mk];return 0;}function getMoveType(mk,dmObj,sdMoves){if(dmObj&&dmObj.t)return String(dmObj.t).toLowerCase().trim();const tm=sdMoves&&(sdMoves.typeMap||sdMoves.typesMap);if(tm&&tm[mk])return String(tm[mk]).toLowerCase().trim();return\"\";}function fmtStatLine(v){if(!v)return\"\";const bp=(typeof v.bp===\"number\"&&v.bp>0)?`${v.bp} BP`:\"— BP\";const acc=(v.acc===true)?\"∞ Acc\":((typeof v.acc===\"number\")?`${v.acc}% Acc`:(v.acc?`${v.acc} Acc`:\"— Acc\"));const pp=(typeof v.pp===\"number\")?`${v.pp} PP`:\"— PP\";return`${bp} / ${acc} / ${pp}`;}function customMoveCard(mName,dmObj,cat){const c=(dmObj&&dmObj.c&&CAT_NAMES[String(dmObj.c).toLowerCase()])?String(dmObj.c).toLowerCase():cat;const tv=dmObj&&dmObj.t?typeIcon(dmObj.t):\"\";const sl=fmtStatLine(dmObj);const sd=dmObj&&dmObj.d?`<div style=\"margin-top:3px;color:#cfd6e0;\">${h(dmObj.d)}</div>`:\"\" ;return`<div style=\"margin-top:5px;padding:5px 7px;background:#1e2127;border:1px solid #383f4d;border-radius:3px;\"><div style=\"display:flex;align-items:center;gap:5px;flex-wrap:wrap;\"><span style=\"color:#e6b85c;font-weight:700;\">${h(mName)}</span>${tv}${catIcon(c)}</div><div style=\"margin-top:2px;color:#cfd6e0;\">${h(sl)}</div>${sd}</div>`;}function getGroupedMoves(modObj,hitKey,monObj){const ls=modObj&&modObj.learnsets?modObj.learnsets:{};const dmMap=modObj&&modObj.dmMoves?modObj.dmMoves:{};const sdMoves=dex&&dex.sdMoves?dex.sdMoves:null;const monTypes=new Set((monObj&&Array.isArray(monObj.t)?monObj.t:[]).map((x)=>String(x||\"\").toLowerCase().trim()).filter(Boolean));const keys=[];const seen=new Set();function addFrom(slug){const nk=n(slug);if(!nk)return;const list=ls[nk]||ls[slug];if(!Array.isArray(list))return;for(const mv of list){const mk=n(mv);if(mk&&!seen.has(mk)){seen.add(mk);keys.push(mk);}}}addFrom(hitKey);if(monObj&&monObj.bs)addFrom(monObj.bs);if(monObj&&monObj.pv)addFrom(monObj.pv);const baseSlug=n(hitKey).replace(/(mega|alola|galar|hisui|paldea|therian|origin|primal)$/i,\"\");if(baseSlug&&baseSlug!==n(hitKey))addFrom(baseSlug);const groups={physical:[],special:[],status:[]};const customCards=[];const seenCustom=new Set();for(const mk of keys){const dmHit=findHit(dmMap,mk);const dmObj=dmHit?dmHit.v:null;const mName=getMoveName(mk,dmObj,sdMoves);const cat=getMoveCat(mk,dmObj,sdMoves);const bp=getMoveBp(mk,dmObj,sdMoves);const mt=getMoveType(mk,dmObj,sdMoves);const stab=(cat!==\"status\"&&bp>0&&mt&&monTypes.has(mt))?1:0;groups[cat].push({name:mName,stab,bp});if(dmObj){const ck=n(dmHit.k)||mk;if(!seenCustom.has(ck)){seenCustom.add(ck);customCards.push(customMoveCard(mName,dmObj,cat));}}}[\"physical\",\"special\",\"status\"].forEach((ck)=>{groups[ck].sort((a,b)=>{if(b.stab!==a.stab)return b.stab-a.stab;if(b.bp!==a.bp)return b.bp-a.bp;return a.name.localeCompare(b.name);});groups[ck]=groups[ck].map((x)=>h(x.name));});return{total:keys.length,groups,customCards};}function abilNotes(modObj,abils){if(!Array.isArray(abils)||!abils.length)return\"\";const abMap=modObj&&modObj.abilities?modObj.abilities:null;if(!abMap)return\"\";const out=[];const seen=new Set();for(const ab of abils){const hit=findHit(abMap,ab);if(!hit||!hit.v)continue;const k=n(hit.k);if(seen.has(k))continue;seen.add(k);const abName=hit.v.n||ab;const abDesc=hit.v.d||\"\";if(abDesc)out.push(`<div style=\"margin-top:4px;color:#cfd6e0;\"><b>${h(abName)}:</b> ${h(abDesc)}</div>`);}return out.join(\"\");}function statsTable(s){if(!s)return\"\";const bst=s.hp+s.atk+s.def+s.spa+s.spd+s.spe;return`<table style=\"border-collapse:collapse;margin-top:3px;font-size:12px;\"><tr style=\"color:#9aa3b2;\"><td style=\"padding:0 5px 0 0;\">HP</td><td style=\"padding:0 5px;\">Atk</td><td style=\"padding:0 5px;\">Def</td><td style=\"padding:0 5px;\">SpA</td><td style=\"padding:0 5px;\">SpD</td><td style=\"padding:0 5px;\">Spe</td><td style=\"padding:0 0 0 6px;color:#e6b85c;\">BST</td></tr><tr style=\"font-weight:700;color:#e2e6ed;\"><td style=\"padding:0 5px 0 0;\">${s.hp}</td><td style=\"padding:0 5px;\">${s.atk}</td><td style=\"padding:0 5px;\">${s.def}</td><td style=\"padding:0 5px;\">${s.spa}</td><td style=\"padding:0 5px;\">${s.spd}</td><td style=\"padding:0 5px;\">${s.spe}</td><td style=\"padding:0 0 0 6px;font-weight:400;color:#9aa3b2;\">${bst}</td></tr></table>`;}function cardMon(mn,hit,modObj){const m=hit.v||{},sp=modObj&&modObj.spritesFront?modObj.spritesFront:{},u=(sp[hit.k]&&sp[hit.k][0])||\"\";const typesHtml=(m.t||[]).map(typeIcon).join(\" \");const {total,groups,customCards}=getGroupedMoves(modObj,hit.k,m);const secs=[];if(customCards.length)secs.push(`<div style=\"margin-bottom:8px;\"><div style=\"color:#e6b85c;font-weight:700;\">Custom Moves (${customCards.length})</div>${customCards.join(\"\")}</div>`);if(groups.physical.length)secs.push(`<div style=\"margin-bottom:8px;\"><div style=\"display:flex;align-items:center;margin-bottom:2px;font-weight:700;\">${catIcon(\"physical\")}<span>(${groups.physical.length})</span></div><div style=\"color:#cfd6e0;\">${groups.physical.join(\", \")}</div></div><br>`);if(groups.special.length)secs.push(`<div style=\"margin-bottom:8px;\"><div style=\"display:flex;align-items:center;margin-bottom:2px;font-weight:700;\">${catIcon(\"special\")}<span>(${groups.special.length})</span></div><div style=\"color:#cfd6e0;\">${groups.special.join(\", \")}</div></div><br>`);if(groups.status.length)secs.push(`<div style=\"margin-bottom:${customCards.length?8:0}px;\"><div style=\"display:flex;align-items:center;margin-bottom:2px;font-weight:700;\">${catIcon(\"status\")}<span>(${groups.status.length})</span></div><div style=\"color:#cfd6e0;\">${groups.status.join(\", \")}</div></div>`);const mvTxt=total?`<details style=\"margin-top:6px;background:#111419;border:1px solid #383f4d;border-radius:3px;\"><summary style=\"cursor:pointer;padding:4px 7px;background:#2b303a;color:#e6b85c;font-weight:700;\">Moves (${total})</summary><div style=\"padding:6px 7px;\">${secs.join(\"\")}</div></details>`:\"\" ;return`<div style=\"margin-bottom:7px;padding:6px;background:#171a1f;border:1px solid #383f4d;border-radius:3px;\"><table style=\"width:100%;border-collapse:collapse;\"><tr><td style=\"width:88px;vertical-align:top;padding:0 8px 2px 0;\">${u?`<img src=\"${h(u)}\" style=\"max-width:84px;height:auto;image-rendering:pixelated;display:block;\">`:\"\"}</td><td style=\"vertical-align:top;\"><div style=\"font-weight:700;\"><span style=\"color:#e6b85c;\">${h(m.n||hit.k)}</span> <span style=\"color:#9aa3b2;font-weight:400;\">(${h(mn)})</span></div>${typesHtml?`<div style=\"margin-top:2px;\">${typesHtml}</div>`:\"\"}<div style=\"margin-top:2px;color:#e2e6ed;\">${h((m.a||[]).join(\", \"))}</div>${statsTable(m.s)}</td></tr></table>${abilNotes(modObj,m.a)}${m.d?`<div style=\"color:#cfd6e0;margin-top:4px;\">${h(m.d)}</div>`:\"\"} ${mvTxt}</div>`;}function cardEnt(lbl,mn,hit){const v=hit.v||{};const cat=(v.c&&CAT_NAMES[String(v.c).toLowerCase()])?String(v.c).toLowerCase():\"\";const badges=`${v.t?typeIcon(v.t):\"\"}${cat?catIcon(cat):\"\"}`;const stats=(lbl===\"Move\"&&(v.bp!==undefined||v.acc!==undefined||v.pp!==undefined))?`<div style=\"margin-top:2px;color:#b8c2d1;\">${h(fmtStatLine(v))}</div>`:\"\" ;return`<div style=\"margin-bottom:7px;padding:6px;background:#171a1f;border:1px solid #383f4d;border-radius:3px;\"><div style=\"color:#9aa3b2;\">${h(lbl)} • ${h(mn)}</div><div style=\"display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:1px;\"><span style=\"color:#e6b85c;font-weight:700;\">${h(v.n||hit.k)}</span>${badges}</div>${stats}<div style=\"color:#cfd6e0;margin-top:3px;\">${h(v.d||\"\")}</div></div>`;}function run(overrideQ){if(typeof overrideQ===\"string\")qIn.value=overrideQ;const rawQ=qIn.value.trim();saveState({q:rawQ,m:mIn.value});if(!rawQ)return;if(!dex){st.textContent=\"Loading JSON...\";return;}const parsed=parseInlineMod(rawQ);const q=(parsed.q||rawQ).trim();const mf=parsed.modOverride?n(parsed.modOverride.modName):n(mIn.value);const mods=Object.values(dex.mods||{}).filter((x)=>!mf||n(x.modName).includes(mf));const res=[];const ql=q.toLowerCase();const th=parseThresholdExpr(q);const typeMatch=ql.match(/^(?:type|t)\\s*:\\s*([a-z]+)$/i);const abilMatch=ql.match(/^(?:ab|abil|ability)\\s*:\\s*(.+)$/i);const bareType=TYPES.has(n(q))?n(q):null;for(const x of mods){const mn=x.modName||\"mod\";if(th){if(th.kind===\"stat\"){for(const[ek,v]of Object.entries(x.mons||{}))if(monMatchesThreshold(v,th))res.push(cardMon(mn,{k:ek,v},x));}else if(th.kind===\"moveStat\"){for(const[ek,v]of Object.entries(x.dmMoves||{}))if(moveMatchesThreshold(v,th))res.push(cardEnt(\"Move\",mn,{k:ek,v},x));}}else if(typeMatch){const ts=n(typeMatch[1]);for(const[ek,v]of Object.entries(x.mons||{}))if(monHasType(v,ts))res.push(cardMon(mn,{k:ek,v},x));}else if(abilMatch){const aq=abilMatch[1].trim();for(const[ek,v]of Object.entries(x.mons||{}))if(monHasAbility(v,aq))res.push(cardMon(mn,{k:ek,v},x));const ah=findHit(x.abilities,aq);if(ah)res.push(cardEnt(\"Ability\",mn,ah));}else{const mh=findHit(x.mons,q),vh=findHit(x.dmMoves,q),ih=findHit(x.items,q),ah=findHit(x.abilities,q);if(mh)res.push(cardMon(mn,mh,x));if(vh)res.push(cardEnt(\"Move\",mn,vh));if(ih)res.push(cardEnt(\"Item\",mn,ih));if(ah)res.push(cardEnt(\"Ability\",mn,ah));if(!mh&&bareType){for(const[ek,v]of Object.entries(x.mons||{}))if(monHasType(v,bareType))res.push(cardMon(mn,{k:ek,v},x));}if(!mh&&!ah){for(const[ek,v]of Object.entries(x.mons||{}))if(monHasAbility(v,q))res.push(cardMon(mn,{k:ek,v},x));}}}out.innerHTML=res.length?res.join(\"\"):`<div style=\"color:#9aa3b2;\">No match for \"${h(rawQ)}\".</div>`;st.textContent=`Ready (${res.length} match${res.length===1?\"\":\"es\"})`;}function onEnter(e){if(e.key===\"Enter\"){e.preventDefault();drop.style.display=\"none\";dropIdx=-1;run();}}let selTimer=0;function onSel(){if(isMin)return;clearTimeout(selTimer);selTimer=setTimeout(()=>{try{const sel=window.getSelection();if(!sel||sel.isCollapsed||b.contains(sel.anchorNode))return;const txt=String(sel.toString()||\"\").trim().replace(/^:+|:+$/g,\"\");if(txt&&txt.length<=45)run(txt);}catch(e){}},30);}function onDocDown(e){if(e.target!==mIn&&!drop.contains(e.target)){drop.style.display=\"none\";dropIdx=-1;}}function ensureReappear(){if(getOpenFlag()&&!document.getElementById(ID))boot();}if(!window.__smgDmHistHooked){window.__smgDmHistHooked=true;const origPush=history.pushState;const origReplace=history.replaceState;history.pushState=function(){const r=origPush.apply(this,arguments);setTimeout(ensureReappear,50);return r;};history.replaceState=function(){const r=origReplace.apply(this,arguments);setTimeout(ensureReappear,50);return r;};}if(window.__smgDmWatch){try{window.__smgDmWatch.stop();}catch(e){}}const onNav=()=>setTimeout(ensureReappear,50);window.addEventListener(\"popstate\",onNav);window.addEventListener(\"hashchange\",onNav);window.addEventListener(\"pageshow\",onNav);const obs=new MutationObserver(()=>{if(getOpenFlag()&&!document.getElementById(ID)&&document.body)boot();});obs.observe(document.documentElement,{childList:true,subtree:false});window.__smgDmWatch={stop:()=>{window.removeEventListener(\"popstate\",onNav);window.removeEventListener(\"hashchange\",onNav);window.removeEventListener(\"pageshow\",onNav);obs.disconnect();}};document.addEventListener(\"selectionchange\",onSel);document.addEventListener(\"mousedown\",onDocDown);window.addEventListener(\"resize\",posDrop);window.__smgDmClean=()=>{clearTimeout(selTimer);dr=false;if(dragRaf){cancelAnimationFrame(dragRaf);dragRaf=0;}hdr.removeEventListener(\"mousedown\",onDown);document.removeEventListener(\"mousemove\",onMove);document.removeEventListener(\"mouseup\",onUp);document.removeEventListener(\"selectionchange\",onSel);document.removeEventListener(\"mousedown\",onDocDown);window.removeEventListener(\"resize\",posDrop);if(drop&&drop.parentNode)drop.remove();};minBtn.onclick=()=>{isMin=!isMin;applyMinState();};b.querySelector(\"#dm-x\").onclick=()=>{setOpenFlag(false);if(window.__smgDmWatch){window.__smgDmWatch.stop();window.__smgDmWatch=null;}if(window.__smgDmClean)window.__smgDmClean();b.remove();};b.querySelector(\"#dm-ref\").onclick=()=>loadDex(true);b.querySelector(\"#dm-g\").onclick=()=>{drop.style.display=\"none\";dropIdx=-1;run();};mClr.onclick=()=>{mIn.value=\"\";drop.style.display=\"none\";dropIdx=-1;saveState({q:qIn.value,m:\"\"});if(qIn.value.trim())run();};qIn.addEventListener(\"keydown\",onEnter);qIn.addEventListener(\"input\",()=>saveState({q:qIn.value,m:mIn.value}));mIn.addEventListener(\"keydown\",(e)=>{if(drop.style.display!==\"none\"&&dropItems.length){if(e.key===\"ArrowDown\"){e.preventDefault();dropIdx=(dropIdx+1)%dropItems.length;highlightDropRow(dropIdx);return;}if(e.key===\"ArrowUp\"){e.preventDefault();dropIdx=(dropIdx<=0?dropItems.length-1:dropIdx-1);highlightDropRow(dropIdx);return;}if(e.key===\"Enter\"&&dropIdx>=0&&dropItems[dropIdx]){e.preventDefault();pickDrop(dropItems[dropIdx]);return;}}if(e.key===\"Enter\"){e.preventDefault();drop.style.display=\"none\";dropIdx=-1;run();}});mIn.addEventListener(\"input\",()=>{saveState({q:qIn.value,m:mIn.value});renderDrop(true);});mIn.addEventListener(\"focus\",()=>renderDrop(true));mIn.addEventListener(\"blur\",()=>setTimeout(()=>{if(document.activeElement!==mIn&&!drop.matches(\":hover\")){drop.style.display=\"none\";dropIdx=-1;}},120));fetch(DH2_API).then((r)=>r.ok?r.json():[]).then((arr)=>{if(Array.isArray(arr)){modList=window.__smgDmModList=arr.filter((x)=>x&&x.type===\"dir\"&&x.name).map((x)=>String(x.name));if(drop.style.display===\"block\")renderDrop(false);}}).catch(()=>{});async function getCachedJson(){if(typeof caches!==\"undefined\"&&caches.open){try{const c=await caches.open(CACHE_NAME);const hit=await c.match(URL);if(hit)return await hit.json();}catch(e){}}return null;}async function saveCachedJson(resp){if(typeof caches!==\"undefined\"&&caches.open){try{const c=await caches.open(CACHE_NAME);await c.put(URL,resp.clone());}catch(e){}}}async function loadDex(force){if(!force&&dex){st.textContent=`Ready (${allModNames().length} mods)`;run();return;}if(!force){st.textContent=\"Checking cache...\";const cached=await getCachedJson();if(cached){dex=window.__smgDmDexMem=cached;st.textContent=`Ready (${allModNames().length} mods, cached)`;run();return;}}st.textContent=\"Downloading JSON...\";try{const r=await fetch(URL);if(!r.ok)throw new Error(\"HTTP \"+r.status);await saveCachedJson(r);st.textContent=\"Parsing JSON...\";const j=await r.json();dex=window.__smgDmDexMem=j;st.textContent=`Ready (${allModNames().length} mods)`;run();}catch(e){st.textContent=\"Error: \"+e.message;}}loadDex(false);}if(document.getElementById(ID)){setOpenFlag(false);if(window.__smgDmWatch){window.__smgDmWatch.stop();window.__smgDmWatch=null;}if(window.__smgDmClean)window.__smgDmClean();document.getElementById(ID).remove();return;}boot();})();";
 
-  const DEFAULT_BMLS = [
-    {
-      id: 'bml-ballot',
-      name: 'Smogon Voting Ballot',
-      desc: 'Highlight voting options text on a thread post, hit Load, pick ranked slots (#1, #2, #3 + SV), and copy clean voting BBCode.',
-      code: `javascript:(function(){const ID='smg-bl-box';if(document.getElementById(ID)){if(window.__smgBlCleanup)window.__smgBlCleanup();document.getElementById(ID).remove();return;}const MOD_TYPES=['Normal Slate','Open Slate','Random Tandem'];const box=document.createElement('div');box.id=ID;box.style.cssText='position:fixed;top:56px;right:20px;width:540px;max-width:95vw;max-height:86vh;overflow:auto;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:12px;font-family:monospace;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.45);';box.innerHTML='<div id="smg-bl-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:bold;color:#ffcc66;cursor:move;user-select:none;"><span>Smogon Voting Ballot</span><button id="smg-bl-close" type="button" style="background:#2b303a;color:#fff;border:1px solid #555;border-radius:3px;padding:1px 6px;cursor:pointer;">&#10005;</button></div><div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Mod Type:</div><select id="smg-bl-kind" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;margin-bottom:8px;">'+MOD_TYPES.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('')+'</select><div style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px;"><div style="flex:1;min-width:0;"><div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Highlight voting options text on page, then hit Load:</div><input id="smg-bl-raw" type="text" placeholder="Selected text loads on click..." style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:12px;"></div><button id="smg-bl-load" type="button" style="background:#243247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:3px;padding:6px 12px;font-family:monospace;font-weight:bold;cursor:pointer;">Load</button></div><div style="display:flex;gap:8px;margin-bottom:8px;"><div style="flex:1;"><div style="font-size:11px;color:#a8b2c0;margin-bottom:2px;">Max Picks:</div><input id="smg-bl-max" type="text" value="3" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:4px 7px;font-family:monospace;font-size:12px;"></div><div style="flex:1;"><div style="font-size:11px;color:#a8b2c0;margin-bottom:2px;">Weights:</div><input id="smg-bl-w" type="text" value="3, 2, 1" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:4px 7px;font-family:monospace;font-size:12px;"></div></div><div id="smg-bl-cats" style="max-height:260px;overflow:auto;margin-bottom:8px;border:1px solid #2e3542;border-radius:4px;padding:8px;background:#111419;"><div style="color:#8b96a6;font-size:11px;">Select voting options text on page and click Load.</div></div><textarea id="smg-bl-out" rows="4" readonly placeholder="Ballot BBCode..." style="width:100%;box-sizing:border-box;background:#0b0d10;color:#e6edf3;border:1px solid #363d49;border-radius:4px;padding:6px 8px;font-family:monospace;font-size:11px;resize:vertical;margin-bottom:8px;"></textarea><div style="display:flex;gap:6px;"><button id="smg-bl-copy" type="button" style="flex:1;background:#1f3b2c;color:#9ff2b5;border:1px solid #6fcf8b;border-radius:3px;padding:6px 8px;font-family:monospace;font-weight:bold;cursor:pointer;">Copy Ballot BBCode</button><button id="smg-bl-clr" type="button" style="background:#382424;color:#f0b8b8;border:1px solid #754545;border-radius:3px;padding:6px 10px;font-family:monospace;cursor:pointer;">Clear</button></div>';document.body.appendChild(box);const kindSel=document.getElementById('smg-bl-kind');const rawInp=document.getElementById('smg-bl-raw');const maxInp=document.getElementById('smg-bl-max');const catsWrap=document.getElementById('smg-bl-cats');const outTa=document.getElementById('smg-bl-out');const closeBtn=document.getElementById('smg-bl-close');let lastSel='';function onSel(){const s=window.getSelection();if(s&&!s.isCollapsed&&!box.contains(s.anchorNode)){const t=String(s.toString()||'').trim();if(t)lastSel=t;}}document.addEventListener('selectionchange',onSel);document.addEventListener('mouseup',onSel);window.__smgBlCleanup=function(){document.removeEventListener('selectionchange',onSel);};closeBtn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();window.__smgBlCleanup();box.remove();});let groups=[];let votes={};function parseOpts(txt,mode){const lines=String(txt||'').replace(/\r\n/g,'\n').split('\n').map(function(l){return l.trim();}).filter(Boolean).filter(function(l){return !/^voting\s*options$/i.test(l)&&!/^(?:\d+\s*)?(?:hours?|hrs?|days?)\s+(?:left\s+)?to\s+vote\.?$/i.test(l);});const out=[];if(/^normal\s*slate$/i.test(mode)){lines.forEach(function(ln,i){const m=ln.match(/^([^:]{1,60})\s*:\s*(.+)$/);if(m){out.push({id:'g-'+i,title:m[1].trim(),opts:m[2].split(',').map(function(x){return x.trim();}).filter(Boolean)});}});}else{const flat=[];lines.forEach(function(ln){const sp=[];const re=/:([a-z0-9_/-]+):/gi;let sm;while((sm=re.exec(ln))!==null){const p=sm[1].split('/').pop();if(p)sp.push(p);}if(sp.length)sp.forEach(function(x){flat.push(x);});else ln.replace(/^[^:]{1,50}\s*:\s*/,'').split(',').forEach(function(x){if(x.trim())flat.push(x.trim());});});if(flat.length)out.push({id:'g-0',title:mode,opts:Array.from(new Set(flat))});}return out;}function render(){const maxP=Math.max(1,parseInt(maxInp.value,10)||3);const isCat=/^normal\s*slate$/i.test(kindSel.value);catsWrap.innerHTML='';const bb=[];groups.forEach(function(g){if(!votes[g.id])votes[g.id]=[];const picks=votes[g.id];const sec=document.createElement('div');sec.style.cssText='margin-bottom:8px;';sec.innerHTML='<div style="font-weight:bold;color:#ffcc66;margin-bottom:4px;">'+g.title+'</div>';g.opts.forEach(function(opt){const idx=picks.indexOf(opt);const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;gap:6px;';const span=document.createElement('span');span.textContent=opt;span.style.color=idx!==-1?'#9ff2b5':'#e6edf3';row.appendChild(span);const bw=document.createElement('div');bw.style.display='flex';bw.style.gap='3px;';for(let r=0;r<maxP;r++){const b=document.createElement('button');b.type='button';const act=idx===r;b.textContent=maxP===1?(act?'✓':'Vote'):('#'+(r+1));b.style.cssText='font-family:monospace;font-size:10px;padding:2px 6px;border-radius:3px;cursor:pointer;border:1px solid '+(act?'#6fcf8b':'#3d4552')+';background:'+(act?'#1f3b2c':'#181c23')+';color:'+(act?'#9ff2b5':'#b8c2d1')+';';b.onclick=function(){const pos=picks.indexOf(opt);if(pos!==-1)picks.splice(pos,1);if(pos!==r)picks.splice(Math.min(r,picks.length),0,opt);if(picks.length>maxP)picks.length=maxP;render();};bw.appendChild(b);}row.appendChild(bw);sec.appendChild(row);});if(picks.length){if(isCat)bb.push('[B]'+g.title+':[/B] '+picks.join(', '));else picks.forEach(function(p){bb.push(p);});}catsWrap.appendChild(sec);});outTa.value=bb.join('\n');}document.getElementById('smg-bl-load').onclick=function(){const s=window.getSelection();const curSel=(s&&!s.isCollapsed&&!box.contains(s.anchorNode))?String(s.toString()||'').trim():'';const txt=curSel||lastSel||rawInp.value.trim();if(!txt)return;rawInp.value=txt;groups=parseOpts(txt,kindSel.value);votes={};render();};document.getElementById('smg-bl-clr').onclick=function(){votes={};render();};document.getElementById('smg-bl-copy').onclick=function(){const t=outTa.value.trim();if(!t)return;const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();};})();`
-    },
-    {
-      id: 'bml-quickjump',
-      name: 'Thread Quick-Jump Bar',
-      desc: 'Floating jump controls to go straight to the first post, last post, or reply box on any Smogon thread.',
-      code: `javascript:(function(){const ID='smg-qj-bar';const old=document.getElementById(ID);if(old){old.remove();return;}const d=document.createElement('div');d.id=ID;d.style.cssText='position:fixed;bottom:20px;left:20px;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:6px 8px;font-family:monospace;font-size:11px;display:flex;gap:6px;align-items:center;box-shadow:0 6px 18px rgba(0,0,0,0.45);';const arts=Array.from(document.querySelectorAll('article.message.js-post,article.js-post,article[id^="js-post-"]'));function mk(lbl,fn){const b=document.createElement('button');b.type='button';b.textContent=lbl;b.style.cssText='background:#2b303a;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:3px 7px;font-family:monospace;font-size:11px;cursor:pointer;';b.onclick=fn;d.appendChild(b);}mk('Top',function(){window.scrollTo({top:0,behavior:'smooth'});});if(arts.length){mk('First Post',function(){arts[0].scrollIntoView({behavior:'smooth'});});mk('Last Post',function(){arts[arts.length-1].scrollIntoView({behavior:'smooth'});});}const ed=document.querySelector('#reply-editor,.js-quickReply');if(ed)mk('Reply',function(){ed.scrollIntoView({behavior:'smooth'});});mk('✕',function(){d.remove();});document.body.appendChild(d);})();`
-    },
-    {
-      id: 'bml-clean-bb',
-      name: 'Clean Post Text Copier',
-      desc: 'Click any post body to copy its text with quotes stripped and spoilers/sprites preserved cleanly.',
-      code: `javascript:(function(){const ID='smg-cc-box';const old=document.getElementById(ID);if(old){if(window.__smgCcClean)window.__smgCcClean();old.remove();return;}const box=document.createElement('div');box.id=ID;box.style.cssText='position:fixed;top:64px;right:20px;width:280px;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:10px;font-family:monospace;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,0.45);';box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:bold;color:#ffcc66;"><span>Clean Post Copier</span><button id="smg-cc-x" type="button" style="background:#2b303a;color:#fff;border:1px solid #555;border-radius:3px;padding:0 6px;cursor:pointer;">&#10005;</button></div><div id="smg-cc-st" style="font-size:11px;color:#9bbce0;">Click any post body to copy its text.</div>';document.body.appendChild(box);function onClick(e){if(box.contains(e.target))return;const body=e.target.closest('.message-body,.bbWrapper');if(!body)return;const clone=body.cloneNode(true);clone.querySelectorAll('blockquote,.bbCodeBlock--quote,expand-link,collapse-link').forEach(function(x){x.remove();});clone.querySelectorAll('mini-sprite').forEach(function(ms){const tok=ms.getAttribute('sprite-token')||ms.textContent||'';ms.replaceWith(document.createTextNode(tok?(' :'+tok.replace(/^:+|:+$/g,'')+': '):''));});const txt=(clone.innerText||clone.textContent||'').replace(/\n{3,}/g,'\n\n').trim();const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(err){}ta.remove();document.getElementById('smg-cc-st').textContent='Copied post text ('+txt.length+' chars).';}document.addEventListener('click',onClick,true);window.__smgCcClean=function(){document.removeEventListener('click',onClick,true);};document.getElementById('smg-cc-x').onclick=function(){window.__smgCcClean();box.remove();};})();`
+  const dragLink = document.getElementById("drag-mods-dex");
+  const copyBtn = document.getElementById("copy-mods-dex");
+  const msg = document.getElementById("msg");
+
+  dragLink.href = BOOKMARKLET;
+
+  dragLink.addEventListener("dragstart", (e) => {
+    if (e.dataTransfer) {
+      e.dataTransfer.setData("text/uri-list", BOOKMARKLET);
+      e.dataTransfer.setData("text/plain", BOOKMARKLET);
     }
-  ];
+    msg.textContent = "Drop \"Mods Dex\" onto your bookmarks bar.";
+  });
 
-  const gridEl = document.getElementById('bml-grid');
-  const statusEl = document.getElementById('status-msg');
-  const addPanel = document.getElementById('add-panel');
-  const newNameInp = document.getElementById('new-name');
-  const newDescInp = document.getElementById('new-desc');
-  const newCodeTa = document.getElementById('new-code');
+  dragLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    msg.textContent = "Drag \"Mods Dex\" to your bookmarks bar.";
+  });
 
-  let items = loadItems();
-
-  function loadItems() {
+  copyBtn.addEventListener("click", async () => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length) return parsed;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(BOOKMARKLET);
+        msg.textContent = "Copied \"Mods Dex\".";
+        return;
       }
-    } catch (e) {}
-    return DEFAULT_BMLS.slice();
-  }
-
-  function saveItems() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-    } catch (e) {}
-  }
-
-  function setStatus(msg) {
-    statusEl.textContent = msg;
-    clearTimeout(setStatus._t);
-    setStatus._t = setTimeout(() => { statusEl.textContent = ''; }, 3500);
-  }
-
-  function copyCode(code, name) {
-    const ta = document.createElement('textarea');
-    ta.value = code;
+    } catch (_) {}
+    const ta = document.createElement("textarea");
+    ta.value = BOOKMARKLET;
     document.body.appendChild(ta);
     ta.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {}
-    ta.remove();
-    if (ok) {
-      setStatus('Copied "' + name + '" code.');
-      return;
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(code).then(() => setStatus('Copied "' + name + '" code.'));
-    }
-  }
-
-  function runBookmarklet(code, name) {
-    const clean = String(code || '').trim();
-    if (!clean.toLowerCase().startsWith('javascript:')) return;
     try {
-      // Execute IIFE body directly on current page
-      const fn = new Function(clean.slice('javascript:'.length));
-      fn();
-      setStatus('Ran "' + name + '" on this page.');
-    } catch (e) {
-      setStatus('Error running "' + name + '": ' + e.message);
+      document.execCommand("copy");
+      msg.textContent = "Copied \"Mods Dex\".";
+    } catch (_) {
+      msg.textContent = "Copy failed.";
     }
-  }
-
-  function render() {
-    gridEl.innerHTML = '';
-    items.forEach((item, idx) => {
-      const card = document.createElement('div');
-      card.className = 'bml-card';
-
-      const head = document.createElement('div');
-      head.className = 'bml-card-head';
-      head.innerHTML = '<span class="bml-title">' + escapeHtml(item.name) + '</span>';
-
-      const dragLink = document.createElement('a');
-      dragLink.className = 'bml-drag-link';
-      dragLink.href = item.code;
-      dragLink.textContent = '★ Drag to Bar';
-      dragLink.title = 'Drag this link to your browser bookmarks bar';
-      dragLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        setStatus('Drag "' + item.name + '" to your bookmarks bar, or click Run Here.');
-      });
-      head.appendChild(dragLink);
-
-      const desc = document.createElement('div');
-      desc.className = 'bml-desc';
-      desc.textContent = item.desc || '';
-
-      const preview = document.createElement('div');
-      preview.className = 'bml-code-preview';
-      preview.textContent = item.code;
-
-      const foot = document.createElement('div');
-      foot.className = 'bml-card-foot';
-
-      const leftBtns = document.createElement('div');
-      leftBtns.className = 'buttonGroup';
-
-      const runBtn = document.createElement('button');
-      runBtn.type = 'button';
-      runBtn.className = 'button--primary';
-      runBtn.textContent = 'Run Here';
-      runBtn.onclick = () => runBookmarklet(item.code, item.name);
-
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.textContent = 'Copy Code';
-      copyBtn.onclick = () => copyCode(item.code, item.name);
-
-      leftBtns.appendChild(runBtn);
-      leftBtns.appendChild(copyBtn);
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'button--danger';
-      delBtn.textContent = 'Delete';
-      delBtn.onclick = () => {
-        items.splice(idx, 1);
-        saveItems();
-        render();
-        setStatus('Deleted "' + item.name + '".');
-      };
-
-      foot.appendChild(leftBtns);
-      foot.appendChild(delBtn);
-
-      card.appendChild(head);
-      card.appendChild(desc);
-      card.appendChild(preview);
-      card.appendChild(foot);
-      gridEl.appendChild(card);
-    });
-  }
-
-  function escapeHtml(s) {
-    return String(s || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  document.getElementById('btn-toggle-add').onclick = () => {
-    addPanel.style.display = addPanel.style.display === 'none' ? 'block' : 'none';
-  };
-
-  document.getElementById('btn-cancel-new').onclick = () => {
-    addPanel.style.display = 'none';
-  };
-
-  document.getElementById('btn-save-new').onclick = () => {
-    const name = newNameInp.value.trim();
-    const desc = newDescInp.value.trim();
-    let code = newCodeTa.value.trim();
-    if (!name || !code) {
-      setStatus('Enter both a name and bookmarklet code.');
-      return;
-    }
-    if (!code.toLowerCase().startsWith('javascript:')) {
-      code = 'javascript:' + code;
-    }
-    items.unshift({
-      id: 'bml-' + Date.now(),
-      name,
-      desc,
-      code
-    });
-    saveItems();
-    render();
-    newNameInp.value = '';
-    newDescInp.value = '';
-    newCodeTa.value = '';
-    addPanel.style.display = 'none';
-    setStatus('Saved "' + name + '".');
-  };
-
-  document.getElementById('btn-reset-defaults').onclick = () => {
-    items = DEFAULT_BMLS.slice();
-    saveItems();
-    render();
-    setStatus('Restored default bookmarklets.');
-  };
-
-  render();
+    ta.remove();
+  });
 })();
 </script>
 </body>
