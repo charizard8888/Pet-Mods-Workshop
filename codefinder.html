@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PS &amp; Mods Code Finder</title>
+  <title>Universal Code Finder</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -39,6 +39,21 @@
       gap: 8px 10px;
       align-items: center;
     }
+    .search-label {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 540px;
+      min-width: 0;
+    }
+    .search-input-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 360px;
+      min-width: 0;
+    }
     label {
       font-size: 0.84rem;
       color: #ccc;
@@ -59,8 +74,9 @@
       border-color: #77b5fe;
     }
     input.main-search {
-      width: 760px;
-      max-width: 100%;
+      flex: 1 1 auto;
+      width: 100%;
+      min-width: 0;
     }
     .toolbar-row-break {
       flex-basis: 100%;
@@ -549,22 +565,47 @@
     }
     @media (max-width: 720px) {
       body { padding: 10px; }
-      .toolbar > label, .source-label { flex: 1 1 100%; min-width: 0; }
+      .toolbar { padding: 8px; gap: 8px; }
+      .search-label {
+        flex: 1 1 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .search-input-group {
+        width: 100%;
+        flex: 0 0 auto;
+        gap: 6px;
+      }
+      input.main-search {
+        font-size: 16px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
+      #fetchGitBtn {
+        flex: 0 0 auto;
+      }
+      .toolbar > label:not(.search-label), .source-label { flex: 1 1 100%; min-width: 0; }
       input.main-search, .source-ac-wrap, input.source-search { width: 100%; min-width: 0; flex: 1; }
+      .code-box-wrap, .scratchpad-box-wrap, .syntax-check-msg, .orig-diff-panel { width: 100%; }
+      .templates-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
   <h1>
-    <span>PS &amp; Mods Code Finder</span>
-    <span class="sub-note">Searches <a href="https://github.com/scoopapa/DH2/data/mods" class="source-link">scoopapa/DH2</a> &amp; <a href="https://github.com/smogon/pokemon-showdown/tree/master/data" class="source-link">smogon/pokemon-showdown</a> </span>
+    <span>Universal Code Finder</span>
+    <span class="sub-note">Searches <a href="https://github.com/scoopapa/DH2/tree/main/data/mods/placeholder" class="source-link" target="_blank" rel="noopener noreferrer">scoopapa/DH2</a> &amp; <a href="https://github.com/smogon/pokemon-showdown/tree/master/data" class="source-link" target="_blank" rel="noopener noreferrer">smogon/pokemon-showdown</a> </span>
   </h1>
 
   <div class="toolbar">
-    <label>Search (Name, ID, shortDesc, Desc, Body of Code):
-      <input type="text" id="searchInput" class="main-search" placeholder="e.g. User faints on using the move, 50% chance to freeze, onModifyType, Bite Drain...">
-      <button id="fetchGitBtn" type="button">Fetch Git</button>
+    <label class="search-label">
+      <span>Search (Name, ID, shortDesc, Desc, Body of Code):</span>
+      <span class="search-input-group">
+        <input type="text" id="searchInput" class="main-search" placeholder="e.g. User faints on using the move, 50% chance to freeze, onModifyType, Bite Drain...">
+        <button id="fetchGitBtn" type="button">Fetch Git</button>
+      </span>
     </label>
 
     <label>Category:
@@ -642,11 +683,31 @@
   <script>
     const CUSTOM_REPOS_STORAGE_KEY = 'ps_code_finder_custom_repos_v1';
     const SCRATCHPAD_STORAGE_KEY = 'ps_code_finder_scratchpad_v1';
-    const TEMPLATES_STORAGE_KEY = 'ps_code_finder_templates_v1';
+    const TEMPLATES_STORAGE_KEY = 'ps_code_finder_templates_v2';
     const IDB_DB_NAME = 'ps_code_finder_idb_v2';
     const IDB_STORE_NAME = 'index_cache';
 
     const DEFAULT_STARTING_TEMPLATES = [
+      {
+        fileName: 'aliases.ts',
+        code: `export const Aliases: {[alias: string]: string} = {\n\t\n};`
+      },
+      {
+        fileName: 'formats.ts',
+        code: `import { FormatData } from '../../../sim/dex-formats';\n\nexport const Formats: FormatData[] = [\n\t{\n\t\tname: "Placeholder Mod",\n\t\tmod: 'placeholder',\n\t\tdesc: \`The example modfolder.\`,\n\t\truleset: ['Standard', 'Data Mod'],\n\t\t// teambuilderFormat: 'National Dex', // (uncomment this line if your mod is natdex)\n\t\tonValidateTeam(team, format) {\n\t\t\tlet speciesTable = {};\n\t\t\tlet allowedTiers = [''];\n\t\t\tfor (const set of team) {\n\t\t\t\tlet template = this.dex.species.get(set.species);\n\t\t\t\tif (!allowedTiers.includes(template.tier)) {\n\t\t\t\t\treturn [set.species + ' is not legal in Placeholder Mod.'];\n\t\t\t\t}\n\t\t\t}\n\t\t},\n\t}\n];`
+      },
+      {
+        fileName: 'scripts.ts',
+        code: `import {Dex} from '../../../sim/dex';\nexport const Scripts: {[k: string]: ModdedBattleScriptsData} = {\n\tgen: 9,\n\tteambuilderConfig: {\n\t\t// for micrometas to only show custom tiers\n\t\texcludeStandardTiers: true,\n\t\t// only to specify the order of custom tiers\n\t\tcustomTiers: ['placeholder'],\n\t},\t\n\t\n\tinit() {\n\t\n\t},\n};`
+      },
+      {
+        fileName: 'formats-data.ts',
+        code: `export const FormatsData: {[k: string]: ModdedSpeciesFormatsData} = {\n\n};`
+      },
+      {
+        fileName: 'typechart.ts',
+        code: `export const TypeChart: {[k: string]: ModdedTypeData} = {\n\n};`
+      },
       {
         fileName: 'moves.ts',
         code: `export const Moves: {[k: string]: ModdedMoveData} = {\n\n};`
@@ -674,10 +735,6 @@
       {
         fileName: 'conditions.ts',
         code: `export const Conditions: {[k: string]: ModdedConditionData} = {\n\n};`
-      },
-      {
-        fileName: 'scripts.ts',
-        code: `export const Scripts: ModdedBattleScriptsData = {\n\tgen: 9,\n\tinit() {\n\n\t},\n};`
       }
     ];
 
@@ -882,7 +939,6 @@
 
     let LEARNED_PROP_KEYS = new Set();
 
-    // Each item: { uid, sourceLabel, sourceFilterKey, folderPath, line, githubUrl, category, id, name, shortDesc, desc, code, originalCode, metaBlob, codeBlob, descBlob, mechanicTags }
     let CODE_INDEX = [];
     let SOURCE_OPTIONS = [];
     let SELECTED_SOURCE_KEY = '__all__';
@@ -954,8 +1010,6 @@
       LEARNED_PROP_KEYS = learned;
     }
 
-    // Live simultaneous sync when editing `name:` inside a move/ability/item textarea:
-    // e.g. `name: "Fire Blast"` -> `name: "Fire Dat"` updates outer key `fireblast:` -> `firedat:` and `id:` fields live.
     function syncIdsWithEditedName(code, prevName, prevId, cursorPos) {
       const text = String(code || '');
       const nameMatch = text.match(/(?:^|[\n,{])\s*name\s*:\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/);
@@ -976,7 +1030,6 @@
       if (oldId && oldId !== newId) {
         const escapedOldId = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-        // 1. Update outer entry key if it matches oldId (e.g. `fireblast: {` or `'fireblast': {`)
         const outerKeyRe = new RegExp(`^(\\s*)(['"]?)(${escapedOldId})\\2(\\s*:\\s*\\{)`, 'i');
         const outerMatch = outerKeyRe.exec(updated);
         if (outerMatch) {
@@ -991,7 +1044,6 @@
           }
         }
 
-        // 2. Update explicit `id: "..."` or `id: '...'` property inside the snippet if it matches oldId
         const idPropRe = new RegExp(`((?:^|[\\n,{])\\s*id\\s*:\\s*)(["'])(${escapedOldId})\\2`, 'gi');
         updated = updated.replace(idPropRe, (full, p1, q, p3, offset) => {
           const rep = `${p1}${q}${newId}${q}`;
@@ -1053,7 +1105,6 @@
       return out;
     }
 
-    // ==================== STARTING FILE TEMPLATES ====================
     function getSavedTemplates() {
       let savedMap = {};
       try {
@@ -1128,7 +1179,6 @@
       });
     }
 
-    // GitHub-style side-by-side LCS line diff (Original left, Edited right; removals red, additions green)
     function computeLineDiffOps(origLines, editLines) {
       const m = origLines.length;
       const n = editLines.length;
@@ -1455,7 +1505,6 @@
       return { errors, warnings };
     }
 
-    // ==================== INDEXEDDB CACHE ====================
     function openIndexDb() {
       return new Promise((resolve, reject) => {
         if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
@@ -1499,7 +1548,6 @@
       } catch (_) {}
     }
 
-    // ==================== SCRATCHPAD / COMBINER ====================
     function loadScratchpadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY) || 'null');
@@ -1563,7 +1611,6 @@
       persistScratchpadState();
     }
 
-    // ==================== REPO MANAGEMENT ====================
     function getConfiguredRepos() {
       let extra = [];
       try {
@@ -1673,7 +1720,6 @@
       });
     }
 
-    // ==================== TYPESCRIPT PARSER ====================
     function stripCommentsPreserveOffsets(code) {
       let out = '';
       let i = 0;
@@ -2301,7 +2347,6 @@
       renderResults(true);
     }
 
-    // ==================== ENHANCED SEMANTIC & MECHANIC SEARCH ====================
     function buildSearchProfile(rawInput) {
       const tokens = normalizeSearchTokens(rawInput);
       const meaningfulTokens = tokens.filter(t => !STOP_WORDS.has(t));
