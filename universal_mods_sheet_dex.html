@@ -2619,7 +2619,7 @@
       const fallbackWeight = !isNaN(parsedW) && parsedW > 0 ? parsedW : 50;
 
       const { sorted, megaByEntryId, megasByBaseId } = collectMegaFormesFromDex();
-      const lines = ['export const Pokedex: {[k: string]: ModdedSpeciesData} = {'];
+      const lines = ["export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable = {"];
       const emittedIds = new Set();
 
       Object.entries(megasByBaseId).forEach(([baseId, megaList]) => {
@@ -2738,7 +2738,7 @@
     function generateItemsTsCode() {
       const parsedFling = parseInt(CODE_STATE.itemsDefaultFling, 10);
       const fallbackFling = !isNaN(parsedFling) && parsedFling >= 0 ? parsedFling : 30;
-      const lines = ['export const Items: {[k: string]: ModdedItemData} = {'];
+     const lines = ["export const Items: import('../../../sim/dex-items').ModdedItemDataTable = {"];
       const emittedItemIds = new Set();
 
       const appendMegaStoneEntry = (stoneId, stoneName, megaTargetName, holderSpecies, shortDescText) => {
@@ -2813,7 +2813,7 @@
     }
 
     function generateAbilitiesTsCode() {
-      const lines = ['export const Abilities: {[k: string]: ModdedAbilityData} = {'];
+      const lines = ["export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {"];
       Object.entries(MOD_ABILITIES).forEach(([id, a]) => {
         const baseA = BASE_ABILITIES[id] || null;
         const shortDesc = pickEffectFirstDescription(a) || pickEffectFirstDescription(baseA);
@@ -2864,7 +2864,7 @@
     }
 
     function generateMovesTsCode() {
-      const lines = ['export const Moves: {[k: string]: ModdedMoveData} = {'];
+      const lines = ["export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {"];
       Object.entries(MOD_MOVES).forEach(([id, m]) => {
         const baseM = BASE_MOVES[id] || null;
         const cleanType = (m.type && m.type !== '?') ? m.type.trim() : 'Normal';
@@ -2908,7 +2908,7 @@
     function generateLearnsetsTsCode() {
       const learnTag = (CODE_STATE.learnsetsDefaultSource || '9L1').trim() || '9L1';
       const sorted = Object.entries(MOD_DEX).sort((a, b) => (a[1].sheetOrder ?? 0) - (b[1].sheetOrder ?? 0));
-      const lines = ['export const Learnsets: {[k: string]: ModdedLearnsetData} = {'];
+      const lines = ["export const Learnsets: import('../../../sim/dex-species').ModdedLearnsetDataTable = {"];
       sorted.forEach(([id, mon]) => {
         if (mon.isInherited) return;
         const diff = getLearnsetDiff(id);
@@ -2923,7 +2923,12 @@
 
     function generateScriptsTsCode() {
       const learnTag = (CODE_STATE.scriptsDefaultSource || CODE_STATE.learnsetsDefaultSource || '9L1').trim() || '9L1';
-      const lines = ['export const Scripts: ModdedBattleScriptsData = {', '\tgen: 9,', '\tinit() {'];
+      const lines = [
+  '// @ts-expect-error remove this after cloning the folder',
+  'export const Scripts: ModdedBattleScriptsData = {',
+  '\tgen: 9,',
+  '\tinit() {'
+];
       const monIds = [...new Set([...Object.keys(MOD_DEX), ...Object.keys(MOD_ADDED_MOVES), ...Object.keys(MOD_REMOVED_MOVES)])]
         .sort((a, b) => (MOD_DEX[a]?.sheetOrder ?? 999999) - (MOD_DEX[b]?.sheetOrder ?? 999999));
 
@@ -2952,7 +2957,7 @@
       const tierVal = (CODE_STATE.formatsDataTier || 'PetMod').trim() || 'PetMod';
       const doublesTierVal = (CODE_STATE.formatsDataDoublesTier || 'DPetMod').trim() || 'DPetMod';
       const sorted = Object.entries(MOD_DEX).sort((a, b) => (a[1].sheetOrder ?? 0) - (b[1].sheetOrder ?? 0));
-      const lines = ['export const FormatsData: {[k: string]: ModdedSpeciesFormatsData} = {'];
+      const lines = ["export const FormatsData: import('../../../sim/dex-formats').ModdedFormatDataTable = {"];
       sorted.forEach(([id]) => {
         lines.push(`\t${id}: {`, `\t\ttier: "${escapeTsDoubleQuotes(tierVal)}",`, `\t\tdoublesTier: "${escapeTsDoubleQuotes(doublesTierVal)}",`, `\t},`);
       });
