@@ -48,11 +48,16 @@
       min-width: 0;
     }
     .search-input-group {
+      position: sticky;
+      top: 0;
+      z-index: 900;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       flex: 1 1 360px;
       min-width: 0;
+      background: #181818;
+      padding: 4px 0;
     }
     label {
       font-size: 0.84rem;
@@ -1093,7 +1098,6 @@
       LEARNED_PROP_KEYS = learned;
     }
 
-    // ==================== CROSS-FILE SYMBOL INDEX & DEPENDENCY RESOLVER ====================
     function rebuildSymbolLookup() {
       const map = new Map();
       for (const item of CODE_INDEX) {
@@ -1114,7 +1118,6 @@
       function pushRef(kind, rawName, preferredCategories) {
         const refId = toId(rawName);
         if (!refId || refId.length < 2) return;
-        // Skip self-reference of the exact same entry unless inherit: true
         if (refId === item.id && kind !== 'inherit') return;
         const dedupKey = `${kind}:${refId}`;
         if (seen.has(dedupKey)) return;
@@ -1122,7 +1125,6 @@
         const candidates = SYMBOL_LOOKUP.get(refId);
         if (!candidates || !candidates.length) return;
 
-        // Filter or rank candidates by preferred category and same source/mod
         let pool = candidates.filter(c => c.uid !== item.uid);
         if (!pool.length) return;
 
@@ -1152,12 +1154,10 @@
         });
       }
 
-      // 1. Inherited parent definition (`inherit: true`)
       if (/\binherit\s*:\s*true\b/.test(code)) {
         pushRef('inherit', item.name || item.id, [item.category]);
       }
 
-      // 2. Declarative condition/status properties
       const propPatterns = [
         { rx: /\bstatus\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'status', cats: ['statuses', 'conditions'] },
         { rx: /\bvolatileStatus\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'volatile', cats: ['conditions', 'statuses', 'moves', 'abilities'] },
@@ -1175,7 +1175,6 @@
         }
       }
 
-      // 3. Runtime Showdown API calls referencing statuses, volatiles, side conditions, moves, abilities, items
       const callPatterns = [
         { rx: /\b(?:trySetStatus|setStatus|cureStatus)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'status', cats: ['statuses', 'conditions'] },
         { rx: /\b(?:addVolatile|removeVolatile|getVolatile)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'volatile', cats: ['conditions', 'statuses', 'moves', 'abilities'] },
@@ -1196,7 +1195,6 @@
         }
       }
 
-      // 4. Custom script/helper method calls (`this.myCustomHelper(`)
       const helperRe = /\bthis\.([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(/g;
       let hm;
       while ((hm = helperRe.exec(code)) !== null) {
@@ -1282,7 +1280,6 @@
       }
     }
 
-    // Live simultaneous sync when editing `name:` inside a move/ability/item textarea:
     function syncIdsWithEditedName(code, prevName, prevId, cursorPos) {
       const text = String(code || '');
       const nameMatch = text.match(/(?:^|[\n,{])\s*name\s*:\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/);
@@ -1378,7 +1375,6 @@
       return out;
     }
 
-    // ==================== STARTING FILE TEMPLATES ====================
     function getSavedTemplates() {
       let savedMap = {};
       try {
@@ -1779,7 +1775,6 @@
       return { errors, warnings };
     }
 
-    // ==================== INDEXEDDB CACHE ====================
     function openIndexDb() {
       return new Promise((resolve, reject) => {
         if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
@@ -1823,7 +1818,6 @@
       } catch (_) {}
     }
 
-    // ==================== SCRATCHPAD / COMBINER ====================
     function loadScratchpadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY) || 'null');
@@ -1887,7 +1881,6 @@
       persistScratchpadState();
     }
 
-    // ==================== REPO MANAGEMENT ====================
     function getConfiguredRepos() {
       let extra = [];
       try {
@@ -1997,7 +1990,6 @@
       });
     }
 
-    // ==================== TYPESCRIPT PARSER ====================
     function stripCommentsPreserveOffsets(code) {
       let out = '';
       let i = 0;
@@ -2630,7 +2622,6 @@
       renderResults(true);
     }
 
-    // ==================== ENHANCED SEMANTIC & MECHANIC SEARCH ====================
     function buildSearchProfile(rawInput) {
       const tokens = normalizeSearchTokens(rawInput);
       const meaningfulTokens = tokens.filter(t => !STOP_WORDS.has(t));
@@ -2822,7 +2813,7 @@
       }
 
       const headerNote = scored.length > RENDER_LIMIT
-        ? `You can edit the code in the text area, check syntax and click to copy.<br><div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches.</div>`
+        ? `<div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches (exact/metadata matches first, similar mechanics &amp; descriptions included, Gen 9 → Gen 1 descending).<br><br>You can edit the code in the text area, check syntax and click to copy.</div>`
         : '';
 
       const footerLoadMore = scored.length > RENDER_LIMIT
@@ -3126,12 +3117,10 @@
       });
     })();
 
-    // Jump-back button
     document.getElementById('jumpBackBtn').addEventListener('click', () => {
       clearJumpFilter(true);
     });
 
-    // Starting Templates drawer controls
     document.getElementById('toggleTemplatesBtn').addEventListener('click', () => {
       const drawer = document.getElementById('templatesDrawer');
       drawer.classList.toggle('open');
@@ -3147,7 +3136,6 @@
       renderStartingTemplatesGrid();
     });
 
-    // Scratchpad controls
     document.getElementById('toggleScratchpadBtn').addEventListener('click', () => {
       document.getElementById('scratchpadDrawer').classList.toggle('open');
       syncScratchpadLineNumbers();
@@ -3184,7 +3172,6 @@
       persistScratchpadState();
     });
 
-    // Add Repo drawer events
     document.getElementById('toggleAddRepoBtn').addEventListener('click', () => {
       document.getElementById('repoDrawer').classList.toggle('open');
     });
