@@ -289,6 +289,22 @@
       margin-bottom: 12px;
       line-height: 1.45;
     }
+    .jump-banner {
+      background: #182332;
+      border: 1px solid #3b5984;
+      color: #cde2ff;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+    .jump-banner.open {
+      display: flex;
+    }
     .results-list {
       display: flex;
       flex-direction: column;
@@ -440,6 +456,55 @@
     .ts-cmt { color: #8b949e; font-style: italic; }
     .ts-num { color: #79c0ff; }
     .ts-hook { color: #d2a8ff; }
+    .deps-bar {
+      margin-top: 8px;
+      width: 95%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: #141922;
+      border: 1px solid #2b3545;
+      font-size: 0.78rem;
+    }
+    .deps-bar-label {
+      color: #9aa4b2;
+      font-weight: bold;
+      margin-right: 2px;
+    }
+    .dep-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      font-size: 0.77rem;
+      background: #1c2736;
+      border: 1px solid #3c5475;
+      color: #a8d1ff;
+      cursor: pointer;
+    }
+    .dep-pill:hover {
+      background: #26364b;
+      border-color: #77b5fe;
+      color: #fff;
+    }
+    .dep-pill.same-mod {
+      border-color: #4f8a65;
+      background: #192b21;
+      color: #9ff2b5;
+    }
+    .dep-pill.same-mod:hover {
+      background: #223b2d;
+      border-color: #6fcf8b;
+    }
+    .dep-pill-cat {
+      font-size: 0.69rem;
+      color: #ffcf70;
+      background: #2b2719;
+      border: 1px solid #4d4528;
+      padding: 0 4px;
+    }
     .syntax-check-msg {
       margin-top: 8px;
       width: 95%;
@@ -587,7 +652,7 @@
       }
       .toolbar > label:not(.search-label), .source-label { flex: 1 1 100%; min-width: 0; }
       input.main-search, .source-ac-wrap, input.source-search { width: 100%; min-width: 0; flex: 1; }
-      .code-box-wrap, .scratchpad-box-wrap, .syntax-check-msg, .orig-diff-panel { width: 100%; }
+      .code-box-wrap, .scratchpad-box-wrap, .syntax-check-msg, .orig-diff-panel, .deps-bar { width: 100%; }
       .templates-grid { grid-template-columns: 1fr; }
     }
   </style>
@@ -675,6 +740,11 @@
       <button id="closeRepoDrawerBtn" type="button">Close</button>
     </div>
     <div class="repo-list-chips" id="repoChipsContainer"></div>
+  </div>
+
+  <div class="jump-banner" id="jumpBanner">
+    <span id="jumpBannerText"></span>
+    <button type="button" id="jumpBackBtn">← Back to Previous Search</button>
   </div>
 
   <div class="status" id="statusBar">Loading cached index... Click "Fetch Git" to fetch from GitHub.</div>
@@ -829,6 +899,16 @@
       'under', 'per', 'each', 'all', 'any', 'some', 'has', 'have', 'had', 'does', 'do'
     ]);
 
+    const BUILTIN_BATTLE_METHODS = new Set([
+      'add', 'attrlastmove', 'boost', 'chainmodify', 'clearweather', 'clearterrain',
+      'curestatus', 'damage', 'debug', 'directdamage', 'dragin', 'eachEvent',
+      'eachevent', 'faint', 'field', 'getactivemove', 'getallactive', 'getallpokemon',
+      'getdamage', 'getweather', 'getterrain', 'heal', 'hint', 'isweather',
+      'isterrain', 'modify', 'random', 'randomchance', 'runaction', 'runevent',
+      'setstatus', 'setterrain', 'setweather', 'singleevent', 'suppressingability',
+      'suppressingitem', 'trysetstatus', 'usemove'
+    ]);
+
     const MECHANIC_RULES = [
       {
         tag: 'faint',
@@ -940,11 +1020,14 @@
     let LEARNED_PROP_KEYS = new Set();
 
     let CODE_INDEX = [];
+    let SYMBOL_LOOKUP = new Map();
     let SOURCE_OPTIONS = [];
     let SELECTED_SOURCE_KEY = '__all__';
     let SOURCE_AC_INDEX = -1;
     let SCRATCHPAD_SNIPPETS = [];
     let RENDER_LIMIT = 20;
+    let ACTIVE_JUMP_FILTER = null;
+    let PREVIOUS_SEARCH_STATE = null;
 
     function toId(str) {
       return String(str || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -1010,6 +1093,196 @@
       LEARNED_PROP_KEYS = learned;
     }
 
+    // ==================== CROSS-FILE SYMBOL INDEX & DEPENDENCY RESOLVER ====================
+    function rebuildSymbolLookup() {
+      const map = new Map();
+      for (const item of CODE_INDEX) {
+        if (!item.id) continue;
+        if (!map.has(item.id)) map.set(item.id, []);
+        map.get(item.id).push(item);
+      }
+      SYMBOL_LOOKUP = map;
+    }
+
+    function extractCrossFileReferences(item) {
+      const code = String(item?.code || '');
+      if (!code || SYMBOL_LOOKUP.size === 0) return [];
+
+      const rawRefs = [];
+      const seen = new Set();
+
+      function pushRef(kind, rawName, preferredCategories) {
+        const refId = toId(rawName);
+        if (!refId || refId.length < 2) return;
+        // Skip self-reference of the exact same entry unless inherit: true
+        if (refId === item.id && kind !== 'inherit') return;
+        const dedupKey = `${kind}:${refId}`;
+        if (seen.has(dedupKey)) return;
+
+        const candidates = SYMBOL_LOOKUP.get(refId);
+        if (!candidates || !candidates.length) return;
+
+        // Filter or rank candidates by preferred category and same source/mod
+        let pool = candidates.filter(c => c.uid !== item.uid);
+        if (!pool.length) return;
+
+        if (preferredCategories && preferredCategories.length) {
+          const catMatched = pool.filter(c => preferredCategories.includes(c.category));
+          if (catMatched.length) pool = catMatched;
+        }
+
+        pool.sort((a, b) => {
+          const aSameMod = a.sourceFilterKey === item.sourceFilterKey ? 1 : 0;
+          const bSameMod = b.sourceFilterKey === item.sourceFilterKey ? 1 : 0;
+          if (aSameMod !== bSameMod) return bSameMod - aSameMod;
+          return getGenPriority(b) - getGenPriority(a);
+        });
+
+        const bestTarget = pool[0];
+        seen.add(dedupKey);
+        rawRefs.push({
+          kind,
+          label: rawName,
+          targetId: refId,
+          targetCategory: bestTarget.category,
+          targetFile: `${bestTarget.category}.ts`,
+          sameMod: bestTarget.sourceFilterKey === item.sourceFilterKey,
+          preferredSourceKey: bestTarget.sourceFilterKey,
+          matchCount: pool.length
+        });
+      }
+
+      // 1. Inherited parent definition (`inherit: true`)
+      if (/\binherit\s*:\s*true\b/.test(code)) {
+        pushRef('inherit', item.name || item.id, [item.category]);
+      }
+
+      // 2. Declarative condition/status properties
+      const propPatterns = [
+        { rx: /\bstatus\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'status', cats: ['statuses', 'conditions'] },
+        { rx: /\bvolatileStatus\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'volatile', cats: ['conditions', 'statuses', 'moves', 'abilities'] },
+        { rx: /\bsideCondition\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'sideCondition', cats: ['conditions', 'moves'] },
+        { rx: /\bslotCondition\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'slotCondition', cats: ['conditions', 'moves'] },
+        { rx: /\bpseudoWeather\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'pseudoWeather', cats: ['conditions', 'moves'] },
+        { rx: /\bweather\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'weather', cats: ['conditions', 'statuses'] },
+        { rx: /\bterrain\s*:\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'terrain', cats: ['conditions', 'statuses'] }
+      ];
+
+      for (const { rx, kind, cats } of propPatterns) {
+        let m;
+        while ((m = rx.exec(code)) !== null) {
+          pushRef(kind, m[1], cats);
+        }
+      }
+
+      // 3. Runtime Showdown API calls referencing statuses, volatiles, side conditions, moves, abilities, items
+      const callPatterns = [
+        { rx: /\b(?:trySetStatus|setStatus|cureStatus)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'status', cats: ['statuses', 'conditions'] },
+        { rx: /\b(?:addVolatile|removeVolatile|getVolatile)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'volatile', cats: ['conditions', 'statuses', 'moves', 'abilities'] },
+        { rx: /\b(?:addSideCondition|removeSideCondition|getSideCondition|hasSideCondition)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'sideCondition', cats: ['conditions', 'moves'] },
+        { rx: /\b(?:addSlotCondition|removeSlotCondition|getSlotCondition)\s*\(\s*[^,]+,\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'slotCondition', cats: ['conditions', 'moves'] },
+        { rx: /\b(?:addPseudoWeather|removePseudoWeather|getPseudoWeather)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'pseudoWeather', cats: ['conditions', 'moves'] },
+        { rx: /\b(?:setWeather|isWeather)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'weather', cats: ['conditions', 'statuses'] },
+        { rx: /\b(?:setTerrain|isTerrain)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'terrain', cats: ['conditions', 'statuses'] },
+        { rx: /\b(?:getActiveMove|useMove)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'move', cats: ['moves'] },
+        { rx: /\b(?:hasAbility|setAbility|ignoringAbility)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'ability', cats: ['abilities'] },
+        { rx: /\b(?:hasItem|setItem|takeItem)\s*\(\s*['"]([a-zA-Z0-9_-]+)['"]/g, kind: 'item', cats: ['items'] }
+      ];
+
+      for (const { rx, kind, cats } of callPatterns) {
+        let m;
+        while ((m = rx.exec(code)) !== null) {
+          pushRef(kind, m[1], cats);
+        }
+      }
+
+      // 4. Custom script/helper method calls (`this.myCustomHelper(`)
+      const helperRe = /\bthis\.([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(/g;
+      let hm;
+      while ((hm = helperRe.exec(code)) !== null) {
+        const fnName = hm[1];
+        if (BUILTIN_BATTLE_METHODS.has(fnName.toLowerCase())) continue;
+        pushRef('script/helper', `${fnName}()`, ['scripts', 'conditions', 'formats']);
+      }
+
+      return rawRefs.slice(0, 12);
+    }
+
+    function renderDepsBarHtml(item) {
+      const refs = extractCrossFileReferences(item);
+      if (!refs.length) return '';
+      const pillsHtml = refs.map(r => `
+        <button
+          type="button"
+          class="dep-pill ${r.sameMod ? 'same-mod' : ''}"
+          data-target-id="${escapeHtml(r.targetId)}"
+          data-target-cat="${escapeHtml(r.targetCategory)}"
+          data-pref-source="${escapeHtml(r.preferredSourceKey)}"
+          title="Jump to ${escapeHtml(r.targetId)} in ${escapeHtml(r.targetFile)} (${r.sameMod ? 'same mod/source' : 'cross-source'})"
+        >
+          <span>${escapeHtml(r.kind)}: <strong>${escapeHtml(r.label)}</strong></span>
+          <span class="dep-pill-cat">${escapeHtml(r.targetFile)}</span>
+        </button>
+      `).join('');
+
+      return `
+        <div class="deps-bar">
+          <span class="deps-bar-label">Referenced Definitions:</span>
+          ${pillsHtml}
+        </div>
+      `;
+    }
+
+    function jumpToReferencedDefinition({ targetId, targetCategory, preferredSourceKey }) {
+      const searchInp = document.getElementById('searchInput');
+      const catSel = document.getElementById('categorySelect');
+      const sourceInp = document.getElementById('sourceSearchInput');
+
+      if (!ACTIVE_JUMP_FILTER) {
+        PREVIOUS_SEARCH_STATE = {
+          query: searchInp.value,
+          category: catSel.value,
+          sourceKey: SELECTED_SOURCE_KEY,
+          sourceLabel: sourceInp.value
+        };
+      }
+
+      ACTIVE_JUMP_FILTER = {
+        targetId,
+        targetCategory,
+        preferredSourceKey
+      };
+
+      searchInp.value = targetId;
+      catSel.value = 'all';
+
+      const banner = document.getElementById('jumpBanner');
+      const bannerText = document.getElementById('jumpBannerText');
+      if (banner && bannerText) {
+        bannerText.innerHTML = `Jumped to referenced definition: <strong>${escapeHtml(targetId)}</strong> (${escapeHtml(targetCategory)}.ts)`;
+        banner.classList.add('open');
+      }
+
+      renderResults(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearJumpFilter(restorePrevious = false) {
+      ACTIVE_JUMP_FILTER = null;
+      const banner = document.getElementById('jumpBanner');
+      if (banner) banner.classList.remove('open');
+
+      if (restorePrevious && PREVIOUS_SEARCH_STATE) {
+        document.getElementById('searchInput').value = PREVIOUS_SEARCH_STATE.query;
+        document.getElementById('categorySelect').value = PREVIOUS_SEARCH_STATE.category;
+        SELECTED_SOURCE_KEY = PREVIOUS_SEARCH_STATE.sourceKey;
+        document.getElementById('sourceSearchInput').value = PREVIOUS_SEARCH_STATE.sourceLabel;
+        PREVIOUS_SEARCH_STATE = null;
+        renderResults(true);
+      }
+    }
+
+    // Live simultaneous sync when editing `name:` inside a move/ability/item textarea:
     function syncIdsWithEditedName(code, prevName, prevId, cursorPos) {
       const text = String(code || '');
       const nameMatch = text.match(/(?:^|[\n,{])\s*name\s*:\s*(["'])((?:\\.|(?!\1)[^\\])*)\1/);
@@ -1105,6 +1378,7 @@
       return out;
     }
 
+    // ==================== STARTING FILE TEMPLATES ====================
     function getSavedTemplates() {
       let savedMap = {};
       try {
@@ -1505,6 +1779,7 @@
       return { errors, warnings };
     }
 
+    // ==================== INDEXEDDB CACHE ====================
     function openIndexDb() {
       return new Promise((resolve, reject) => {
         if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
@@ -1548,6 +1823,7 @@
       } catch (_) {}
     }
 
+    // ==================== SCRATCHPAD / COMBINER ====================
     function loadScratchpadState() {
       try {
         const saved = JSON.parse(localStorage.getItem(SCRATCHPAD_STORAGE_KEY) || 'null');
@@ -1611,6 +1887,7 @@
       persistScratchpadState();
     }
 
+    // ==================== REPO MANAGEMENT ====================
     function getConfiguredRepos() {
       let extra = [];
       try {
@@ -1720,6 +1997,7 @@
       });
     }
 
+    // ==================== TYPESCRIPT PARSER ====================
     function stripCommentsPreserveOffsets(code) {
       let out = '';
       let i = 0;
@@ -2245,6 +2523,7 @@
             SELECTED_SOURCE_KEY === '__all__' ? '' : el.dataset.label;
           menu.classList.remove('open');
           SOURCE_AC_INDEX = -1;
+          clearJumpFilter(false);
           renderResults(true);
         });
       });
@@ -2266,6 +2545,7 @@
         };
       });
       rebuildLearnedPropKeys();
+      rebuildSymbolLookup();
       rebuildSourceOptions(cachedSnap.modFolders || []);
     }
 
@@ -2292,6 +2572,7 @@
 
       statusBar.textContent = 'Fetching from GitHub: discovering repositories and mod folders...';
       CODE_INDEX = [];
+      SYMBOL_LOOKUP = new Map();
 
       const tasks = [];
       for (const r of repos) {
@@ -2329,6 +2610,7 @@
       for (let idx = 0; idx < tasks.length; idx += BATCH_SIZE) {
         const chunk = tasks.slice(idx, idx + BATCH_SIZE);
         await Promise.all(chunk.map(fn => fn()));
+        rebuildSymbolLookup();
         statusBar.textContent = `Fetching from GitHub... ${Math.min(idx + BATCH_SIZE, tasks.length)}/${tasks.length} sources scanned (${CODE_INDEX.length} entries so far; fetched at ${discoveredAtStr})`;
         if (idx === 0 || document.getElementById('searchInput').value.trim()) {
           renderResults(true);
@@ -2336,6 +2618,7 @@
       }
 
       rebuildLearnedPropKeys();
+      rebuildSymbolLookup();
       await writeIdbSnapshot(snapshotKey, {
         ts: Date.now(),
         discoveredAt: discoveredAtStr,
@@ -2347,6 +2630,7 @@
       renderResults(true);
     }
 
+    // ==================== ENHANCED SEMANTIC & MECHANIC SEARCH ====================
     function buildSearchProfile(rawInput) {
       const tokens = normalizeSearchTokens(rawInput);
       const meaningfulTokens = tokens.filter(t => !STOP_WORDS.has(t));
@@ -2484,6 +2768,19 @@
       msgEl.textContent = parts.join('\n\n');
     }
 
+    function bindDepPillListeners(container) {
+      if (!container) return;
+      container.querySelectorAll('.dep-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          jumpToReferencedDefinition({
+            targetId: pill.dataset.targetId,
+            targetCategory: pill.dataset.targetCat,
+            preferredSourceKey: pill.dataset.prefSource
+          });
+        });
+      });
+    }
+
     function renderResults(resetLimit = true) {
       if (resetLimit) RENDER_LIMIT = 20;
       const rawInput = document.getElementById('searchInput').value.trim();
@@ -2491,9 +2788,18 @@
       const listEl = document.getElementById('resultsList');
 
       const profile = buildSearchProfile(rawInput);
+      const jump = ACTIVE_JUMP_FILTER;
 
       const scored = [];
       for (const item of CODE_INDEX) {
+        if (jump && item.id === jump.targetId) {
+          let jumpScore = 2000;
+          if (item.sourceFilterKey === jump.preferredSourceKey) jumpScore += 500;
+          if (item.category === jump.targetCategory) jumpScore += 250;
+          scored.push({ item, score: jumpScore, tier: 'Referenced Definition' });
+          continue;
+        }
+
         if (cat !== 'all' && item.category !== cat) continue;
         if (SELECTED_SOURCE_KEY !== '__all__' && item.sourceFilterKey !== SELECTED_SOURCE_KEY) continue;
 
@@ -2516,7 +2822,7 @@
       }
 
       const headerNote = scored.length > RENDER_LIMIT
-        ? `<div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches (exact/metadata matches first, similar mechanics &amp; descriptions included, Gen 9 → Gen 1 descending).<br><br>You can edit the code in the text area, check syntax and click to copy.</div>`
+        ? `You can edit the code in the text area, check syntax and click to copy.<br><div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches.</div>`
         : '';
 
       const footerLoadMore = scored.length > RENDER_LIMIT
@@ -2534,6 +2840,7 @@
         const sourceBadgeHtml = item.githubUrl
           ? `<a class="source-link" href="${escapeHtml(item.githubUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(fullJumpLabel)} ↗</a>`
           : `<span class="source-repo">${escapeHtml(fullJumpLabel)}</span>`;
+        const depsHtml = renderDepsBarHtml(item);
 
         return `
           <div class="code-card" data-uid="${escapeHtml(item.uid)}">
@@ -2564,6 +2871,7 @@
                 <textarea class="code-editor" data-idx="${idx}" spellcheck="false" aria-label="Editable code for ${escapeHtml(item.name)}">${escapeHtml(item.code)}</textarea>
               </div>
             </div>
+            <div class="deps-slot" id="depsSlot-${idx}">${depsHtml}</div>
             <div class="orig-diff-panel" id="origDiffPanel-${idx}">
               <div class="orig-diff-title">
                 <span>Side-by-Side Diff (Original vs Edited — <span style="color:#ffa198;">removals in red</span>, <span style="color:#7ee787;">additions in green</span>)</span>
@@ -2579,6 +2887,8 @@
         `;
       }).join('') + footerLoadMore;
 
+      bindDepPillListeners(listEl);
+
       document.getElementById('showMoreResultsBtn')?.addEventListener('click', () => {
         RENDER_LIMIT += 20;
         renderResults(false);
@@ -2593,6 +2903,7 @@
         const wrap = ta.closest('.code-box-wrap');
         const pre = wrap?.querySelector('.code-highlight');
         const lnEl = wrap?.querySelector('.line-numbers');
+        const depsSlot = document.getElementById(`depsSlot-${idx}`);
 
         const syncOverlay = () => {
           if (pre) {
@@ -2629,6 +2940,10 @@
               if (idEl) idEl.textContent = `id: ${item.id}`;
             }
             item.code = ta.value;
+            if (depsSlot) {
+              depsSlot.innerHTML = renderDepsBarHtml(item);
+              bindDepPillListeners(depsSlot);
+            }
           }
           syncOverlay();
         });
@@ -2654,6 +2969,7 @@
           const textarea = card?.querySelector('.code-editor');
           const pre = card?.querySelector('.code-highlight');
           const lnEl = card?.querySelector('.line-numbers');
+          const depsSlot = document.getElementById(`depsSlot-${idx}`);
           if (!item || !textarea) return;
 
           const orig = item.originalCode ?? item.code;
@@ -2661,6 +2977,10 @@
           textarea.value = orig;
           if (pre) pre.innerHTML = highlightTypeScriptCode(orig);
           if (lnEl) lnEl.textContent = buildLineNumbersText(orig);
+          if (depsSlot) {
+            depsSlot.innerHTML = renderDepsBarHtml(item);
+            bindDepPillListeners(depsSlot);
+          }
 
           const panel = document.getElementById(`origDiffPanel-${idx}`);
           const diffWrap = document.getElementById(`origDiffWrap-${idx}`);
@@ -2767,6 +3087,7 @@
         SOURCE_AC_INDEX = -1;
         if (!inp.value.trim()) {
           SELECTED_SOURCE_KEY = '__all__';
+          clearJumpFilter(false);
           renderResults(true);
         }
         renderSourceDropdownMenu(inp.value);
@@ -2791,6 +3112,7 @@
             inp.value = SELECTED_SOURCE_KEY === '__all__' ? '' : chosen.dataset.label;
             menu.classList.remove('open');
             SOURCE_AC_INDEX = -1;
+            clearJumpFilter(false);
             renderResults(true);
           }
         } else if (e.key === 'Escape') {
@@ -2803,6 +3125,11 @@
         setTimeout(() => menu.classList.remove('open'), 150);
       });
     })();
+
+    // Jump-back button
+    document.getElementById('jumpBackBtn').addEventListener('click', () => {
+      clearJumpFilter(true);
+    });
 
     // Starting Templates drawer controls
     document.getElementById('toggleTemplatesBtn').addEventListener('click', () => {
@@ -2878,11 +3205,18 @@
 
     let searchDebounceTimer = null;
     document.getElementById('searchInput').addEventListener('input', () => {
+      clearJumpFilter(false);
       clearTimeout(searchDebounceTimer);
       searchDebounceTimer = setTimeout(() => renderResults(true), 35);
     });
-    document.getElementById('categorySelect').addEventListener('change', () => renderResults(true));
-    document.getElementById('fetchGitBtn').addEventListener('click', () => initializeAndIndex(true));
+    document.getElementById('categorySelect').addEventListener('change', () => {
+      clearJumpFilter(false);
+      renderResults(true);
+    });
+    document.getElementById('fetchGitBtn').addEventListener('click', () => {
+      clearJumpFilter(false);
+      initializeAndIndex(true);
+    });
 
     document.addEventListener('keydown', e => {
       const activeTag = document.activeElement?.tagName?.toLowerCase();
@@ -2910,6 +3244,10 @@
         }
         if (padDrawer?.classList.contains('open')) {
           padDrawer.classList.remove('open');
+          return;
+        }
+        if (ACTIVE_JUMP_FILTER) {
+          clearJumpFilter(true);
           return;
         }
         const searchInp = document.getElementById('searchInput');
