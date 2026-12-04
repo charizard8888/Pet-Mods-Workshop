@@ -47,17 +47,30 @@
       flex: 1 1 540px;
       min-width: 0;
     }
+    .search-input-slot {
+      display: inline-flex;
+      flex: 1 1 360px;
+      min-width: 0;
+    }
     .search-input-group {
-      position: sticky;
-      top: 0;
-      z-index: 900;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      flex: 1 1 360px;
+      width: 100%;
       min-width: 0;
       background: #181818;
-      padding: 4px 0;
+    }
+    .search-bar-only.is-pinned {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 950;
+      width: 100%;
+      padding: 8px 16px;
+      background: #181818;
+      border-bottom: 1px solid #444;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
     }
     label {
       font-size: 0.84rem;
@@ -642,10 +655,16 @@
         align-items: stretch;
         gap: 6px;
       }
-      .search-input-group {
+      .search-input-slot {
         width: 100%;
         flex: 0 0 auto;
+      }
+      .search-input-group {
+        width: 100%;
         gap: 6px;
+      }
+      .search-bar-only.is-pinned {
+        padding: 8px 10px;
       }
       input.main-search {
         font-size: 16px;
@@ -672,9 +691,13 @@
   <div class="toolbar">
     <label class="search-label">
       <span>Search (Name, ID, shortDesc, Desc, Body of Code):</span>
-      <span class="search-input-group">
-        <input type="text" id="searchInput" class="main-search" placeholder="e.g. User faints on using the move, 50% chance to freeze, onModifyType, Bite Drain...">
-        <button id="fetchGitBtn" type="button">Fetch Git</button>
+      <span class="search-input-slot" id="searchInputSlot">
+        <span class="search-input-group" id="searchInputGroup">
+          <span class="search-bar-only" id="searchBarOnly" style="display:contents;">
+            <input type="text" id="searchInput" class="main-search" placeholder="e.g. User faints on using the move, 50% chance to freeze, onModifyType, Bite Drain...">
+          </span>
+          <button id="fetchGitBtn" type="button">Fetch Git</button>
+        </span>
       </span>
     </label>
 
@@ -758,58 +781,58 @@
   <script>
     const CUSTOM_REPOS_STORAGE_KEY = 'ps_code_finder_custom_repos_v1';
     const SCRATCHPAD_STORAGE_KEY = 'ps_code_finder_scratchpad_v1';
-    const TEMPLATES_STORAGE_KEY = 'ps_code_finder_templates_v2';
+    const TEMPLATES_STORAGE_KEY = 'ps_code_finder_templates_v3';
     const IDB_DB_NAME = 'ps_code_finder_idb_v2';
     const IDB_STORE_NAME = 'index_cache';
 
     const DEFAULT_STARTING_TEMPLATES = [
       {
-        fileName: 'aliases.ts',
-        code: `export const Aliases: {[alias: string]: string} = {\n\t\n};`
-      },
-      {
-        fileName: 'formats.ts',
-        code: `import { FormatData } from '../../../sim/dex-formats';\n\nexport const Formats: FormatData[] = [\n\t{\n\t\tname: "Placeholder Mod",\n\t\tmod: 'placeholder',\n\t\tdesc: \`The example modfolder.\`,\n\t\truleset: ['Standard', 'Data Mod'],\n\t\t// teambuilderFormat: 'National Dex', // (uncomment this line if your mod is natdex)\n\t\tonValidateTeam(team, format) {\n\t\t\tlet speciesTable = {};\n\t\t\tlet allowedTiers = [''];\n\t\t\tfor (const set of team) {\n\t\t\t\tlet template = this.dex.species.get(set.species);\n\t\t\t\tif (!allowedTiers.includes(template.tier)) {\n\t\t\t\t\treturn [set.species + ' is not legal in Placeholder Mod.'];\n\t\t\t\t}\n\t\t\t}\n\t\t},\n\t}\n];`
-      },
-      {
-        fileName: 'scripts.ts',
-        code: `import {Dex} from '../../../sim/dex';\nexport const Scripts: {[k: string]: ModdedBattleScriptsData} = {\n\tgen: 9,\n\tteambuilderConfig: {\n\t\t// for micrometas to only show custom tiers\n\t\texcludeStandardTiers: true,\n\t\t// only to specify the order of custom tiers\n\t\tcustomTiers: ['placeholder'],\n\t},\t\n\t\n\tinit() {\n\t\n\t},\n};`
-      },
-      {
-        fileName: 'formats-data.ts',
-        code: `export const FormatsData: {[k: string]: ModdedSpeciesFormatsData} = {\n\n};`
-      },
-      {
-        fileName: 'typechart.ts',
-        code: `export const TypeChart: {[k: string]: ModdedTypeData} = {\n\n};`
-      },
-      {
-        fileName: 'moves.ts',
-        code: `export const Moves: {[k: string]: ModdedMoveData} = {\n\n};`
-      },
-      {
         fileName: 'abilities.ts',
-        code: `export const Abilities: {[k: string]: ModdedAbilityData} = {\n\n};`
+        code: `export const Abilities: import('../../../sim/dex-abilities').ModdedAbilityDataTable = {\n\t\n/*\n *\tplaceholder: {\n *\t\t\t\t\t\t// Effect\n *\t\tflags: {},\n *\t\tname: "",\n *\t\tshortDesc: "",  // Does not wrap - keep this under 80 characters\n *\t\trating: 0, \t\t// Optional\n *\t\tnum: -1, \t\t// Optional\n *\t},\n */\n\n};`
       },
       {
-        fileName: 'items.ts',
-        code: `export const Items: {[k: string]: ModdedItemData} = {\n\n};`
-      },
-      {
-        fileName: 'pokedex.ts',
-        code: `export const Pokedex: {[k: string]: ModdedSpeciesData} = {\n\n};`
-      },
-      {
-        fileName: 'learnsets.ts',
-        code: `export const Learnsets: {[k: string]: ModdedLearnsetData} = {\n\n};`
-      },
-      {
-        fileName: 'statuses.ts',
-        code: `export const Statuses: {[k: string]: ModdedConditionData} = {\n\n};`
+        fileName: 'aliases.ts',
+        code: `export const Aliases: {[alias: string]: string} = {\n\n/*\n *\talias: "Name",\n */\n\n};`
       },
       {
         fileName: 'conditions.ts',
-        code: `export const Conditions: {[k: string]: ModdedConditionData} = {\n\n};`
+        code: `export const Conditions: import("../../../sim/dex-conditions").ModdedConditionDataTable = {\n \n/*\n *\tex: {\t\t\t\t\t\t\t// Shorthand name of the condition\n *\t\tname: 'ex', \t\t\t\t// Match ID\n *\t\teffectType: '',\n *\t},\n */\t\n\n};`
+      },
+      {
+        fileName: 'formats-data.ts',
+        code: `export const FormatsData: import('../../../sim/dex-formats').ModdedFormatDataTable = {\n\n/*\n *\texample: {\n *\t\ttier: "",\n *\t\tdoublesTier: "", // Only needed if you have a Doubles format in formats.ts\n *\t},\n */\n\n};`
+      },
+      {
+        fileName: 'formats.ts',
+        code: `import { FormatData } from '../../../sim/dex-formats';\n\nexport const Formats: FormatData[] = [\n\n/*\t{\n *\t\tname: "[Gen ] ", \t\t\t\t\t  // use the # of the gen, and title it.\n *\t\tdesc: \`\`, \t\t\t\t\t\t\t  // Describe the premise of your mod\n *\t\tthreads: [ \t\t\t\t\t\t\t  // This shows up when using /tier on the format and is normally used for resource links\n *\t\t\t\`&bullet; <a href=" "> </a>\`,     // Fill with URL and displayed name respectively. You can add multiple threads.\n *\t\t],\n *\t\tmod: '', \t\t\t\t\t\t\t  // Fill this with the name of the mod folder\n *\t\truleset: [ 'Standard', 'Data Preview' ],  // Use names (not ids) from data/rulesets.ts and your mod's rulesets.ts files. Additionally, by putting in the name of another format, you can inherit all rules and bans of that format.\n *\t\tbanlist: [ '' ],\t\t\t\t  // Use names (not ids) to ban Mons, moves, etc. here. Can use 'All Pokemon' or similar to blanket ban.\n *\t\t\t\t\t\t\t\t\t\t  // For a Pokemon with multiple formes, putting just the name bans them all. Use '<poke>-base' to ban only the base forme.\n *\t\tunbanlist: [], \t\t\t\t\t\t  // Specific unbans if using 'All Pokemon', etc., or if unbanning from an inherited ruleset.\n *\t\tgameType: '', \t\t\t\t\t\t  // Only include this line to choose the type of battle (valid values are 'doubles', 'triples', 'freeforall', and 'multi')\n *\t\tteam: 'random', \t\t\t\t\t  // Only include this line to declare a Random Battle format, which has extra steps (not documented)\n *\t},\n */\n\t// You can add more formats here.\n\t\n];`
+      },
+      {
+        fileName: 'items.ts',
+        code: `export const Items: import('../../../sim/dex-items').ModdedItemDataTable = {\n\n// Items\n/*\n *\texample: {\n *\t\tname: "",\n *\t\tfling: {\n *\t\t\tbasePower: 0,  \t\t\t\t\t\t\t\t\t// BP when used with Fling\n *\t\t\tstatus: 'par', \t\t\t\t\t\t\t\t\t// Status effect on target when flung\n *\t\t},\n *\t\tignoreKlutz: true, \t\t\t\t\t\t\t\t\t// if Klutz Pokemon can use the item\n *\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t// Effect\n *\t\tnum: -1,\t\t\t\t\t\t\t\t\t\t// Optional\n *\t},\n */\n\n// Mega Stones\n/*\n *\texample: {\n *\t\tname: "",\n *\t\tmegaStone: { "": "" },\t\t\t// "Base Species" : "Mega Form"\n *\t\titemUser: [""],\t\t\t\t\t//  Base Species\n *\t\tonTakeItem(item, source) {\n *\t\t\treturn !item.megaStone?.[source.baseSpecies.baseSpecies];\n *\t\t},\n *\t\tnum: -1,\n *\t},\n */\n\n}`
+      },
+      {
+        fileName: 'learnsets.ts',
+        code: `export const Learnsets: import('../../../sim/dex-species').ModdedLearnsetDataTable = {\n\n/*\n *\texample: {\n *\t\t\tlearnset: {\n *\t\t\t\ttackle: ["9L1"], // Unless you are making a very advanced mod, you should\n *\t\t\t\t\t\t\t\t // be OKAY making all of these \`xL1\` (x is the gen of your mod).\n *\t\t\t},\n */\n\n};`
+      },
+      {
+        fileName: 'moves.ts',
+        code: `export const Moves: import('../../../sim/dex-moves').ModdedMoveDataTable = {\n\n/*\n *\tplaceholder: {\n *\t\tname: "",\n *\t\ttype: "",\n *\t\tcategory: "",\n *\t\tbasePower: 0,\n *\t\taccuracy: 100,\n *\t\tpp: 10,\n *\t\tshortDesc: "",\n *\t\tpriority: 0,\n *\t\tflags: {protect: 1, mirror: 1, metronome: 1},\n *\t\tonPrepareHit(target, pokemon, move) { \t\t\t// Do not edit these lines.\n *\t\t\tthis.attrLastMove('[still]'); \t\t\t\t// ^\n *\t\t\tthis.add('-anim', pokemon, "", target);\t\t// Use the name of a move in the quotes to copy its animation\n *\t\t},\n *\t\tsecondary: null, \t\t\t\t\t\t\t\t// Secondary effects go here\n *\t\ttarget: "normal", \t\t\t\t\t\t\t\t// See dex-moves#5 for a full list of target options\n *\t},\n */\n\n};`
+      },
+      {
+        fileName: 'pokedex.ts',
+        code: `export const Pokedex: import('../../../sim/dex-species').ModdedSpeciesDataTable = {\n\n/*\texample : {\n *\t\tnum: -1,\t\t\t\t\t\t\t\t\t\t\t\t\t\t// Can be positive or negative, but don't use multiple IDs if they are not the same baseSpecies\n *\t\tname: "",\n *\t\ttypes: ["", ""],\n *\t\tgenderRatio: { M: 0.875, F: 0.125 }, \t\t\t\t\t\t\t// Optional\n *\t\tbaseStats: { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 },\n *\t\tabilities: { 0: "", 1: "", H: "" }, \t\t\t\t\t\t\t// Only 0 needs to be included (can be No Ability)\n *\t\theightm: 0, \t\t\t\t\t\t\t\t\t\t\t\t\t// Optional\n *\t\tweightkg: 0, \t\t\t\t\t\t\t\t\t\t\t\t\t// Only required if your mod uses weight based moves (Grass Knot, Low Kick, Heat Crash, Heavy Slam)\n *\t\tcolor: "",\t\t\t\t\t\t\t\t\t\t\t\t\t\t// Optional\n *\t\tevos: [""], \t\t\t\t\t\t\t\t\t\t\t\t\t// Optional, but required for Eviolite to work\n *\t\teggGroups: ["", ""], \t\t\t\t\t\t\t\t\t\t\t// Optional\n *\t\totherFormes: [""],\t\t\t\t\t\t\t\t\t\t\t// Use if the species has more than one forme.\n\t\tformeOrder: ["", ""],\t\t\t\t\t\t\t\t\t\t\t// Base Species, then formes in alphabetical order\n *\t},\n */\n\n};`
+      },
+      {
+        fileName: 'rulesets.ts',
+        code: `export const Rulesets: import('../../../sim/dex-formats').ModdedFormatDataTable = {\n\n/*\n- example: {\n *\t\teffectType: 'ValidatorRule', // Don't change this unless you know what you're doing\n *\t\tname: 'example',\n *\t\tdesc: "example",\t\t\t // Only displays on battle start\n *\t\t\t\t\t\t\t\t\t // Effect\n *\t},\n */\n};`
+      },
+      {
+        fileName: 'scripts.ts',
+        code: `// @ts-expect-error remove this after cloning the folder\nexport const Scripts: ModdedBattleScriptsData = {\n\tgen: 9,\n};`
+      },
+      {
+        fileName: 'typechart.ts',
+        code: `export const TypeChart: import('../../../sim/dex-data').TypeDataTable = {\n\n/*\n *\ttype: {\n *\t\tdamageTaken: {\n *\t\t\t\t\t\t\t// 0: Neutral damage\n *\t\t\t\t\t\t\t// 1: Weak (2x damage)\n *\t\t\t\t\t\t\t// 2: Resist (0.5x damage)\n *\t\t\t\t\t\t\t// 3: Immune (including other effects)\n\n *\t\t\t// Other effects like Trapping are put here with an immunity\n\n *\t\t\tBug: 0,\n *\t\t\tDark: 0,\n *\t\t\tDragon: 0,\n *\t\t\tElectric: 0,\n *\t\t\tFairy: 0,\n *\t\t\tFighting: 0,\n *\t\t\tFire: 0,\n *\t\t\tFlying: 0,\n *\t\t\tGhost: 0,\n *\t\t\tGrass: 0,\n *\t\t\tGround: 0,\n *\t\t\tIce: 0,\n *\t\t\tNormal: 0,\n *\t\t\tPoison: 0,\n *\t\t\tPsychic: 0,\n *\t\t\tRock: 0,\n *\t\t\tSteel: 0,\n *\t\t\tStellar: 0,\n *\t\t\tWater: 0,\n *\t\t},\n *\t},\n */\n\n};`
       }
     ];
 
@@ -1044,6 +1067,26 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function formatDateTimeParts(ts) {
+      const d = new Date(ts || Date.now());
+      const time = d.toTimeString().slice(0, 8);
+      const date = d.toLocaleDateString(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      });
+      return { time, date };
+    }
+
+    function setLoadedStatus(modFolderCount, ts) {
+      const statusBar = document.getElementById('statusBar');
+      if (!statusBar) return;
+      const { time, date } = formatDateTimeParts(ts);
+      statusBar.innerHTML =
+        `Loaded ${modFolderCount} mod folders, last fetched at ${escapeHtml(time)} on ${escapeHtml(date)}.<br>` +
+        `Click "Fetch Git" to pull updates from GitHub.`;
     }
 
     function normalizeSearchTokens(raw) {
@@ -2552,12 +2595,11 @@
         const cachedSnap = await readIdbSnapshot(snapshotKey);
         if (cachedSnap && Array.isArray(cachedSnap.entries) && cachedSnap.entries.length > 0) {
           hydrateIndexFromSnapshot(cachedSnap);
-          const checkedTime = cachedSnap.discoveredAt || new Date(cachedSnap.ts || Date.now()).toLocaleTimeString();
-          statusBar.textContent = `Loaded ${CODE_INDEX.length} cached entries (${(cachedSnap.modFolders || []).length} mod folders; last fetched at ${checkedTime}). Click "Fetch Git" to pull updates from GitHub.`;
+          setLoadedStatus((cachedSnap.modFolders || []).length, cachedSnap.ts || Date.now());
           renderResults(true);
           return;
         }
-        statusBar.textContent = `No cached index found yet. Click "Fetch Git" to fetch data from GitHub.`;
+        statusBar.textContent = 'No cached index found yet. Click "Fetch Git" to pull updates from GitHub.';
         renderResults(true);
         return;
       }
@@ -2581,7 +2623,8 @@
         }
       }
 
-      const discoveredAtStr = new Date().toLocaleTimeString();
+      const fetchTimestamp = Date.now();
+      const { time: discoveredTime } = formatDateTimeParts(fetchTimestamp);
       const modLists = await Promise.all(repos.map(r => fetchModFoldersForRepo(r)));
       const allModFolders = modLists.flat();
       rebuildSourceOptions(allModFolders);
@@ -2603,7 +2646,7 @@
         const chunk = tasks.slice(idx, idx + BATCH_SIZE);
         await Promise.all(chunk.map(fn => fn()));
         rebuildSymbolLookup();
-        statusBar.textContent = `Fetching from GitHub... ${Math.min(idx + BATCH_SIZE, tasks.length)}/${tasks.length} sources scanned (${CODE_INDEX.length} entries so far; fetched at ${discoveredAtStr})`;
+        statusBar.textContent = `Fetching from GitHub... ${Math.min(idx + BATCH_SIZE, tasks.length)}/${tasks.length} sources scanned (${CODE_INDEX.length} entries so far; fetched at ${discoveredTime})`;
         if (idx === 0 || document.getElementById('searchInput').value.trim()) {
           renderResults(true);
         }
@@ -2612,13 +2655,12 @@
       rebuildLearnedPropKeys();
       rebuildSymbolLookup();
       await writeIdbSnapshot(snapshotKey, {
-        ts: Date.now(),
-        discoveredAt: discoveredAtStr,
+        ts: fetchTimestamp,
         modFolders: allModFolders,
         entries: CODE_INDEX
       });
 
-      statusBar.textContent = `Fetched ${CODE_INDEX.length} entries across base data and ${allModFolders.length} mod folders at ${discoveredAtStr} (saved to cache).`;
+      setLoadedStatus(allModFolders.length, fetchTimestamp);
       renderResults(true);
     }
 
@@ -2812,8 +2854,9 @@
         return;
       }
 
-      const headerNote = scored.length > RENDER_LIMIT
-        ? `<div class="status">Showing top ${RENDER_LIMIT} of ${scored.length} matches (exact/metadata matches first, similar mechanics &amp; descriptions included, Gen 9 → Gen 1 descending).<br><br>You can edit the code in the text area, check syntax and click to copy.</div>`
+      const shownCount = Math.min(RENDER_LIMIT, scored.length);
+      const headerNote = scored.length > 0
+        ? `<div class="status">You can edit the code in the text area, check syntax and click to copy.<br><br>Showing top ${shownCount} of ${scored.length} matches</div>`
         : '';
 
       const footerLoadMore = scored.length > RENDER_LIMIT
@@ -3117,6 +3160,44 @@
       });
     })();
 
+    // Pin ONLY #searchInput while scrolling past its slot (Fetch Git stays in toolbar)
+    (function wireStickySearchBarOnly() {
+      const slot = document.getElementById('searchInputSlot');
+      const inp = document.getElementById('searchInput');
+      if (!slot || !inp) return;
+
+      let inpTopDoc = 0;
+
+      function measureSlot() {
+        const wasPinned = inp.classList.contains('search-bar-only') && inp.classList.contains('is-pinned');
+        if (wasPinned) {
+          inp.classList.remove('is-pinned');
+          slot.style.minHeight = '';
+        }
+        const rect = inp.getBoundingClientRect();
+        inpTopDoc = rect.top + window.scrollY;
+        slot.style.minHeight = `${Math.ceil(slot.getBoundingClientRect().height)}px`;
+        if (wasPinned) {
+          inp.classList.add('is-pinned');
+        }
+      }
+
+      function updatePinState() {
+        const shouldPin = window.scrollY > inpTopDoc - 6;
+        inp.classList.toggle('is-pinned', shouldPin);
+      }
+
+      window.addEventListener('scroll', updatePinState, { passive: true });
+      window.addEventListener('resize', () => {
+        measureSlot();
+        updatePinState();
+      });
+      requestAnimationFrame(() => {
+        measureSlot();
+        updatePinState();
+      });
+    })();
+
     document.getElementById('jumpBackBtn').addEventListener('click', () => {
       clearJumpFilter(true);
     });
@@ -3192,6 +3273,9 @@
 
     let searchDebounceTimer = null;
     document.getElementById('searchInput').addEventListener('input', () => {
+      if (window.scrollY > 0) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
       clearJumpFilter(false);
       clearTimeout(searchDebounceTimer);
       searchDebounceTimer = setTimeout(() => renderResults(true), 35);
