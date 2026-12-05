@@ -937,11 +937,11 @@ input.url-input {
     <div class="drawer-header">
       <strong style="color:#ffcc66;">Export Mod Data to Google Sheets (Multi-Tab Apps Script &amp; TSV)</strong>
       <div class="drawer-actions">
-        <button id="copyAppsScriptBtn" type="button">Click to Copy Google Apps Script</button>
         <button id="copyPokedexTsvBtn" type="button">Copy Pokedex TSV</button>
         <button id="copyMovesTsvBtn" type="button">Copy Moves TSV</button>
         <button id="copyAbilitiesTsvBtn" type="button">Copy Abilities TSV</button>
         <button id="copyItemsTsvBtn" type="button">Copy Items TSV</button>
+        <button id="copyAppsScriptBtn" type="button">Click to Copy Google Apps Script</button>
         <button id="closeExportBtn" type="button">Close</button>
       </div>
     </div>
@@ -3229,7 +3229,7 @@ menu.innerHTML = matches.map((f, idx) => `
       const drawer = document.getElementById('exportDrawer');
       drawer.classList.toggle('open');
       if (drawer.classList.contains('open')) {
-        document.getElementById('exportPreviewArea').value = buildGoogleAppsScript();
+        document.getElementById('exportPreviewArea').value = buildPokedexTsv();
       }
     });
     document.getElementById('closeExportBtn').addEventListener('click', () => {
@@ -3239,9 +3239,7 @@ menu.innerHTML = matches.map((f, idx) => `
       document.getElementById('pasteTsDrawer').classList.remove('open');
     });
 
-    document.getElementById('copyAppsScriptBtn').addEventListener('click', () => {
-      copyTextToClipboard(buildGoogleAppsScript(), 'Google Apps Script (4 tabs)');
-    });
+
     document.getElementById('copyPokedexTsvBtn').addEventListener('click', () => {
       copyTextToClipboard(buildPokedexTsv(), 'Pokedex TSV');
     });
@@ -3254,7 +3252,9 @@ menu.innerHTML = matches.map((f, idx) => `
     document.getElementById('copyItemsTsvBtn').addEventListener('click', () => {
       copyTextToClipboard(buildItemsTsv(), 'Items TSV');
     });
-
+    document.getElementById('copyAppsScriptBtn').addEventListener('click', () => {
+      copyTextToClipboard(buildGoogleAppsScript(), 'Google Apps Script (4 tabs)');
+    });
     syncModeButtons();
     ensureBaseShowdownData().then(() => {
       document.getElementById('statusBar').textContent = 'Enter a Mod URL (or Paste .ts) and click Load Mod.';
