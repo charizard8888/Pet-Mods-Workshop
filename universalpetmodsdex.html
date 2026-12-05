@@ -69,7 +69,7 @@
       font-family: monospace;
       font-size: 0.86rem;
     }
-input.url-input {
+    input.url-input {
       width: 100%;
       min-width: 0;
     }
@@ -985,7 +985,6 @@ input.url-input {
     <div class="mon-list" id="monList"></div>
     <div class="detail-pane" id="detailPane">Select an item from the list to view details.</div>
   </div>
-
   <script>
     const BASE_SHOWDOWN_URL = 'https://play.pokemonshowdown.com/data';
     const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
@@ -1608,7 +1607,6 @@ input.url-input {
       statusBar.textContent = `Parsed raw TypeScript. Total: ${newMons} new Pokémon, ${totalMons - newMons} modded Pokémon, ${Object.keys(MOD_MOVES).length} custom moves, ${Object.keys(MOD_ABILITIES).length} custom abilities, ${Object.keys(MOD_ITEMS).length} custom items.`;
       renderView();
     }
-
     // ==================== LEARNSETS & DEX RENDERING ====================
     function getLearnsetDiff(monId) {
       const mon = MOD_DEX[monId] || BASE_DEX[monId];
@@ -1898,7 +1896,6 @@ input.url-input {
         return;
       }
 
-      // 1. Combined Speed Tiers list first
       const combinedEntries = [];
       rows.forEach(r => {
         combinedEntries.push({ speed: r.sBoost252Plus, tag: '+1 252+', name: r.name, baseSpe: r.baseSpe });
@@ -1917,7 +1914,6 @@ input.url-input {
         </div>
       `).join('');
 
-      // 2. Sortable Speed Tiers table second
       const sortedTableRows = [...rows].sort((a, b) => {
         let cmp = 0;
         if (SPEED_SORT_COL === 'name') cmp = a.name.localeCompare(b.name);
@@ -2246,14 +2242,24 @@ input.url-input {
 
     // ==================== MULTI-TAB TSV & APPS SCRIPT EXPORT ====================
     function buildPokedexTsv() {
-      const headers = ['Name', 'Types', 'HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe', 'Ability 1', 'Ability 2', 'Hidden Ability', 'Added Moves', 'Removed Moves', 'Status'];
+      const headers = ['Name', 'Types', 'HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe', 'Ability 1', 'Ability 2', 'Hidden Ability', 'Movepool', 'Added Moves', 'Removed Moves', 'Status'];
       const rows = [headers.join('\t')];
       Object.entries(MOD_DEX).forEach(([id, mon]) => {
         const s = mon.baseStats || {};
         const a = mon.abilities || {};
         const diff = getLearnsetDiff(id);
-        const addedNames = [...diff.addedIds].map(mId => MOD_MOVES[mId]?.name || BASE_MOVES[mId]?.name || mId).join(', ');
-        const removedNames = [...diff.removedIds].map(mId => MOD_MOVES[mId]?.name || BASE_MOVES[mId]?.name || mId).join(', ');
+        const resolveMoveName = mId => {
+          const raw = MOD_MOVES[mId]?.name || BASE_MOVES[mId]?.name;
+          if (raw) return raw;
+          return String(mId).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+        };
+        const fullMovepool = diff.activeIds
+          .filter(mId => !diff.removedIds.has(mId))
+          .map(resolveMoveName)
+          .sort((x, y) => x.localeCompare(y))
+          .join(', ');
+        const addedNames = [...diff.addedIds].map(resolveMoveName).join(', ');
+        const removedNames = [...diff.removedIds].map(resolveMoveName).join(', ');
         const row = [
           mon.name,
           (mon.types || []).join('/'),
@@ -2266,6 +2272,7 @@ input.url-input {
           a['0'] || '',
           a['1'] || '',
           a['H'] || '',
+          fullMovepool,
           addedNames,
           removedNames,
           mon.isInherited ? 'Modded' : 'New'
@@ -3048,9 +3055,8 @@ input.url-input {
       });
     }
 
-    // ==================== EVENT LISTENERS ====================
-   // ==================== AUTOMATED GITHUB MOD FOLDER LISTING ====================
-let DISCOVERED_MOD_FOLDERS = [];
+    // ==================== AUTOMATED GITHUB MOD FOLDER LISTING ====================
+    let DISCOVERED_MOD_FOLDERS = [];
     let MOD_AC_INDEX = -1;
 
     const DEFAULT_MOD_SOURCES = [
@@ -3127,7 +3133,7 @@ let DISCOVERED_MOD_FOLDERS = [];
         return;
       }
 
-menu.innerHTML = matches.map((f, idx) => `
+      menu.innerHTML = matches.map((f, idx) => `
         <div class="mod-ac-item ${idx === MOD_AC_INDEX ? 'active' : ''}" data-url="${f.url}" data-idx="${idx}">
           <span>${f.name}</span>
           <span class="mod-ac-tag">${f.tag || `data/mods/${f.name}`}</span>
@@ -3238,7 +3244,6 @@ menu.innerHTML = matches.map((f, idx) => `
     document.getElementById('closePasteTsBtn').addEventListener('click', () => {
       document.getElementById('pasteTsDrawer').classList.remove('open');
     });
-
 
     document.getElementById('copyPokedexTsvBtn').addEventListener('click', () => {
       copyTextToClipboard(buildPokedexTsv(), 'Pokedex TSV');
