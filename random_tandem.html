@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tandem TSV Converter</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f4f4f4;
+    color: #222;
+    margin: 24px auto;
+    max-width: 780px;
+    padding: 0 16px;
+  }
+  h2 {
+    margin: 0 0 14px 0;
+    font-size: 18px;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  label {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  input, textarea {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 9px;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    background: #fff;
+    color: #111;
+  }
+  textarea {
+    font-family: Consolas, Monaco, monospace;
+    resize: vertical;
+  }
+  .head-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    min-height: 44px;
+  }
+  .head-bar img {
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+    display: none;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  button {
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid #888;
+    border-radius: 3px;
+    background: #e9e9e9;
+    cursor: pointer;
+  }
+  button:hover {
+    background: #dcdcdc;
+  }
+  button.primary {
+    background: #2b6cb0;
+    color: #fff;
+    border-color: #2c5282;
+  }
+  button.primary:hover {
+    background: #2c5282;
+  }
+  #status {
+    font-size: 12px;
+    color: #2f855a;
+    align-self: center;
+  }
+</style>
+</head>
+<body>
+
+<h2>Random Tandem TSV Converter</h2>
+
+<div class="row">
+  <div class="field">
+    <label for="headName">Head</label>
+    <input type="text" id="headName" placeholder="e.g. Alomomola">
+  </div>
+  <div class="field">
+    <label for="submittedBy">Submitted By</label>
+    <input type="text" id="submittedBy" placeholder="e.g. traceyscetchit">
+  </div>
+</div>
+
+<div class="head-bar">
+  <img id="headSprite" alt="">
+  <span id="headLabel" style="font-size:13px;color:#555;"></span>
+</div>
+
+<div class="field">
+  <label for="rawInput">Paste Smogon Submission</label>
+  <textarea id="rawInput" rows="13" placeholder="Paste the tandem sets here..."></textarea>
+</div>
+
+<div class="actions">
+  <button class="primary" id="copyBtn">Copy TSV</button>
+  <button id="clearBtn">Clear</button>
+  <span id="status"></span>
+</div>
+
+<div class="field">
+  <label for="tsvOutput">TSV Output (Paste int the sheet!)</label>
+  <textarea id="tsvOutput" rows="10" readonly></textarea>
+</div>
+
+<script>
+const NATURES = {
+  hardy: "Hardy", lonely: "Lonely (+Atk, -Def)", brave: "Brave (+Atk, -Spe)",
+  adamant: "Adamant (+Atk, -SpA)", naughty: "Naughty (+Atk, -SpD)",
+  bold: "Bold (+Def, -Atk)", docile: "Docile", relaxed: "Relaxed (+Def, -Spe)",
+  impish: "Impish (+Def, -SpA)", lax: "Lax (+Def, -SpD)",
+  timid: "Timid (+Spe, -Atk)", hasty: "Hasty (+Spe, -Def)", serious: "Serious",
+  jolly: "Jolly (+Spe, -SpA)", naive: "Naive (+Spe, -SPD)",
+  modest: "Modest (+SpA, -Atk)", mild: "Mild (+SpA, -Def)", quiet: "Quiet (+SpA, -Spe)",
+  bashful: "Bashful", rash: "Rash (+SpA, -SpD)",
+  calm: "Calm (+SpD, -Atk)", gentle: "Gentle (+SpD, -Def)", sassy: "Sassy (+SpD, -Spe)",
+  careful: "Careful (+SpD, -SpA)", quirky: "Quirky"
+};
+
+function toShowdownSpriteId(name) {
+  let clean = name.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '');
+  clean = clean.replace(/^-+|-+$/g, '');
+  const idx = clean.indexOf('-');
+  if (idx !== -1) {
+    clean = clean.slice(0, idx) + '-' + clean.slice(idx + 1).replace(/-/g, '');
+  }
+  return clean;
+}
+
+function updateSprite() {
+  const head = document.getElementById('headName').value.trim();
+  const img = document.getElementById('headSprite');
+  const lbl = document.getElementById('headLabel');
+  if (!head) {
+    img.style.display = 'none';
+    lbl.textContent = '';
+    return;
+  }
+  const id = toShowdownSpriteId(head);
+  const url = `https://play.pokemonshowdown.com/sprites/gen5/${id}.png`;
+  img.src = url;
+  img.style.display = 'inline-block';
+  img.onerror = () => {
+    img.onerror = () => { img.style.display = 'none'; };
+    img.src = `https://play.pokemonshowdown.com/sprites/dex/${id}.png`;
+  };
+  lbl.textContent = head;
+}
+
+function formatCell(lines) {
+  const cleaned = lines.map(s => s.replace(/\*/g, '').trim()).filter(Boolean);
+  if (cleaned.length === 0) return '';
+  if (cleaned.length === 1) return cleaned[0];
+  return '"' + cleaned.join('\n') + '"';
+}
+
+function splitList(val) {
+  return val.split(/[,/]/).map(s => s.replace(/\*/g, '').trim()).filter(Boolean);
+}
+
+function formatNature(raw) {
+  const clean = raw.replace(/\*/g, '').trim();
+  if (!clean) return '';
+  if (clean.includes('(')) return clean;
+  const key = clean.toLowerCase();
+  return NATURES[key] || clean;
+}
+
+function parseSets(text) {
+  const lines = text.split(/\r?\n/);
+  const blocks = [];
+  let cur = null;
+
+  for (let rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    const fieldMatch = line.match(/^(Pok[eé]mon|Species|Abilities|Ability|Items?|Nature|Tera\s*Types?|Moves)\s*:\s*(.*)$/i);
+    if (fieldMatch) {
+      if (!cur) cur = { species: '', items: [], abilities: [], nature: '', teras: [], moves: [] };
+      const key = fieldMatch[1].toLowerCase();
+      const val = fieldMatch[2].trim();
+
+      if (key.startsWith('pok') || key === 'species') {
+        cur.species = val.replace(/\*/g, '').trim();
+      } else if (key.startsWith('abilit')) {
+        cur.abilities.push(...splitList(val));
+      } else if (key.startsWith('item')) {
+        cur.items.push(...splitList(val));
+      } else if (key === 'nature') {
+        cur.nature = formatNature(val);
+      } else if (key.startsWith('tera')) {
+        cur.teras.push(...splitList(val));
+      } else if (key === 'moves') {
+        cur.moves.push(...splitList(val));
+      }
+    } else {
+      // Header line for a new mon (e.g. "Zapdos-Galar" or "Heatran #20")
+      if (cur && (cur.species || cur.moves.length || cur.items.length || cur.abilities.length)) {
+        blocks.push(cur);
+      }
+      const headerName = line.replace(/#\d+.*$/, '').replace(/\*/g, '').trim();
+      cur = { species: headerName, items: [], abilities: [], nature: '', teras: [], moves: [] };
+    }
+  }
+  if (cur && (cur.species || cur.moves.length || cur.items.length || cur.abilities.length)) {
+    blocks.push(cur);
+  }
+  return blocks;
+}
+
+function generateTSV() {
+  const head = document.getElementById('headName').value.trim();
+  const submitter = document.getElementById('submittedBy').value.trim();
+  const raw = document.getElementById('rawInput').value;
+  const sets = parseSets(raw);
+
+  const rows = sets.map((s, idx) => {
+    const m1 = s.moves.slice(0, 2);
+    const m2 = s.moves.slice(2);
+    const cols = [
+      '',
+      idx === 0 ? head : '',
+      '',
+      s.species,
+      formatCell(s.items),
+      formatCell(s.abilities),
+      s.nature,
+      formatCell(s.teras),
+      formatCell(m1),
+      formatCell(m2),
+      idx === 0 ? submitter : ''
+    ];
+    return cols.join('\t');
+  });
+
+  document.getElementById('tsvOutput').value = rows.join('\n');
+}
+
+document.getElementById('headName').addEventListener('input', () => {
+  updateSprite();
+  generateTSV();
+});
+document.getElementById('submittedBy').addEventListener('input', generateTSV);
+document.getElementById('rawInput').addEventListener('input', generateTSV);
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const out = document.getElementById('tsvOutput');
+  if (!out.value) return;
+  navigator.clipboard.writeText(out.value).then(() => {
+    const st = document.getElementById('status');
+    st.textContent = 'Copied.';
+    setTimeout(() => { st.textContent = ''; }, 1500);
+  });
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.getElementById('headName').value = '';
+  document.getElementById('submittedBy').value = '';
+  document.getElementById('rawInput').value = '';
+  document.getElementById('tsvOutput').value = '';
+  updateSprite();
+});
+</script>
+
+</body>
+</html>
