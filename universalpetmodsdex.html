@@ -2291,10 +2291,10 @@
 
         const lines = [];
         if (spriteTag) lines.push(spriteTag);
-        lines.push(`Pokémon: ${mon.name}`);
-        lines.push(`Stats: ${s.hp || 0}/${s.atk || 0}/${s.def || 0}/${s.spa || 0}/${s.spd || 0}/${s.spe || 0} [${bst} BST]`);
-        lines.push(`Typing: ${typesBb}`);
-        lines.push(`Abilities: ${abilsStr}`);
+        lines.push(`[B]Pokémon:[/B] ${mon.name}`);
+        lines.push(`[B]Stats:[/B] ${s.hp || 0}/${s.atk || 0}/${s.def || 0}/${s.spa || 0}/${s.spd || 0}/${s.spe || 0} [${bst} BST]`);
+        lines.push(`[B]Typing:[/B] ${typesBb}`);
+        lines.push(`[B]Abilities[/B]: ${abilsStr}`);
         lines.push(`[hide=Movepool]${movepoolText}[/hide]`);
         return lines.join('\n');
       });
