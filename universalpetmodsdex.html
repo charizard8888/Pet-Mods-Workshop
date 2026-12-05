@@ -929,9 +929,27 @@
       <button id="loadBtn" type="button">Load Mod</button>
       <button id="togglePasteTsBtn" type="button">Paste .ts</button>
       <button id="exportSpreadsheetBtn" type="button">Export Sheets</button>
+      <button id="exportBbcodeBtn" type="button">Smogon BB Code</button>
     </div>
   </div>
 
+  <!-- Smogon BB Code Export Drawer -->
+  <div class="drawer-box" id="bbcodeDrawer">
+    <div class="drawer-header">
+      <strong style="color:#ffcc66;">Smogon BB Code Export</strong>
+      <div class="drawer-actions">
+        <button id="copyBbPokemonBtn" type="button">Copy Pokémon BBCode</button>
+        <button id="copyBbMovesBtn" type="button">Copy Moves BBCode</button>
+        <button id="copyBbAbilitiesBtn" type="button">Copy Abilities BBCode</button>
+        <button id="copyBbItemsBtn" type="button">Copy Items BBCode</button>
+        <button id="closeBbcodeBtn" type="button">Close</button>
+      </div>
+    </div>
+    <p class="drawer-note">
+      Generates Smogon BBCode with <code>[hide]</code> blocks, <code>:type:</code> / category type icons, sprites where available, and per-Pokémon <code>[hide=Movepool]</code> blocks.
+    </p>
+    <textarea id="bbcodePreviewArea" readonly></textarea>
+  </div>
   <!-- Export Data to Spreadsheet Drawer (Multi-Tab Apps Script & TSV) -->
   <div class="drawer-box" id="exportDrawer">
     <div class="drawer-header">
@@ -985,6 +1003,7 @@
     <div class="mon-list" id="monList"></div>
     <div class="detail-pane" id="detailPane">Select an item from the list to view details.</div>
   </div>
+
   <script>
     const BASE_SHOWDOWN_URL = 'https://play.pokemonshowdown.com/data';
     const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
@@ -1212,7 +1231,6 @@
       BASE_LOADED = true;
       refreshTeambuilderDatalists();
     }
-
     // ==================== TYPESCRIPT BLOCK PARSER ====================
     function stripTsComments(code) {
       let out = '';
@@ -1607,6 +1625,7 @@
       statusBar.textContent = `Parsed raw TypeScript. Total: ${newMons} new Pokémon, ${totalMons - newMons} modded Pokémon, ${Object.keys(MOD_MOVES).length} custom moves, ${Object.keys(MOD_ABILITIES).length} custom abilities, ${Object.keys(MOD_ITEMS).length} custom items.`;
       renderView();
     }
+
     // ==================== LEARNSETS & DEX RENDERING ====================
     function getLearnsetDiff(monId) {
       const mon = MOD_DEX[monId] || BASE_DEX[monId];
@@ -2040,7 +2059,6 @@
 
       renderDetail();
     }
-
     function isUsefulMove(moveId, m) {
       if (m.isNonstandard || m.isZ || m.isMax) return false;
       if (LOW_UTILITY_MOVES.has(moveId)) return false;
@@ -2240,6 +2258,97 @@
       `;
     }
 
+    // ==================== SMOGON BBCODE EXPORT ====================
+    function resolveCanonicalMoveName(mId) {
+      const raw = MOD_MOVES[mId]?.name || BASE_MOVES[mId]?.name;
+      if (raw) return raw;
+      return String(mId).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
+    }
+
+    function getSmogonSpriteTag(id, mon) {
+      if (!mon?.isInherited) return '';
+      const displayName = mon.name || BASE_DEX[id]?.name || id;
+      const slug = getMinispriteSlug(displayName, id);
+      return `:${slug}:`;
+    }
+
+    function buildSmogonPokemonBbcode() {
+      const { flat } = getOrderedMons();
+      const blocks = flat.map(([id, mon]) => {
+        const s = mon.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        const bst = (s.hp || 0) + (s.atk || 0) + (s.def || 0) + (s.spa || 0) + (s.spd || 0) + (s.spe || 0);
+        const spriteTag = getSmogonSpriteTag(id, mon);
+        const typesBb = (mon.types || []).length
+          ? (mon.types || []).map(t => `:${t.toLowerCase()}:`).join(' ')
+          : 'None';
+        const abilsStr = Object.values(mon.abilities || {}).filter(Boolean).join(', ') || 'None';
+        const diff = getLearnsetDiff(id);
+        const legalMoves = diff.activeIds
+          .filter(mId => !diff.removedIds.has(mId))
+          .map(resolveCanonicalMoveName)
+          .sort((a, b) => a.localeCompare(b));
+        const movepoolText = legalMoves.length ? legalMoves.join(', ') : 'None';
+
+        const lines = [];
+        if (spriteTag) lines.push(spriteTag);
+        lines.push(`Pokémon: ${mon.name}`);
+        lines.push(`Stats: ${s.hp || 0}/${s.atk || 0}/${s.def || 0}/${s.spa || 0}/${s.spd || 0}/${s.spe || 0} [${bst} BST]`);
+        lines.push(`Typing: ${typesBb}`);
+        lines.push(`Abilities: ${abilsStr}`);
+        lines.push(`[hide=Movepool]${movepoolText}[/hide]`);
+        return lines.join('\n');
+      });
+
+      return `[hide=Pokémon]\n${blocks.join('\n\n')}\n[/hide]`;
+    }
+
+    function buildSmogonMovesBbcode() {
+      const allMovesMerged = Object.assign({}, BASE_MOVES, MOD_MOVES);
+      const moves = Object.values(MOD_MOVES).map(m => {
+        const merged = Object.assign({}, allMovesMerged[m.id] || {}, m);
+        const typeTag = merged.type && merged.type !== '?' ? `:${merged.type.toLowerCase()}:` : '?';
+        const catTag = merged.category ? `:${merged.category.toLowerCase()}:` : '';
+        const bpStr = merged.basePower !== undefined && merged.basePower !== '' ? `${merged.basePower} BP` : '— BP';
+        const accStr = merged.accuracy === true
+          ? '— Acc'
+          : (merged.accuracy !== undefined && merged.accuracy !== '' ? `${merged.accuracy}% Acc` : '— Acc');
+        const ppStr = merged.pp !== undefined && merged.pp !== '' ? `${merged.pp} PP` : '— PP';
+        const effStr = pickShortDescThenDesc(merged) || 'No effect description.';
+        return `${merged.name}: ${typeTag} ${catTag} ${bpStr} / ${accStr} / ${ppStr} / ${effStr}`.replace(/\s+/g, ' ').trim();
+      });
+
+      return `[hide=Moves]\n${moves.join('\n')}\n[/hide]`;
+    }
+
+    function buildSmogonAbilitiesBbcode() {
+      const allAbilsMerged = Object.assign({}, BASE_ABILITIES, MOD_ABILITIES);
+      const lines = Object.values(MOD_ABILITIES).map(a => {
+        const merged = Object.assign({}, allAbilsMerged[a.id] || {}, a);
+        const desc = pickShortDescThenDesc(merged);
+        return `${merged.name}: ${desc}`;
+      });
+
+      return `[hide=Abilities]\n${lines.join('\n')}\n[/hide]`;
+    }
+
+    function buildSmogonItemsBbcode() {
+      const allItemsMerged = Object.assign({}, BASE_ITEMS, MOD_ITEMS);
+      const lines = Object.values(MOD_ITEMS).map(it => {
+        const merged = Object.assign({}, allItemsMerged[it.id] || {}, it);
+        const desc = pickShortDescThenDesc(merged);
+        return `${merged.name}: ${desc}`;
+      });
+
+      return `[hide=Items]\n${lines.join('\n')}\n[/hide]`;
+    }
+
+    function copyBbcodeToClipboard(text, label) {
+      const area = document.getElementById('bbcodePreviewArea');
+      if (area) area.value = text;
+      navigator.clipboard?.writeText(text);
+      document.getElementById('statusBar').textContent = `Copied ${label} to clipboard.`;
+    }
+
     // ==================== MULTI-TAB TSV & APPS SCRIPT EXPORT ====================
     function buildPokedexTsv() {
       const headers = ['Name', 'Types', 'HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe', 'Ability 1', 'Ability 2', 'Hidden Ability', 'Movepool', 'Added Moves', 'Removed Moves', 'Status'];
@@ -2248,18 +2357,13 @@
         const s = mon.baseStats || {};
         const a = mon.abilities || {};
         const diff = getLearnsetDiff(id);
-        const resolveMoveName = mId => {
-          const raw = MOD_MOVES[mId]?.name || BASE_MOVES[mId]?.name;
-          if (raw) return raw;
-          return String(mId).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase());
-        };
         const fullMovepool = diff.activeIds
           .filter(mId => !diff.removedIds.has(mId))
-          .map(resolveMoveName)
+          .map(resolveCanonicalMoveName)
           .sort((x, y) => x.localeCompare(y))
           .join(', ');
-        const addedNames = [...diff.addedIds].map(resolveMoveName).join(', ');
-        const removedNames = [...diff.removedIds].map(resolveMoveName).join(', ');
+        const addedNames = [...diff.addedIds].map(resolveCanonicalMoveName).join(', ');
+        const removedNames = [...diff.removedIds].map(resolveCanonicalMoveName).join(', ');
         const row = [
           mon.name,
           (mon.types || []).join('/'),
@@ -3241,8 +3345,33 @@
     document.getElementById('closeExportBtn').addEventListener('click', () => {
       document.getElementById('exportDrawer').classList.remove('open');
     });
+
+    document.getElementById('exportBbcodeBtn').addEventListener('click', () => {
+      const drawer = document.getElementById('bbcodeDrawer');
+      drawer.classList.toggle('open');
+      if (drawer.classList.contains('open')) {
+        document.getElementById('bbcodePreviewArea').value = buildSmogonPokemonBbcode();
+      }
+    });
+    document.getElementById('closeBbcodeBtn').addEventListener('click', () => {
+      document.getElementById('bbcodeDrawer').classList.remove('open');
+    });
+
     document.getElementById('closePasteTsBtn').addEventListener('click', () => {
       document.getElementById('pasteTsDrawer').classList.remove('open');
+    });
+
+    document.getElementById('copyBbPokemonBtn').addEventListener('click', () => {
+      copyBbcodeToClipboard(buildSmogonPokemonBbcode(), 'Pokémon Smogon BBCode');
+    });
+    document.getElementById('copyBbMovesBtn').addEventListener('click', () => {
+      copyBbcodeToClipboard(buildSmogonMovesBbcode(), 'Moves Smogon BBCode');
+    });
+    document.getElementById('copyBbAbilitiesBtn').addEventListener('click', () => {
+      copyBbcodeToClipboard(buildSmogonAbilitiesBbcode(), 'Abilities Smogon BBCode');
+    });
+    document.getElementById('copyBbItemsBtn').addEventListener('click', () => {
+      copyBbcodeToClipboard(buildSmogonItemsBbcode(), 'Items Smogon BBCode');
     });
 
     document.getElementById('copyPokedexTsvBtn').addEventListener('click', () => {
