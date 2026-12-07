@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pet Mods Central
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.5
+// @version      1.0.7
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, and /dt cards
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
@@ -229,21 +229,56 @@
 		return `<span class="picon" style="background:transparent url('https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png?v22') no-repeat scroll 0px 0px"></span>`;
 	};
 
-	if (typeof window._thmAvEnabled !== 'boolean') {
-		window._thmAvEnabled = true;
-	}
+	const makeBoxDraggable = (box, handle, ignoreSelector, onMoveCallback) => {
+		if (!box || !handle || handle.dataset.thmDragBound === '1') return;
+		handle.dataset.thmDragBound = '1';
+		let dragging = false;
+		let offsetX = 0;
+		let offsetY = 0;
+		let rafId = 0;
 
-	const revertCustomAvatars = () => {
-		document.querySelectorAll('[data-thm-av]').forEach(el => {
-			if (el.tagName === 'IMG' && el.dataset.thmOrigSrc !== undefined) {
-				el.src = el.dataset.thmOrigSrc;
-				delete el.dataset.thmOrigSrc;
-			} else if (el.dataset.thmOrigBg !== undefined) {
-				el.style.backgroundImage = el.dataset.thmOrigBg;
-				delete el.dataset.thmOrigBg;
+		const onMouseDown = e => {
+			if (e.button !== 0) return;
+			if (ignoreSelector && e.target && e.target.closest && e.target.closest(ignoreSelector)) return;
+			dragging = true;
+			const rect = box.getBoundingClientRect();
+			offsetX = e.clientX - rect.left;
+			offsetY = e.clientY - rect.top;
+			box.style.right = 'auto';
+			box.style.bottom = 'auto';
+			box.style.left = rect.left + 'px';
+			box.style.top = rect.top + 'px';
+			e.preventDefault();
+		};
+
+		const onMouseMove = e => {
+			if (!dragging) return;
+			const cx = e.clientX;
+			const cy = e.clientY;
+			if (rafId) cancelAnimationFrame(rafId);
+			rafId = requestAnimationFrame(() => {
+				if (!dragging) return;
+				const maxX = Math.max(0, window.innerWidth - box.offsetWidth);
+				const maxY = Math.max(0, window.innerHeight - box.offsetHeight);
+				const nl = Math.min(maxX, Math.max(0, cx - offsetX));
+				const nt = Math.min(maxY, Math.max(0, cy - offsetY));
+				box.style.left = nl + 'px';
+				box.style.top = nt + 'px';
+				if (typeof onMoveCallback === 'function') onMoveCallback(nl, nt);
+			});
+		};
+
+		const onMouseUp = () => {
+			dragging = false;
+			if (rafId) {
+				cancelAnimationFrame(rafId);
+				rafId = 0;
 			}
-			delete el.dataset.thmAv;
-		});
+		};
+
+		handle.addEventListener('mousedown', onMouseDown);
+		document.addEventListener('mousemove', onMouseMove);
+		document.addEventListener('mouseup', onMouseUp);
 	};
 
 	const setupCustomAvatars = () => {
@@ -287,19 +322,17 @@
 		};
 
 		const applyAv = el => {
-			if (!el || el.nodeType !== 1 || !window._thmAvEnabled) return;
+			if (!el || el.nodeType !== 1) return;
 			const avUrl = getMatchedUrl(el);
 			if (!avUrl) return;
 			if (el.matches && el.matches('.userdetails img.trainersprite')) {
 				if (el.dataset.thmAv !== avUrl) {
-					if (el.dataset.thmOrigSrc === undefined) el.dataset.thmOrigSrc = el.src;
 					el.dataset.thmAv = avUrl;
 					el.src = avUrl;
 					el.style.objectFit = 'contain';
 				}
 			} else if (el.matches && el.matches('.innerbattle .trainersprite, .trainer .trainersprite')) {
 				if (el.dataset.thmAv !== avUrl) {
-					if (el.dataset.thmOrigBg === undefined) el.dataset.thmOrigBg = el.style.backgroundImage || '';
 					el.dataset.thmAv = avUrl;
 					const safeUrl = avUrl.replace(/'/g, '&#39;');
 					el.style.backgroundImage = `url('${safeUrl}')`;
@@ -311,19 +344,17 @@
 		};
 
 		const scanAv = root => {
-			if (!root || root.nodeType !== 1 || !window._thmAvEnabled) return;
+			if (!root || root.nodeType !== 1) return;
 			applyAv(root);
 			if (root.querySelectorAll) {
 				root.querySelectorAll('.userdetails img.trainersprite, .innerbattle .trainersprite, .trainer .trainersprite').forEach(applyAv);
 			}
 		};
 
-		window._thmScanAv = scanAv;
 		if (window._thmAvObs) window._thmAvObs.disconnect();
-		if (window._thmAvEnabled) scanAv(document.body);
+		scanAv(document.body);
 
 		const avObs = new MutationObserver(muts => {
-			if (!window._thmAvEnabled) return;
 			for (const m of muts) {
 				if (m.type === 'childList') {
 					m.addedNodes.forEach(n => {
@@ -382,9 +413,6 @@
 
 		function safeGmGet(key, fallback) {
 			try {
-				if (typeof GM_getValue === 'function') return GM_getValue(key, fallback);
-			} catch (e) {}
-			try {
 				const v = localStorage.getItem(key);
 				return v !== null ? v : fallback;
 			} catch (e) {}
@@ -392,12 +420,6 @@
 		}
 
 		function safeGmSet(key, val) {
-			try {
-				if (typeof GM_setValue === 'function') {
-					GM_setValue(key, val);
-					return true;
-				}
-			} catch (e) {}
 			try {
 				localStorage.setItem(key, val);
 				return true;
@@ -413,7 +435,7 @@
 					const p = typeof raw === 'string' ? JSON.parse(raw) : raw;
 					if (p && typeof p === 'object') {
 						return {
-							isOpen: Boolean(p.isOpen),
+							isOpen: false,
 							query: typeof p.query === 'string' ? p.query : '',
 							modFilter: typeof p.modFilter === 'string' ? p.modFilter : '',
 							left: typeof p.left === 'number' ? p.left : null,
@@ -516,42 +538,6 @@
 		function fetchDexJson(onProgress) {
 			return new Promise(function (resolve, reject) {
 				const url = DEX_JSON_URL + '?t=' + Date.now();
-				if (typeof GM_xmlhttpRequest === 'function') {
-					try {
-						if (typeof onProgress === 'function') onProgress('Downloading dex.min.json...', 10);
-						GM_xmlhttpRequest({
-							method: 'GET',
-							url: url,
-							onprogress: function (e) {
-								if (typeof onProgress !== 'function') return;
-								if (e && e.lengthComputable && e.total > 0) {
-									const kb = Math.round(e.loaded / 1024);
-									const totKb = Math.round(e.total / 1024);
-									onProgress('Downloading dex.min.json (' + kb + '/' + totKb + ' KB)...', 10 + Math.round((e.loaded / e.total) * 30));
-								} else if (e && typeof e.loaded === 'number') {
-									onProgress('Downloading dex.min.json (' + Math.round(e.loaded / 1024) + ' KB)...', 20);
-								}
-							},
-							onload: function (res) {
-								if (res && res.status >= 200 && res.status < 300) {
-									if (typeof onProgress === 'function') onProgress('Parsing dex.min.json...', 42);
-									try {
-										resolve(JSON.parse(res.responseText));
-									} catch (err) {
-										reject(new Error('JSON parse failed'));
-									}
-								} else {
-									reject(new Error('HTTP ' + (res ? res.status : 0)));
-								}
-							},
-							onerror: function () {
-								reject(new Error('Network error loading dex.min.json'));
-							},
-						});
-						return;
-					} catch (e) {}
-				}
-
 				fetch(url)
 					.then(function (r) {
 						if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -573,6 +559,7 @@
 			if (existing) existing.remove();
 			const strayDrop = document.getElementById('smg-dm-mod-drop');
 			if (strayDrop) strayDrop.remove();
+			if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
 		}
 
 		function openDex(fromUserToggle) {
@@ -648,42 +635,6 @@
 				});
 			});
 
-			let dr = false, dx = 0, dy = 0, raf = 0;
-			function onDown(e) {
-				if (e.target === closeBtn || e.target.closest('#smg-dm-close') || e.target === refBtn || e.target.closest('#smg-dm-ref')) return;
-				dr = true;
-				const r = box.getBoundingClientRect();
-				dx = e.clientX - r.left;
-				dy = e.clientY - r.top;
-				box.style.right = 'auto';
-				box.style.left = r.left + 'px';
-				box.style.top = r.top + 'px';
-				e.preventDefault();
-			}
-			function onMove(e) {
-				if (!dr) return;
-				if (raf) cancelAnimationFrame(raf);
-				const cx = e.clientX, cy = e.clientY;
-				raf = requestAnimationFrame(function () {
-					if (!dr) return;
-					const maxX = Math.max(0, window.innerWidth - box.offsetWidth);
-					const maxY = Math.max(0, window.innerHeight - box.offsetHeight);
-					const nl = Math.min(maxX, Math.max(0, cx - dx));
-					const nt = Math.min(maxY, Math.max(0, cy - dy));
-					box.style.left = nl + 'px';
-					box.style.top = nt + 'px';
-					saveUiState({ left: nl, top: nt });
-					positionModDrop();
-				});
-			}
-			function onUp() {
-				dr = false;
-				if (raf) { cancelAnimationFrame(raf); raf = 0; }
-			}
-			hdr.addEventListener('mousedown', onDown);
-			document.addEventListener('mousemove', onMove);
-			document.addEventListener('mouseup', onUp);
-
 			function setSt(msg, pct) {
 				if (stEl) stEl.textContent = msg;
 				if (stBar && typeof pct === 'number') {
@@ -723,6 +674,11 @@
 				modDrop.style.top = (r.bottom + 2) + 'px';
 				modDrop.style.width = r.width + 'px';
 			}
+
+			makeBoxDraggable(box, hdr, '#smg-dm-close, #smg-dm-ref', function (nl, nt) {
+				saveUiState({ left: nl, top: nt });
+				positionModDrop();
+			});
 
 			function renderModDrop() {
 				const ft = normKey(modInp.value);
@@ -1118,11 +1074,6 @@
 			});
 
 			function cleanup() {
-				dr = false;
-				if (raf) { cancelAnimationFrame(raf); raf = 0; }
-				hdr.removeEventListener('mousedown', onDown);
-				document.removeEventListener('mousemove', onMove);
-				document.removeEventListener('mouseup', onUp);
 				document.removeEventListener('selectionchange', onSelChange);
 				window.removeEventListener('resize', positionModDrop);
 				if (modDrop && modDrop.parentNode) modDrop.remove();
@@ -1170,10 +1121,6 @@
 					toggleDex();
 				}
 			}, true);
-		}
-
-		if (uiState.isOpen) {
-			openDex(false);
 		}
 	};
 
@@ -2312,15 +2259,27 @@
 			});
 		};
 
-		const syncAvatarToggleBtn = () => {
-			const btn = document.getElementById('thmAvToggleBtn');
-			if (!btn) return;
-			const on = !!window._thmAvEnabled;
-			btn.textContent = `Avatars: ${on ? 'ON' : 'OFF'}`;
-			btn.style.background = on ? '#223347' : '#2d2426';
-			btn.style.color = on ? '#9fd2ff' : '#ffb3b3';
-			btn.style.borderColor = on ? '#537399' : '#7a474c';
+		const syncMainToggleState = () => {
+			const pill = document.getElementById('thmHeaderPetMods');
+			const box = document.getElementById('thmOverlayBox');
+			const dex = document.getElementById('smg-dm-box');
+			const isOn = (box && box.style.display !== 'none') || !!dex;
+			if (!pill) return;
+			pill.dataset.active = isOn ? '1' : '0';
+			const switchTrack = pill.querySelector('.thmSwTrack');
+			const switchThumb = pill.querySelector('.thmSwThumb');
+			if (switchTrack) {
+				switchTrack.style.background = isOn ? '#5e8c3a' : '#4a505c';
+			}
+			if (switchThumb) {
+				switchThumb.style.transform = isOn ? 'translateX(12px)' : 'translateX(0px)';
+				switchThumb.style.background = isOn ? '#e8ffcf' : '#d0d5dd';
+			}
+			pill.style.background = isOn ? '#3b4a2e' : '#2d323b';
+			pill.style.borderColor = isOn ? '#7cb342' : '#525b6b';
 		};
+
+		window._thmSyncToggle = syncMainToggleState;
 
 		const applyOverlayView = view => {
 			activeView = view;
@@ -2336,7 +2295,6 @@
 			}
 			if (view === 'client') {
 				renderCheckboxes();
-				syncAvatarToggleBtn();
 			}
 		};
 
@@ -2346,9 +2304,9 @@
 			if (!box) {
 				box = document.createElement('div');
 				box.id = 'thmOverlayBox';
-				box.style.cssText = 'position:fixed;top:14px;right:14px;width:350px;background:#181a1f;color:#e6e8ec;border:1px solid #485060;border-radius:6px;padding:12px;z-index:999999;font-family:monospace;box-shadow:0 8px 24px rgba(0,0,0,0.7);';
+				box.style.cssText = 'position:fixed;top:54px;right:16px;width:350px;background:#181a1f;color:#e6e8ec;border:1px solid #485060;border-radius:6px;padding:12px;z-index:999999;font-family:monospace;box-shadow:0 8px 24px rgba(0,0,0,0.7);';
 				box.innerHTML = `
-					<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2e333d;padding-bottom:6px;margin-bottom:8px;">
+					<div id="thmOverlayHdr" style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2e333d;padding-bottom:6px;margin-bottom:8px;cursor:move;user-select:none;">
 						<strong id="thmOverlayTitle" style="color:#ffcc66;">Pet Mods Central</strong>
 						<div style="display:flex;gap:5px;align-items:center;">
 							<button id="thmBackHomeBtn" type="button" style="display:none;background:#222834;color:#cfe7ff;border:1px solid #485060;border-radius:3px;padding:2px 7px;cursor:pointer;font-family:monospace;font-size:0.75rem;">← Menu</button>
@@ -2372,14 +2330,13 @@
 						<div style="display:flex;gap:6px;flex-wrap:wrap;">
 							<button id="thmLoadBtn" type="button" style="background:#253d2b;color:#9cf0b2;border:1px solid #6fcf8b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Load Selected</button>
 							<button id="thmRefreshBtn" type="button" style="background:#2b2e37;color:#ffcc66;border:1px solid #665c3b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;">Clear &amp; Refresh</button>
-							<button id="thmAvToggleBtn" type="button" style="background:#223347;color:#9fd2ff;border:1px solid #537399;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Avatars: ON</button>
 						</div>
 						<div id="thmStatus" style="margin-top:8px;font-size:0.78rem;color:#ffcc66;">No mods selected. Check a mod and click Load Selected.</div>
 					</div>
 				`;
 				document.body.appendChild(box);
+				makeBoxDraggable(box, document.getElementById('thmOverlayHdr'), '#thmBackHomeBtn, #thmCloseBtn');
 				renderCheckboxes();
-				syncAvatarToggleBtn();
 				applyOverlayView(opts.view || activeView || 'home');
 
 				document.getElementById('thmOpenClientBtn').onclick = () => {
@@ -2392,6 +2349,7 @@
 					} else if (typeof window.__smgDmToggle === 'function' && !document.getElementById('smg-dm-box')) {
 						window.__smgDmToggle();
 					}
+					syncMainToggleState();
 				};
 				document.getElementById('thmBackHomeBtn').onclick = () => {
 					applyOverlayView('home');
@@ -2416,23 +2374,16 @@
 					}
 				};
 
-				document.getElementById('thmCloseBtn').onclick = () => { box.style.display = 'none'; };
+				document.getElementById('thmCloseBtn').onclick = () => {
+					box.style.display = 'none';
+					syncMainToggleState();
+				};
 				document.getElementById('thmLoadBtn').onclick = () => runSel(false);
 				document.getElementById('thmRefreshBtn').onclick = async () => {
 					await idbDel('multi_mods_v2');
 					await idbDel('dh2_mods_list_v1');
 					dh2Mods = await fetchDh2ModList(true);
 					await runSel(true);
-				};
-				document.getElementById('thmAvToggleBtn').onclick = () => {
-					window._thmAvEnabled = !window._thmAvEnabled;
-					syncAvatarToggleBtn();
-					if (window._thmAvEnabled) {
-						setupCustomAvatars();
-						if (typeof window._thmScanAv === 'function') window._thmScanAv(document.body);
-					} else {
-						revertCustomAvatars();
-					}
 				};
 				document.getElementById('thmAddBtn').onclick = async () => {
 					const base = normUrl(document.getElementById('thmModBase').value);
@@ -2458,19 +2409,73 @@
 				box.style.display = 'block';
 				applyOverlayView(opts.view || activeView || 'home');
 			}
+			syncMainToggleState();
 		};
 
 		const toggleOverlayWithoutRefresh = () => {
 			const box = document.getElementById('thmOverlayBox');
-			if (box && box.style.display !== 'none') {
+			const dex = document.getElementById('smg-dm-box');
+			if (dex) {
+				if (typeof window.__smgDmToggle === 'function') window.__smgDmToggle();
+				if (box) box.style.display = 'none';
+			} else if (box && box.style.display !== 'none') {
 				box.style.display = 'none';
 			} else {
 				ensureOverlay({ keepChecks: true, view: 'home' });
 			}
+			syncMainToggleState();
+		};
+
+		const mountNextToHome = () => {
+			if (document.getElementById('thmHeaderPetMods')) {
+				syncMainToggleState();
+				return;
+			}
+			const candidates = [...document.querySelectorAll('.header .button, .tabbar .button, .header a, .tabbar a, button, a')];
+			const homeEl = candidates.find(el => {
+				const txt = String(el.textContent || '').trim().toLowerCase();
+				const href = String(el.getAttribute && el.getAttribute('href') || '').toLowerCase();
+				return txt === 'home' || href === '/' || href === '#home';
+			});
+
+			const btn = document.createElement('button');
+			btn.id = 'thmHeaderPetMods';
+			btn.type = 'button';
+			btn.className = 'button thm-header-petmods';
+			btn.title = 'Toggle Pet Mods (Alt+M)';
+			btn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:6px;padding:3px 8px;background:#2d323b;color:#f0f2f5;border:1px solid #525b6b;border-radius:4px;font-family:Verdana,Helvetica,Arial,sans-serif;font-size:11px;font-weight:bold;cursor:pointer;vertical-align:middle;line-height:1.2;';
+			btn.innerHTML = '<span class="thmSwTrack" style="display:inline-flex;align-items:center;width:24px;height:12px;border-radius:12px;background:#4a505c;padding:1px;transition:background 0.15s ease;"><span class="thmSwThumb" style="display:block;width:10px;height:10px;border-radius:50%;background:#d0d5dd;transform:translateX(0px);transition:transform 0.15s ease,background 0.15s ease;"></span></span><span>Pet Mods</span>';
+			btn.onclick = e => {
+				e.preventDefault();
+				e.stopPropagation();
+				toggleOverlayWithoutRefresh();
+			};
+
+			if (homeEl && homeEl.parentNode) {
+				homeEl.insertAdjacentElement('afterend', btn);
+			} else {
+				const bar = document.querySelector('.header, .tabbar');
+				if (bar) {
+					bar.appendChild(btn);
+				} else {
+					btn.style.position = 'fixed';
+					btn.style.top = '10px';
+					btn.style.left = '80px';
+					btn.style.zIndex = '999998';
+					document.body.appendChild(btn);
+				}
+			}
+			syncMainToggleState();
 		};
 
 		window._thmOpenMenu = () => ensureOverlay({ keepChecks: true, view: 'home' });
 		window._thmToggleMenu = toggleOverlayWithoutRefresh;
+
+		mountNextToHome();
+		const hdrObs = new MutationObserver(() => {
+			mountNextToHome();
+		});
+		hdrObs.observe(document.body, { childList: true, subtree: true });
 
 		if (!window._thmMenuShortcutBound) {
 			document.addEventListener('keydown', e => {
@@ -2482,8 +2487,6 @@
 			}, true);
 			window._thmMenuShortcutBound = true;
 		}
-
-		ensureOverlay({ view: 'home' });
 	};
 
 	if (document.readyState === 'loading') {
