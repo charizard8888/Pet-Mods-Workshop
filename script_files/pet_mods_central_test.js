@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pet Mods Central Testing
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.2
+// @version      1.0.3
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, and /dt cards
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
@@ -225,12 +225,30 @@
 		}
 		return `<span class="picon" style="background:transparent url('https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png?v22') no-repeat scroll 0px 0px"></span>`;
 	};
-const setupCustomAvatars = () => {
+
+	if (typeof window._thmAvEnabled !== 'boolean') {
+		window._thmAvEnabled = true;
+	}
+
+	const revertCustomAvatars = () => {
+		document.querySelectorAll('[data-thm-av]').forEach(el => {
+			if (el.tagName === 'IMG' && el.dataset.thmOrigSrc !== undefined) {
+				el.src = el.dataset.thmOrigSrc;
+				delete el.dataset.thmOrigSrc;
+			} else if (el.dataset.thmOrigBg !== undefined) {
+				el.style.backgroundImage = el.dataset.thmOrigBg;
+				delete el.dataset.thmOrigBg;
+			}
+			delete el.dataset.thmAv;
+		});
+	};
+
+	const setupCustomAvatars = () => {
 		const CUSTOM_AVATARS = {
 			'fluxrays': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
-            'toxicariados': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
-            'icejaw': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
-            'pechanerd': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
+			'toxicariados': 'https://iili.io/ox18faf.jpg',
+			'icejaw': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
+			'pechanerd': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
 		};
 
 		const toAvKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -266,17 +284,19 @@ const setupCustomAvatars = () => {
 		};
 
 		const applyAv = el => {
-			if (!el || el.nodeType !== 1) return;
+			if (!el || el.nodeType !== 1 || !window._thmAvEnabled) return;
 			const avUrl = getMatchedUrl(el);
 			if (!avUrl) return;
 			if (el.matches && el.matches('.userdetails img.trainersprite')) {
 				if (el.dataset.thmAv !== avUrl) {
+					if (el.dataset.thmOrigSrc === undefined) el.dataset.thmOrigSrc = el.src;
 					el.dataset.thmAv = avUrl;
 					el.src = avUrl;
 					el.style.objectFit = 'contain';
 				}
 			} else if (el.matches && el.matches('.innerbattle .trainersprite, .trainer .trainersprite')) {
 				if (el.dataset.thmAv !== avUrl) {
+					if (el.dataset.thmOrigBg === undefined) el.dataset.thmOrigBg = el.style.backgroundImage || '';
 					el.dataset.thmAv = avUrl;
 					const safeUrl = avUrl.replace(/'/g, '&#39;');
 					el.style.backgroundImage = `url('${safeUrl}')`;
@@ -288,16 +308,19 @@ const setupCustomAvatars = () => {
 		};
 
 		const scanAv = root => {
-			if (!root || root.nodeType !== 1) return;
+			if (!root || root.nodeType !== 1 || !window._thmAvEnabled) return;
 			applyAv(root);
 			if (root.querySelectorAll) {
 				root.querySelectorAll('.userdetails img.trainersprite, .innerbattle .trainersprite, .trainer .trainersprite').forEach(applyAv);
 			}
 		};
 
+		window._thmScanAv = scanAv;
 		if (window._thmAvObs) window._thmAvObs.disconnect();
-		scanAv(document.body);
+		if (window._thmAvEnabled) scanAv(document.body);
+
 		const avObs = new MutationObserver(muts => {
+			if (!window._thmAvEnabled) return;
 			for (const m of muts) {
 				if (m.type === 'childList') {
 					m.addedNodes.forEach(n => {
@@ -311,12 +334,13 @@ const setupCustomAvatars = () => {
 		avObs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'style'] });
 		window._thmAvObs = avObs;
 	};
+
 	const initModLoader = async () => {
 		if (!window._thmVanillaDex && window.BattlePokedex) {
 			window._thmVanillaDex = Object.assign({}, window.BattlePokedex);
 		}
 		const vanillaDex = window._thmVanillaDex || {};
-        setupCustomAvatars();
+		setupCustomAvatars();
 		let customMods = (await idbGet('custom_mods_v1')) || [];
 		let dh2Mods = await fetchDh2ModList(false);
 
@@ -1444,8 +1468,18 @@ const setupCustomAvatars = () => {
 			});
 		};
 
-		const ensureOverlay = () => {
-			checkedSet.clear();
+		const syncAvatarToggleBtn = () => {
+			const btn = document.getElementById('thmAvToggleBtn');
+			if (!btn) return;
+			const on = !!window._thmAvEnabled;
+			btn.textContent = `Avatars: ${on ? 'ON' : 'OFF'}`;
+			btn.style.background = on ? '#223347' : '#2d2426';
+			btn.style.color = on ? '#9fd2ff' : '#ffb3b3';
+			btn.style.borderColor = on ? '#537399' : '#7a474c';
+		};
+
+		const ensureOverlay = (opts = {}) => {
+			if (!opts.keepChecks) checkedSet.clear();
 			let box = document.getElementById('thmOverlayBox');
 			if (!box) {
 				box = document.createElement('div');
@@ -1468,11 +1502,13 @@ const setupCustomAvatars = () => {
 					<div style="display:flex;gap:6px;flex-wrap:wrap;">
 						<button id="thmLoadBtn" type="button" style="background:#253d2b;color:#9cf0b2;border:1px solid #6fcf8b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Load Selected</button>
 						<button id="thmRefreshBtn" type="button" style="background:#2b2e37;color:#ffcc66;border:1px solid #665c3b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;">Clear &amp; Refresh</button>
+						<button id="thmAvToggleBtn" type="button" style="background:#223347;color:#9fd2ff;border:1px solid #537399;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Avatars: ON</button>
 					</div>
 					<div id="thmStatus" style="margin-top:8px;font-size:0.78rem;color:#ffcc66;">No mods selected. Check a mod and click Load Selected.</div>
 				`;
 				document.body.appendChild(box);
 				renderCheckboxes();
+				syncAvatarToggleBtn();
 
 				const srch = document.getElementById('thmModSearch');
 				srch.onfocus = () => renderDropdown(srch.value);
@@ -1501,6 +1537,16 @@ const setupCustomAvatars = () => {
 					dh2Mods = await fetchDh2ModList(true);
 					await runSel(true);
 				};
+				document.getElementById('thmAvToggleBtn').onclick = () => {
+					window._thmAvEnabled = !window._thmAvEnabled;
+					syncAvatarToggleBtn();
+					if (window._thmAvEnabled) {
+						setupCustomAvatars();
+						if (typeof window._thmScanAv === 'function') window._thmScanAv(document.body);
+					} else {
+						revertCustomAvatars();
+					}
+				};
 				document.getElementById('thmAddBtn').onclick = async () => {
 					const base = normUrl(document.getElementById('thmModBase').value);
 					const st = document.getElementById('thmStatus');
@@ -1524,8 +1570,43 @@ const setupCustomAvatars = () => {
 			} else {
 				box.style.display = 'block';
 				renderCheckboxes();
+				syncAvatarToggleBtn();
 			}
 		};
+
+		const toggleOverlayWithoutRefresh = () => {
+			const box = document.getElementById('thmOverlayBox');
+			if (box && box.style.display !== 'none') {
+				box.style.display = 'none';
+			} else {
+				ensureOverlay({ keepChecks: true });
+			}
+		};
+
+		window._thmOpenMenu = () => ensureOverlay({ keepChecks: true });
+		window._thmToggleMenu = toggleOverlayWithoutRefresh;
+
+		if (!document.getElementById('thmSpawnBtn')) {
+			const spawnBtn = document.createElement('button');
+			spawnBtn.id = 'thmSpawnBtn';
+			spawnBtn.type = 'button';
+			spawnBtn.textContent = 'Mod Menu';
+			spawnBtn.title = 'Open/Toggle Mod Loader (Alt+M)';
+			spawnBtn.style.cssText = 'position:fixed;bottom:14px;right:14px;background:#181a1f;color:#ffcc66;border:1px solid #485060;border-radius:5px;padding:6px 10px;z-index:999998;font-family:monospace;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.5);';
+			spawnBtn.onclick = toggleOverlayWithoutRefresh;
+			document.body.appendChild(spawnBtn);
+		}
+
+		if (!window._thmMenuShortcutBound) {
+			document.addEventListener('keydown', e => {
+				if (e.altKey && !e.ctrlKey && !e.metaKey && String(e.key || '').toLowerCase() === 'm') {
+					e.preventDefault();
+					e.stopPropagation();
+					toggleOverlayWithoutRefresh();
+				}
+			}, true);
+			window._thmMenuShortcutBound = true;
+		}
 
 		ensureOverlay();
 	};
