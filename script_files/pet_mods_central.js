@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pet Mods Central
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.7
+// @version      1.0.8
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, and /dt cards
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
@@ -9,6 +9,7 @@
 // @match        https://petmodsdh.com/*
 // @match        https://smogon.com/*
 // @match        https://www.smogon.com/*
+// @match        https://replay.pokemonshowdown.com/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
@@ -626,6 +627,10 @@
 			[qInp, modInp].forEach(function (inp) {
 				['keydown', 'keypress', 'keyup'].forEach(function (evName) {
 					inp.addEventListener(evName, function (e) {
+						if (evName === 'keydown' && inp === qInp && (e.key === 'Enter' || e.keyCode === 13)) {
+							e.preventDefault();
+							runLookup(qInp.value);
+						}
 						e.stopPropagation();
 						if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
 					}, true);
@@ -1044,13 +1049,6 @@
 				e.preventDefault();
 				e.stopPropagation();
 				runLookup(qInp.value);
-			});
-			qInp.addEventListener('keydown', function (e) {
-				if (e.key === 'Enter') {
-					e.preventDefault();
-					e.stopPropagation();
-					runLookup(qInp.value);
-				}
 			});
 			qInp.addEventListener('input', function () {
 				saveUiState({ query: qInp.value });
@@ -2315,7 +2313,7 @@
 					</div>
 					<div id="thmHomeView" style="display:grid;gap:8px;">
 						<button id="thmOpenClientBtn" type="button" style="width:100%;background:#223347;color:#cfe7ff;border:1px solid #537399;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Custom Client Support</button>
-						<button id="thmOpenDexBtn" type="button" style="width:100%;background:#2b303a;color:#e6b85c;border:1px solid #665c3b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Mods Dex</button>
+						<button id="thmOpenDexBtn" type="button" style="width:100%;background:#2b303a;color:#e6b85c;border:1px solid #665c3b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Pet Mods Dex</button>
 					</div>
 					<div id="thmClientView" style="display:none;">
 						<div id="thmModChecks" style="margin-bottom:10px;"></div>
