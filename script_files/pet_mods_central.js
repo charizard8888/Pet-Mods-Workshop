@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         Pet Mods Central
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.3
+// @version      1.0.5
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, and /dt cards
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
 // @match        https://*.psim.us/*
 // @match        https://petmodsdh.com/*
+// @match        https://smogon.com/*
+// @match        https://www.smogon.com/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
@@ -336,12 +338,852 @@
 		window._thmAvObs = avObs;
 	};
 
+	const initModsDex = () => {
+		if (window.__smgDmInitialized) return;
+		window.__smgDmInitialized = true;
+
+		const ID = 'smg-dm-box';
+		const DEX_JSON_URL = 'https://raw.githubusercontent.com/charizard8888/Testing/refs/heads/main/dist/dex.min.json';
+		const GM_UI_KEY = 'smg_dm_ui_v12';
+		const MAX_VISIBLE_ENTITIES = 3;
+
+		const TYPES = new Set([
+			'bug', 'dark', 'dragon', 'electric', 'fairy', 'fighting', 'fire', 'flying',
+			'ghost', 'grass', 'ground', 'ice', 'normal', 'poison', 'psychic', 'rock',
+			'steel', 'stellar', 'water',
+		]);
+
+		const CATS = new Map([
+			['physical', 'Physical'],
+			['special', 'Special'],
+			['status', 'Status'],
+		]);
+
+		const STD_CAT = {
+			airslash: 'special', aerialace: 'physical', uturn: 'physical', voltswitch: 'special',
+			flipturn: 'physical', knockoff: 'physical', closecombat: 'physical', earthquake: 'physical',
+			dracometeor: 'special', moonblast: 'special', icebeam: 'special', thunderbolt: 'special',
+			flamethrower: 'special', fireblast: 'special', hydropump: 'special', scald: 'special',
+			shadowball: 'special', darkpulse: 'special', sludgebomb: 'special', sludgewave: 'special',
+			psychic: 'special', psyshock: 'special', earthpower: 'special', flashcannon: 'special',
+			dazzlinggleam: 'special', hurricane: 'special', leafstorm: 'special', gigadrain: 'special',
+			energyball: 'special', powerwhip: 'physical', ironhead: 'physical', bulletpunch: 'physical',
+			machpunch: 'physical', suckerpunch: 'physical', aquajet: 'physical', iceshard: 'physical',
+			extremespeed: 'physical', flareblitz: 'physical', wavecrash: 'physical', stoneedge: 'physical',
+			rockslide: 'physical', poisonjab: 'physical', crunch: 'physical', nightslash: 'physical',
+			leafblade: 'physical', sacredsword: 'physical', rapidspin: 'physical', diamondstorm: 'physical',
+			swordsdance: 'status', nastyplot: 'status', calmmind: 'status', dragondance: 'status',
+			bulkup: 'status', willowisp: 'status', thunderwave: 'status', toxic: 'status',
+			stealthrock: 'status', spikes: 'status', toxicspikes: 'status', defog: 'status',
+			roost: 'status', recover: 'status', slackoff: 'status', synthesis: 'status',
+			protect: 'status', substitute: 'status', taunt: 'status', encore: 'status',
+			trick: 'status', partingshot: 'status', yawn: 'status', wish: 'status',
+		};
+
+		function safeGmGet(key, fallback) {
+			try {
+				if (typeof GM_getValue === 'function') return GM_getValue(key, fallback);
+			} catch (e) {}
+			try {
+				const v = localStorage.getItem(key);
+				return v !== null ? v : fallback;
+			} catch (e) {}
+			return fallback;
+		}
+
+		function safeGmSet(key, val) {
+			try {
+				if (typeof GM_setValue === 'function') {
+					GM_setValue(key, val);
+					return true;
+				}
+			} catch (e) {}
+			try {
+				localStorage.setItem(key, val);
+				return true;
+			} catch (e) {}
+			return false;
+		}
+
+		function loadUiState() {
+			const def = { isOpen: false, query: '', modFilter: '', left: null, top: null };
+			try {
+				const raw = safeGmGet(GM_UI_KEY, '');
+				if (raw) {
+					const p = typeof raw === 'string' ? JSON.parse(raw) : raw;
+					if (p && typeof p === 'object') {
+						return {
+							isOpen: Boolean(p.isOpen),
+							query: typeof p.query === 'string' ? p.query : '',
+							modFilter: typeof p.modFilter === 'string' ? p.modFilter : '',
+							left: typeof p.left === 'number' ? p.left : null,
+							top: typeof p.top === 'number' ? p.top : null,
+						};
+					}
+				}
+			} catch (e) {}
+			return def;
+		}
+
+		let uiState = loadUiState();
+
+		function saveUiState(patch) {
+			uiState = Object.assign({}, uiState, patch || {});
+			safeGmSet(GM_UI_KEY, JSON.stringify(uiState));
+		}
+
+		function normKey(s) {
+			return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+		}
+
+		function escDm(s) {
+			return String(s || '')
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;');
+		}
+
+		function humanizeMove(slug) {
+			const raw = String(slug || '').trim();
+			if (!raw) return '';
+			const spaced = raw
+				.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+				.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+				.replace(/[-_]+/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim();
+			return spaced.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+		}
+
+		const dexState = {
+			modNames: [],
+			mods: new Map(),
+			sdCat: new Map(),
+			sdName: new Map(),
+			loaded: false,
+		};
+
+		function toMap(obj, valFn) {
+			const m = new Map();
+			if (!obj || typeof obj !== 'object') return m;
+			Object.keys(obj).forEach(function (k) {
+				const nk = normKey(k);
+				const v = valFn ? valFn(obj[k]) : obj[k];
+				if (nk && v !== undefined && v !== null) m.set(nk, v);
+			});
+			return m;
+		}
+
+		function hydrateFromDexJson(data, onProgress) {
+			if (!data || typeof data !== 'object') throw new Error('Invalid dex.min.json payload');
+			const rawMods = data.mods || {};
+			const names = Array.isArray(data.modNames) && data.modNames.length
+				? data.modNames.slice()
+				: Object.keys(rawMods);
+
+			dexState.modNames = names;
+			dexState.mods = new Map();
+
+			names.forEach(function (mName, idx) {
+				const mData = rawMods[mName] || rawMods[normKey(mName)];
+				if (!mData) return;
+				dexState.mods.set(normKey(mName), {
+					modName: mData.modName || mName,
+					mons: toMap(mData.mons),
+					learnsets: toMap(mData.learnsets, function (arr) {
+						return Array.isArray(arr) ? arr.map(normKey) : null;
+					}),
+					dmMoves: toMap(mData.dmMoves),
+					items: toMap(mData.items),
+					abilities: toMap(mData.abilities),
+					spritesFront: toMap(mData.spritesFront, function (u) {
+						return Array.isArray(u) && u.length ? u : null;
+					}),
+				});
+				if (typeof onProgress === 'function' && (idx % 25 === 0 || idx === names.length - 1)) {
+					const pct = 45 + Math.round(((idx + 1) / Math.max(1, names.length)) * 50);
+					onProgress('Indexing ' + (idx + 1) + ' of ' + names.length + ' mods...', pct);
+				}
+			});
+
+			const sd = data.sdMoves || {};
+			dexState.sdCat = toMap(sd.catMap, function (c) { return String(c || '').toLowerCase(); });
+			dexState.sdName = toMap(sd.nameMap, function (n) { return String(n || ''); });
+			dexState.loaded = true;
+		}
+
+		function fetchDexJson(onProgress) {
+			return new Promise(function (resolve, reject) {
+				const url = DEX_JSON_URL + '?t=' + Date.now();
+				if (typeof GM_xmlhttpRequest === 'function') {
+					try {
+						if (typeof onProgress === 'function') onProgress('Downloading dex.min.json...', 10);
+						GM_xmlhttpRequest({
+							method: 'GET',
+							url: url,
+							onprogress: function (e) {
+								if (typeof onProgress !== 'function') return;
+								if (e && e.lengthComputable && e.total > 0) {
+									const kb = Math.round(e.loaded / 1024);
+									const totKb = Math.round(e.total / 1024);
+									onProgress('Downloading dex.min.json (' + kb + '/' + totKb + ' KB)...', 10 + Math.round((e.loaded / e.total) * 30));
+								} else if (e && typeof e.loaded === 'number') {
+									onProgress('Downloading dex.min.json (' + Math.round(e.loaded / 1024) + ' KB)...', 20);
+								}
+							},
+							onload: function (res) {
+								if (res && res.status >= 200 && res.status < 300) {
+									if (typeof onProgress === 'function') onProgress('Parsing dex.min.json...', 42);
+									try {
+										resolve(JSON.parse(res.responseText));
+									} catch (err) {
+										reject(new Error('JSON parse failed'));
+									}
+								} else {
+									reject(new Error('HTTP ' + (res ? res.status : 0)));
+								}
+							},
+							onerror: function () {
+								reject(new Error('Network error loading dex.min.json'));
+							},
+						});
+						return;
+					} catch (e) {}
+				}
+
+				fetch(url)
+					.then(function (r) {
+						if (!r.ok) throw new Error('HTTP ' + r.status);
+						if (typeof onProgress === 'function') onProgress('Parsing dex.min.json...', 42);
+						return r.json();
+					})
+					.then(resolve)
+					.catch(reject);
+			});
+		}
+
+		function closeDex(explicitUserClose) {
+			if (explicitUserClose) saveUiState({ isOpen: false });
+			if (typeof window.__smgDmClean === 'function') {
+				try { window.__smgDmClean(); } catch (e) {}
+				window.__smgDmClean = null;
+			}
+			const existing = document.getElementById(ID);
+			if (existing) existing.remove();
+			const strayDrop = document.getElementById('smg-dm-mod-drop');
+			if (strayDrop) strayDrop.remove();
+		}
+
+		function openDex(fromUserToggle) {
+			if (!document.body) return;
+			if (document.getElementById(ID)) return;
+			if (fromUserToggle) saveUiState({ isOpen: true });
+
+			const box = document.createElement('div');
+			box.id = ID;
+			const posCss = (typeof uiState.left === 'number' && typeof uiState.top === 'number')
+				? ('left:' + Math.max(0, uiState.left) + 'px;top:' + Math.max(0, uiState.top) + 'px;right:auto;')
+				: 'top:56px;right:16px;';
+
+			box.style.cssText =
+				'position:fixed;' + posCss +
+				'width:360px;max-width:95vw;max-height:84vh;display:flex;flex-direction:column;' +
+				'z-index:2147483647;background:#22262e;color:#e2e6ed;border:1px solid #383f4d;' +
+				'border-radius:4px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
+				'font-size:12px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,0.55);pointer-events:auto;';
+
+			box.innerHTML =
+				'<div id="smg-dm-hdr" style="background:#2b303a;border-bottom:1px solid #383f4d;padding:5px 9px;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#e6b85c;cursor:move;user-select:none;border-radius:4px 4px 0 0;font-size:12px;">' +
+					'<span>Universal Pet Mods Dex</span>' +
+					'<div style="display:flex;gap:4px;align-items:center;">' +
+						'<button id="smg-dm-ref" type="button" title="Reload dex.min.json" style="background:#22262e;color:#9aa3b2;border:1px solid #464f60;border-radius:3px;padding:0 5px;font-family:monospace;font-size:11px;line-height:1.25;cursor:pointer;">↻</button>' +
+						'<button id="smg-dm-close" type="button" title="Close (stays closed until toggled)" style="background:#22262e;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:0 6px;font-family:monospace;font-size:12px;font-weight:700;cursor:pointer;">&#10005;</button>' +
+					'</div>' +
+				'</div>' +
+				'<div style="padding:5px 9px;background:#1e2127;border-bottom:1px solid #383f4d;display:flex;gap:5px;align-items:center;">' +
+					'<input id="smg-dm-q" type="text" placeholder="Mon, Move, Item, Ability or Mon + Mod..." style="flex:1;min-width:0;background:#171a1f;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:4px 6px;font-family:monospace;font-size:12px;">' +
+					'<button id="smg-dm-go" type="button" style="background:#2b303a;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:4px 8px;font-size:12px;font-weight:600;cursor:pointer;">Find</button>' +
+				'</div>' +
+				'<div style="padding:5px 9px;background:#1b1f26;border-bottom:1px solid #383f4d;position:relative;font-size:12px;">' +
+					'<div style="display:flex;gap:5px;align-items:center;">' +
+						'<label for="smg-dm-mod" style="color:#9aa3b2;white-space:nowrap;">mod:</label>' +
+						'<input id="smg-dm-mod" type="text" autocomplete="off" placeholder="All mods (type mod name)..." style="flex:1;min-width:0;background:#171a1f;color:#e2e6ed;border:1px solid #464f60;border-radius:3px;padding:3px 6px;font-family:monospace;font-size:12px;">' +
+					'</div>' +
+					'<div id="smg-dm-mod-drop" style="display:none;position:fixed;z-index:2147483647;background:#171a1f;border:1px solid #464f60;border-radius:3px;max-height:150px;overflow-y:auto;box-shadow:0 6px 18px rgba(0,0,0,0.6);"></div>' +
+				'</div>' +
+				'<div id="smg-dm-st-wrap" style="background:#1b1f26;border-bottom:1px solid #383f4d;position:relative;overflow:hidden;">' +
+					'<div id="smg-dm-st-bar" style="position:absolute;left:0;top:0;bottom:0;width:0%;background:rgba(230,184,92,0.18);transition:width 0.15s ease;pointer-events:none;"></div>' +
+					'<div id="smg-dm-st" style="position:relative;padding:3px 9px;font-size:12px;color:#9aa3b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Loading dex.min.json...</div>' +
+				'</div>' +
+				'<div id="smg-dm-body" style="padding:7px 9px;max-height:300px;overflow-y:auto;overflow-x:hidden;font-size:12px;">' +
+					'<div style="color:#788292;font-size:12px;">Select text on page or search above.</div>' +
+				'</div>';
+
+			document.body.appendChild(box);
+
+			const hdr = document.getElementById('smg-dm-hdr');
+			const closeBtn = document.getElementById('smg-dm-close');
+			const refBtn = document.getElementById('smg-dm-ref');
+			const qInp = document.getElementById('smg-dm-q');
+			const goBtn = document.getElementById('smg-dm-go');
+			const modInp = document.getElementById('smg-dm-mod');
+			const modDrop = document.getElementById('smg-dm-mod-drop');
+			const stEl = document.getElementById('smg-dm-st');
+			const stBar = document.getElementById('smg-dm-st-bar');
+			const bodyEl = document.getElementById('smg-dm-body');
+
+			modInp.value = uiState.modFilter || '';
+			if (uiState.query) qInp.value = uiState.query;
+
+			[qInp, modInp].forEach(function (inp) {
+				['keydown', 'keypress', 'keyup'].forEach(function (evName) {
+					inp.addEventListener(evName, function (e) {
+						e.stopPropagation();
+						if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+					}, true);
+				});
+				['mousedown', 'pointerdown', 'click', 'focus'].forEach(function (evName) {
+					inp.addEventListener(evName, function (e) { e.stopPropagation(); }, true);
+				});
+			});
+
+			let dr = false, dx = 0, dy = 0, raf = 0;
+			function onDown(e) {
+				if (e.target === closeBtn || e.target.closest('#smg-dm-close') || e.target === refBtn || e.target.closest('#smg-dm-ref')) return;
+				dr = true;
+				const r = box.getBoundingClientRect();
+				dx = e.clientX - r.left;
+				dy = e.clientY - r.top;
+				box.style.right = 'auto';
+				box.style.left = r.left + 'px';
+				box.style.top = r.top + 'px';
+				e.preventDefault();
+			}
+			function onMove(e) {
+				if (!dr) return;
+				if (raf) cancelAnimationFrame(raf);
+				const cx = e.clientX, cy = e.clientY;
+				raf = requestAnimationFrame(function () {
+					if (!dr) return;
+					const maxX = Math.max(0, window.innerWidth - box.offsetWidth);
+					const maxY = Math.max(0, window.innerHeight - box.offsetHeight);
+					const nl = Math.min(maxX, Math.max(0, cx - dx));
+					const nt = Math.min(maxY, Math.max(0, cy - dy));
+					box.style.left = nl + 'px';
+					box.style.top = nt + 'px';
+					saveUiState({ left: nl, top: nt });
+					positionModDrop();
+				});
+			}
+			function onUp() {
+				dr = false;
+				if (raf) { cancelAnimationFrame(raf); raf = 0; }
+			}
+			hdr.addEventListener('mousedown', onDown);
+			document.addEventListener('mousemove', onMove);
+			document.addEventListener('mouseup', onUp);
+
+			function setSt(msg, pct) {
+				if (stEl) stEl.textContent = msg;
+				if (stBar && typeof pct === 'number') {
+					stBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+				}
+			}
+
+			function bindImageFallbacks() {
+				if (!bodyEl) return;
+				bodyEl.querySelectorAll('img[data-urls]').forEach(function (img) {
+					if (img.dataset.smgBound === '1') return;
+					img.dataset.smgBound = '1';
+					let urls = [];
+					try { urls = JSON.parse(img.getAttribute('data-urls') || '[]'); } catch (e) {}
+					let idx = 0;
+					function nextUrl() {
+						if (idx >= urls.length) {
+							if (img.dataset.fallbackText === '1') {
+								const sp = document.createElement('span');
+								sp.textContent = img.alt || '';
+								img.replaceWith(sp);
+							} else {
+								img.style.display = 'none';
+							}
+							return;
+						}
+						img.src = urls[idx++];
+					}
+					img.addEventListener('error', nextUrl);
+				});
+			}
+
+			function positionModDrop() {
+				if (!modDrop || modDrop.style.display === 'none') return;
+				const r = modInp.getBoundingClientRect();
+				modDrop.style.left = r.left + 'px';
+				modDrop.style.top = (r.bottom + 2) + 'px';
+				modDrop.style.width = r.width + 'px';
+			}
+
+			function renderModDrop() {
+				const ft = normKey(modInp.value);
+				const candidates = dexState.modNames.filter(function (n) {
+					return !ft || normKey(n).includes(ft);
+				});
+				if (!candidates.length) { modDrop.style.display = 'none'; return; }
+				modDrop.innerHTML = '';
+				candidates.slice(0, 25).forEach(function (n) {
+					const opt = document.createElement('div');
+					opt.textContent = n;
+					opt.style.cssText = 'padding:4px 7px;cursor:pointer;font-family:monospace;font-size:12px;color:#e2e6ed;border-bottom:1px solid #252b36;';
+					opt.onmouseenter = function () { opt.style.background = '#2b303a'; opt.style.color = '#e6b85c'; };
+					opt.onmouseleave = function () { opt.style.background = 'transparent'; opt.style.color = '#e2e6ed'; };
+					opt.onmousedown = function (e) {
+						e.preventDefault();
+						e.stopPropagation();
+						modInp.value = n;
+						saveUiState({ modFilter: n });
+						modDrop.style.display = 'none';
+						if (qInp.value.trim()) runLookup(qInp.value.trim());
+					};
+					modDrop.appendChild(opt);
+				});
+				modDrop.style.display = 'block';
+				positionModDrop();
+			}
+
+			function findModByNormalized(rawToken) {
+				const tk = normKey(rawToken);
+				if (!tk || tk.length < 2) return null;
+				if (dexState.mods.has(tk)) return dexState.mods.get(tk);
+				const all = Array.from(dexState.mods.values());
+				for (let i = 0; i < all.length; i++) {
+					if (normKey(all[i].modName) === tk) return all[i];
+				}
+				for (let i = 0; i < all.length; i++) {
+					if (normKey(all[i].modName).startsWith(tk)) return all[i];
+				}
+				for (let i = 0; i < all.length; i++) {
+					if (normKey(all[i].modName).includes(tk)) return all[i];
+				}
+				return null;
+			}
+
+			function parseQueryAndMod(rawQ) {
+				const trimmed = String(rawQ || '').trim().replace(/^:+|:+$/g, '');
+				if (!trimmed) return { query: '', forcedMod: null };
+				const singleMod = findModByNormalized(trimmed);
+				if (singleMod && normKey(trimmed) === normKey(singleMod.modName)) {
+					return { query: '', forcedMod: singleMod };
+				}
+				const parts = trimmed.split(/\s+/).filter(Boolean);
+				if (parts.length >= 2) {
+					for (let splitIdx = parts.length - 1; splitIdx >= 1; splitIdx--) {
+						const tailMod = findModByNormalized(parts.slice(splitIdx).join(''));
+						if (tailMod && normKey(parts.slice(splitIdx).join('')) === normKey(tailMod.modName)) {
+							return { query: parts.slice(0, splitIdx).join(' ').trim(), forcedMod: tailMod };
+						}
+					}
+					for (let endIdx = 1; endIdx < parts.length; endIdx++) {
+						const headMod = findModByNormalized(parts.slice(0, endIdx).join(''));
+						if (headMod && normKey(parts.slice(0, endIdx).join('')) === normKey(headMod.modName)) {
+							return { query: parts.slice(endIdx).join(' ').trim(), forcedMod: headMod };
+						}
+					}
+					const lastFuzzy = findModByNormalized(parts[parts.length - 1]);
+					if (lastFuzzy) return { query: parts.slice(0, -1).join(' ').trim(), forcedMod: lastFuzzy };
+					const firstFuzzy = findModByNormalized(parts[0]);
+					if (firstFuzzy) return { query: parts.slice(1).join(' ').trim(), forcedMod: firstFuzzy };
+				}
+				return { query: trimmed, forcedMod: null };
+			}
+
+			function getTargetModBundles(forcedMod) {
+				if (forcedMod) return [forcedMod];
+				const qMod = normKey(modInp.value);
+				if (!qMod) return Array.from(dexState.mods.values());
+				const hit = findModByNormalized(modInp.value);
+				return hit ? [hit] : Array.from(dexState.mods.values());
+			}
+
+			function typeImgHtml(t) {
+				const low = String(t || '').toLowerCase().trim();
+				if (!TYPES.has(low)) return '<span>' + escDm(t) + '</span>';
+				const cap = low.charAt(0).toUpperCase() + low.slice(1);
+				const u = 'https://play.pokemonshowdown.com/sprites/types/' + cap + '.png';
+				return '<img src="' + escDm(u) + '" data-urls=\'' + escDm(JSON.stringify([u])) + '\' data-fallback-text="1" alt="' + cap + '" title="' + cap + '" style="width:32px;height:14px;vertical-align:middle;margin-right:3px;image-rendering:pixelated;" />';
+			}
+
+			function catImgHtml(catKey) {
+				const cap = CATS.get(catKey) || catKey;
+				const u = 'https://play.pokemonshowdown.com/sprites/categories/' + cap + '.png';
+				return '<img src="' + escDm(u) + '" data-urls=\'' + escDm(JSON.stringify([u])) + '\' data-fallback-text="1" alt="' + cap + '" title="' + cap + '" style="width:32px;height:14px;vertical-align:middle;margin-right:4px;image-rendering:pixelated;" />';
+			}
+
+			function frontSpriteHtml(modBundle, slug, displayName) {
+				const clean = normKey(slug);
+				if (!clean) return '';
+				const fromJson = modBundle && modBundle.spritesFront && modBundle.spritesFront.get(clean);
+				const mSeg = encodeURIComponent((modBundle && modBundle.modName) || 'deltamon');
+				const list = (Array.isArray(fromJson) && fromJson.length)
+					? fromJson.slice()
+					: [
+						'https://raw.githubusercontent.com/scoopapa/DH2/main/data/mods/' + mSeg + '/sprites/front/' + clean + '.png',
+						'https://raw.githubusercontent.com/scoopapa/DH2/master/data/mods/' + mSeg + '/sprites/front/' + clean + '.png',
+						'https://raw.githubusercontent.com/scoopapa/DH2/main/data/mods/deltamon/sprites/front/' + clean + '.png',
+						'https://play.pokemonshowdown.com/sprites/dex/' + clean + '.png',
+					];
+				return '<img src="' + escDm(list[0]) + '" data-urls=\'' + escDm(JSON.stringify(list.slice(1))) + '\' alt="' + escDm(displayName || slug) + '" title="' + escDm(displayName || slug) + '" style="max-width:92px;height:auto;image-rendering:pixelated;display:block;" />';
+			}
+
+			function findInMap(map, query) {
+				const k = normKey(query);
+				if (!k || !map || !map.size) return null;
+				if (map.has(k)) return { key: k, item: map.get(k) };
+				for (const [ek, it] of map.entries()) {
+					if (ek.startsWith(k)) return { key: ek, item: it };
+				}
+				for (const [ek, it] of map.entries()) {
+					const nm = normKey(it && it.n);
+					if ((nm && (nm === k || nm.startsWith(k) || nm.includes(k))) || ek.includes(k)) {
+						return { key: ek, item: it };
+					}
+				}
+				return null;
+			}
+
+			function formatStatLine(bp, acc, pp) {
+				const bpStr = (typeof bp === 'number' && bp > 0) ? (bp + ' BP') : '— BP';
+				const accStr = (acc === true) ? '∞ Acc' : ((typeof acc === 'number') ? (acc + '% Acc') : (acc ? String(acc) + ' Acc' : '— Acc'));
+				const ppStr = (typeof pp === 'number') ? (pp + ' PP') : '— PP';
+				return bpStr + ' / ' + accStr + ' / ' + ppStr;
+			}
+
+			function resolveProperMoveName(moveKey, modBundle) {
+				const dmMv = modBundle.dmMoves.get(moveKey) || null;
+				if (dmMv && dmMv.n) return String(dmMv.n).trim();
+				if (dexState.sdName.has(moveKey)) return dexState.sdName.get(moveKey);
+				return humanizeMove(moveKey);
+			}
+
+			function getMoveCategory(moveKey, dmMv) {
+				if (dmMv && dmMv.c) {
+					const c = String(dmMv.c).toLowerCase();
+					if (CATS.has(c)) return c;
+				}
+				if (dexState.sdCat.has(moveKey)) return dexState.sdCat.get(moveKey);
+				if (STD_CAT[moveKey]) return STD_CAT[moveKey];
+				return 'status';
+			}
+
+			function collectMonMoveKeys(hit, modBundle) {
+				const mon = hit.item || {};
+				const keys = [];
+				const seen = new Set();
+				function addKey(k) {
+					const nk = normKey(k);
+					if (!nk || seen.has(nk)) return;
+					seen.add(nk);
+					keys.push(nk);
+				}
+				function pullFromLs(k) {
+					const list = modBundle.learnsets.get(normKey(k));
+					if (Array.isArray(list)) {
+						for (let i = 0; i < list.length; i++) addKey(list[i]);
+					}
+				}
+				pullFromLs(hit.key);
+				if (mon.bs) pullFromLs(mon.bs);
+				if (mon.pv) pullFromLs(mon.pv);
+				const stripped = hit.key.replace(/(mega|alola|galar|hisui|paldea|therian|origin|primal)$/, '');
+				if (stripped && stripped !== hit.key) pullFromLs(stripped);
+				return keys;
+			}
+
+			function statsTableHtml(s) {
+				if (!s) return '';
+				const bst = s.hp + s.atk + s.def + s.spa + s.spd + s.spe;
+				return '<table style="border-collapse:collapse;font-family:monospace;font-size:12px;margin-top:2px;"><tr style="color:#9aa3b2;font-size:12px;"><td style="padding:0 5px 0 0;">HP</td><td style="padding:0 5px;">Atk</td><td style="padding:0 5px;">Def</td><td style="padding:0 5px;">SpA</td><td style="padding:0 5px;">SpD</td><td style="padding:0 5px;">Spe</td><td style="padding:0 0 0 6px;color:#e6b85c;">BST</td></tr><tr style="font-weight:700;color:#e2e6ed;"><td style="padding:0 5px 0 0;">' + s.hp + '</td><td style="padding:0 5px;">' + s.atk + '</td><td style="padding:0 5px;">' + s.def + '</td><td style="padding:0 5px;">' + s.spa + '</td><td style="padding:0 5px;">' + s.spd + '</td><td style="padding:0 5px;">' + s.spe + '</td><td style="padding:0 0 0 6px;font-weight:400;color:#9aa3b2;">' + bst + '</td></tr></table>';
+			}
+
+			function abilityNotesHtml(abils, modBundle) {
+				const notes = [];
+				const seen = new Set();
+				for (let i = 0; i < abils.length; i++) {
+					const abHit = findInMap(modBundle.abilities, abils[i]);
+					if (!abHit || seen.has(abHit.key)) continue;
+					seen.add(abHit.key);
+					const d = (abHit.item && abHit.item.d) || '';
+					const abName = (abHit.item && abHit.item.n) || abils[i];
+					if (d) notes.push('<div style="margin-top:2px;color:#cfd6e0;"><b>' + escDm(abName) + ':</b> ' + escDm(d) + '</div>');
+				}
+				return notes.join('');
+			}
+
+			function renderCustomMoveMiniCard(moveName, dmMv) {
+				const typeVal = dmMv.t || '';
+				const catVal = String(dmMv.c || '').toLowerCase();
+				const bp = (dmMv.bp !== undefined) ? dmMv.bp : null;
+				const acc = (dmMv.acc !== undefined) ? dmMv.acc : null;
+				const pp = (dmMv.pp !== undefined) ? dmMv.pp : null;
+				const sd = dmMv.d || '';
+				return '<div style="background:#1e2127;border:1px solid #383f4d;border-radius:3px;padding:5px 7px;margin-top:4px;font-size:12px;"><div style="color:#9aa3b2;">Move</div><div style="font-weight:700;color:#e6b85c;">' + escDm(moveName) + '</div><div style="margin-top:2px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;">' + (catVal && CATS.has(catVal) ? catImgHtml(catVal) : '') + (typeVal ? typeImgHtml(typeVal) : '') + '<span style="font-family:monospace;color:#cfd6e0;">' + escDm(formatStatLine(bp, acc, pp)) + '</span></div>' + (sd ? '<div style="margin-top:3px;color:#cfd6e0;">' + escDm(sd) + '</div>' : '') + '</div>';
+			}
+
+			function wrapEntity(innerHtml) {
+				return '<div class="dm-ent" style="margin-bottom:6px;">' + innerHtml + '</div>';
+			}
+
+			function renderMonCard(hit, modBundle, showModTag) {
+				const mon = hit.item || {};
+				const name = mon.n || hit.key;
+				const types = Array.isArray(mon.t) ? mon.t : [];
+				const stats = mon.s || null;
+				const abils = Array.isArray(mon.a) ? mon.a : [];
+				const desc = mon.d || '';
+				const abNotes = abilityNotesHtml(abils, modBundle);
+				const moveKeys = collectMonMoveKeys(hit, modBundle);
+				const byCat = { physical: [], special: [], status: [] };
+				const seenNames = new Set();
+				const customMoveCards = [];
+				const seenCustom = new Set();
+
+				for (let i = 0; i < moveKeys.length; i++) {
+					const mk = moveKeys[i];
+					const dmMv = modBundle.dmMoves.get(mk) || null;
+					const moveName = resolveProperMoveName(mk, modBundle);
+					const cat = getMoveCategory(mk, dmMv);
+					const ded = cat + '|' + moveName.toLowerCase();
+					if (!seenNames.has(ded)) { seenNames.add(ded); byCat[cat].push(escDm(moveName)); }
+					if (dmMv && !seenCustom.has(mk)) { seenCustom.add(mk); customMoveCards.push(renderCustomMoveMiniCard(moveName, dmMv)); }
+				}
+
+				let html = '<table style="width:100%;border-collapse:collapse;margin-bottom:4px;font-size:12px;"><tr><td style="width:98px;vertical-align:top;padding:2px 8px 2px 0;">' + frontSpriteHtml(modBundle, hit.key, name) + '</td><td style="vertical-align:top;padding:2px 0;"><div style="font-weight:700;color:#e6b85c;margin-bottom:2px;">' + escDm(name) + (showModTag ? ' <span style="color:#9aa3b2;font-weight:400;">(' + escDm(modBundle.modName) + ')</span>' : '') + '</div>' + (types.length ? '<div style="margin-bottom:2px;">' + types.map(typeImgHtml).join(' ') + '</div>' : '') + (abils.length ? '<div style="margin-bottom:2px;">' + escDm(abils.join(', ')) + '</div>' : '') + statsTableHtml(stats) + '</td></tr></table>';
+				if (desc) html += '<div style="margin-bottom:4px;color:#b8c2d1;">' + escDm(desc) + '</div>';
+				if (abNotes) html += '<div style="margin-bottom:6px;">' + abNotes + '</div>';
+
+				const catSections = [];
+				['physical', 'special', 'status'].forEach(function (catKey) {
+					const list = byCat[catKey];
+					if (!list.length) return;
+					catSections.push('<div style="margin-bottom:5px;"><div style="font-weight:600;margin-bottom:2px;display:flex;align-items:center;">' + catImgHtml(catKey) + '<span>(' + list.length + ')</span></div><div style="color:#cfd6e0;">' + list.join(', ') + '</div></div>');
+				});
+				if (customMoveCards.length) {
+					catSections.push('<details open style="margin-top:6px;background:#111419;border:1px solid #383f4d;border-radius:3px;"><summary style="cursor:pointer;padding:3px 7px;background:#2b303a;font-size:12px;font-weight:700;color:#e6b85c;">Custom Moves (' + customMoveCards.length + ')</summary><div style="padding:4px 7px 6px;">' + customMoveCards.join('') + '</div></details>');
+				}
+				if (catSections.length) {
+					html += '<details style="background:#171a1f;border:1px solid #383f4d;border-radius:3px;"><summary style="cursor:pointer;padding:4px 8px;background:#2b303a;font-size:12px;font-weight:700;color:#e6b85c;">Moves (' + moveKeys.length + ')</summary><div style="padding:6px 8px;font-size:12px;">' + catSections.join('') + '</div></details>';
+				}
+				return wrapEntity(html);
+			}
+
+			function renderEntryCard(kindLabel, hit, modBundle, showModTag) {
+				const it = hit.item || {};
+				const name = it.n || humanizeMove(hit.key);
+				const typeVal = it.t || '';
+				const catVal = String(it.c || '').toLowerCase();
+				const bpVal = (it.bp !== undefined) ? it.bp : null;
+				const accVal = (it.acc !== undefined) ? it.acc : null;
+				const ppVal = (it.pp !== undefined) ? it.pp : null;
+				const descVal = it.d || '';
+				const hasMoveStats = (kindLabel === 'Move') && (bpVal !== null || accVal !== null || ppVal !== null);
+				let html = '<div style="background:#171a1f;border:1px solid #383f4d;border-radius:3px;padding:6px 8px;font-size:12px;"><div style="color:#9aa3b2;">' + escDm(kindLabel) + (showModTag ? ' &bull; ' + escDm(modBundle.modName) : '') + '</div><div style="font-weight:700;color:#e6b85c;">' + escDm(name) + '</div>';
+				if ((catVal && CATS.has(catVal)) || typeVal || hasMoveStats) {
+					html += '<div style="margin-top:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' + (catVal && CATS.has(catVal) ? catImgHtml(catVal) : '') + (typeVal ? typeImgHtml(typeVal) : '') + (hasMoveStats ? '<span style="font-family:monospace;color:#b8c2d1;">' + escDm(formatStatLine(bpVal, accVal, ppVal)) + '</span>' : '') + '</div>';
+				}
+				if (descVal) html += '<div style="margin-top:3px;color:#cfd6e0;">' + escDm(descVal) + '</div>';
+				html += '</div>';
+				return wrapEntity(html);
+			}
+
+			function applyEntityScrollCap() {
+				const ents = bodyEl.querySelectorAll('.dm-ent');
+				const over = ents.length > MAX_VISIBLE_ENTITIES;
+				bodyEl.style.maxHeight = over ? '300px' : 'none';
+				bodyEl.style.overflowY = over ? 'auto' : 'visible';
+			}
+
+			function runLookup(rawQ) {
+				const trimmed = String(rawQ || '').trim().replace(/^:+|:+$/g, '');
+				saveUiState({ query: trimmed });
+				if (!trimmed) return;
+				qInp.value = trimmed;
+
+				if (!dexState.loaded) {
+					setSt('Loading dex.min.json...', 25);
+					return;
+				}
+
+				const parsed = parseQueryAndMod(trimmed);
+				const cleanQ = parsed.query;
+				if (!cleanQ) {
+					if (parsed.forcedMod) {
+						modInp.value = parsed.forcedMod.modName;
+						saveUiState({ modFilter: parsed.forcedMod.modName });
+						setSt('Filtered to ' + parsed.forcedMod.modName, 100);
+					}
+					return;
+				}
+
+				const targets = getTargetModBundles(parsed.forcedMod);
+				const multi = !parsed.forcedMod && targets.length > 1;
+				const entities = [];
+
+				for (let i = 0; i < targets.length; i++) {
+					const mObj = targets[i];
+					const monHit = findInMap(mObj.mons, cleanQ);
+					const mvHit = findInMap(mObj.dmMoves, cleanQ);
+					const itHit = findInMap(mObj.items, cleanQ);
+					const abHit = findInMap(mObj.abilities, cleanQ);
+					if (monHit) entities.push(renderMonCard(monHit, mObj, multi));
+					if (mvHit) entities.push(renderEntryCard('Move', mvHit, mObj, multi));
+					if (itHit) entities.push(renderEntryCard('Item', itHit, mObj, multi));
+					if (abHit) entities.push(renderEntryCard('Ability', abHit, mObj, multi));
+				}
+
+				if (!entities.length) {
+					bodyEl.innerHTML = '<div style="color:#9aa3b2;font-size:12px;">No match for "<b>' + escDm(trimmed) + '</b>".</div>';
+					applyEntityScrollCap();
+					setSt('No match (' + dexState.modNames.length + ' mods)', 100);
+					return;
+				}
+
+				bodyEl.scrollTop = 0;
+				bodyEl.innerHTML = entities.join('');
+				bindImageFallbacks();
+				applyEntityScrollCap();
+				setSt('Ready (' + entities.length + ' match' + (entities.length === 1 ? '' : 'es') + ')', 100);
+			}
+
+			function initDex(forceRefresh) {
+				if (!forceRefresh && window.__smgDmDexMem) {
+					hydrateFromDexJson(window.__smgDmDexMem, setSt);
+					setSt('Ready (' + dexState.modNames.length + ' mods)', 100);
+					if (qInp.value.trim()) runLookup(qInp.value.trim());
+					return;
+				}
+				setSt('Fetching dex.min.json...', 5);
+				fetchDexJson(setSt)
+					.then(function (json) {
+						window.__smgDmDexMem = json;
+						hydrateFromDexJson(json, setSt);
+						setSt('Ready (' + dexState.modNames.length + ' mods)', 100);
+						if (qInp.value.trim()) runLookup(qInp.value.trim());
+					})
+					.catch(function (err) {
+						setSt('Error: ' + err.message, 0);
+					});
+			}
+
+			function onSelChange() {
+				try {
+					const s = window.getSelection();
+					if (!s || s.isCollapsed || box.contains(s.anchorNode)) return;
+					const txt = String(s.toString() || '').trim();
+					if (txt && txt.length <= 45) runLookup(txt);
+				} catch (e) {}
+			}
+
+			document.addEventListener('selectionchange', onSelChange);
+			goBtn.addEventListener('click', function (e) {
+				e.preventDefault();
+				e.stopPropagation();
+				runLookup(qInp.value);
+			});
+			qInp.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					e.stopPropagation();
+					runLookup(qInp.value);
+				}
+			});
+			qInp.addEventListener('input', function () {
+				saveUiState({ query: qInp.value });
+			});
+			modInp.addEventListener('focus', renderModDrop);
+			modInp.addEventListener('click', renderModDrop);
+			modInp.addEventListener('input', function () {
+				saveUiState({ modFilter: String(modInp.value || '').trim() });
+				renderModDrop();
+				if (qInp.value.trim()) runLookup(qInp.value.trim());
+			});
+			modInp.addEventListener('blur', function () {
+				setTimeout(function () { if (modDrop) modDrop.style.display = 'none'; }, 120);
+			});
+			window.addEventListener('resize', positionModDrop);
+			refBtn.addEventListener('click', function (e) {
+				e.preventDefault();
+				e.stopPropagation();
+				window.__smgDmDexMem = null;
+				initDex(true);
+			});
+
+			function cleanup() {
+				dr = false;
+				if (raf) { cancelAnimationFrame(raf); raf = 0; }
+				hdr.removeEventListener('mousedown', onDown);
+				document.removeEventListener('mousemove', onMove);
+				document.removeEventListener('mouseup', onUp);
+				document.removeEventListener('selectionchange', onSelChange);
+				window.removeEventListener('resize', positionModDrop);
+				if (modDrop && modDrop.parentNode) modDrop.remove();
+			}
+
+			window.__smgDmClean = cleanup;
+			closeBtn.addEventListener('click', function (e) {
+				e.preventDefault();
+				e.stopPropagation();
+				closeDex(true);
+			});
+
+			initDex(false);
+		}
+
+		function toggleDex() {
+			if (document.getElementById(ID)) {
+				closeDex(true);
+			} else {
+				openDex(true);
+				setTimeout(function () {
+					const qi = document.getElementById('smg-dm-q');
+					if (qi) qi.focus();
+				}, 30);
+			}
+		}
+
+		window.__smgDmOpen = function () {
+			openDex(true);
+			setTimeout(function () {
+				const qi = document.getElementById('smg-dm-q');
+				if (qi) qi.focus();
+			}, 30);
+		};
+		window.__smgDmToggle = toggleDex;
+
+		if (!window.__smgDmHotkeyBound) {
+			window.__smgDmHotkeyBound = true;
+			window.addEventListener('keydown', function (e) {
+				const k = String(e.key || '').toLowerCase();
+				if (e.altKey && e.shiftKey && (k === 'd' || e.code === 'KeyD')) {
+					e.preventDefault();
+					e.stopPropagation();
+					if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+					toggleDex();
+				}
+			}, true);
+		}
+
+		if (uiState.isOpen) {
+			openDex(false);
+		}
+	};
+
 	const initModLoader = async () => {
 		if (!window._thmVanillaDex && window.BattlePokedex) {
 			window._thmVanillaDex = Object.assign({}, window.BattlePokedex);
 		}
 		const vanillaDex = window._thmVanillaDex || {};
 		setupCustomAvatars();
+		initModsDex();
 		let customMods = (await idbGet('custom_mods_v1')) || [];
 		let dh2Mods = await fetchDh2ModList(false);
 
@@ -349,6 +1191,7 @@
 			window._thmCheckedSet = new Set();
 		}
 		const checkedSet = window._thmCheckedSet;
+		let activeView = 'home'; // 'home' | 'client'
 
 		const loadMods = async (mods, forceFetch = false) => {
 			let cache = (!forceFetch && await idbGet('multi_mods_v2')) || {};
@@ -1479,6 +2322,24 @@
 			btn.style.borderColor = on ? '#537399' : '#7a474c';
 		};
 
+		const applyOverlayView = view => {
+			activeView = view;
+			const homeEl = document.getElementById('thmHomeView');
+			const clientEl = document.getElementById('thmClientView');
+			const backBtn = document.getElementById('thmBackHomeBtn');
+			const titleEl = document.getElementById('thmOverlayTitle');
+			if (homeEl) homeEl.style.display = view === 'home' ? 'grid' : 'none';
+			if (clientEl) clientEl.style.display = view === 'client' ? 'block' : 'none';
+			if (backBtn) backBtn.style.display = view === 'client' ? 'inline-block' : 'none';
+			if (titleEl) {
+				titleEl.textContent = view === 'client' ? 'Custom Client Support' : 'Pet Mods Central';
+			}
+			if (view === 'client') {
+				renderCheckboxes();
+				syncAvatarToggleBtn();
+			}
+		};
+
 		const ensureOverlay = (opts = {}) => {
 			if (!opts.keepChecks) checkedSet.clear();
 			let box = document.getElementById('thmOverlayBox');
@@ -1488,28 +2349,53 @@
 				box.style.cssText = 'position:fixed;top:14px;right:14px;width:350px;background:#181a1f;color:#e6e8ec;border:1px solid #485060;border-radius:6px;padding:12px;z-index:999999;font-family:monospace;box-shadow:0 8px 24px rgba(0,0,0,0.7);';
 				box.innerHTML = `
 					<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2e333d;padding-bottom:6px;margin-bottom:8px;">
-						<strong style="color:#ffcc66;">Mod Loader</strong>
-						<button id="thmCloseBtn" type="button" style="background:#2a2e37;color:#fff;border:1px solid #555;border-radius:3px;padding:2px 7px;cursor:pointer;font-family:monospace;">X</button>
+						<strong id="thmOverlayTitle" style="color:#ffcc66;">Pet Mods Central</strong>
+						<div style="display:flex;gap:5px;align-items:center;">
+							<button id="thmBackHomeBtn" type="button" style="display:none;background:#222834;color:#cfe7ff;border:1px solid #485060;border-radius:3px;padding:2px 7px;cursor:pointer;font-family:monospace;font-size:0.75rem;">← Menu</button>
+							<button id="thmCloseBtn" type="button" style="background:#2a2e37;color:#fff;border:1px solid #555;border-radius:3px;padding:2px 7px;cursor:pointer;font-family:monospace;">X</button>
+						</div>
 					</div>
-					<div id="thmModChecks" style="margin-bottom:10px;"></div>
-					<div style="border-top:1px solid #2e333d;padding-top:8px;margin-bottom:10px;display:grid;gap:6px;position:relative;">
-						<input id="thmModSearch" type="text" placeholder="Type DH2 mod name to search..." autocomplete="off" style="width:100%;background:#1e222a;color:#fff;border:1px solid #537399;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
-						<div id="thmModDropdown" style="display:none;max-height:140px;overflow-y:auto;background:#13161c;border:1px solid #444;border-radius:3px;font-size:0.78rem;"></div>
-						<input id="thmModName" type="text" placeholder="Mod name (optional)" style="width:100%;background:#1e222a;color:#fff;border:1px solid #444;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
-						<input id="thmModBase" type="text" placeholder="Mod folder URL (GitHub tree/raw)" style="width:100%;background:#1e222a;color:#fff;border:1px solid #444;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
-						<input id="thmModSpr" type="text" placeholder="Sprites folder URL (e.g. .../sprites)" style="width:100%;background:#1e222a;color:#fff;border:1px solid #444;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
-						<button id="thmAddBtn" type="button" style="background:#263342;color:#cfe7ff;border:1px solid #537399;border-radius:4px;padding:5px 9px;cursor:pointer;font-family:monospace;font-size:0.8rem;">Add &amp; Load Mod</button>
+					<div id="thmHomeView" style="display:grid;gap:8px;">
+						<button id="thmOpenClientBtn" type="button" style="width:100%;background:#223347;color:#cfe7ff;border:1px solid #537399;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Custom Client Support</button>
+						<button id="thmOpenDexBtn" type="button" style="width:100%;background:#2b303a;color:#e6b85c;border:1px solid #665c3b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Mods Dex</button>
 					</div>
-					<div style="display:flex;gap:6px;flex-wrap:wrap;">
-						<button id="thmLoadBtn" type="button" style="background:#253d2b;color:#9cf0b2;border:1px solid #6fcf8b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Load Selected</button>
-						<button id="thmRefreshBtn" type="button" style="background:#2b2e37;color:#ffcc66;border:1px solid #665c3b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;">Clear &amp; Refresh</button>
-						<button id="thmAvToggleBtn" type="button" style="background:#223347;color:#9fd2ff;border:1px solid #537399;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Avatars: ON</button>
+					<div id="thmClientView" style="display:none;">
+						<div id="thmModChecks" style="margin-bottom:10px;"></div>
+						<div style="border-top:1px solid #2e333d;padding-top:8px;margin-bottom:10px;display:grid;gap:6px;position:relative;">
+							<input id="thmModSearch" type="text" placeholder="Type DH2 mod name to search..." autocomplete="off" style="width:100%;background:#1e222a;color:#fff;border:1px solid #537399;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
+							<div id="thmModDropdown" style="display:none;max-height:140px;overflow-y:auto;background:#13161c;border:1px solid #444;border-radius:3px;font-size:0.78rem;"></div>
+							<input id="thmModName" type="text" placeholder="Mod name (optional)" style="width:100%;background:#1e222a;color:#fff;border:1px solid #444;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
+							<input id="thmModBase" type="text" placeholder="Mod folder URL (GitHub tree/raw)" style="width:100%;background:#1e222a;color:#fff;border:1px solid #444;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
+							<input id="thmModSpr" type="text" placeholder="Sprites folder URL (e.g. .../sprites)" style="width:100%;background:#1e222a;color:#fff;border:1px solid #444;border-radius:3px;padding:5px 7px;font-family:monospace;font-size:0.8rem;">
+							<button id="thmAddBtn" type="button" style="background:#263342;color:#cfe7ff;border:1px solid #537399;border-radius:4px;padding:5px 9px;cursor:pointer;font-family:monospace;font-size:0.8rem;">Add &amp; Load Mod</button>
+						</div>
+						<div style="display:flex;gap:6px;flex-wrap:wrap;">
+							<button id="thmLoadBtn" type="button" style="background:#253d2b;color:#9cf0b2;border:1px solid #6fcf8b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Load Selected</button>
+							<button id="thmRefreshBtn" type="button" style="background:#2b2e37;color:#ffcc66;border:1px solid #665c3b;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;">Clear &amp; Refresh</button>
+							<button id="thmAvToggleBtn" type="button" style="background:#223347;color:#9fd2ff;border:1px solid #537399;border-radius:4px;padding:5px 10px;cursor:pointer;font-family:monospace;font-weight:bold;">Avatars: ON</button>
+						</div>
+						<div id="thmStatus" style="margin-top:8px;font-size:0.78rem;color:#ffcc66;">No mods selected. Check a mod and click Load Selected.</div>
 					</div>
-					<div id="thmStatus" style="margin-top:8px;font-size:0.78rem;color:#ffcc66;">No mods selected. Check a mod and click Load Selected.</div>
 				`;
 				document.body.appendChild(box);
 				renderCheckboxes();
 				syncAvatarToggleBtn();
+				applyOverlayView(opts.view || activeView || 'home');
+
+				document.getElementById('thmOpenClientBtn').onclick = () => {
+					applyOverlayView('client');
+				};
+				document.getElementById('thmOpenDexBtn').onclick = () => {
+					box.style.display = 'none';
+					if (typeof window.__smgDmOpen === 'function') {
+						window.__smgDmOpen();
+					} else if (typeof window.__smgDmToggle === 'function' && !document.getElementById('smg-dm-box')) {
+						window.__smgDmToggle();
+					}
+				};
+				document.getElementById('thmBackHomeBtn').onclick = () => {
+					applyOverlayView('home');
+				};
 
 				const srch = document.getElementById('thmModSearch');
 				srch.onfocus = () => renderDropdown(srch.value);
@@ -1570,8 +2456,7 @@
 				};
 			} else {
 				box.style.display = 'block';
-				renderCheckboxes();
-				syncAvatarToggleBtn();
+				applyOverlayView(opts.view || activeView || 'home');
 			}
 		};
 
@@ -1580,23 +2465,12 @@
 			if (box && box.style.display !== 'none') {
 				box.style.display = 'none';
 			} else {
-				ensureOverlay({ keepChecks: true });
+				ensureOverlay({ keepChecks: true, view: 'home' });
 			}
 		};
 
-		window._thmOpenMenu = () => ensureOverlay({ keepChecks: true });
+		window._thmOpenMenu = () => ensureOverlay({ keepChecks: true, view: 'home' });
 		window._thmToggleMenu = toggleOverlayWithoutRefresh;
-
-	/*	if (!document.getElementById('thmSpawnBtn')) {
-			const spawnBtn = document.createElement('button');
-			spawnBtn.id = 'thmSpawnBtn';
-			spawnBtn.type = 'button';
-			spawnBtn.textContent = 'Mod Menu';
-			spawnBtn.title = 'Open/Toggle Mod Loader (Alt+M)';
-			spawnBtn.style.cssText = 'position:fixed;bottom:14px;right:14px;background:#181a1f;color:#ffcc66;border:1px solid #485060;border-radius:5px;padding:6px 10px;z-index:999998;font-family:monospace;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.5);';
-			spawnBtn.onclick = toggleOverlayWithoutRefresh;
-			document.body.appendChild(spawnBtn);
-		}*/
 
 		if (!window._thmMenuShortcutBound) {
 			document.addEventListener('keydown', e => {
@@ -1609,7 +2483,7 @@
 			window._thmMenuShortcutBound = true;
 		}
 
-		ensureOverlay();
+		ensureOverlay({ view: 'home' });
 	};
 
 	if (document.readyState === 'loading') {
