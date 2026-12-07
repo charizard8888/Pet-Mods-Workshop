@@ -1586,7 +1586,7 @@
 		window._thmOpenMenu = () => ensureOverlay({ keepChecks: true });
 		window._thmToggleMenu = toggleOverlayWithoutRefresh;
 
-		if (!document.getElementById('thmSpawnBtn')) {
+	/*	if (!document.getElementById('thmSpawnBtn')) {
 			const spawnBtn = document.createElement('button');
 			spawnBtn.id = 'thmSpawnBtn';
 			spawnBtn.type = 'button';
@@ -1595,7 +1595,7 @@
 			spawnBtn.style.cssText = 'position:fixed;bottom:14px;right:14px;background:#181a1f;color:#ffcc66;border:1px solid #485060;border-radius:5px;padding:6px 10px;z-index:999998;font-family:monospace;font-size:12px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.5);';
 			spawnBtn.onclick = toggleOverlayWithoutRefresh;
 			document.body.appendChild(spawnBtn);
-		}
+		}*/
 
 		if (!window._thmMenuShortcutBound) {
 			document.addEventListener('keydown', e => {
