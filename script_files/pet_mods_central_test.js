@@ -6,6 +6,7 @@
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
 // @match        https://*.psim.us/*
+// @match        https://petmodsdh.com/*
 // @grant        none
 // @run-at       document-idle
 // ==/UserScript==
