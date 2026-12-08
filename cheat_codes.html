@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pokémon Cheat Code Suite</title>
+  <title>Cheat Codes</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -376,7 +376,6 @@
     .team-item:hover { background: #1d1d1d; }
     .team-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .team-effect-line { margin-top: 3px; color: #ccc; line-height: 1.4; }
-    .team-dev-inline { color: #888; font-size: 0.78rem; }
 
     .code-badge {
       display: inline-block;
@@ -447,8 +446,6 @@
       line-height: 1.4;
     }
     .code-effect-box strong { color: #e0e0e0; }
-    .code-dev-line { margin-top: 3px; font-size: 0.77rem; color: #999; }
-    .code-dev-line span { color: #ccc; }
     .letter-row { margin: 3px 0; line-height: 1.45; font-size: 0.85rem; word-break: break-word; }
     .letter-char { display: inline-block; width: 20px; font-weight: bold; color: #ffcc66; }
     .move-list { color: #d4d4d4; }
@@ -561,7 +558,7 @@
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
     <button type="button" class="tool-switch-btn active" data-target="tool1View">Pokémon Name Cheat Code Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool2View">Pokémon Cheat Code Checker</button>
-    <button type="button" class="tool-switch-btn" data-target="tool3View">Pokémon Move Cheat Code Finder</button>
+    <button type="button" class="tool-switch-btn" data-target="tool3View">Move Cheat Codes Finder</button>
   </nav>
 
   <!-- ==================== TOOL 1: POKÉMON NAME CHEAT CODE FINDER ==================== -->
@@ -821,10 +818,10 @@
     </div>
   </section>
 
-  <!-- ==================== TOOL 3: POKÉMON MOVE CHEAT CODE FINDER ==================== -->
+  <!-- ==================== TOOL 3: MOVE CHEAT CODES FINDER ==================== -->
   <section id="tool3View" class="tool-view">
     <div class="t3-wrap">
-      <h1>Pokémon Move Cheat Code Finder</h1>
+      <h1>Move Cheat Codes Finder</h1>
 
       <div class="t3-panel">
         <div class="t3-row">
@@ -942,6 +939,7 @@
     // ==================== SHARED CONSTANTS & HELPERS ====================
     const FAST_JSON_URL = 'https://play.pokemonshowdown.com/data';
     const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
+    const CODES_INFO_JSON_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
     const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
     const SHARED_DB_NAME = 'PokeCheatCodeFast_v1';
     const SHARED_STORE_NAME = 'compactData';
@@ -1800,103 +1798,14 @@
 
     // ==================== TOOL 2 SCRIPT ====================
     (function initTool2() {
-      const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v6';
-      const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v6';
+      const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v7';
+      const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v7';
 
-      const CODE_METADATA = {
-        'ALT': { effect: 'On switch-in, activates Trick Room. Trick Room is removed or set at the end of every turn, depending on whether Trick Room is currently active.', developer: 'cchang21' },
-        'BURN': { effect: "This Pokémon's contact moves have a 100% chance to burn the target.", developer: 'Beaf Cultist' },
-        'CHIP': { effect: 'Hitting the opponent with an attacking move makes them lose an additional 1/16th of their max HP. Multi-hit moves trigger per hit.', developer: 'DuoM2' },
-        'DEBT': { effect: 'This Pokémon gains Neutralizing Gas.', developer: 'Beebos' },
-        'EGGS': { effect: 'This Pokémon gains Soft-Boiled as an extra move.', developer: 'Mygavolt' },
-        'FAST': { effect: 'You win every Speed tie.', developer: 'Eeveeto' },
-        'GOLD': { effect: "This Pokémon's ability becomes Good as Gold.", developer: 'timeflow' },
-        'LETS': { effect: 'This Pokémon gains the Levitate ability.', developer: 'Peum' },
-        'RISE': { effect: 'When this Pokémon attacks and KOes an opponent, its highest stat is raised by 1 stage.', developer: 'anaconja' },
-        'SWAP': { effect: 'Trick Room is active while this Pokémon is on the field.', developer: 'cchang' },
-        'WAXY': { effect: 'At the end of every turn, this Pokémon uses Wish.', developer: 'KeeganSkymin4444' },
-
-        'AAAAAA': { effect: 'Sound moves used by Pokemon on this team always result in critical hits.', developer: 'traceyscetchit' },
-        'ABLAZE': { effect: "The power of STAB moves used by the Pokemon on this team are boosted by 1.5x when that Pokémon's HP is below 1/3.", developer: 'Yoshiblaze' },
-        'ABSENT': { effect: 'All team members cannot have their stats lowered by the opponent.', developer: 'TheShowdownHero' },
-        'APPLES': { effect: 'This team gains Appletun as an additional member.', developer: 'Reonthestreet' },
-        'AURORA': { effect: 'Sets a new weather effect at the start of each turn, in the repeating cycle of Snow -> Rain -> Sun -> Sand.', developer: 'Akira' },
-        'BEES': { effect: 'At the end of every turn, all ally Pokémon randomly use either Attack Order or Heal Order on an appropriate target.', developer: 'Ubertrainer2000' },
-        'BLOCK': { effect: 'This side is immune to Flip Turn, Parting Shot, U-turn, and Volt Switch.', developer: 'Crep50' },
-        'BOOTIE': { effect: 'All team members are immune to entry hazards.', developer: 'Da Pizza Man' },
-        'BOUNTY': { effect: 'Whenever a Pokemon on this team knocks out an opposing Pokemon, boost their highest stat by 1 stage.', developer: 'RainGal6' },
-        'BUGSY': { effect: 'The player’s team gain a Ledian as the 6th member with Bug / Fighting and a specific moveset; that team’s Ledian copies the base stat of the following Pokémon base form: B for Atk, U for Def, G for SpA, S for SpD and Y for HP + Speed. (See note.)', developer: 'Samtendo9' },
-        'COFFEE': { effect: "When a Pokémon on the team uses Hyper Beam or a variant thereof, it doesn't need to recharge. However, these moves deal 80% damage. Pokemon on this side cannot have their Speed lowered.", developer: 'Mygavolt' },
-        'CRASH': { effect: 'The first pokemon sent out by the opponent gains Slow Start in addition to their original ability.', developer: 'cchang21' },
-        'DRAKE': { effect: "All team members' Dragon-type moves hit Fairy-types for neutral damage.", developer: 'DemonicRex' },
-        'ENBY': { effect: 'Genderless Pokemon on this side deal x1.5 damage.', developer: 'vishy fishy' },
-        'ESPEON': { effect: 'All of your Pokemon gain the Psychic-type in addition to any other typings when they switch in, and gain Synchronize in addition to whatever ability they already have.', developer: 'ANinjaDude' },
-        'EXEQUY': { effect: "This team's moves have 10% more power for each fainted ally, up to 5 allies.", developer: 'pecha nerd' },
-        'FLUFFY': { effect: 'All your Pokemon will gain Fluffy ability on top of their existing ability.', developer: 'Eeveeto' },
-        'FOUR': { effect: 'Both you and your opponent can only use the first four Pokemon on their teams. (Does not affect cheat codes.)', developer: 'HiZo' },
-        'GITGUD': { effect: 'Pokemon on this team heal 1/8th max HP and raise their lowest stat by 1(counting stat changes)if it attacks and KOes another Pokemon.', developer: 'RetroSquad' },
-        'GOFISH': { effect: 'The team gains a boost to all stats equal to 5% * the number of types shared by more than one team member.', developer: 'AthenaStrive9' },
-        'I': { effect: 'The Pokemon sent out gains +1 Attack, Defense, Sp. Atk, Sp. Def, Spe.', developer: 'bekama' },
-        'IRON': { effect: 'Team gains a permanent Quark Drive boost (can stack with Quark Drive). Steel-types on the team are immune to indirect damage and use Defense as Attack in damage calculation if it would be stronger.', developer: 'Beaf Cultist' },
-        'LMFAO': { effect: 'Every manual weather and terrain move switches the user out.', developer: 'Mimik09' },
-        'MARTYR': { effect: 'The entire team gains Supreme Overlord.', developer: 'KeeganSkymin4444' },
-        'NEUTER': { effect: 'All your Pokemon have the ability Neutralizing Gas.', developer: 'Spammernoob' },
-        'NOCLIP': { effect: 'Nullifies the effect of terrain. All pokemon on both teams gain an immunity to hazards and all moves bypass Screens and Substitutes.', developer: 'timeflow' },
-        'PRIDE': { effect: 'Adds a Mega Pyroar as the sixth member of your team, matching the gender shared by the majority of your team. Each member of your team that shares a gender with Pyroar does damage x1.1 + 0.1 x number of team member of the same gender. (See note.)', developer: 'PQRDG' },
-        'QUETTA': { effect: 'All team members lose their held item and gain +20 in all of their base stats (except HP).', developer: 'Peum' },
-        'RETURN': { effect: 'After three Pokemon on this side faint, the next Pokemon that switches in uses Revival Blessing.', developer: 'DuoM2' },
-        'RUBBER': { effect: 'This team is immune to Electric type moves; On switch-in, this Pokemon blocks certain status moves and instead uses the move against the original user.', developer: 'G-Luke' },
-        'SCREEN': { effect: 'When a team member switches in, if its highest stat is Defense, it will summon Reflect, and Light Screen if SpD is the highest stat. If HP is the highest stat, it will use Aurora Veil. These screens cannot be extended by Light Clay.', developer: 'iforgetwhyimhere' },
-        'SHOWER': { effect: 'The last pokemon on your team gains the ability Drizzle on top of their existing ability.', developer: 'MafuSimp' },
-        'SLEUTH': { effect: 'Reveals all team members, items, and moves. All active pokemon are under the effects of the move "Odor Sleuth".', developer: 'analysis geek' },
-        'SPIKES': { effect: "Sets 1 layer of Spikes on the opponent's field at the start of the battle.", developer: 'Beebos' },
-        'SPOOKY': { effect: 'This side gains the Ghost-typing if a Pokemon does not have it. x0.75 damage from Ghost- and Dark-type moves.', developer: 'anaconja' },
-        'SURVEY': { effect: 'Whenever your opponent swaps in a Pokémon, the moveset and item get revealed.', developer: 'Concept' },
-        'TRACKS': { effect: "Attacks from both players can't miss across the whole battle.", developer: 'Bobsican' },
-        'VICTOR': { effect: 'You have 1 use of V-Create available for the whole game, usable by any of your Pokemon.', developer: 'Auctoria' },
-        'WIZARD': { effect: 'All Pokémon on the team gain Magic Coat, Magic Powder, and Magic Room as a fifth, sixth, and seventh move.', developer: 'Blizihguh' },
-        'ZEKROM': { effect: 'The first Pokemon you send out becomes Zekrom for the rest of the battle.', developer: 'Orangesodapop' },
-        'ZIGZAG': { effect: 'If a Pokemon on this side selected a different attack than the previous turn, they take x0.75 damage and deal x1.2.', developer: 'zxgzxg' },
-        'LOWEST': { effect: 'When any Pokemon on this team switches in, their lowest stat is increased by one stage.', developer: '' },
-        'SCAMP': { effect: 'If this team has exactly one NFE Pokemon, add its fully evolved form with the same set as an extra member. (Split evolutions summon the non-variant Pokemon with the lowest dex number).', developer: 'zxgzxg' },
-        'LATIOS': { effect: "Your entire team's Dragon- and Psychic-type moves do 1.2x damage (effects of Soul Dew but expanded to entire team), and the first Pokemon you send out in battle gains the Levitate ability.", developer: '' },
-        'WALKER': { effect: 'This team gains Furret as an additional team member.', developer: '' },
-        'FOREST': { effect: "The team's Grass-type moves inflict Forest's Curse on any and all targets.", developer: '' },
-        'MUSCLE': { effect: 'Fighting-type Pokemon on this team have all their abilities active at once.', developer: '' },
-        'GOD': { effect: "Fills the final 3 teamslots with Arceus that copy the primary type and moveset (but not the set codes) of each of the Pokemon in the first 3 slots. Normal Arceus also copies the slot's item (excluding Mega Stone and Z-Crystals), while other types hold the plate for their type. Arceuses all have 31 IVs and 84 EVs in each stat.", developer: 'Beaf Cultist' },
-        'PAPERS': { effect: 'Pokémon from this team are immune to Stealth Rock and take half damage from Rock-type moves.', developer: 'AquaticPanic' },
-        'SUNNY': { effect: 'The first Pokemon sent out gains Drought as a additional ability.', developer: '' },
-        'TACKLE': { effect: 'When a Pokemon on either side switches in, they use Tackle.', developer: 'Orangesodapop' },
-        'MISTY': { effect: 'Both sides are under the effect of Mist for the duration of the battle. While Mist is active, all Water-type moves have 1.2x power. If Misty Terrain is active, all Fairy-type moves have 1.2x power.', developer: '' },
-        'SHIFT': { effect: "This team's Pokemon gain 10/20/30 in all non-HP stats if they are UU/RU/NFE+LC.", developer: 'anaconja' },
-        'ARCTIC': { effect: 'The team’s Ice-type Pokémon takes resisted hits from neutral hits. Pokémon with the Ability Snow Warning also takes 33% less damage from Super Effective hits.', developer: '' }
-      };
-
-      const DEFAULT_MOVE_CODES = [
-        'ALT', 'BURN', 'CHIP', 'DEBT', 'EGGS', 'FAM', 'FAST', 'FEST', 'FISH', 'GENE',
-        'GO', 'GOLD', 'HEAL', 'LAZY', 'LETS', 'LIFE', 'LUCK', 'MEGA', 'MONK', 'NUKE',
-        'OKAY', 'PAID', 'PIKA', 'RISE', 'SIPS', 'STAB', 'STAR', 'TEAR', 'TIER', 'TRAP',
-        'TRUE', 'TUNE', 'WARP', 'WAXY', 'WHAT', 'WIND', 'X', 'ROCK', 'COAL', 'EELS',
-        'FAT', 'REST', 'SKI', 'VOLT', 'BURP', 'GATR', 'WIMP', 'FIST', 'HAIL', 'TREK',
-        'BUNS', 'SPIN', 'HAZE', 'LARP', 'FIRE', 'BEAT', 'EVIL', 'VINE', 'SWAP', 'CLAW',
-        'DMAX', 'KING', 'LESS', 'PULP', 'QA', 'PAWN', 'SICK', 'BABY', 'DECK', 'JUKE',
-        'QUIP'
-      ];
-
-      const DEFAULT_TEAM_CODES = [
-        'AAAAAA', 'ABLAZE', 'ABSENT', 'APPLES', 'AURORA', 'BEES', 'BLOCK', 'BOOTIE',
-        'BOUNTY', 'BUGSY', 'COFFEE', 'CRASH', 'DRAKE', 'ENBY', 'ESPEON', 'EXEQUY',
-        'FLUFFY', 'FOUR', 'GITGUD', 'GOFISH', 'I', 'IRON', 'LMFAO', 'MARTYR',
-        'NEUTER', 'NOCLIP', 'PRIDE', 'QUETTA', 'RETURN', 'RUBBER', 'SCREEN', 'SHOWER',
-        'SLEUTH', 'SPIKES', 'SURVEY', 'TRACKS', 'VICTOR', 'WIZARD', 'ZEKROM', 'ZIGZAG',
-        'LOWEST', 'SCAMP', 'LATIOS', 'WALKER', 'FOREST', 'MUSCLE', 'GOD', 'PAPERS',
-        'SUNNY', 'TACKLE', 'MISTY', 'SHIFT', 'ARCTIC', 'CHAOS', 'COWBOY', 'UBERS',
-        'STONE', 'COBRAS', 'SUIVEZ', 'YOINK', 'INJECT', 'VOODOO', 'CHROMA', 'CLIMAX',
-        'COVEN', 'GROOVY', 'PETMOD', 'SILENT'
-      ];
-
-      const DEFAULT_MOVE_SET = new Set(DEFAULT_MOVE_CODES);
-      const DEFAULT_TEAM_SET = new Set(DEFAULT_TEAM_CODES);
+      let CODE_METADATA = {};
+      let DEFAULT_MOVE_CODES = [];
+      let DEFAULT_TEAM_CODES = [];
+      let DEFAULT_MOVE_SET = new Set();
+      let DEFAULT_TEAM_SET = new Set();
 
       let ACTIVE_MOVE_CODES = [];
       let ACTIVE_TEAM_CODES = [];
@@ -1922,6 +1831,72 @@
 
       function saveCodeList(storageKey, arr) {
         try { localStorage.setItem(storageKey, JSON.stringify(arr)); } catch {}
+      }
+
+      function applyCodesInfoData(codesInfoJson) {
+        const meta = {};
+        const moveList = [];
+        const teamList = [];
+
+        if (codesInfoJson && typeof codesInfoJson === 'object') {
+          for (const [rawKey, entry] of Object.entries(codesInfoJson)) {
+            if (!entry || typeof entry !== 'object') continue;
+            const codeName = String(entry.name || rawKey || '')
+              .toUpperCase()
+              .replace(/[^A-Z]/g, '');
+            if (!codeName) continue;
+
+            const desc = String(entry.desc || '').trim();
+            const kind = String(entry.type || '').toLowerCase().trim();
+            meta[codeName] = { effect: desc };
+
+            if (kind === 'team') {
+              if (!teamList.includes(codeName)) teamList.push(codeName);
+            } else {
+              if (!moveList.includes(codeName)) moveList.push(codeName);
+            }
+          }
+        }
+
+        CODE_METADATA = meta;
+        DEFAULT_MOVE_CODES = moveList;
+        DEFAULT_TEAM_CODES = teamList;
+        DEFAULT_MOVE_SET = new Set(DEFAULT_MOVE_CODES);
+        DEFAULT_TEAM_SET = new Set(DEFAULT_TEAM_CODES);
+
+        const savedMoves = loadCodeList(STORAGE_MOVE_CODES_KEY, DEFAULT_MOVE_CODES);
+        const savedTeams = loadCodeList(STORAGE_TEAM_CODES_KEY, DEFAULT_TEAM_CODES);
+        ACTIVE_MOVE_CODES = savedMoves.length ? savedMoves : [...DEFAULT_MOVE_CODES];
+        ACTIVE_TEAM_CODES = savedTeams.length ? savedTeams : [...DEFAULT_TEAM_CODES];
+      }
+
+function parseLooseJson(rawText) {
+        try {
+          return JSON.parse(rawText);
+        } catch (_) {
+          const withoutBlockComments = rawText.replace(/\/\*[\s\S]*?\*\//g, '');
+          const withoutLineComments = withoutBlockComments.replace(/(^|[^:])\/\/[^\r\n]*/g, '$1');
+          const withoutTrailingCommas = withoutLineComments.replace(/,\s*([}\]])/g, '$1');
+          return JSON.parse(withoutTrailingCommas);
+        }
+      }
+
+      async function loadCodesInfoJson(forceRefresh = false) {
+        const cacheKey = `codes_info_${CODES_INFO_JSON_URL}`;
+        if (!forceRefresh) {
+          const cached = await readSharedCache(cacheKey);
+          if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
+            applyCodesInfoData(cached);
+            return;
+          }
+        }
+
+        const res = await fetch(CODES_INFO_JSON_URL);
+        if (!res.ok) throw new Error(`codes-info.json HTTP ${res.status}`);
+        const rawText = await res.text();
+        const json = parseLooseJson(rawText);
+        applyCodesInfoData(json);
+        writeSharedCache(cacheKey, json);
       }
 
       function renderCodePool(containerId, countId, listArr, defaultSet, onRemove) {
@@ -2174,17 +2149,15 @@
         for (let i = 0; i < ACTIVE_TEAM_CODES.length; i++) {
           const code = ACTIVE_TEAM_CODES[i];
           if (!qualifiesForTeamCode(poke, code)) continue;
-          const meta = CODE_METADATA[code] || { effect: '', developer: '' };
+          const meta = CODE_METADATA[code] || { effect: '' };
           if (subFilter) {
             const codeMatch = code.toLowerCase().includes(subFilter);
             const effectMatch = meta.effect.toLowerCase().includes(subFilter);
-            const devMatch = meta.developer.toLowerCase().includes(subFilter);
-            if (!codeMatch && !effectMatch && !devMatch) continue;
+            if (!codeMatch && !effectMatch) continue;
           }
           matchedTeamCodes.push({
             code,
             effect: meta.effect,
-            developer: meta.developer,
             isCustom: !DEFAULT_TEAM_SET.has(code)
           });
         }
@@ -2196,24 +2169,22 @@
           const letters = code.split('');
           if (!letters.every(ch => byLetter[ch] && byLetter[ch].length > 0)) continue;
           if (!canSatisfyCode(letters, byLetter)) continue;
-          const meta = CODE_METADATA[code] || { effect: '', developer: '' };
+          const meta = CODE_METADATA[code] || { effect: '' };
           if (subFilter) {
             const codeMatch = code.toLowerCase().includes(subFilter);
             const effectMatch = meta.effect.toLowerCase().includes(subFilter);
-            const devMatch = meta.developer.toLowerCase().includes(subFilter);
             const moveMatch = letters.some(ch =>
               byLetter[ch].some(mId =>
                 formatMoveName(mId).toLowerCase().includes(subFilter) ||
                 (subSlug.length > 0 && mId.includes(subSlug))
               )
             );
-            if (!codeMatch && !effectMatch && !devMatch && !moveMatch) continue;
+            if (!codeMatch && !effectMatch && !moveMatch) continue;
           }
           matchedMoveCodes.push({
             code,
             letters,
             effect: meta.effect,
-            developer: meta.developer,
             isCustom: !DEFAULT_MOVE_SET.has(code)
           });
         }
@@ -2246,7 +2217,7 @@
           teamResultsDiv.style.display = 'block';
           teamStatusText.textContent = `Showing ${matchedTeamCodes.length} qualifying Team Cheat Codes for ${poke.name}:`;
           const teamFrag = document.createDocumentFragment();
-          matchedTeamCodes.forEach(({ code, effect, developer, isCustom }) => {
+          matchedTeamCodes.forEach(({ code, effect, isCustom }) => {
             const item = document.createElement('div');
             item.className = 'team-item';
             item.innerHTML = `
@@ -2255,7 +2226,6 @@
                   <span class="code-badge team-badge">${code}</span>
                   ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                 </div>
-                ${developer ? `<span class="team-dev-inline">${developer}</span>` : ''}
               </div>
               <div class="team-effect-line">${effect || 'No effect listed.'}</div>
             `;
@@ -2269,7 +2239,7 @@
         } else {
           moveStatusText.textContent = `Showing ${matchedMoveCodes.length} available Move Cheat Codes for ${poke.name}:`;
           const moveFrag = document.createDocumentFragment();
-          matchedMoveCodes.forEach(({ code, letters, effect, developer, isCustom }) => {
+          matchedMoveCodes.forEach(({ code, letters, effect, isCustom }) => {
             const card = document.createElement('div');
             card.className = 'code-card';
             card.innerHTML = `
@@ -2283,7 +2253,6 @@
                 </div>
                 <div class="code-effect-box">
                   <div><strong>Effect:</strong> ${effect || '<em>Not listed</em>'}</div>
-                  ${developer ? `<div class="code-dev-line">Developer: <span>${developer}</span></div>` : ''}
                 </div>
               </div>
             `;
@@ -2362,27 +2331,30 @@
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
         const cacheKey = `compact_${base}`;
 
-        if (!forceRefresh) {
-          const cached = await readSharedCache(cacheKey);
-          if (cached && cached.POKE_MOVES && cached.POKEDEX && cached.FORMATS) {
-            POKE_MOVES = cached.POKE_MOVES;
-            POKEDEX = cached.POKEDEX;
-            FORMATS = cached.FORMATS;
-            MOVES_META = cached.MOVES_META || {};
-
-            buildSearchablePokemonIndex();
-            dbStatus.style.color = '#8aff8a';
-            dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon loaded`;
-            handlePokemonInputChange();
-            return;
-          }
-        }
-
         dbStatus.style.color = '#ffcc66';
         dbStatus.textContent = 'Loading...';
-        statusText.textContent = 'Fetching Pokédex & learnsets...';
+        statusText.textContent = 'Fetching cheat codes, Pokédex & learnsets...';
 
         try {
+          await loadCodesInfoJson(forceRefresh);
+          renderAllPools();
+
+          if (!forceRefresh) {
+            const cached = await readSharedCache(cacheKey);
+            if (cached && cached.POKE_MOVES && cached.POKEDEX && cached.FORMATS) {
+              POKE_MOVES = cached.POKE_MOVES;
+              POKEDEX = cached.POKEDEX;
+              FORMATS = cached.FORMATS;
+              MOVES_META = cached.MOVES_META || {};
+
+              buildSearchablePokemonIndex();
+              dbStatus.style.color = '#8aff8a';
+              dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
+              handlePokemonInputChange();
+              return;
+            }
+          }
+
           if (base.includes('raw.githubusercontent.com')) {
             await fetchTsFallback(base);
           } else {
@@ -2395,7 +2367,7 @@
 
           buildSearchablePokemonIndex();
           dbStatus.style.color = '#8aff8a';
-          dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon loaded`;
+          dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
 
           handlePokemonInputChange();
           writeSharedCache(cacheKey, { POKE_MOVES, POKEDEX, FORMATS, MOVES_META });
@@ -2442,9 +2414,6 @@
         loadAllSmogonData(document.getElementById('t2_baseUrlInput').value, true);
       });
 
-      ACTIVE_MOVE_CODES = loadCodeList(STORAGE_MOVE_CODES_KEY, DEFAULT_MOVE_CODES);
-      ACTIVE_TEAM_CODES = loadCodeList(STORAGE_TEAM_CODES_KEY, DEFAULT_TEAM_CODES);
-      renderAllPools();
       loadAllSmogonData();
     })();
 
