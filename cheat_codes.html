@@ -1187,13 +1187,19 @@
         return json;
       })();
 
-      try {
+try {
         return await SHARED_CODES_INFO_PROMISE;
       } finally {
         SHARED_CODES_INFO_PROMISE = null;
       }
     }
 
+    function withManualCodes(codesJson) {
+      return {
+        ...(codesJson && typeof codesJson === 'object' ? codesJson : {}),
+        martyr: { name: 'MARTYR', type: 'team', desc: 'The entire team gains Supreme Overlord.' }
+      };
+    }
     function normalizeBaseUrl(url) {
       let clean = (url || '').trim().replace(/\/+$/, '');
       clean = clean
@@ -2192,7 +2198,7 @@
 
       async function loadCodesInfoJson(forceRefresh = false) {
         const json = await fetchSharedCodesInfo(forceRefresh);
-        applyCodesInfoData(json);
+        applyCodesInfoData(withManualCodes(json));
       }
 
       function renderCodePool(containerId, countId, listArr, defaultSet, onRemove) {
@@ -3165,7 +3171,7 @@
         statusText.textContent = 'Loading cheat codes...';
         try {
           const json = await fetchSharedCodesInfo(forceRefresh);
-          buildCodesDexList(json);
+          buildCodesDexList(withManualCodes(json));
           renderCodesDexTable();
         } catch (err) {
           statusText.innerHTML = `<span style="color:#ff7777;">Failed to load cheat codes (${escapeHtml(err.message)}).</span>`;
