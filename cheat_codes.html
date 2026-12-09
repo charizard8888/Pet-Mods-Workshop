@@ -548,15 +548,100 @@
     }
     .t3-move-list { color: #e0e0e0; word-spacing: 0.08em; }
     .t3-move-list strong { color: #8aff8a; }
+
+    /* ==================== TOOL 4 STYLES (CHEAT CODES DEX) ==================== */
+    .t4-wrap { width: 100%; max-width: none; margin: 0; }
+    .t4-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
+    .t4-panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .t4-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .t4-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 6px; }
+    .t4-wrap input[type="text"], .t4-wrap select {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 5px 8px;
+      font-family: monospace;
+      font-size: 0.95rem;
+    }
+    .t4-wrap input[type="text"].search-box { width: 340px; max-width: 100%; }
+    .t4-wrap button {
+      background: #2c2c2c;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 5px 12px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .t4-wrap button:hover { background: #3c3c3c; }
+    .t4-wrap .status { margin-bottom: 10px; color: #aaa; font-size: 0.92rem; }
+    .t4-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #333;
+      background: #181818;
+    }
+    .t4-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      text-align: left;
+    }
+    .t4-table th, .t4-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #282828;
+      vertical-align: top;
+    }
+    .t4-table th {
+      background: #1f1f1f;
+      color: #e0e0e0;
+      font-weight: bold;
+      border-bottom: 1px solid #3a3a3a;
+      white-space: nowrap;
+    }
+    .t4-table tr:last-child td { border-bottom: none; }
+    .t4-table tbody tr:hover { background: #1d1d1d; }
+    .t4-col-code { width: 160px; white-space: nowrap; }
+    .t4-col-type { width: 100px; white-space: nowrap; }
+    .t4-type-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 0.78rem;
+      font-weight: bold;
+      border: 1px solid #444;
+    }
+    .t4-type-tag.team {
+      background: #1a2634;
+      border-color: #365270;
+      color: #90caf9;
+    }
+    .t4-type-tag.move {
+      background: #2b2416;
+      border-color: #665229;
+      color: #ffcc66;
+    }
+    .t4-effect-cell { color: #d4d4d4; line-height: 1.45; }
+    .t4-effect-cell strong { color: #8aff8a; }
   </style>
 </head>
 <body>
 
-<!-- Three Permanent Tool Switch Buttons -->
+  <!-- Four Permanent Tool Switch Buttons -->
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
     <button type="button" class="tool-switch-btn active" data-target="tool1View">Pokémon Name Cheat Code Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool2View">Pokémon Cheat Code Checker</button>
     <button type="button" class="tool-switch-btn" data-target="tool3View">Move Cheat Codes Finder</button>
+    <button type="button" class="tool-switch-btn" data-target="tool4View">Cheat Codes Dex</button>
   </nav>
 
   <!-- ==================== TOOL 1: POKÉMON NAME CHEAT CODE FINDER ==================== -->
@@ -916,6 +1001,48 @@
       <div class="t3-results-grid" id="t3_results"></div>
     </div>
   </section>
+
+  <!-- ==================== TOOL 4: CHEAT CODES DEX ==================== -->
+  <section id="tool4View" class="tool-view">
+    <div class="t4-wrap">
+      <h1>Cheat Codes Dex</h1>
+
+      <div class="t4-panel">
+        <div class="t4-row">
+          <label>Search Code/Effect:
+            <input type="text" id="t4_searchInput" class="search-box" placeholder="ABLAZE, TEAM, burn, priority, KO" autocomplete="off">
+          </label>
+
+          <label>Type:
+            <select id="t4_typeFilter">
+              <option value="all" selected>All (Team First)</option>
+              <option value="TEAM">TEAM Only</option>
+              <option value="MOVE">MOVE Only</option>
+            </select>
+          </label>
+
+          <button id="t4_resetBtn" type="button">Reset</button>
+          <button id="t4_reloadBtn" type="button">Reload Codes</button>
+        </div>
+      </div>
+
+      <div class="status" id="t4_statusText">Loading cheat codes...</div>
+
+      <div class="t4-table-wrap">
+        <table class="t4-table">
+          <thead>
+            <tr>
+              <th class="t4-col-code">CODE</th>
+              <th class="t4-col-type">TYPE</th>
+              <th>EFFECT</th>
+            </tr>
+          </thead>
+          <tbody id="t4_tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <script>
     // ==================== TOOL SWITCHER ====================
     (function initToolSwitcher() {
@@ -928,6 +1055,10 @@
           views.forEach(v => v.classList.toggle('active', v.id === targetId));
           if (targetId === 'tool1View' && typeof window.t1UpdateStrips === 'function') {
             window.t1UpdateStrips();
+          }
+          if (targetId === 'tool4View') {
+            const sInput = document.getElementById('t4_searchInput');
+            if (sInput) sInput.focus();
           }
         });
       });
@@ -980,6 +1111,15 @@
       return String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function openSharedCacheDB() {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) return reject();
@@ -1014,6 +1154,44 @@
         const tx = db.transaction(SHARED_STORE_NAME, 'readwrite');
         tx.objectStore(SHARED_STORE_NAME).put(value, key);
       } catch {}
+    }
+
+    function parseLooseJson(rawText) {
+      try {
+        return JSON.parse(rawText);
+      } catch (_) {
+        const withoutBlockComments = rawText.replace(/\/\*[\s\S]*?\*\//g, '');
+        const withoutLineComments = withoutBlockComments.replace(/(^|[^:])\/\/[^\r\n]*/g, '$1');
+        const withoutTrailingCommas = withoutLineComments.replace(/,\s*([}\]])/g, '$1');
+        return JSON.parse(withoutTrailingCommas);
+      }
+    }
+
+    let SHARED_CODES_INFO_PROMISE = null;
+    async function fetchSharedCodesInfo(forceRefresh = false) {
+      const cacheKey = `codes_info_${CODES_INFO_JSON_URL}`;
+      if (!forceRefresh) {
+        const cached = await readSharedCache(cacheKey);
+        if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
+          return cached;
+        }
+        if (SHARED_CODES_INFO_PROMISE) return SHARED_CODES_INFO_PROMISE;
+      }
+
+      SHARED_CODES_INFO_PROMISE = (async () => {
+        const res = await fetch(CODES_INFO_JSON_URL);
+        if (!res.ok) throw new Error(`codes-info.json HTTP ${res.status}`);
+        const rawText = await res.text();
+        const json = parseLooseJson(rawText);
+        writeSharedCache(cacheKey, json);
+        return json;
+      })();
+
+      try {
+        return await SHARED_CODES_INFO_PROMISE;
+      } finally {
+        SHARED_CODES_INFO_PROMISE = null;
+      }
     }
 
     function normalizeBaseUrl(url) {
@@ -2012,33 +2190,9 @@
         ACTIVE_TEAM_CODES = savedTeams.length ? savedTeams : [...DEFAULT_TEAM_CODES];
       }
 
-      function parseLooseJson(rawText) {
-        try {
-          return JSON.parse(rawText);
-        } catch (_) {
-          const withoutBlockComments = rawText.replace(/\/\*[\s\S]*?\*\//g, '');
-          const withoutLineComments = withoutBlockComments.replace(/(^|[^:])\/\/[^\r\n]*/g, '$1');
-          const withoutTrailingCommas = withoutLineComments.replace(/,\s*([}\]])/g, '$1');
-          return JSON.parse(withoutTrailingCommas);
-        }
-      }
-
       async function loadCodesInfoJson(forceRefresh = false) {
-        const cacheKey = `codes_info_${CODES_INFO_JSON_URL}`;
-        if (!forceRefresh) {
-          const cached = await readSharedCache(cacheKey);
-          if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
-            applyCodesInfoData(cached);
-            return;
-          }
-        }
-
-        const res = await fetch(CODES_INFO_JSON_URL);
-        if (!res.ok) throw new Error(`codes-info.json HTTP ${res.status}`);
-        const rawText = await res.text();
-        const json = parseLooseJson(rawText);
+        const json = await fetchSharedCodesInfo(forceRefresh);
         applyCodesInfoData(json);
-        writeSharedCache(cacheKey, json);
       }
 
       function renderCodePool(containerId, countId, listArr, defaultSet, onRemove) {
@@ -2370,7 +2524,7 @@
                   ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                 </div>
               </div>
-              <div class="team-effect-line">${effect || 'No effect listed.'}</div>
+              <div class="team-effect-line">${escapeHtml(effect) || 'No effect listed.'}</div>
             `;
             teamFrag.appendChild(item);
           });
@@ -2395,7 +2549,7 @@
                   <span class="code-meta">${letters.length} ${letters.length === 1 ? 'letter' : 'letters'}</span>
                 </div>
                 <div class="code-effect-box">
-                  <div><strong>Effect:</strong> ${effect || '<em>Not listed</em>'}</div>
+                  <div><strong>Effect:</strong> ${escapeHtml(effect) || '<em>Not listed</em>'}</div>
                 </div>
               </div>
             `;
@@ -2432,7 +2586,7 @@
           fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`])
         ]);
         if (!pokedexJson || (!learnsetsJson && !premergedJson)) {
-          throw new Error('JSON unavailable');
+          throw new Error('JSON endpoint unavailable');
         }
 
         POKEDEX = pokedexJson;
@@ -2909,6 +3063,128 @@
       });
 
       loadAllSmogonData();
+    })();
+
+    // ==================== TOOL 4 SCRIPT (CHEAT CODES DEX) ====================
+    (function initTool4() {
+      let ALL_CODES_DEX = [];
+
+      function buildCodesDexList(codesInfoJson) {
+        const list = [];
+        if (codesInfoJson && typeof codesInfoJson === 'object') {
+          for (const [rawKey, entry] of Object.entries(codesInfoJson)) {
+            if (!entry || typeof entry !== 'object') continue;
+            const code = String(entry.name || rawKey || '')
+              .toUpperCase()
+              .replace(/[^A-Z]/g, '');
+            if (!code) continue;
+
+            const rawType = String(entry.type || '').toLowerCase().trim();
+            const type = rawType === 'team' ? 'TEAM' : 'MOVE';
+            const effect = String(entry.desc || '').trim();
+
+            list.push({
+              code,
+              codeLower: code.toLowerCase(),
+              type,
+              effect,
+              effectLower: effect.toLowerCase()
+            });
+          }
+        }
+
+        // TEAM codes at top (alphabetical), followed by MOVE codes (alphabetical)
+        list.sort((a, b) => {
+          if (a.type !== b.type) {
+            return a.type === 'TEAM' ? -1 : 1;
+          }
+          return a.code.localeCompare(b.code);
+        });
+
+        ALL_CODES_DEX = list;
+      }
+
+      function highlightMatch(text, query) {
+        const safeText = escapeHtml(text);
+        if (!query) return safeText;
+        const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escapedQuery})`, 'ig');
+        return safeText.replace(regex, '<strong>$1</strong>');
+      }
+
+      function renderCodesDexTable() {
+        const queryRaw = document.getElementById('t4_searchInput').value.trim();
+        const query = queryRaw.toLowerCase();
+        const typeFilter = document.getElementById('t4_typeFilter').value;
+        const tbody = document.getElementById('t4_tableBody');
+        const statusText = document.getElementById('t4_statusText');
+
+        if (ALL_CODES_DEX.length === 0) {
+          tbody.innerHTML = '';
+          return;
+        }
+
+        const filtered = ALL_CODES_DEX.filter(item => {
+          if (typeFilter !== 'all' && item.type !== typeFilter) return false;
+          if (!query) return true;
+          return (
+            item.codeLower.includes(query) ||
+            item.type.toLowerCase().includes(query) ||
+            item.effectLower.includes(query)
+          );
+        });
+
+        const teamCount = filtered.filter(x => x.type === 'TEAM').length;
+        const moveCount = filtered.filter(x => x.type === 'MOVE').length;
+        statusText.innerHTML = `Showing <strong>${filtered.length}</strong> of ${ALL_CODES_DEX.length} Cheat Codes (<strong>${teamCount}</strong> TEAM · <strong>${moveCount}</strong> MOVE)`;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="3" style="color:#777; text-align:center; padding:14px;">No cheat codes match "${escapeHtml(queryRaw)}".</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(item => {
+          const badgeClass = item.type === 'TEAM' ? 'code-badge team-badge' : 'code-badge';
+          const typeClass = item.type === 'TEAM' ? 't4-type-tag team' : 't4-type-tag move';
+          const effectDisplay = item.effect
+            ? highlightMatch(item.effect, queryRaw)
+            : '<em style="color:#777;">No effect listed.</em>';
+
+          return `
+            <tr>
+              <td class="t4-col-code"><span class="${badgeClass}">${highlightMatch(item.code, queryRaw)}</span></td>
+              <td class="t4-col-type"><span class="${typeClass}">${item.type}</span></td>
+              <td class="t4-effect-cell">${effectDisplay}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      async function loadCodesDex(forceRefresh = false) {
+        const statusText = document.getElementById('t4_statusText');
+        statusText.textContent = 'Loading cheat codes...';
+        try {
+          const json = await fetchSharedCodesInfo(forceRefresh);
+          buildCodesDexList(json);
+          renderCodesDexTable();
+        } catch (err) {
+          statusText.innerHTML = `<span style="color:#ff7777;">Failed to load cheat codes (${escapeHtml(err.message)}).</span>`;
+        }
+      }
+
+      document.getElementById('t4_searchInput').addEventListener('input', renderCodesDexTable);
+      document.getElementById('t4_typeFilter').addEventListener('change', renderCodesDexTable);
+      document.getElementById('t4_resetBtn').addEventListener('click', () => {
+        document.getElementById('t4_searchInput').value = '';
+        document.getElementById('t4_typeFilter').value = 'all';
+        renderCodesDexTable();
+        document.getElementById('t4_searchInput').focus();
+      });
+      document.getElementById('t4_reloadBtn').addEventListener('click', () => {
+        loadCodesDex(true);
+      });
+
+      loadCodesDex(false);
     })();
   </script>
 </body>
