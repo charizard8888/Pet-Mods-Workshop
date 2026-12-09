@@ -60,7 +60,7 @@
       display: block;
     }
 
-    /* ==================== TOOL 1 STYLES (100% Width + 7 Mons/Row + Clickable Card) ==================== */
+    /* ==================== TOOL 1 STYLES ==================== */
     .t1-wrap { width: 100%; max-width: none; margin: 0; }
     .t1-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
     .t1-panel {
@@ -211,7 +211,6 @@
     .letter-body { padding: 10px 12px; }
     .letter-body.collapsed { display: none; }
 
-    /* 7 Pokémon in one row */
     .poke-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -255,7 +254,7 @@
     .matched-move-line { font-size: 0.76rem; color: #8aff8a; padding-left: 37px; word-break: break-word; }
     .expand-footer { margin-top: 8px; text-align: center; }
 
-    /* ==================== TOOL 2 STYLES (100% Width + 4 Move Cheat Codes/Row) ==================== */
+    /* ==================== TOOL 2 STYLES ==================== */
     .t2-wrap { width: 100%; max-width: none; margin: 0; }
     .t2-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
     .t2-wrap h2 { font-size: 1.08rem; color: #e0e0e0; margin: 16px 0 8px 0; padding-bottom: 5px; border-bottom: 1px solid #2c2c2c; }
@@ -397,7 +396,6 @@
       padding: 1px 6px;
     }
 
-    /* 4 Move Cheat Codes in a row */
     .code-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -451,7 +449,7 @@
     .move-list { color: #d4d4d4; }
     .move-list strong { color: #8aff8a; }
 
-    /* ==================== TOOL 3 STYLES (100% Width) ==================== */
+    /* ==================== TOOL 3 STYLES ==================== */
     .t3-wrap { width: 100%; max-width: none; margin: 0; }
     .t3-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
     .t3-panel {
@@ -554,7 +552,7 @@
 </head>
 <body>
 
-  <!-- Three Permanent Tool Switch Buttons -->
+<!-- Three Permanent Tool Switch Buttons -->
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
     <button type="button" class="tool-switch-btn active" data-target="tool1View">Pokémon Name Cheat Code Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool2View">Pokémon Cheat Code Checker</button>
@@ -676,8 +674,8 @@
       <details class="source-box">
         <summary>Data Source (<span id="t1_dbStatus">Loading...</span>)</summary>
         <div style="margin-top: 8px;">
-          <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
-          <input type="text" id="t1_baseUrlInput" class="url-box" placeholder="https://play.pokemonshowdown.com/data">
+          <label style="font-size: 0.85rem; color: #aaa;">Data Directory URL:</label>
+          <input type="text" id="t1_baseUrlInput" class="url-box" placeholder="https://raw.githubusercontent.com/charizard8888/Testing/main/data">
           <button id="t1_reloadUrlBtn" type="button">Reload Data Files</button>
         </div>
       </details>
@@ -745,11 +743,11 @@
       <div class="t2-panel">
         <div class="t2-row">
           <label>Pokémon:
-            <input type="text" id="t2_pokeInput" class="poke-box" placeholder="e.g. Charizard, Dragapult" autocomplete="off">
+            <input type="text" id="t2_pokeInput" class="poke-box" placeholder="e.g. Charizard, Ninetales" autocomplete="off">
           </label>
 
           <label>Filter Code/Effect/Move:
-            <input type="text" id="t2_codeOrMoveFilter" class="filter-box" placeholder="e.g. BURN, IRON, Roost">
+            <input type="text" id="t2_codeOrMoveFilter" class="filter-box" placeholder="e.g. BURN, IRON, Quick Attack">
           </label>
 
           <label>Sort Codes:
@@ -800,8 +798,8 @@
       <details class="box-details">
         <summary>Data Source (<span id="t2_dbStatus">Loading...</span>)</summary>
         <div style="margin-top: 8px;">
-          <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
-          <input type="text" id="t2_baseUrlInput" class="url-box" placeholder="https://play.pokemonshowdown.com/data">
+          <label style="font-size: 0.85rem; color: #aaa;">Data Directory URL:</label>
+          <input type="text" id="t2_baseUrlInput" class="url-box" placeholder="https://raw.githubusercontent.com/charizard8888/Testing/main/data">
           <button id="t2_reloadUrlBtn" type="button" class="btn-small">Reload Data Files</button>
         </div>
       </details>
@@ -831,7 +829,7 @@
         </div>
 
         <div class="t3-row">
-          <label>Pokemon/Move: <input type="text" id="t3_searchFilter" class="search-box" placeholder="Charizard, Blast Burn"></label>
+          <label>Pokemon/Move: <input type="text" id="t3_searchFilter" class="search-box" placeholder="Charizard, Quick Attack"></label>
         </div>
 
         <div class="t3-row">
@@ -908,8 +906,8 @@
       <details>
         <summary>Data Source (<span id="t3_dbStatus">Loading...</span>)</summary>
         <div style="margin-top: 8px;">
-          <label style="font-size: 0.85rem; color: #aaa;">Smogon Data Directory URL:</label>
-          <input type="text" id="t3_baseUrlInput" class="url-box" placeholder="https://play.pokemonshowdown.com/data">
+          <label style="font-size: 0.85rem; color: #aaa;">Data Directory URL:</label>
+          <input type="text" id="t3_baseUrlInput" class="url-box" placeholder="https://raw.githubusercontent.com/charizard8888/Testing/main/data">
           <button id="t3_reloadUrlBtn" type="button">Reload Data Files</button>
         </div>
       </details>
@@ -918,7 +916,6 @@
       <div class="t3-results-grid" id="t3_results"></div>
     </div>
   </section>
-
   <script>
     // ==================== TOOL SWITCHER ====================
     (function initToolSwitcher() {
@@ -937,11 +934,12 @@
     })();
 
     // ==================== SHARED CONSTANTS & HELPERS ====================
-    const FAST_JSON_URL = 'https://play.pokemonshowdown.com/data';
+    const DEFAULT_DEX_DATA_URL = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data';
+    const FAST_JSON_URL = DEFAULT_DEX_DATA_URL;
     const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
     const CODES_INFO_JSON_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
     const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
-    const SHARED_DB_NAME = 'PokeCheatCodeFast_v1';
+    const SHARED_DB_NAME = 'PokeCheatCodeFast_v4';
     const SHARED_STORE_NAME = 'compactData';
 
     const TIER_RANK = {
@@ -977,6 +975,10 @@
       'sweetscent', 'odorsleuth', 'foresight', 'miracleseye', 'howl', 'meditate', 'sharpen', 'defensecurl', 'withdraw', 'harden',
       'bide', 'rage', 'frustration', 'return', 'captivate', 'confide', 'secretpower', 'naturalgift', 'hiddenpower', 'round', 'echoedvoice', 'snore', 'sleeptalk', 'swagger', 'attract', 'bestow', 'fling', 'present', 'constrict', 'tackle', 'scratch', 'pound', 'cut', 'rocksmash', 'strength'
     ]);
+
+    function toNormId(val) {
+      return String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
 
     function openSharedCacheDB() {
       return new Promise((resolve, reject) => {
@@ -1022,10 +1024,24 @@
       return clean;
     }
 
+    async function fetchFirstOkJson(urls) {
+      for (const u of urls) {
+        try {
+          const res = await fetch(u);
+          if (res.ok) {
+            return await res.json();
+          }
+        } catch {}
+      }
+      return null;
+    }
+
     function parseTsDataObjectFast(rawText, exportName) {
       const marker = `export const ${exportName}`;
       const exportIdx = rawText.indexOf(marker);
+      if (exportIdx === -1) throw new Error(`Missing ${marker}`);
       const eqIdx = rawText.indexOf('=', exportIdx + marker.length);
+      if (eqIdx === -1) throw new Error(`Missing '=' for ${exportName}`);
       let cleaned = rawText.slice(eqIdx + 1).trim();
       if (cleaned.endsWith(';')) cleaned = cleaned.slice(0, -1);
       return (new Function('return (' + cleaned + ')'))();
@@ -1044,6 +1060,7 @@
     }
 
     function computeMoveRank(id, m) {
+      if (!m) return 2;
       if (m.isNonstandard || m.isZ || m.isMax) return 4;
       if (LOW_UTILITY_MOVES.has(id)) return 3;
       const isStatus = m.category === 'Status' || m.isStatus;
@@ -1057,23 +1074,150 @@
 
     function buildCompactMovesFromJson(movesJson) {
       const compact = {};
-      for (const [id, m] of Object.entries(movesJson)) {
+      for (const [id, m] of Object.entries(movesJson || {})) {
         if (!m) continue;
-        compact[id] = {
+        const mId = toNormId(id);
+        compact[mId] = {
           name: m.name || (id.charAt(0).toUpperCase() + id.slice(1)),
-          rank: computeMoveRank(id, m)
+          rank: computeMoveRank(mId, m)
         };
       }
       return compact;
     }
 
-    function buildCompactLearnsets(learnsetsObj) {
-      const compact = {};
-      for (const [pokeId, entry] of Object.entries(learnsetsObj)) {
-        if (entry && entry.learnset) {
-          compact[pokeId] = Object.keys(entry.learnset);
+    function extractDirectMovesFromEntry(entry, moveSet) {
+      if (!entry) return;
+      if (Array.isArray(entry)) {
+        for (const mv of entry) {
+          const mId = toNormId(mv);
+          if (mId) moveSet.add(mId);
+        }
+        return;
+      }
+      if (typeof entry !== 'object') return;
+
+      if (entry.learnset && typeof entry.learnset === 'object') {
+        for (const [mv, methods] of Object.entries(entry.learnset)) {
+          const mId = toNormId(mv);
+          if (!mId) continue;
+          if (!Array.isArray(methods) || methods.length > 0) {
+            moveSet.add(mId);
+          }
         }
       }
+
+      if (Array.isArray(entry.eventData)) {
+        for (const ev of entry.eventData) {
+          if (ev && Array.isArray(ev.moves)) {
+            for (const mv of ev.moves) {
+              const mId = toNormId(mv);
+              if (mId) moveSet.add(mId);
+            }
+          }
+        }
+      }
+
+      if (Array.isArray(entry.encounters)) {
+        for (const enc of entry.encounters) {
+          if (enc && enc.move) {
+            const mId = toNormId(enc.move);
+            if (mId) moveSet.add(mId);
+          }
+        }
+      }
+    }
+
+    function buildInheritedLearnsets(learnsetsObj, pokedexObj, premergedObj = null) {
+      const directMoves = {};
+
+      for (const [rawId, entry] of Object.entries(premergedObj || {})) {
+        const pid = toNormId(rawId);
+        if (!pid) continue;
+        const set = directMoves[pid] || new Set();
+        extractDirectMovesFromEntry(entry, set);
+        directMoves[pid] = set;
+      }
+
+      for (const [rawId, entry] of Object.entries(learnsetsObj || {})) {
+        const pid = toNormId(rawId);
+        if (!pid) continue;
+        const set = directMoves[pid] || new Set();
+        extractDirectMovesFromEntry(entry, set);
+        directMoves[pid] = set;
+      }
+
+      const dexNorm = {};
+      const prevoMap = new Map();
+
+      for (const [rawId, dex] of Object.entries(pokedexObj || {})) {
+        const pid = toNormId(rawId);
+        if (!pid || !dex || typeof dex !== 'object') continue;
+        dexNorm[pid] = dex;
+
+        if (dex.prevo) {
+          const prevId = toNormId(dex.prevo);
+          if (prevId && prevId !== pid) {
+            prevoMap.set(pid, prevId);
+          }
+        }
+
+        if (Array.isArray(dex.evos)) {
+          for (const rawEvo of dex.evos) {
+            const evoId = toNormId(rawEvo);
+            if (evoId && evoId !== pid && !prevoMap.has(evoId)) {
+              prevoMap.set(evoId, pid);
+            }
+          }
+        }
+      }
+
+      const allSpeciesIds = new Set([
+        ...Object.keys(directMoves),
+        ...Object.keys(dexNorm),
+        ...prevoMap.keys(),
+      ]);
+
+      const compact = {};
+
+      for (const startId of allSpeciesIds) {
+        const merged = new Set();
+        const visited = new Set();
+        const stack = [startId];
+
+        while (stack.length > 0) {
+          const cur = stack.pop();
+          if (!cur || visited.has(cur)) continue;
+          visited.add(cur);
+
+          if (directMoves[cur]) {
+            for (const mId of directMoves[cur]) merged.add(mId);
+          }
+
+          const linkedPrevo = prevoMap.get(cur);
+          if (linkedPrevo && !visited.has(linkedPrevo)) {
+            stack.push(linkedPrevo);
+          }
+
+          const dex = dexNorm[cur];
+          if (dex) {
+            if (dex.prevo) {
+              const prevId = toNormId(dex.prevo);
+              if (prevId && !visited.has(prevId)) stack.push(prevId);
+            }
+            if (dex.baseSpecies) {
+              const baseId = toNormId(dex.baseSpecies);
+              if (baseId && baseId !== cur && !visited.has(baseId)) {
+                stack.push(baseId);
+                const basePrevo = prevoMap.get(baseId);
+                if (basePrevo && !visited.has(basePrevo)) stack.push(basePrevo);
+              }
+            }
+          }
+        }
+
+        compact[startId] = Array.from(merged);
+      }
+
       return compact;
     }
 
@@ -1087,7 +1231,7 @@
         if (line.charCodeAt(0) === 9 && line.charCodeAt(1) !== 9) {
           const colonIdx = line.indexOf(':');
           if (colonIdx > 1) {
-            const id = line.slice(1, colonIdx).trim();
+            const id = toNormId(line.slice(1, colonIdx).trim());
             cur = { name: id.charAt(0).toUpperCase() + id.slice(1) };
             map[id] = cur;
           }
@@ -1143,7 +1287,7 @@
           if (line.charCodeAt(0) === 9 && line.charCodeAt(1) !== 9) {
             const colonIdx = line.indexOf(':');
             if (colonIdx > 1) {
-              curId = line.slice(1, colonIdx).trim();
+              curId = toNormId(line.slice(1, colonIdx).trim());
               map[curId] = curId.charAt(0).toUpperCase() + curId.slice(1);
             }
           } else if (curId && line.charCodeAt(0) === 9 && line.charCodeAt(1) === 9 && line.charCodeAt(2) !== 9) {
@@ -1167,11 +1311,12 @@
         return MOVE_NAMES[moveId] || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
       }
 
-      function buildPokemonList(pokedexObj, formatsObj, learnsetsObj) {
+      function buildPokemonList(pokedexObj, formatsObj, learnsetsObj, premergedObj = null) {
+        const inheritedLearnsets = buildInheritedLearnsets(learnsetsObj, pokedexObj, premergedObj);
         const list = [];
-        for (const [pokeId, dex] of Object.entries(pokedexObj)) {
+        for (const [pokeId, dex] of Object.entries(pokedexObj || {})) {
           if (!dex || !dex.name || !dex.baseStats) continue;
-          const fmt = formatsObj[pokeId] || {};
+          const fmt = formatsObj[pokeId] || formatsObj[toNormId(pokeId)] || {};
           const stats = dex.baseStats;
           const bst = stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe;
           const name = dex.name;
@@ -1179,9 +1324,9 @@
           if (!firstChar) continue;
 
           const rawAbilityNames = dex.abilities ? Object.values(dex.abilities) : [];
-          const baseId = dex.baseSpecies ? dex.baseSpecies.toLowerCase().replace(/[^a-z0-9]/g, '') : pokeId;
-          const learnsetEntry = learnsetsObj[pokeId]?.learnset || learnsetsObj[baseId]?.learnset || {};
-          const moves = Object.keys(learnsetEntry);
+          const normId = toNormId(pokeId);
+          const baseId = dex.baseSpecies ? toNormId(dex.baseSpecies) : normId;
+          const moves = inheritedLearnsets[normId] || inheritedLearnsets[baseId] || [];
 
           const spriteSlug = getMinispriteSlug(name, pokeId);
           const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
@@ -1607,27 +1752,24 @@
       }
 
       async function fetchJsonData(base) {
-        const [pokedexRes, formatsRes, learnsetsRes, movesRes] = await Promise.all([
-          fetch(`${base}/pokedex.json`),
-          fetch(`${base}/formats-data.json`),
-          fetch(`${base}/learnsets.json`),
-          fetch(`${base}/moves.json`)
+        const [pokedexJson, formatsJson, learnsetsJson, premergedJson, movesJson] = await Promise.all([
+          fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
+          fetchFirstOkJson([`${base}/formats-data-main.json`, `${base}/formats-data.json`]),
+          fetchFirstOkJson([`${base}/learnsets-main.json`, `${base}/learnsets.json`]),
+          fetchFirstOkJson([`${base}/inherited-learnsets-main.json`, `${base}/inherited-learnsets.json`]),
+          fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`])
         ]);
-        if (!pokedexRes.ok || !formatsRes.ok || !learnsetsRes.ok) throw new Error('JSON unavailable');
-        const [pokedexJson, formatsJson, learnsetsJson, movesJson] = await Promise.all([
-          pokedexRes.json(),
-          formatsRes.json(),
-          learnsetsRes.json(),
-          movesRes.ok ? movesRes.json() : Promise.resolve({})
-        ]);
+        if (!pokedexJson || (!learnsetsJson && !premergedJson)) {
+          throw new Error('JSON unavailable');
+        }
 
         const moveNames = {};
-        for (const [id, m] of Object.entries(movesJson)) {
-          if (m && m.name) moveNames[id] = m.name;
+        for (const [id, m] of Object.entries(movesJson || {})) {
+          if (m && m.name) moveNames[toNormId(id)] = m.name;
         }
 
         return {
-          pokeList: buildPokemonList(pokedexJson, formatsJson, learnsetsJson),
+          pokeList: buildPokemonList(pokedexJson, formatsJson || {}, learnsetsJson || {}, premergedJson),
           moveNames
         };
       }
@@ -1665,7 +1807,7 @@
         const dbStatus = document.getElementById('t1_dbStatus');
         const statusText = document.getElementById('t1_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `dex_bundle_${base}`;
+        const cacheKey = `dex_bundle_v4_${base}`;
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
@@ -1685,7 +1827,7 @@
 
         try {
           let bundle;
-          if (base.includes('raw.githubusercontent.com')) {
+          if (base.includes('raw.githubusercontent.com') && !base.includes('/data')) {
             bundle = await fetchTsFallback(base);
           } else {
             try {
@@ -1870,7 +2012,7 @@
         ACTIVE_TEAM_CODES = savedTeams.length ? savedTeams : [...DEFAULT_TEAM_CODES];
       }
 
-function parseLooseJson(rawText) {
+      function parseLooseJson(rawText) {
         try {
           return JSON.parse(rawText);
         } catch (_) {
@@ -1974,13 +2116,14 @@ function parseLooseJson(rawText) {
 
       function buildSearchablePokemonIndex() {
         const list = [];
-        for (const [pokeId, dex] of Object.entries(POKEDEX)) {
+        for (const [pokeId, dex] of Object.entries(POKEDEX || {})) {
           if (!dex || !dex.name) continue;
-          const baseId = dex.baseSpecies ? dex.baseSpecies.toLowerCase().replace(/[^a-z0-9]/g, '') : pokeId;
-          const moves = POKE_MOVES[pokeId] || POKE_MOVES[baseId] || [];
+          const normId = toNormId(pokeId);
+          const baseId = dex.baseSpecies ? toNormId(dex.baseSpecies) : normId;
+          const moves = POKE_MOVES[normId] || POKE_MOVES[baseId] || [];
           if (moves.length === 0) continue;
 
-          const fmt = FORMATS[pokeId] || {};
+          const fmt = FORMATS[pokeId] || FORMATS[normId] || {};
           const name = dex.name;
           const firstChar = name.replace(/[^A-Za-z]/g, '')[0]?.toUpperCase() || '';
           const spriteSlug = getMinispriteSlug(name, pokeId);
@@ -2045,11 +2188,11 @@ function parseLooseJson(rawText) {
         }
 
         const slugQuery = query.replace(/[^a-z0-9]/g, '');
-        const exact = ALL_POKE_LIST.find(p => p.nameLower === query || p.pokeId === slugQuery);
-        const prefixMatches = ALL_POKE_LIST.filter(p => p.nameLower.startsWith(query) || p.pokeId.startsWith(slugQuery));
+        const exact = ALL_POKE_LIST.find(p => p.nameLower === query || toNormId(p.pokeId) === slugQuery);
+        const prefixMatches = ALL_POKE_LIST.filter(p => p.nameLower.startsWith(query) || toNormId(p.pokeId).startsWith(slugQuery));
         const substringMatches = prefixMatches.length > 0
           ? prefixMatches
-          : ALL_POKE_LIST.filter(p => p.nameLower.includes(query) || p.pokeId.includes(slugQuery));
+          : ALL_POKE_LIST.filter(p => p.nameLower.includes(query) || toNormId(p.pokeId).includes(slugQuery));
 
         if (substringMatches.length === 0) {
           document.getElementById('t2_pokeBanner').style.display = 'none';
@@ -2281,24 +2424,21 @@ function parseLooseJson(rawText) {
       }
 
       async function fetchJsonData(base) {
-        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
-          fetch(`${base}/learnsets.json`),
-          fetch(`${base}/pokedex.json`),
-          fetch(`${base}/formats-data.json`),
-          fetch(`${base}/moves.json`)
+        const [learnsetsJson, premergedJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
+          fetchFirstOkJson([`${base}/learnsets-main.json`, `${base}/learnsets.json`]),
+          fetchFirstOkJson([`${base}/inherited-learnsets-main.json`, `${base}/inherited-learnsets.json`]),
+          fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
+          fetchFirstOkJson([`${base}/formats-data-main.json`, `${base}/formats-data.json`]),
+          fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`])
         ]);
-        if (!learnsetsRes.ok || !pokedexRes.ok || !formatsRes.ok) throw new Error('JSON endpoint unavailable');
-        const [learnsetsJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
-          learnsetsRes.json(),
-          pokedexRes.json(),
-          formatsRes.json(),
-          movesRes.ok ? movesRes.json() : Promise.resolve({})
-        ]);
+        if (!pokedexJson || (!learnsetsJson && !premergedJson)) {
+          throw new Error('JSON unavailable');
+        }
 
-        POKE_MOVES = buildCompactLearnsets(learnsetsJson);
         POKEDEX = pokedexJson;
-        FORMATS = formatsJson;
-        MOVES_META = buildCompactMovesFromJson(movesJson);
+        POKE_MOVES = buildInheritedLearnsets(learnsetsJson || {}, POKEDEX, premergedJson);
+        FORMATS = formatsJson || {};
+        MOVES_META = buildCompactMovesFromJson(movesJson || {});
       }
 
       async function fetchTsFallback(base) {
@@ -2319,8 +2459,8 @@ function parseLooseJson(rawText) {
           movesRes.ok ? movesRes.text() : Promise.resolve('')
         ]);
 
-        POKE_MOVES = buildCompactLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'));
         POKEDEX = parseTsDataObjectFast(pokedexTxt, 'Pokedex');
+        POKE_MOVES = buildInheritedLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'), POKEDEX);
         FORMATS = parseTsDataObjectFast(formatsTxt, 'FormatsData');
         if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
       }
@@ -2329,7 +2469,7 @@ function parseLooseJson(rawText) {
         const dbStatus = document.getElementById('t2_dbStatus');
         const statusText = document.getElementById('t2_moveStatusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_${base}`;
+        const cacheKey = `compact_v4_${base}`;
 
         dbStatus.style.color = '#ffcc66';
         dbStatus.textContent = 'Loading...';
@@ -2355,7 +2495,7 @@ function parseLooseJson(rawText) {
             }
           }
 
-          if (base.includes('raw.githubusercontent.com')) {
+          if (base.includes('raw.githubusercontent.com') && !base.includes('/data')) {
             await fetchTsFallback(base);
           } else {
             try {
@@ -2434,7 +2574,7 @@ function parseLooseJson(rawText) {
 
       function getPokeInfo(pokeId) {
         const dex = POKEDEX[pokeId] || {};
-        const fmt = FORMATS[pokeId] || {};
+        const fmt = FORMATS[pokeId] || FORMATS[toNormId(pokeId)] || {};
         const stats = dex.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
         const bst = stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe;
 
@@ -2653,24 +2793,21 @@ function parseLooseJson(rawText) {
       }
 
       async function fetchJsonData(base) {
-        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
-          fetch(`${base}/learnsets.json`),
-          fetch(`${base}/pokedex.json`),
-          fetch(`${base}/formats-data.json`),
-          fetch(`${base}/moves.json`)
+        const [learnsetsJson, premergedJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
+          fetchFirstOkJson([`${base}/learnsets-main.json`, `${base}/learnsets.json`]),
+          fetchFirstOkJson([`${base}/inherited-learnsets-main.json`, `${base}/inherited-learnsets.json`]),
+          fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
+          fetchFirstOkJson([`${base}/formats-data-main.json`, `${base}/formats-data.json`]),
+          fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`])
         ]);
-        if (!learnsetsRes.ok || !pokedexRes.ok || !formatsRes.ok) throw new Error('JSON endpoint unavailable');
-        const [learnsetsJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
-          learnsetsRes.json(),
-          pokedexRes.json(),
-          formatsRes.json(),
-          movesRes.ok ? movesRes.json() : Promise.resolve({})
-        ]);
+        if (!pokedexJson || (!learnsetsJson && !premergedJson)) {
+          throw new Error('JSON unavailable');
+        }
 
-        POKE_MOVES = buildCompactLearnsets(learnsetsJson);
         POKEDEX = pokedexJson;
-        FORMATS = formatsJson;
-        MOVES_META = buildCompactMovesFromJson(movesJson);
+        POKE_MOVES = buildInheritedLearnsets(learnsetsJson || {}, POKEDEX, premergedJson);
+        FORMATS = formatsJson || {};
+        MOVES_META = buildCompactMovesFromJson(movesJson || {});
       }
 
       async function fetchTsFallback(base) {
@@ -2691,8 +2828,8 @@ function parseLooseJson(rawText) {
           movesRes.ok ? movesRes.text() : Promise.resolve('')
         ]);
 
-        POKE_MOVES = buildCompactLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'));
         POKEDEX = parseTsDataObjectFast(pokedexTxt, 'Pokedex');
+        POKE_MOVES = buildInheritedLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'), POKEDEX);
         FORMATS = parseTsDataObjectFast(formatsTxt, 'FormatsData');
         if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
       }
@@ -2701,7 +2838,7 @@ function parseLooseJson(rawText) {
         const dbStatus = document.getElementById('t3_dbStatus');
         const statusText = document.getElementById('t3_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_${base}`;
+        const cacheKey = `compact_v4_${base}`;
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
@@ -2723,7 +2860,7 @@ function parseLooseJson(rawText) {
         statusText.textContent = 'Fetching Pokémon data...';
 
         try {
-          if (base.includes('raw.githubusercontent.com')) {
+          if (base.includes('raw.githubusercontent.com') && !base.includes('/data')) {
             await fetchTsFallback(base);
           } else {
             try {
