@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Pet Mods Central
+// @name         Pet Mods Central Testing
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.8
+// @version      1.0.10
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, and /dt cards
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
@@ -369,8 +369,2107 @@
 		avObs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'style'] });
 		window._thmAvObs = avObs;
 	};
+    const initSlateCompiler = () => {
+		if (window.__smgScInitialized) return;
+		window.__smgScInitialized = true;
 
-	const initModsDex = () => {
+		const ID = 'smg-sc-box';
+
+		function closeSlateCompiler() {
+			if (typeof window.__smgScClean === 'function') {
+				try { window.__smgScClean(); } catch (e) {}
+				window.__smgScClean = null;
+			}
+			const existing = document.getElementById(ID);
+			if (existing) existing.remove();
+			if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
+		}
+
+		function openSlateCompiler() {
+			if (!document.body) return;
+			if (document.getElementById(ID)) {
+				if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
+				return;
+			}
+
+			const MOD_TYPES = ['Normal Slate', 'Open Slate', 'Random Tandem'];
+			const threadKey = 'smg-sc:' + (location.pathname.replace(/\/page-\d+\/?$/i, '') || location.href);
+
+			function readSaved() {
+				try { return JSON.parse(sessionStorage.getItem(threadKey) || '{}'); } catch (e) { return {}; }
+			}
+
+			function writeSaved(patch) {
+				try { sessionStorage.setItem(threadKey, JSON.stringify(Object.assign({}, readSaved(), patch))); } catch (e) {}
+			}
+
+			const saved = readSaved();
+			const initModType = (typeof saved.modType === 'string' && MOD_TYPES.includes(saved.modType.trim()))
+				? saved.modType.trim()
+				: ((typeof saved.modKind === 'string' && MOD_TYPES.includes(saved.modKind.trim())) ? saved.modKind.trim() : 'Normal Slate');
+			let loadedSnapshot = null;
+
+			const box = document.createElement('div');
+			box.id = ID;
+			box.style.cssText = 'position:fixed;top:72px;right:20px;width:320px;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:12px;font-family:monospace;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+			box.innerHTML =
+				'<div id="smg-sc-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:bold;color:#ffcc66;cursor:move;user-select:none;">' +
+					'<span>Slate Compiler &amp; Ballot</span>' +
+					'<button id="smg-sc-close" type="button" style="background:#2b303a;color:#fff;border:1px solid #555;border-radius:3px;padding:1px 6px;cursor:pointer;">&#10005;</button>' +
+				'</div>' +
+				'<div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Mod Type:</div>' +
+				'<select id="smg-sc-kind" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;margin-bottom:6px;">' +
+					MOD_TYPES.map(function (k) {
+						return '<option value="' + k.replace(/"/g, '&quot;') + '">' + k.replace(/</g, '&lt;') + '</option>';
+					}).join('') +
+				'</select>' +
+				'<div id="smg-sc-monwrap">' +
+					'<div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Slate Mons / Entities (comma-separated):</div>' +
+					'<div style="display:flex;gap:5px;margin-bottom:6px;">' +
+						'<input id="smg-sc-mons" type="text" placeholder="e.g. Crobat, Bewear, Chesnaught" style="flex:1;min-width:0;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;">' +
+						'<button id="smg-sc-load" type="button" style="background:#243247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:3px;padding:5px 9px;font-family:monospace;font-weight:bold;cursor:pointer;">Load</button>' +
+					'</div>' +
+				'</div>' +
+				'<div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Selected Users (comma-separated):</div>' +
+				'<textarea id="smg-sc-users" rows="2" placeholder="e.g. UserA, UserB, UserC" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:11px;resize:vertical;margin-bottom:6px;"></textarea>' +
+				'<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a8b2c0;margin-bottom:3px;">' +
+					'<span>Submission Post #s (click post body or #):</span>' +
+					'<button id="smg-sc-clr" type="button" style="background:#252a33;color:#cbd5e1;border:1px solid #454d59;border-radius:3px;padding:0 5px;font-size:10px;cursor:pointer;">Clear</button>' +
+				'</div>' +
+				'<input id="smg-sc-posts" type="text" placeholder="Click post body or type #s" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;margin-bottom:8px;">' +
+				'<div style="display:flex;gap:6px;">' +
+					'<button id="smg-sc-go" type="button" style="flex:1;background:#1f3b2c;color:#9ff2b5;border:1px solid #6fcf8b;border-radius:3px;padding:6px 8px;font-family:monospace;font-weight:bold;cursor:pointer;">Compile &amp; Copy</button>' +
+					'<button id="smg-sc-cur" type="button" style="background:#2b303a;color:#e0e6ed;border:1px solid #555;border-radius:3px;padding:6px 8px;font-family:monospace;cursor:pointer;">This Page</button>' +
+				'</div>' +
+				'<div id="smg-sc-st" style="margin-top:8px;font-size:11px;color:#9bbce0;line-height:1.35;">Normal Slate: enter entities &amp; click Load. Open Slate / Random Tandem: click submission posts.</div>';
+			document.body.appendChild(box);
+
+			const kindSel = document.getElementById('smg-sc-kind');
+			const monWrap = document.getElementById('smg-sc-monwrap');
+			const monsInp = document.getElementById('smg-sc-mons');
+			const usersInp = document.getElementById('smg-sc-users');
+			const postsInp = document.getElementById('smg-sc-posts');
+
+			kindSel.value = initModType;
+			monsInp.value = saved.mons || '';
+			usersInp.value = Array.isArray(saved.users) ? saved.users.join(', ') : (saved.users || '');
+			postsInp.value = Array.isArray(saved.posts) ? saved.posts.join(', ') : (saved.posts || '');
+
+			function isOpenSlate() {
+				return /^open\s*slate$/i.test(String(kindSel.value || '').trim());
+			}
+			function isRandomTandem() {
+				return /^random\s*tandem$/i.test(String(kindSel.value || '').trim());
+			}
+			function isSingleEntryMode() {
+				return isOpenSlate() || isRandomTandem();
+			}
+			function syncModeUi() {
+				monWrap.style.display = (isOpenSlate() || isRandomTandem()) ? 'none' : 'block';
+			}
+			syncModeUi();
+
+			const hdr = document.getElementById('smg-sc-hdr');
+			let dr = false, dx = 0, dy = 0;
+			function onDown(e) {
+				if (e.target.id === 'smg-sc-close') return;
+				dr = true;
+				const r = box.getBoundingClientRect();
+				dx = e.clientX - r.left;
+				dy = e.clientY - r.top;
+				box.style.right = 'auto';
+				box.style.left = r.left + 'px';
+				box.style.top = r.top + 'px';
+				e.preventDefault();
+			}
+			function onMove(e) {
+				if (!dr) return;
+				box.style.left = Math.max(0, Math.min(window.innerWidth - box.offsetWidth, e.clientX - dx)) + 'px';
+				box.style.top = Math.max(0, Math.min(window.innerHeight - box.offsetHeight, e.clientY - dy)) + 'px';
+			}
+			function onUp() {
+				dr = false;
+			}
+			hdr.addEventListener('mousedown', onDown);
+			document.addEventListener('mousemove', onMove);
+			document.addEventListener('mouseup', onUp);
+
+			const selected = new Set();
+			const selectedUsers = new Map();
+			const postArts = new Map();
+
+			function normUserKey(s) {
+				return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+			}
+			function getPostAuthor(art) {
+				if (!art) return '';
+				const el = art.querySelector('.message-name [itemprop="name"]') || art.querySelector('.message-name a');
+				return el ? (el.textContent || '').trim() : '';
+			}
+			function getPostNum(el) {
+				if (!el) return '';
+				const a = el.closest('article.message.js-post,article.js-post,article[id^="js-post-"]');
+				if (!a) return '';
+				const links = a.querySelectorAll('.message-attribution-opposite a,.message-attribution a');
+				for (let i = 0; i < links.length; i++) {
+					const m = (links[i].textContent || '').trim().match(/^#(\d+)$/);
+					if (m) return m[1];
+				}
+				return '';
+			}
+			function getUserKeysSet() {
+				const s = new Set();
+				selectedUsers.forEach(function (_, k) {
+					if (k) s.add(k);
+				});
+				return s;
+			}
+			function isArtHighlighted(num, art) {
+				if (selected.has(num)) return true;
+				if (selected.size === 0) {
+					const uKeys = getUserKeysSet();
+					if (uKeys.size > 0) {
+						const uk = normUserKey(getPostAuthor(art));
+						if (uk && uKeys.has(uk)) return true;
+					}
+				}
+				return false;
+			}
+			function getPostBodyEl(art) {
+				return art ? (art.querySelector('.message-body,.bbWrapper,.message-content') || art) : null;
+			}
+			function paint() {
+				postArts.forEach(function (art, num) {
+					const hi = isArtHighlighted(num, art);
+					art.style.outline = hi ? '2px solid #ffcc66' : '';
+					art.style.outlineOffset = hi ? '2px' : '';
+					const body = getPostBodyEl(art);
+					if (body) body.style.backgroundColor = hi ? 'rgba(255,204,102,0.08)' : '';
+				});
+			}
+			function syncUsersTextarea() {
+				const arr = Array.from(selectedUsers.values());
+				usersInp.value = arr.join(', ');
+				writeSaved({ users: arr });
+			}
+			function syncUsersFromInput() {
+				const parts = String(usersInp.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+				selectedUsers.clear();
+				parts.forEach(function (u) {
+					const k = normUserKey(u);
+					if (k && !selectedUsers.has(k)) selectedUsers.set(k, u);
+				});
+				paint();
+				writeSaved({ users: Array.from(selectedUsers.values()) });
+			}
+			function addUserName(name) {
+				const clean = String(name || '').trim();
+				const k = normUserKey(clean);
+				if (!k) return;
+				if (!selectedUsers.has(k)) {
+					selectedUsers.set(k, clean);
+					syncUsersTextarea();
+				}
+			}
+			function removeUserByKey(k) {
+				if (k && selectedUsers.has(k)) {
+					selectedUsers.delete(k);
+					syncUsersTextarea();
+				}
+			}
+			function savePosts() {
+				const arr = Array.from(selected).sort(function (a, b) {
+					return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0);
+				});
+				postsInp.value = arr.join(', ');
+				writeSaved({ posts: arr });
+			}
+			function syncFromInput() {
+				const parts = String(postsInp.value || '').split(/[\s,]+/).map(function (s) {
+					return s.replace(/^#/, '').trim();
+				}).filter(Boolean);
+				selected.clear();
+				parts.forEach(function (p) {
+					selected.add(p.toLowerCase());
+				});
+				paint();
+				writeSaved({ posts: Array.from(selected) });
+			}
+			function togglePost(num) {
+				if (!num) return;
+				const k = String(num).toLowerCase();
+				const art = postArts.get(num);
+				const author = getPostAuthor(art);
+				const uk = normUserKey(author);
+				if (selected.has(k)) {
+					selected.delete(k);
+					if (loadedSnapshot) loadedSnapshot.delete(k);
+					if (uk) removeUserByKey(uk);
+				} else {
+					selected.add(k);
+					if (author) addUserName(author);
+				}
+				paint();
+				savePosts();
+			}
+
+			document.querySelectorAll('article.message.js-post,article.js-post,article[id^="js-post-"]').forEach(function (art) {
+				const num = getPostNum(art);
+				if (num) postArticles.set(num, art);
+			});
+			syncUsersFromInput();
+			syncFromInput();
+
+			function onDocClick(e) {
+				if (box.contains(e.target)) return;
+				const sel = window.getSelection();
+				if (sel && !sel.isCollapsed && String(sel.toString() || '').trim()) return;
+				const link = e.target.closest('a');
+				if (link) {
+					const txt = (link.textContent || '').trim();
+					if (/^#\d+$/.test(txt)) {
+						const num = txt.slice(1);
+						if (postArts.has(num)) {
+							e.preventDefault();
+							e.stopPropagation();
+							togglePost(num);
+						}
+					}
+					return;
+				}
+				if (e.target.closest('button,input,textarea,select,expand-link,collapse-link,.bbCodeSpoiler-button')) return;
+				const bodyEl = e.target.closest('.message-body,.bbWrapper,.message-content');
+				if (!bodyEl) return;
+				const num = getPostNum(bodyEl);
+				if (num && postArts.has(num)) togglePost(num);
+			}
+			document.addEventListener('click', onDocClick, true);
+
+			function cleanup() {
+				dr = false;
+				hdr.removeEventListener('mousedown', onDown);
+				document.removeEventListener('mousemove', onMove);
+				document.removeEventListener('mouseup', onUp);
+				document.removeEventListener('click', onDocClick, true);
+				postArts.forEach(function (art) {
+					art.style.outline = '';
+					art.style.outlineOffset = '';
+					const body = getPostBodyEl(art);
+					if (body) body.style.backgroundColor = '';
+				});
+			}
+
+			window.__smgScClean = cleanup;
+			document.getElementById('smg-sc-close').onclick = function () {
+				closeSlateCompiler();
+			};
+			document.getElementById('smg-sc-clr').onclick = function () {
+				loadedSnapshot = null;
+				selected.clear();
+				selectedUsers.clear();
+				syncUsersTextarea();
+				paint();
+				savePosts();
+				setStatus('Selection cleared.');
+			};
+			kindSel.addEventListener('change', function () {
+				loadedSnapshot = null;
+				syncModeUi();
+				writeSaved({ modType: kindSel.value, modKind: kindSel.value });
+			});
+			monsInp.addEventListener('input', function () {
+				writeSaved({ mons: monsInp.value });
+			});
+			usersInp.addEventListener('input', syncUsersFromInput);
+			postsInp.addEventListener('input', syncFromInput);
+
+			function setStatus(msg) {
+				const el = document.getElementById('smg-sc-st');
+				if (el) el.textContent = msg;
+			}
+			function normKey(s) {
+				return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+			}
+			function stripB(s) {
+				return String(s || '')
+					.replace(/\[(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR=[^\]]*|SIZE=[^\]]*|FONT=[^\]]*|URL=[^\]]*|HIDE(?:=[^\]]*)?)\]/gi, '')
+					.replace(/\[\/(?:B|I|U|S|CODE|QUOTE|SPOILER|CENTER|LEFT|RIGHT|COLOR|SIZE|FONT|URL|HIDE)\]/gi, '')
+					.trim();
+			}
+			function cleanLabel(s) {
+				return stripB(s)
+					.replace(/:[a-z0-9/_-]+:/gi, ' ')
+					.replace(/\[img\b[^\]]*\][\s\S]*?(?:\[\/img\])?/gi, ' ')
+					.replace(/\s+/g, ' ')
+					.replace(/^[-:|,.;\s]+|[-:|,.;\s]+$/g, '')
+					.trim();
+			}
+			function normLines(s) {
+				return String(s || '')
+					.replace(/\r\n/g, '\n')
+					.replace(/[ \t]+\n/g, '\n')
+					.replace(/\n{2,}/g, '\n')
+					.trim();
+			}
+			function balanceHides(s) {
+				let out = String(s || '');
+				const opens = (out.match(/\[HIDE\b[^\]]*\]/gi) || []).length;
+				const closes = (out.match(/\[\/HIDE\]/gi) || []).length;
+				if (opens > closes) {
+					for (let i = 0; i < opens - closes; i++) out += '\n[/HIDE]';
+				} else if (closes > opens) {
+					let diff = closes - opens;
+					out = out.replace(/\[\/HIDE\]/gi, function (m) {
+						if (diff > 0) {
+							diff--;
+							return '';
+						}
+						return m;
+					});
+				}
+				return normLines(out);
+			}
+			function toBb(el) {
+				if (!el) return '';
+				const c = el.cloneNode(true);
+				c.querySelectorAll('blockquote,expand-link,collapse-link').forEach(function (x) { x.remove(); });
+				function walk(n) {
+					if (n.nodeType === 3) return n.nodeValue.replace(/\u200b/g, '');
+					if (n.nodeType !== 1) return '';
+					const t = n.tagName.toLowerCase();
+					if (t === 'script' || t === 'style') return '';
+					if (t === 'br') return '\n';
+					if (t === 'mini-sprite') {
+						const tok = (n.getAttribute('sprite-token') || '').trim();
+						if (tok) return tok;
+						const fb = (n.textContent || '').trim();
+						return fb ? ':' + fb.toLowerCase().replace(/[^a-z0-9-]+/g, '-') + ':' : '';
+					}
+					if (t === 'lightbox-image') {
+						const u = (n.getAttribute('image-url') || '').trim();
+						if (u) return '[IMG]' + u + '[/IMG]';
+					}
+					if (t === 'img') {
+						const alt = (n.getAttribute('alt') || '').trim();
+						const u = (n.getAttribute('data-url') || n.getAttribute('src') || '').trim();
+						if (/^:[a-z0-9/_-]+:$/i.test(alt)) return alt;
+						if (u && u.indexOf('data:') !== 0 && u.indexOf('/__assets/') !== 0) return '[IMG]' + u + '[/IMG]';
+						return '';
+					}
+					if (t === 'span' && n.classList.contains('smilie--sprite')) {
+						const tx = (n.textContent || '').trim();
+						if (/^:[a-z0-9/_-]+:$/i.test(tx)) return tx;
+					}
+					if (t === 'details') {
+						const sum = n.querySelector(':scope > summary');
+						const title = sum ? (sum.textContent || '').replace(/^Click to reveal or hide spoiler\s*/i, '').trim() : '';
+						const bodyNodes = Array.prototype.slice.call(n.childNodes).filter(function (ch) { return ch !== sum; });
+						const inner = normLines(bodyNodes.map(walk).join(''));
+						if (!inner) return '';
+						return '\n' + (title ? '[HIDE="' + title + '"]' : '[HIDE]') + '\n' + inner + '\n[/HIDE]\n';
+					}
+					if (t === 'summary') return '';
+					if (n.classList && (n.classList.contains('bbCodeBlock--spoiler') || n.classList.contains('bbCodeSpoiler'))) {
+						const btn = n.querySelector('.bbCodeSpoiler-button .button-text');
+						const title = btn ? (btn.textContent || '').replace(/^Spoiler:\s*/i, '').trim() : '';
+						const contentEl = n.querySelector('.bbCodeBlock-content');
+						const inner = normLines(contentEl ? walk(contentEl) : Array.prototype.slice.call(n.childNodes).map(walk).join(''));
+						if (!inner) return '';
+						return '\n' + (title ? '[HIDE="' + title + '"]' : '[HIDE]') + '\n' + inner + '\n[/HIDE]\n';
+					}
+					const inn = Array.prototype.slice.call(n.childNodes).map(walk).join('');
+					if (t === 'b' || t === 'strong') return inn.trim() ? '[B]' + inn + '[/B]' : '';
+					if (t === 'i' || t === 'em') return inn.trim() ? '[I]' + inn + '[/I]' : '';
+					if (t === 'u') return inn.trim() ? '[U]' + inn + '[/U]' : '';
+					if (t === 's' || t === 'strike' || t === 'del') return inn.trim() ? '[S]' + inn + '[/S]' : '';
+					if (t === 'a') {
+						const h = (n.getAttribute('href') || '').trim();
+						if (!h || h.charAt(0) === '#' || h.indexOf('javascript:') === 0) return inn;
+						const full = h.charAt(0) === '/' ? 'https://www.smogon.com' + h : h;
+						return (!inn.trim() || inn.trim() === full) ? '[URL]' + full + '[/URL]' : '[URL="' + full + '"]' + inn + '[/URL]';
+					}
+					if (t === 'li') return '- ' + inn.trim() + '\n';
+					if (t === 'ul' || t === 'ol') return inn.trim() + '\n';
+					if (t === 'div' && /text-align\s*:\s*center/i.test(n.getAttribute('style') || '')) {
+						return '[CENTER]\n' + inn.trim() + '\n[/CENTER]\n';
+					}
+					return inn;
+				}
+				return normLines(walk(c));
+			}
+
+			const subHeaderRe = /^(?:(?:mega|mon|pok[eé]mon|species|character|slot|entry|item|move|ability|concept|idea|new\s+pok[eé]mon\s+name)\s+(?:being\s+)?revolved|base\s*(?:pok[eé]mon|species|form(?:e)?|mon)?|revolving|target|subject|pok[eé]mon|species|mon|character|fighter|item|move|ability|new\s+pok[eé]mon\s+name|name)\s*:\s*(.+)$/i;
+			const namePriorityRe = /^(?:new\s+pok[eé]mon\s+name|pok[eé]mon|pokemon|species|mon|character|fighter|item|move|ability|name)\s*:\s*(.+)$/i;
+			const subDetailRe = /^(?:new\s+(?:ability|move|stats?|type|typing)|type\s+of\s+pok[eé]mon|buff\s*type|change|abilities|ability|moves?|items?|natures?|tera\s*types?|evs?|ivs?|type|typing|stats?|base\s*stats|hp|atk|def|spa|spd|spe|description|effect|role|reasoning|competitive)\s*:/i;
+
+			function formatDisplayEntity(raw) {
+				const s = cleanLabel(raw).replace(/:[a-z0-9/_-]+:/gi, '').replace(/\s*\([^()]*\)\s*$/, '').trim();
+				if (!s) return '';
+				return s.split(/\s+/).map(function (word) {
+					if (!word) return '';
+					return word.split('-').map(function (part) {
+						if (!part) return '';
+						if (/^(?:xy|hp|atk|def|spa|spd|spe)$/i.test(part)) return part.toUpperCase();
+						return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+					}).join('-');
+				}).join(' ');
+			}
+
+			function extractLineSpriteOrName(line) {
+				const cl = stripB(line);
+				if (!cl) return '';
+				const sp = cl.match(/:([a-z0-9/_-]+):/i);
+				if (sp) {
+					const segs = sp[1].split('/').filter(Boolean);
+					const last = (segs[segs.length - 1] || '').replace(/_/g, '-');
+					const disp = formatDisplayEntity(last);
+					if (disp) return disp;
+				}
+				const hm = cl.match(subHeaderRe);
+				if (hm) {
+					const cand = formatDisplayEntity(hm[1].split('|')[0]);
+					if (cand) return cand;
+				}
+				if (cl.length <= 35 && !/[.!?]$/.test(cl) && !subDetailRe.test(cl) && !/^(?:edit\d*|p\.?s\.?)\b/i.test(cl) && !/['\u2019]s\s+/i.test(cl)) {
+					const cand = formatDisplayEntity(cl.split('|')[0]);
+					if (cand && cand.split(/\s+/).length <= 3) return cand;
+				}
+				return '';
+			}
+
+			function isSpriteOrImgLine(line) {
+				const st = stripB(line);
+				return /^:[a-z0-9/_-]+:$/i.test(st) || /^\[img\b[^\]]*\][\s\S]*?(?:\[\/img\])?$/i.test(String(line || '').trim());
+			}
+
+			function extractRandomTandemSubmission(bb, author) {
+				const lines = bb.split('\n');
+				let depth = 0;
+				let firstHideIdx = -1;
+				let topEntity = '';
+				let detailCount = 0;
+				let hasHide = false;
+				for (let i = 0; i < lines.length; i++) {
+					const ln = lines[i];
+					const opens = (ln.match(/\[HIDE\b[^\]]*\]/gi) || []).length;
+					const closes = (ln.match(/\[\/HIDE\]/gi) || []).length;
+					const cl = stripB(ln);
+					if (opens > 0 && firstHideIdx === -1) firstHideIdx = i;
+					if (opens > 0 || closes > 0) hasHide = true;
+					if (subDetailRe.test(cl) || /^\[B\]:?[A-Za-z0-9_-]+:?\s*:/i.test(ln.trim())) detailCount++;
+					depth = Math.max(0, depth + opens - closes);
+				}
+				if (firstHideIdx > 0) {
+					for (let j = firstHideIdx - 1; j >= 0; j--) {
+						const ln = lines[j].trim();
+						if (!ln) continue;
+						const found = extractLineSpriteOrName(ln);
+						if (found) {
+							topEntity = found;
+							break;
+						}
+					}
+				}
+				if (!topEntity) {
+					let d2 = 0;
+					for (let i = 0; i < lines.length; i++) {
+						const ln = lines[i];
+						const opens = (ln.match(/\[HIDE\b[^\]]*\]/gi) || []).length;
+						const closes = (ln.match(/\[\/HIDE\]/gi) || []).length;
+						if (d2 === 0 && !topEntity) {
+							const found = extractLineSpriteOrName(ln);
+							if (found) topEntity = found;
+						}
+						d2 = Math.max(0, d2 + opens - closes);
+					}
+				}
+				if (!topEntity || (!hasHide && detailCount < 2)) return null;
+				const cleanBlk = balanceHides(bb);
+				if (!cleanBlk) return null;
+				const voteLabel = (author || 'User') + "'s " + topEntity;
+				return { entity: topEntity, voteLabel: voteLabel, block: cleanBlk };
+			}
+
+			function extractOpenSlatePostEntities(bb, author) {
+				const lines = bb.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+				if (!lines.length) return null;
+				let detailCount = 0;
+				let hasMedia = false;
+				const namedEntities = [];
+				const seenEnt = new Set();
+				function pushEntity(raw) {
+					const disp = formatDisplayEntity(raw);
+					if (!disp) return;
+					const k = normKey(disp);
+					if (!k || seenEnt.has(k)) return;
+					if (/^(?:alt\s*forme|base\s*forme|mega|evo|evolution|submission|entry)$/i.test(disp)) return;
+					seenEnt.add(k);
+					namedEntities.push(disp);
+				}
+				for (let i = 0; i < lines.length; i++) {
+					const ln = lines[i];
+					const cl = stripB(ln);
+					if (isSpriteOrImgLine(ln)) hasMedia = true;
+					const pm = cl.match(namePriorityRe);
+					if (pm) {
+						pushEntity(pm[1].split('|')[0]);
+						detailCount++;
+						continue;
+					}
+					if (subDetailRe.test(cl)) {
+						detailCount++;
+						continue;
+					}
+				}
+				if (!namedEntities.length) {
+					for (let i = 0; i < lines.length; i++) {
+						const ln = lines[i];
+						const cl = stripB(ln);
+						if (!cl || subDetailRe.test(cl)) continue;
+						const sp = cl.match(/^:([a-z0-9/_-]+):$/i);
+						if (sp) {
+							const segs = sp[1].split('/').filter(Boolean);
+							pushEntity((segs[segs.length - 1] || '').replace(/_/g, '-'));
+						}
+					}
+				}
+				const looksLikeSub = (namedEntities.length > 0) || (detailCount >= 2) || (hasMedia && detailCount >= 1);
+				if (!looksLikeSub) return null;
+				const cleanBlk = balanceHides(bb);
+				if (!cleanBlk) return null;
+				const voteLabels = namedEntities.map(function (ent) {
+					return (author || 'User') + "'s " + ent;
+				});
+				return { block: cleanBlk, voteLabels: voteLabels };
+			}
+
+			function getSlateMons() {
+				return String(monsInp.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).map(function (label) {
+					return { label: label, key: normKey(label) };
+				});
+			}
+
+			function matchSlateMon(line, slateMons) {
+				const cl = stripB(line);
+				if (!cl) return null;
+				const fieldM = cl.match(/^(?:(?:mega|mon|pok[eé]mon|species|character|slot|entry|item|move|ability|new\s+pok[eé]mon\s+name)\s+(?:being\s+)?revolved|base\s*(?:pok[eé]mon|species|form(?:e)?|mon)?|revolving|target|subject|pok[eé]mon|species|mon|character|item|move|ability|new\s+pok[eé]mon\s+name|name)\s*:\s*(.+)$/i);
+				if (fieldM) {
+					const k = normKey(cleanLabel(fieldM[1].split('|')[0]));
+					for (let i = 0; i < slateMons.length; i++) {
+						if (slateMons[i].key === k) return slateMons[i];
+					}
+				}
+				const spM = cl.match(/^:([a-z0-9/_-]+):$/i);
+				if (spM) {
+					const parts = spM[1].split('/');
+					const k = normKey(parts[parts.length - 1].replace(/_/g, '-'));
+					for (let i = 0; i < slateMons.length; i++) {
+						if (slateMons[i].key === k) return slateMons[i];
+					}
+				}
+				const exactK = normKey(cleanLabel(cl));
+				if (exactK) {
+					for (let i = 0; i < slateMons.length; i++) {
+						if (slateMons[i].key === exactK) return slateMons[i];
+					}
+				}
+				return null;
+			}
+
+			function isSpriteOnly(line) {
+				const st = stripB(line);
+				return /^:[a-z0-9/_-]+:$/i.test(st) || /^\[img\b[^\]]*\][\s\S]*?(?:\[\/img\])?$/i.test(String(line || '').trim());
+			}
+
+			function splitPostBySlateMons(bb, slateMons) {
+				const lines = bb.split('\n');
+				const hits = [];
+				let depth = 0;
+				for (let i = 0; i < lines.length; i++) {
+					const ln = lines[i];
+					const opens = (ln.match(/\[HIDE\b[^\]]*\]/gi) || []).length;
+					const closes = (ln.match(/\[\/HIDE\]/gi) || []).length;
+					if (depth === 0) {
+						const m = matchSlateMon(ln, slateMons);
+						if (m) hits.push({ idx: i, mon: m });
+					}
+					depth = Math.max(0, depth + opens - closes);
+				}
+				const merged = [];
+				for (let i = 0; i < hits.length; i++) {
+					const cur = hits[i];
+					const prev = merged[merged.length - 1];
+					if (prev && prev.mon.key === cur.mon.key && cur.idx - prev.idx <= 2) continue;
+					merged.push(cur);
+				}
+				if (!merged.length) return [];
+				const starts = [0];
+				for (let k = 1; k < merged.length; k++) {
+					let st = merged[k].idx;
+					let lb = st - 1;
+					while (lb > starts[starts.length - 1]) {
+						if (isSpriteOnly(lines[lb])) {
+							st = lb;
+							lb--;
+						} else if (!lines[lb].trim() && lb - 1 > starts[starts.length - 1] && isSpriteOnly(lines[lb - 1])) {
+							lb--;
+						} else break;
+					}
+					starts.push(st);
+				}
+				const out = [];
+				for (let s = 0; s < starts.length; s++) {
+					const b = starts[s];
+					let e = s + 1 < starts.length ? starts[s + 1] : lines.length;
+					while (e > b && !lines[e - 1].trim()) e--;
+					const chunk = balanceHides(lines.slice(b, e).join('\n'));
+					if (chunk) out.push({ mon: merged[s].mon, block: chunk });
+				}
+				return out;
+			}
+
+			function extractPostRecordsFromDocs(docs, wanted, wantedUsers) {
+				const singleMode = isSingleEntryMode();
+				const tandemMode = isRandomTandem();
+				const slateMons = !singleMode ? getSlateMons() : [];
+				const seen = new Set();
+				const recordsById = new Map();
+				const orderedIds = [];
+				const hasPostFilter = wanted && wanted.size > 0;
+				const hasUserFilter = !hasPostFilter && (wantedUsers && wantedUsers.size > 0);
+				for (let d = 0; d < docs.length; d++) {
+					const doc = docs[d];
+					const arts = doc.querySelectorAll('article.message.js-post,article.js-post,article[id^="js-post-"]');
+					for (let i = 0; i < arts.length; i++) {
+						const a = arts[i];
+						let num = '', href = '';
+						const links = a.querySelectorAll('.message-attribution-opposite a,.message-attribution a');
+						for (let j = 0; j < links.length; j++) {
+							const l = links[j];
+							const m = (l.textContent || '').trim().match(/^#(\d+)$/);
+							if (m) {
+								num = m[1];
+								href = (l.getAttribute('href') || '').trim();
+								break;
+							}
+						}
+						const anc = a.querySelector('span.u-anchorTarget[id^="post-"]');
+						const pid = anc ? (anc.id.match(/^post-(\d+)$/) || [])[1] : ((a.id.match(/(\d+)$/) || [])[1] || '');
+						const id = num || pid;
+						const key = pid ? ('id:' + pid) : (num + '_' + (a.querySelector('.message-name')?.textContent || '').trim());
+						if (seen.has(key)) continue;
+						seen.add(key);
+						const author = getPostAuthor(a) || 'User';
+						const uk = normUserKey(author);
+						if (hasPostFilter) {
+							const byPost = (num && wanted.has(num.toLowerCase())) || (pid && wanted.has(pid.toLowerCase()));
+							if (!byPost) continue;
+						} else if (hasUserFilter) {
+							if (!uk || !wantedUsers.has(uk)) continue;
+						}
+						const url = href ? (href.charAt(0) === '/' ? 'https://www.smogon.com' + href : href) : (pid ? 'https://www.smogon.com/forums/goto/post?id=' + pid : '');
+						const body = toBb(a.querySelector('.message-content .message-body .bbWrapper') || a.querySelector('.message-content .bbWrapper'));
+						if (!body) continue;
+						let postEntry = null;
+						if (singleMode) {
+							if (tandemMode) {
+								const parsed = extractRandomTandemSubmission(body, author);
+								if (parsed) postEntry = { mode: 'tandem', author: author, uk: uk || author.toLowerCase(), url: url, num: num, voteLabel: parsed.voteLabel, block: parsed.block };
+							} else {
+								const parsed = extractOpenSlatePostEntities(body, author);
+								if (parsed) postEntry = { mode: 'open', author: author, uk: uk || author.toLowerCase(), url: url, num: num, voteLabels: parsed.voteLabels, block: parsed.block };
+							}
+						} else {
+							if (!slateMons.length) continue;
+							const subs = splitPostBySlateMons(body, slateMons).map(function (sub) {
+								return { monKey: sub.mon.key, monLabel: sub.mon.label, author: author, url: url, num: num, block: sub.block };
+							});
+							if (subs.length > 0) postEntry = { mode: 'normal', subs: subs };
+						}
+						if (postEntry && id) {
+							const idKey = String(id).toLowerCase();
+							if (!recordsById.has(idKey)) {
+								recordsById.set(idKey, postEntry);
+								orderedIds.push(String(id));
+							}
+						}
+					}
+				}
+				return { orderedIds: orderedIds, recordsById: recordsById };
+			}
+
+			function fetchNeighborDocs(extraTokens, cb) {
+				const canonEl = document.querySelector('link[rel="canonical"]');
+				const canon = ((canonEl ? canonEl.getAttribute('href') : location.href) || location.href).split('#')[0].replace(/\/page-\d+\/?$/i, '').replace(/\/+$/, '');
+				const curMatch = location.pathname.match(/\/page-(\d+)\/?$/i);
+				const curPage = curMatch ? parseInt(curMatch[1], 10) : 1;
+				const pageSet = new Set();
+				const pages = [];
+				function addPage(p) {
+					if (Number.isInteger(p) && p >= 1 && !pageSet.has(p)) {
+						pageSet.add(p);
+						pages.push(p);
+					}
+				}
+				if (curPage > 1) addPage(curPage - 1);
+				addPage(curPage);
+				addPage(curPage + 1);
+				(extraTokens || []).forEach(function (t) {
+					const n = parseInt(t, 10);
+					if (Number.isInteger(n) && n >= 1) addPage(Math.ceil(n / 25));
+				});
+				pages.sort(function (a, b) { return a - b; });
+				setStatus('Scanning page(s): ' + pages.join(', ') + '...');
+				const docs = [];
+				let idx = 0;
+				function next() {
+					if (idx >= pages.length) {
+						cb(docs, pages);
+						return;
+					}
+					const p = pages[idx++];
+					if (p === curPage) {
+						docs.push(document);
+						next();
+						return;
+					}
+					const url = p === 1 ? (canon + '/') : (canon + '/page-' + p);
+					fetch(url, { credentials: 'include' })
+						.then(function (r) {
+							if (!r.ok) throw new Error('HTTP ' + r.status);
+							return r.text();
+						})
+						.then(function (h) {
+							const parsed = new DOMParser().parseFromString(h, 'text/html');
+							if (parsed.querySelector('article.message.js-post,article.js-post,article[id^="js-post-"]')) docs.push(parsed);
+							setTimeout(next, 200);
+						})
+						.catch(function () {
+							setTimeout(next, 150);
+						});
+				}
+				next();
+			}
+
+			function loadMatchingPosts() {
+				if (!isSingleEntryMode() && !getSlateMons().length) {
+					setStatus('Enter slate mons/entities first.');
+					return;
+				}
+				fetchNeighborDocs([], function (docs, pages) {
+					const extracted = extractPostRecordsFromDocs(docs, null, null);
+					const found = extracted.orderedIds;
+					const authorsFound = [];
+					loadedSnapshot = new Map();
+					found.forEach(function (id) {
+						const rec = extracted.recordsById.get(String(id).toLowerCase());
+						if (rec) {
+							loadedSnapshot.set(String(id).toLowerCase(), rec);
+							const auth = rec.author || (rec.subs && rec.subs[0] && rec.subs[0].author) || '';
+							if (auth) authorsFound.push(auth);
+						}
+					});
+					selected.clear();
+					found.forEach(function (id) {
+						selected.add(id.toLowerCase());
+					});
+					authorsFound.forEach(function (auth) {
+						const k = normUserKey(auth);
+						if (k && !selectedUsers.has(k)) selectedUsers.set(k, auth);
+					});
+					syncUsersTextarea();
+					paint();
+					savePosts();
+					const onPage = found.filter(function (id) { return postArts.has(id); }).length;
+					setStatus(found.length
+						? ('Loaded ' + found.length + ' post(s) (' + onPage + ' highlighted here). Select/deselect posts and compile.')
+						: ('No matching posts found on page(s) ' + pages.join(', ') + '.'));
+				});
+			}
+
+			document.getElementById('smg-sc-load').onclick = loadMatchingPosts;
+			monsInp.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					loadMatchingPosts();
+				}
+			});
+
+			function copyText(txt, msg) {
+				const ta = document.createElement('textarea');
+				ta.value = txt;
+				ta.style.position = 'fixed';
+				ta.style.left = '-9999px';
+				document.body.appendChild(ta);
+				ta.select();
+				let ok = false;
+				try { ok = document.execCommand('copy'); } catch (e) {}
+				ta.remove();
+				if (ok) {
+					setStatus(msg);
+					return;
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(txt).then(function () { setStatus(msg); }, function () { prompt('Copy BBCode below:', txt); });
+				} else {
+					prompt('Copy BBCode below:', txt);
+				}
+			}
+
+			function compileFromEntries(entries) {
+				const singleMode = isSingleEntryMode();
+				const tandemMode = isRandomTandem();
+				if (!entries.length) {
+					setStatus('No valid ' + kindSel.value + ' submissions found in selected posts.');
+					return;
+				}
+				if (singleMode) {
+					const singleItems = entries.filter(function (e) { return e && (e.mode === 'tandem' || e.mode === 'open'); });
+					if (!singleItems.length) {
+						setStatus('No valid ' + kindSel.value + ' submissions found in selected posts.');
+						return;
+					}
+					if (tandemMode) {
+						const hideBlocks = singleItems.map(function (it) {
+							const linkPart = it.url ? (' ([URL="' + it.url + '"]Post Link' + (it.num ? ' #' + it.num : '') + '[/URL])') : '';
+							return '[HIDE="' + it.voteLabel + '"]\n[B]' + it.author + '[/B]' + linkPart + '\n' + it.block + '\n[/HIDE]';
+						});
+						const voteLines = ['[B]Voting Options[/B]'].concat(singleItems.map(function (it) { return it.voteLabel; }));
+						copyText(hideBlocks.join('\n') + '\n\n' + voteLines.join('\n'), 'Compiled ' + singleItems.length + ' Random Tandem submission(s) from ' + singleItems.length + ' post(s).');
+						return;
+					}
+					const byAuthor = new Map();
+					const allVoteLabels = [];
+					const seenVoteKey = new Set();
+					for (let i = 0; i < singleItems.length; i++) {
+						const it = singleItems[i];
+						if (!byAuthor.has(it.uk)) byAuthor.set(it.uk, { author: it.author, posts: [] });
+						byAuthor.get(it.uk).posts.push(it);
+						for (let v = 0; v < it.voteLabels.length; v++) {
+							const lbl = it.voteLabels[v];
+							const vk = lbl.toLowerCase().replace(/[^a-z0-9]/g, '');
+							if (vk && !seenVoteKey.has(vk)) {
+								seenVoteKey.add(vk);
+								allVoteLabels.push(lbl);
+							}
+						}
+					}
+					const openHideBlocks = [];
+					byAuthor.forEach(function (grp) {
+						const bodyParts = grp.posts.map(function (p) {
+							const lp = p.url ? (' ([URL="' + p.url + '"]Post Link' + (p.num ? ' #' + p.num : '') + '[/URL])') : '';
+							return '[B]' + grp.author + '[/B]' + lp + '\n' + p.block;
+						});
+						openHideBlocks.push('[HIDE="' + grp.author + '\'s subs"]\n' + bodyParts.join('\n\n') + '\n[/HIDE]');
+					});
+					const voteLines = ['[B]Voting Options[/B]', allVoteLabels.join(', ')];
+					copyText(openHideBlocks.join('\n') + '\n\n' + voteLines.join('\n'), 'Compiled ' + singleItems.length + ' Open Slate post(s) across ' + byAuthor.size + ' user(s).');
+					return;
+				}
+				const slateMons = getSlateMons();
+				if (!slateMons.length) {
+					setStatus('Enter the slate mons first (e.g. Crobat, Bewear).');
+					return;
+				}
+				const groups = new Map();
+				slateMons.forEach(function (m) {
+					groups.set(m.key, { label: m.label, items: [] });
+				});
+				let totalSubs = 0;
+				for (let i = 0; i < entries.length; i++) {
+					const rec = entries[i];
+					if (!rec || !Array.isArray(rec.subs)) continue;
+					for (let s = 0; s < rec.subs.length; s++) {
+						const sub = rec.subs[s];
+						const g = groups.get(sub.monKey);
+						if (g) {
+							g.items.push({ author: sub.author, url: sub.url, num: sub.num, block: sub.block });
+							totalSubs++;
+						}
+					}
+				}
+				if (!totalSubs) {
+					setStatus('No submissions matched your slate mons.');
+					return;
+				}
+				function fmt(e) {
+					return '[B]' + e.author + '[/B]' + (e.url ? ' ([URL="' + e.url + '"]Post Link' + (e.num ? ' #' + e.num : '') + '[/URL])' : '') + '\n' + e.block + '\n';
+				}
+				const hideBlocks = [];
+				const voteLines = ['[B]Voting Options[/B]'];
+				groups.forEach(function (g) {
+					if (!g.items.length) return;
+					hideBlocks.push('[HIDE="' + g.label + ' (' + g.items.length + ')"]\n' + g.items.map(fmt).join('\n---\n\n') + '\n[/HIDE]');
+					const authors = Array.from(new Set(g.items.map(function (it) { return it.author; })));
+					voteLines.push('[B]' + g.label + ':[/B] ' + authors.join(', '));
+				});
+				const finalTxt = hideBlocks.join('\n') + '\n\n' + voteLines.join('\n');
+				copyText(finalTxt, 'Compiled ' + totalSubs + ' submission(s) across ' + hideBlocks.length + ' slate mon(s).');
+			}
+
+			function run(curOnly) {
+				const raw = (postsInp.value || '').trim();
+				const tokens = raw.split(/[\s,]+/).map(function (s) {
+					return s.replace(/^#/, '').trim().toLowerCase();
+				}).filter(Boolean);
+				if (loadedSnapshot) {
+					const chosen = [];
+					for (let i = 0; i < tokens.length; i++) {
+						const tok = tokens[i];
+						if (loadedSnapshot.has(tok)) {
+							chosen.push(loadedSnapshot.get(tok));
+						} else {
+							const domRec = extractPostRecordsFromDocs([document], new Set([tok]), null);
+							const hit = domRec.recordsById.get(tok);
+							if (hit) {
+								loadedSnapshot.set(tok, hit);
+								chosen.push(hit);
+							}
+						}
+					}
+					compileFromEntries(chosen);
+					return;
+				}
+				const wanted = new Set(tokens);
+				const wantedUsers = tokens.length === 0 ? getUserKeysSet() : new Set();
+				if (curOnly) {
+					const curRes = extractPostRecordsFromDocs([document], wanted, wantedUsers);
+					const entries = curRes.orderedIds.map(function (id) { return curRes.recordsById.get(String(id).toLowerCase()); }).filter(Boolean);
+					compileFromEntries(entries);
+					return;
+				}
+				if (!tokens.length && !wantedUsers.size) {
+					const curRes = extractPostRecordsFromDocs([document], null, null);
+					const entries = curRes.orderedIds.map(function (id) { return curRes.recordsById.get(String(id).toLowerCase()); }).filter(Boolean);
+					compileFromEntries(entries);
+					return;
+				}
+				fetchNeighborDocs(tokens, function (docs) {
+					const res = extractPostRecordsFromDocs(docs, wanted, wantedUsers);
+					const entries = res.orderedIds.map(function (id) { return res.recordsById.get(String(id).toLowerCase()); }).filter(Boolean);
+					compileFromEntries(entries);
+				});
+			}
+
+			document.getElementById('smg-sc-go').onclick = function () { run(false); };
+			document.getElementById('smg-sc-cur').onclick = function () { run(true); };
+
+			if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
+		}
+
+		window.__smgScOpen = openSlateCompiler;
+		window.__smgScClose = closeSlateCompiler;
+		window.__smgScToggle = function () {
+			if (document.getElementById(ID)) {
+				closeSlateCompiler();
+			} else {
+				openSlateCompiler();
+			}
+		};
+	};
+    const initVoteCounter = () => {
+		if (window.__smgVtInitialized) return;
+		window.__smgVtInitialized = true;
+
+		const ID = 'smg-vt-box';
+
+		function closeVoteCounter() {
+			if (window.__smgVtClickCleanup) {
+				try { window.__smgVtClickCleanup(); } catch (e) {}
+				window.__smgVtClickCleanup = null;
+			}
+			const existing = document.getElementById(ID);
+			if (existing) existing.remove();
+			if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
+		}
+
+		function openVoteCounter() {
+			if (!document.body) return;
+			if (document.getElementById(ID)) {
+				if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
+				return;
+			}
+
+			const MOD_TYPES = ['Normal Slate', 'Open Slate', 'Random Tandem'];
+			const threadKey = 'smg-vt-p:' + (location.pathname.replace(/\/page-\d+\/?$/i, '') || location.href);
+
+			function readSaved() {
+				try {
+					const raw = sessionStorage.getItem(threadKey);
+					return raw ? JSON.parse(raw) : {};
+				} catch (e) {
+					return {};
+				}
+			}
+
+			function writeSaved(patch) {
+				try {
+					const cur = readSaved();
+					sessionStorage.setItem(threadKey, JSON.stringify(Object.assign({}, cur, patch)));
+				} catch (e) {}
+			}
+
+			const saved = readSaved();
+			const initModType = (typeof saved.modType === 'string' && MOD_TYPES.includes(saved.modType.trim())) ? saved.modType.trim() : 'Normal Slate';
+			const initMons = typeof saved.mons === 'string' ? saved.mons : '';
+			const initPosts = Array.isArray(saved.posts) ? saved.posts.join(', ') : (typeof saved.posts === 'string' ? saved.posts : '');
+			const initWeights = typeof saved.weights === 'string' ? saved.weights : '3, 2, 1';
+			let loadedSnapshot = null;
+
+			const box = document.createElement('div');
+			box.id = ID;
+			box.style.cssText = 'position:fixed;bottom:24px;right:24px;width:320px;z-index:999999;background:#181b20;color:#f0f2f5;border:1px solid #454d59;border-radius:6px;padding:12px;font-family:monospace;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,0.45);';
+			box.innerHTML = '<div id="smg-vt-hdr" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:bold;color:#ffcc66;cursor:move;user-select:none;"><span>Smogon Vote Counter</span><button id="smg-vt-close" type="button" style="background:#2b303a;color:#fff;border:1px solid #555;border-radius:3px;padding:1px 6px;cursor:pointer;">&#10005;</button></div><div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Mod Type:</div><select id="smg-vt-kind" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;margin-bottom:6px;">' + MOD_TYPES.map(function (k) { return '<option value="' + k.replace(/"/g, '&quot;') + '">' + k.replace(/</g, '&lt;') + '</option>'; }).join('') + '</select><div id="smg-vt-monwrap"><div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Slate Mons / Entities (optional, comma-separated):</div><div style="display:flex;gap:5px;margin-bottom:6px;"><input id="smg-vt-mons" type="text" placeholder="e.g. Crobat, Bewear, Chesnaught" style="flex:1;min-width:0;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;"><button id="smg-vt-load" type="button" style="background:#243247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:3px;padding:5px 9px;font-family:monospace;font-weight:bold;cursor:pointer;">Load</button></div></div><div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#a8b2c0;margin-bottom:3px;"><span>Post #s (click post body or #):</span><button id="smg-vt-clr" type="button" style="background:#252a33;color:#cbd5e1;border:1px solid #454d59;border-radius:3px;padding:0 5px;font-size:10px;cursor:pointer;">Clear</button></div><input id="smg-vt-posts" type="text" placeholder="Click post body or e.g. 433, 434" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;margin-bottom:6px;"><div style="font-size:11px;color:#a8b2c0;margin-bottom:3px;">Weights (blank or 1 = 1 for all):</div><input id="smg-vt-w" type="text" placeholder="blank or 1 = 1 for all" style="width:100%;box-sizing:border-box;background:#0f1216;color:#fff;border:1px solid #4f5968;border-radius:3px;padding:5px 8px;font-family:monospace;font-size:12px;margin-bottom:8px;"><div style="display:flex;gap:6px;"><button id="smg-vt-go" type="button" style="flex:1;background:#1f3b2c;color:#9ff2b5;border:1px solid #6fcf8b;border-radius:3px;padding:6px 8px;font-family:monospace;font-weight:bold;cursor:pointer;">Count &amp; Copy</button><button id="smg-vt-tsv" type="button" style="background:#243247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:3px;padding:6px 8px;font-family:monospace;cursor:pointer;">Copy TSV</button></div><div id="smg-vt-st" style="margin-top:8px;font-size:11px;color:#9bbce0;line-height:1.35;">Click any post body to pick &bull; 25/page.</div><pre id="smg-vt-out" style="display:none;max-height:240px;overflow:auto;margin-top:8px;padding:8px;background:#0b0d10;color:#e6edf3;border:1px solid #363d49;border-radius:4px;font-size:11px;white-space:pre-wrap;"></pre>';
+			document.body.appendChild(box);
+
+			const kindSel = document.getElementById('smg-vt-kind');
+			const monWrap = document.getElementById('smg-vt-monwrap');
+			const monsInp = document.getElementById('smg-vt-mons');
+			const postsInp = document.getElementById('smg-vt-posts');
+			const wInp = document.getElementById('smg-vt-w');
+
+			kindSel.value = initModType;
+			monsInp.value = initMons;
+			postsInp.value = initPosts;
+			wInp.value = initWeights;
+
+			function isNormalSlate() {
+				return /^normal\s*slate$/i.test(String(kindSel.value || '').trim());
+			}
+			function isRandomTandem() {
+				return /^random\s*tandem$/i.test(String(kindSel.value || '').trim());
+			}
+			function syncModeUi() {
+				monWrap.style.display = isNormalSlate() ? 'block' : 'none';
+			}
+			syncModeUi();
+
+			const hdr = document.getElementById('smg-vt-hdr');
+			const closeBtn = document.getElementById('smg-vt-close');
+			let dragging = false, dx = 0, dy = 0, rafId = 0;
+
+			function onMouseDown(e) {
+				if (e.target === closeBtn || e.target.closest('#smg-vt-close')) return;
+				dragging = true;
+				const r = box.getBoundingClientRect();
+				dx = e.clientX - r.left;
+				dy = e.clientY - r.top;
+				box.style.right = 'auto';
+				box.style.bottom = 'auto';
+				box.style.left = r.left + 'px';
+				box.style.top = r.top + 'px';
+				e.preventDefault();
+			}
+			function onMouseMove(e) {
+				if (!dragging) return;
+				if (rafId) cancelAnimationFrame(rafId);
+				const cx = e.clientX, cy = e.clientY;
+				rafId = requestAnimationFrame(function () {
+					if (!dragging) return;
+					const maxX = Math.max(0, window.innerWidth - box.offsetWidth);
+					const maxY = Math.max(0, window.innerHeight - box.offsetHeight);
+					box.style.left = Math.min(maxX, Math.max(0, cx - dx)) + 'px';
+					box.style.top = Math.min(maxY, Math.max(0, cy - dy)) + 'px';
+				});
+			}
+			function onMouseUp() {
+				dragging = false;
+				if (rafId) {
+					cancelAnimationFrame(rafId);
+					rafId = 0;
+				}
+			}
+
+			hdr.addEventListener('mousedown', onMouseDown);
+			document.addEventListener('mousemove', onMouseMove);
+			document.addEventListener('mouseup', onMouseUp);
+
+			const selected = new Set();
+			const postArticles = new Map();
+			const lastPainted = new Set();
+
+			function getPostNumFromEl(el) {
+				if (!el) return '';
+				const a = el.closest('article.message.js-post,article.js-post,article[id^="js-post-"]');
+				if (!a) return '';
+				const links = a.querySelectorAll('.message-attribution-opposite a,.message-attribution a');
+				for (let j = 0; j < links.length; j++) {
+					const m = (links[j].textContent || '').trim().match(/^#(\d+)$/);
+					if (m) return m[1];
+				}
+				return '';
+			}
+			function setArtOutline(num, on) {
+				const art = postArticles.get(num);
+				if (!art) return;
+				art.style.outline = on ? '2px solid #ffcc66' : '';
+				art.style.outlineOffset = on ? '2px' : '';
+			}
+			function paintArticles() {
+				lastPainted.forEach(function (num) {
+					if (!selected.has(num)) {
+						setArtOutline(num, false);
+						lastPainted.delete(num);
+					}
+				});
+				selected.forEach(function (num) {
+					if (!lastPainted.has(num)) {
+						setArtOutline(num, true);
+						lastPainted.add(num);
+					}
+				});
+			}
+			function savePosts() {
+				const arr = Array.from(selected).sort(function (a, b) {
+					return (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0);
+				});
+				postsInp.value = arr.join(', ');
+				writeSaved({ posts: arr });
+			}
+			function syncSetFromInput() {
+				const parts = String(postsInp.value || '').split(/[\s,]+/).map(function (s) {
+					return s.replace(/^#/, '').trim().toLowerCase();
+				}).filter(Boolean);
+				selected.clear();
+				for (let i = 0; i < parts.length; i++) selected.add(parts[i]);
+				paintArticles();
+				writeSaved({ posts: Array.from(selected) });
+			}
+			function togglePost(num) {
+				if (!num) return;
+				const k = String(num).toLowerCase();
+				if (selected.has(k)) {
+					selected.delete(k);
+					if (loadedSnapshot) loadedSnapshot.delete(k);
+				} else {
+					selected.add(k);
+				}
+				paintArticles();
+				savePosts();
+			}
+
+			document.querySelectorAll('article.message.js-post,article.js-post,article[id^="js-post-"]').forEach(function (art) {
+				const num = getPostNumFromEl(art);
+				if (num) postArticles.set(num.toLowerCase(), art);
+			});
+			syncSetFromInput();
+
+			function onDocClick(e) {
+				if (!document.getElementById(ID) || box.contains(e.target)) return;
+				const sel = window.getSelection();
+				if (sel && !sel.isCollapsed && String(sel.toString() || '').trim().length > 0) return;
+				const link = e.target.closest('a');
+				if (link) {
+					const txt = (link.textContent || '').trim();
+					if (/^#\d+$/.test(txt)) {
+						const num = txt.slice(1).toLowerCase();
+						if (postArticles.has(num)) {
+							e.preventDefault();
+							e.stopPropagation();
+							togglePost(num);
+						}
+					}
+					return;
+				}
+				if (e.target.closest('button,input,textarea,select,expand-link,collapse-link,.bbCodeSpoiler-button')) return;
+				const bodyEl = e.target.closest('.message-body,.bbWrapper,.message-content');
+				if (!bodyEl) return;
+				const num = getPostNumFromEl(bodyEl);
+				if (num && postArticles.has(num.toLowerCase())) {
+					togglePost(num.toLowerCase());
+				}
+			}
+			document.addEventListener('click', onDocClick, true);
+
+			function cleanup() {
+				dragging = false;
+				if (rafId) {
+					cancelAnimationFrame(rafId);
+					rafId = 0;
+				}
+				hdr.removeEventListener('mousedown', onMouseDown);
+				document.removeEventListener('mousemove', onMouseMove);
+				document.removeEventListener('mouseup', onMouseUp);
+				document.removeEventListener('click', onDocClick, true);
+				lastPainted.forEach(function (num) {
+					setArtOutline(num, false);
+				});
+				lastPainted.clear();
+			}
+
+			window.__smgVtClickCleanup = cleanup;
+			closeBtn.addEventListener('click', function (e) {
+				e.preventDefault();
+				e.stopPropagation();
+				closeVoteCounter();
+			});
+			document.getElementById('smg-vt-clr').onclick = function () {
+				loadedSnapshot = null;
+				selected.clear();
+				paintArticles();
+				savePosts();
+				setStatus('Selection cleared.');
+			};
+			kindSel.addEventListener('change', function () {
+				loadedSnapshot = null;
+				syncModeUi();
+				writeSaved({ modType: kindSel.value });
+			});
+			monsInp.addEventListener('input', function () {
+				writeSaved({ mons: monsInp.value });
+			});
+			postsInp.addEventListener('input', syncSetFromInput);
+			wInp.addEventListener('input', function () {
+				writeSaved({ weights: wInp.value });
+			});
+
+			function setStatus(msg) {
+				const el = document.getElementById('smg-vt-st');
+				if (el) el.textContent = msg;
+			}
+			function cleanSprite(s) {
+				const v = String(s || '').replace(/^:+|:+$/g, '').trim();
+				const p = v.split('/');
+				return (p[p.length - 1] || '').trim();
+			}
+			function extractTextWithSprites(el) {
+				if (!el) return '';
+				const c = el.cloneNode(true);
+				c.querySelectorAll('blockquote,.bbCodeBlock--quote,.bbCodeBlock--spoiler,.bbCodeSpoiler,.bbCodeSpoiler-content,expand-link,collapse-link').forEach(function (x) { x.remove(); });
+				function walk(n) {
+					if (n.nodeType === 3) return n.nodeValue.replace(/\u200b/g, '');
+					if (n.nodeType !== 1) return '';
+					const t = n.tagName.toLowerCase();
+					if (t === 'script' || t === 'style') return '';
+					if (t === 'br') return '\n';
+					if (t === 'mini-sprite') {
+						const tok = cleanSprite(n.getAttribute('sprite-token') || n.textContent || '');
+						return tok ? ' :' + tok + ': ' : '';
+					}
+					if (t === 'img') {
+						const alt = (n.getAttribute('alt') || '').trim();
+						const src = (n.getAttribute('src') || '').trim();
+						if (src.indexOf('/__assets/') === 0 && !alt) return '';
+						if (alt.charAt(0) === ':' && alt.charAt(alt.length - 1) === ':') return ' :' + cleanSprite(alt) + ': ';
+						return alt ? ' ' + alt + ' ' : '';
+					}
+					if (t === 'span' && n.classList && n.classList.contains('smilie--sprite')) {
+						const tx = cleanSprite(n.textContent || '');
+						return tx ? ' :' + tx + ': ' : '';
+					}
+					if (t === 'div' || t === 'p' || t === 'li') return Array.prototype.slice.call(n.childNodes).map(walk).join('') + '\n';
+					return Array.prototype.slice.call(n.childNodes).map(walk).join('');
+				}
+				return walk(c).replace(/\r\n/g, '\n').replace(/\[\/?b\]/gi, '').replace(/[ \t]+/g, ' ').replace(/\n[ \t]+/g, '\n').replace(/\n{2,}/g, '\n').trim();
+			}
+			function stripQuotes(s) {
+				return String(s || '').replace(/[\u2018\u2019\u201C\u201D\u2032\u2033\u00AB\u00BB'"`]/g, '');
+			}
+			function hasSelfVoteTag(raw) {
+				return /\(\s*sv\s*\)|\bself[\s-]*vote\b|\bsv\b/i.test(String(raw || ''));
+			}
+			function cleanVoteToken(raw) {
+				let s = String(raw || '').replace(/^:+|:+$/g, '').trim();
+				s = s.replace(/^:[a-z0-9_\s/-]+:\s*(?=[a-z0-9_.-]+[\u2019']s\s+)/i, '');
+				s = s.replace(/^[a-z0-9_.-]+[\u2019']s\s+/i, '');
+				s = s.replace(/:([a-z0-9_\s/-]+):/gi, function (_, g) { return ' ' + cleanSprite(g) + ' '; });
+				return stripQuotes(s).replace(/^:+|:+$/g, '').replace(/\(\s*sv\s*\)|\bself[\s-]*vote\b|\bsv\b/gi, '').replace(/^\d+[\).\s-]+/, '').replace(/\s+/g, ' ').trim();
+			}
+			function splitVoteEntries(raw) {
+				let s = String(raw || '').replace(/^:+/, '').trim();
+				if (/^:[a-z0-9_\s/-]+:\s*[a-z0-9_.-]+[\u2019']s\s+.+$/i.test(s)) {
+					const t = cleanVoteToken(s);
+					return t ? [{ name: t, isSv: hasSelfVoteTag(s) }] : [];
+				}
+				s = s.replace(/:([a-z0-9_\s/-]+):/gi, function (_, g) { return ', ' + cleanSprite(g) + ', '; });
+				return s.split(/[,|>]+|\s+\/\s+|\//).flatMap(function (part) {
+					const t = part.replace(/^:+|:+$/g, '').trim();
+					if (!t) return [];
+					if (t.indexOf(',') === -1 && !t.includes(' - ')) {
+						const words = t.split(/\s+/).filter(Boolean);
+						if (words.length > 1 && words.every(function (w) { return /^[a-z0-9_-]+(?:\(\s*sv\s*\))?$/i.test(w); })) return words;
+					}
+					return [t];
+				}).map(function (tok) {
+					return { name: cleanVoteToken(tok), isSv: hasSelfVoteTag(tok) };
+				}).filter(function (item) { return !!item.name; });
+			}
+			function parseSpriteCategoryLine(line) {
+				const m = String(line || '').trim().match(/^:([a-z0-9_\s/-]+):+:+\s*(.+)$/i) || String(line || '').trim().match(/^:([a-z0-9_\s/-]+):\s*(.+)$/i);
+				if (!m) return null;
+				const catRaw = cleanSprite(m[1]);
+				const rest = String(m[2] || '').replace(/^:+/, '').trim();
+				if (!catRaw || !rest) return null;
+				return { catRaw, rest };
+			}
+			function parseUncolonedMonLine(line) {
+				const s = String(line || '').trim();
+				if (!s || s.indexOf(':') !== -1) return null;
+				const glued = s.match(/^([A-Za-z0-9_]+-(?:Mega(?:-[XY])?|Alola|Galar|Hisui|Paldea|Primal|Origin|Therian|Therion|Crowned))([A-Z][A-Za-z0-9_-]*.*)$/);
+				if (glued) return { catRaw: glued[1], rest: glued[2] };
+				const sp = s.match(/^([A-Za-z0-9_]+(?:-(?:Mega(?:-[XY])?|Alola|Galar|Hisui|Paldea|Primal|Origin|Therian|Therion|Crowned))?)\s+(.+)$/);
+				if (sp) {
+					const rest = sp[2].trim();
+					if (rest && !/^(?:hours?|hrs?|days?|minutes?|mins?)\s+to\s+vote\.?$/i.test(rest)) return { catRaw: sp[1], rest };
+				}
+				return null;
+			}
+			function isTandemSlateHeaderPost(text) {
+				return /\b(?:voting\s+rules|remains?\s+veto(?:'?d)?|top\s+\d+\s+submissions?\s+will\s+win)\b/i.test(String(text || ''));
+			}
+			function isCountdownLine(line) {
+				const t = String(line || '').trim();
+				return /^(?:\d+\s*)?(?:hours?|hrs?|days?|minutes?|mins?)\s+(?:left\s+)?to\s+vote\.?$/i.test(t) || /^(?:12|24|48|72)\s*(?:h|hr|hrs|hour|hours)?(?:\s+warning)?$/i.test(t);
+			}
+			function extractRandomTandemPicks(text) {
+				if (!text || isTandemSlateHeaderPost(text)) return [];
+				const rawLines = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
+				if (!rawLines.length) return [];
+				const startIdx = isCountdownLine(rawLines[0]) ? 1 : 0;
+				const lines = rawLines.slice(startIdx).filter(function (l) { return l && !isCountdownLine(l) && !isNoise(l.replace(/:+$/, '')); });
+				if (!lines.length) return [];
+				const ordered = [];
+				for (let i = 0; i < lines.length; i++) {
+					const ln = lines[i];
+					const spMatches = [];
+					const spRe = /:([a-z0-9_/-]+):/gi;
+					let sm;
+					while ((sm = spRe.exec(ln)) !== null) {
+						const tok = cleanSprite(sm[1]);
+						if (tok) spMatches.push(tok);
+					}
+					if (spMatches.length > 0) {
+						for (let s = 0; s < spMatches.length; s++) ordered.push({ name: spMatches[s], isSv: hasSelfVoteTag(ln) });
+						continue;
+					}
+					const entries = splitVoteEntries(ln);
+					for (let e = 0; e < entries.length; e++) {
+						if (entries[e].name) ordered.push(entries[e]);
+					}
+				}
+				return ordered;
+			}
+			function escapeFormulaCell(val) {
+				const s = String(val === undefined || val === null ? '' : val);
+				const trimmed = s.trim();
+				if (/^[=+\-@]/.test(trimmed)) {
+					return '="' + s.replace(/"/g, '""') + '"';
+				}
+				return s;
+			}
+			function escTsv(v) {
+				return escapeFormulaCell(v).replace(/\t/g, ' ').replace(/\r?\n/g, ' ');
+			}
+			function getWeights() {
+				const raw = String(wInp.value || '').trim();
+				if (!raw) return [1];
+				const nums = raw.split(/[\s,]+/).map(function (x) { return parseFloat(x); }).filter(function (n) { return !isNaN(n); });
+				return nums.length ? nums : [1];
+			}
+			function slotWeight(weights, idx) {
+				if (weights.length === 1) return weights[0];
+				return weights[idx] !== undefined ? weights[idx] : 0;
+			}
+			function editDist(a, b) {
+				if (a === b) return 0;
+				const al = a.length, bl = b.length;
+				if (Math.abs(al - bl) > 1) return 2;
+				const dp = new Array(bl + 1);
+				for (let j = 0; j <= bl; j++) dp[j] = j;
+				for (let i = 1; i <= al; i++) {
+					let prev = dp[0];
+					dp[0] = i;
+					for (let j = 1; j <= bl; j++) {
+						const tmp = dp[j];
+						dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+						prev = tmp;
+					}
+				}
+				return dp[bl];
+			}
+			const NOISE_KEYS = ['submission', 'submissions', 'vote', 'votes', 'myvote', 'myvotes', 'myfinalvote', 'finalvote', 'herearemyvotes', 'hereitgoes', 'heresmyvotes', 'adjustment', 'adjustement', 'adjustments', 'adjustements', 'noadjustmentneeded', 'noadjustment', 'none', 'na', 'abstain'];
+			function isNoise(raw) {
+				const plain = String(raw || '').replace(/:[a-z0-9_\s/-]+:/gi, '').trim();
+				if (/^(?:\d+\s*)?(?:hours?|hrs?|days?|minutes?|mins?)\s+(?:left\s+)?to\s+vote\.?$/i.test(plain)) return true;
+				if (/^(?:12|24|48|72)\s*(?:h|hr|hrs|hour|hours)?(?:\s+warning)?$/i.test(plain)) return true;
+				const k = stripQuotes(raw).toLowerCase().replace(/[^a-z0-9]/g, '');
+				if (!k) return true;
+				for (let i = 0; i < NOISE_KEYS.length; i++) {
+					const nk = NOISE_KEYS[i];
+					if (k === nk) return true;
+					if (k.length >= 6 && nk.length >= 6 && editDist(k, nk) <= 1) return true;
+				}
+				return false;
+			}
+			function baseKey(s, isMon) {
+				let x = stripQuotes(s).toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+				if (isMon) {
+					const toks = x.split(/[\s-]+/).filter(function (t) { return t && t !== 'mega'; });
+					toks.sort();
+					return toks.join('');
+				}
+				return x.replace(/[^a-z0-9]/g, '');
+			}
+			function makeResolver(isMon) {
+				const entries = [];
+				return function (raw) {
+					const disp = cleanVoteToken(raw);
+					if (!disp || isNoise(disp)) return '';
+					const k = baseKey(disp, isMon);
+					if (!k) return disp;
+					for (let i = 0; i < entries.length; i++) {
+						if (entries[i].key === k) return entries[i].label;
+					}
+					if (k.length >= 5) {
+						for (let i = 0; i < entries.length; i++) {
+							const ek = entries[i].key;
+							if (ek.length >= 5 && editDist(k, ek) <= 1) return entries[i].label;
+						}
+					}
+					entries.push({ key: k, label: disp });
+					return disp;
+				};
+			}
+			function normNameKey(name) {
+				return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+			}
+			function stemNameKey(name) {
+				return normNameKey(name).replace(/\d+$/, '');
+			}
+			function findSimilarNames(names) {
+				const list = Array.from(new Set((names || []).map(function (n) { return String(n || '').trim(); }).filter(Boolean)));
+				const similar = new Set();
+				if (list.length > 120) return similar;
+				const meta = list.map(function (n) { return { n: n, k: normNameKey(n), s: stemNameKey(n) }; });
+				for (let i = 0; i < meta.length; i++) {
+					const a = meta[i];
+					if (a.k.length < 3) continue;
+					for (let j = i + 1; j < meta.length; j++) {
+						const b = meta[j];
+						if (b.k.length < 3 || a.k === b.k) continue;
+						if (Math.abs(a.k.length - b.k.length) > 2) continue;
+						const prefixMatch = (a.k.length >= 4 && b.k.startsWith(a.k)) || (b.k.length >= 4 && a.k.startsWith(b.k));
+						const stemMatch = (a.s.length >= 3 && b.s.length >= 3 && (a.s === b.s || a.s.startsWith(b.s) || b.s.startsWith(a.s)));
+						const closeEdit = Math.min(a.k.length, b.k.length) >= 4 && editDist(a.k, b.k) <= 1;
+						if (prefixMatch || stemMatch || closeEdit) {
+							similar.add(a.n);
+							similar.add(b.n);
+						}
+					}
+				}
+				return similar;
+			}
+			function formatBoldName(name, simSet) {
+				return simSet && simSet.has(name) ? ('[B]' + name + '[/B]') : name;
+			}
+			function getSlateEntities() {
+				return String(monsInp.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean).map(function (label) {
+					return { label: label, key: baseKey(label, true) };
+				}).filter(function (item) { return !!item.key; });
+			}
+			function parsePostVoteLines(bodyEl) {
+				const text = extractTextWithSprites(bodyEl);
+				if (!text) return [];
+				if (isRandomTandem()) {
+					const tandemEntries = extractRandomTandemPicks(text);
+					if (!tandemEntries.length) return [];
+					return [{ catRaw: 'General', entries: tandemEntries, isFlat: true, tandemOrdered: true }];
+				}
+				const lines = text.split('\n').map(function (l) { return l.trim(); }).filter(function (l) { return l && !isNoise(l.replace(/:+$/, '')); });
+				if (!lines.length) return [];
+				const spriteCatLines = lines.filter(function (l) { return !!parseSpriteCategoryLine(l); });
+				const validColonLines = lines.filter(function (l) {
+					if (parseSpriteCategoryLine(l)) return false;
+					const plain = l.replace(/:[a-z0-9_\s/-]+:/gi, ' ').trim();
+					const ci = plain.indexOf(':');
+					if (ci <= 0 || ci > 60) return false;
+					const left = plain.slice(0, ci).trim();
+					const right = plain.slice(ci + 1).trim();
+					return right.length > 0 && !isNoise(left) && !isNoise(right);
+				});
+				const uncolonedMonLines = lines.filter(function (l) { return !!parseUncolonedMonLine(l); });
+				const parsed = [];
+				if (spriteCatLines.length > 0) {
+					for (let l = 0; l < spriteCatLines.length; l++) {
+						const spLine = parseSpriteCategoryLine(spriteCatLines[l]);
+						if (!spLine) continue;
+						const entries = splitVoteEntries(spLine.rest);
+						if (entries.length) parsed.push({ catRaw: spLine.catRaw, entries: entries, isFlat: false });
+					}
+				} else if (validColonLines.length > 0) {
+					for (let l = 0; l < validColonLines.length; l++) {
+						const line = validColonLines[l];
+						const ci = line.indexOf(':');
+						const catRaw = line.slice(0, ci).trim();
+						const entries = splitVoteEntries(line.slice(ci + 1));
+						if (catRaw && entries.length) parsed.push({ catRaw: catRaw, entries: entries, isFlat: false });
+					}
+				} else if (uncolonedMonLines.length > 0) {
+					for (let l = 0; l < uncolonedMonLines.length; l++) {
+						const mLine = parseUncolonedMonLine(uncolonedMonLines[l]);
+						if (!mLine) continue;
+						const entries = splitVoteEntries(mLine.rest);
+						if (entries.length) parsed.push({ catRaw: mLine.catRaw, entries: entries, isFlat: false });
+					}
+				} else {
+					for (let l = 0; l < lines.length; l++) {
+						const cleanLine = lines[l].replace(/^[a-z0-9\s'-]{1,40}:\s*/i, function (m) { return isNoise(m.replace(/:+$/, '')) ? '' : m; });
+						const entries = splitVoteEntries(cleanLine);
+						if (entries.length) parsed.push({ catRaw: 'General', entries: entries, isFlat: true, singleLine: (lines.length === 1 && entries.length > 1) });
+					}
+				}
+				return parsed;
+			}
+			function extractRowsFromDocs(docs, wanted) {
+				const normalMode = isNormalSlate();
+				const tandemMode = isRandomTandem();
+				const slateEntities = normalMode ? getSlateEntities() : [];
+				const entityLookup = new Map();
+				slateEntities.forEach(function (e) { entityLookup.set(e.key, e.label); });
+				const seen = new Set();
+				const rawRows = [];
+				const postRowsMap = new Map();
+				const resolveMon = makeResolver(true);
+				const resolveUser = makeResolver(false);
+				for (let d = 0; d < docs.length; d++) {
+					const doc = docs[d];
+					const arts = doc.querySelectorAll('article.message.js-post,article.js-post,article[id^="js-post-"]');
+					for (let i = 0; i < arts.length; i++) {
+						const a = arts[i];
+						let num = '';
+						const links = a.querySelectorAll('.message-attribution-opposite a,.message-attribution a');
+						for (let j = 0; j < links.length; j++) {
+							const m = (links[j].textContent || '').trim().match(/^#(\d+)$/);
+							if (m) {
+								num = m[1];
+								break;
+							}
+						}
+						const anc = a.querySelector('span.u-anchorTarget[id^="post-"]');
+						const pid = anc ? (anc.id.match(/^post-(\d+)$/) || [])[1] : ((a.id.match(/(\d+)$/) || [])[1] || '');
+						const id = num || pid;
+						const dedupe = pid ? ('id:' + pid) : (num + '_' + (a.querySelector('.message-name')?.textContent || '').trim());
+						if (seen.has(dedupe)) continue;
+						seen.add(dedupe);
+						if (wanted && wanted.size > 0) {
+							const ok = (num && wanted.has(num.toLowerCase())) || (pid && wanted.has(pid.toLowerCase()));
+							if (!ok) continue;
+						}
+						const voter = resolveUser(((a.querySelector('.message-name [itemprop="name"]') || a.querySelector('.message-name a'))?.textContent || '').trim() || 'Voter');
+						const bodyEl = a.querySelector('.message-content .message-body .bbWrapper') || a.querySelector('.message-content .bbWrapper');
+						if (!bodyEl) continue;
+						const parsedLines = parsePostVoteLines(bodyEl);
+						if (!parsedLines.length) continue;
+						let matched = false;
+						const rowsForPost = [];
+						if (normalMode) {
+							const hasStructured = parsedLines.some(function (item) { return !item.isFlat; });
+							function matchNormalCat(rawCat) {
+								const resolved = resolveMon(rawCat);
+								if (!resolved) return '';
+								if (!entityLookup.size) return resolved;
+								const ck = baseKey(resolved, true);
+								if (entityLookup.has(ck)) return entityLookup.get(ck);
+								for (const pair of entityLookup.entries()) {
+									if (ck.length >= 5 && pair[0].length >= 5 && editDist(ck, pair[0]) <= 1) return pair[1];
+								}
+								return '';
+							}
+							if (hasStructured) {
+								for (let l = 0; l < parsedLines.length; l++) {
+									const item = parsedLines[l];
+									if (item.isFlat) continue;
+									const cat = matchNormalCat(item.catRaw);
+									if (!cat) continue;
+									const picks = item.entries.map(function (e) { return resolveMon(e.name); }).filter(Boolean);
+									if (!picks.length) continue;
+									const svFlags = item.entries.map(function (e) { return !!e.isSv; });
+									rowsForPost.push({ num: num, id: id, voter: voter, cat: cat, picks: picks, pickWeights: null, svFlags: svFlags });
+									matched = true;
+								}
+							}
+						}
+						if (!matched && (!normalMode || !entityLookup.size)) {
+							for (let l = 0; l < parsedLines.length; l++) {
+								const item = parsedLines[l];
+								const picks = item.entries.map(function (e) { return resolveMon(e.name); }).filter(Boolean);
+								if (!picks.length) continue;
+								const svFlags = item.entries.map(function (e) { return !!e.isSv; });
+								rowsForPost.push({ num: num, id: id, voter: voter, cat: 'General', picks: picks, pickWeights: null, svFlags: svFlags, singleLine: !!item.singleLine, tandemOrdered: !!(tandemMode || item.tandemOrdered) });
+								matched = true;
+							}
+						}
+						if (matched) {
+							for (let r = 0; r < rowsForPost.length; r++) rawRows.push(rowsForPost[r]);
+							if (id) {
+								const keyId = String(id).toLowerCase();
+								if (!postRowsMap.has(keyId)) postRowsMap.set(keyId, rowsForPost);
+							}
+						}
+					}
+				}
+				return { rawRows: rawRows, postRowsMap: postRowsMap };
+			}
+			function fetchNeighborDocs(extraTokens, cb) {
+				const canonEl = document.querySelector('link[rel="canonical"]');
+				const canon = ((canonEl ? canonEl.getAttribute('href') : location.href) || location.href).split('#')[0].replace(/\/page-\d+\/?$/i, '').replace(/\/+$/, '');
+				const curMatch = location.pathname.match(/\/page-(\d+)\/?$/i);
+				const curPage = curMatch ? parseInt(curMatch[1], 10) : 1;
+				const pageSet = new Set();
+				const pages = [];
+				function addPage(p) {
+					if (Number.isInteger(p) && p >= 1 && !pageSet.has(p)) {
+						pageSet.add(p);
+						pages.push(p);
+					}
+				}
+				if (curPage > 1) addPage(curPage - 1);
+				addPage(curPage);
+				addPage(curPage + 1);
+				(extraTokens || []).forEach(function (t) {
+					const n = parseInt(t, 10);
+					if (Number.isInteger(n) && n >= 1) addPage(Math.ceil(n / 25));
+				});
+				pages.sort(function (a, b) { return a - b; });
+				setStatus('Scanning page(s): ' + pages.join(', ') + '...');
+				const docs = [];
+				let idx = 0;
+				function next() {
+					if (idx >= pages.length) {
+						cb(docs, pages);
+						return;
+					}
+					const p = pages[idx++];
+					if (p === curPage) {
+						docs.push(document);
+						next();
+						return;
+					}
+					const url = p === 1 ? (canon + '/') : (canon + '/page-' + p);
+					fetch(url, { credentials: 'include' }).then(function (r) {
+						if (!r.ok) throw new Error('HTTP ' + r.status);
+						return r.text();
+					}).then(function (h) {
+						const parsed = new DOMParser().parseFromString(h, 'text/html');
+						if (parsed.querySelector('article.message.js-post,article.js-post,article[id^="js-post-"]')) docs.push(parsed);
+						setTimeout(next, 150);
+					}).catch(function () {
+						setTimeout(next, 120);
+					});
+				}
+				next();
+			}
+			function loadMatchingVotePosts() {
+				const normalMode = isNormalSlate();
+				const slateEntities = normalMode ? getSlateEntities() : [];
+				const wantedKeys = new Set(slateEntities.map(function (e) { return e.key; }));
+				fetchNeighborDocs([], function (docs, pages) {
+					const found = [];
+					const seen = new Set();
+					const snapshotRows = new Map();
+					for (let d = 0; d < docs.length; d++) {
+						const extracted = extractRowsFromDocs([docs[d]], null);
+						extracted.postRowsMap.forEach(function (rows, k) {
+							if (seen.has(k)) return;
+							if (normalMode) {
+								if (wantedKeys.size > 0) {
+									const hasEntity = rows.some(function (r) {
+										const ck = baseKey(r.cat, true);
+										if (wantedKeys.has(ck)) return true;
+										for (const wk of wantedKeys) {
+											if (wk.length >= 5 && ck.length >= 5 && editDist(wk, ck) <= 1) return true;
+										}
+										return false;
+									});
+									if (!hasEntity) return;
+								} else {
+									const hasNonGeneral = rows.some(function (r) { return r.cat !== 'General'; });
+									if (!hasNonGeneral) return;
+								}
+							}
+							seen.add(k);
+							found.push(rows[0].id || k);
+							snapshotRows.set(k, rows);
+						});
+					}
+					loadedSnapshot = snapshotRows;
+					selected.clear();
+					found.forEach(function (id) {
+						selected.add(String(id).toLowerCase());
+					});
+					paintArticles();
+					savePosts();
+					const onPage = found.filter(function (id) { return postArticles.has(String(id).toLowerCase()); }).length;
+					setStatus(found.length ? ('Loaded ' + found.length + ' post(s) (' + onPage + ' highlighted here). Select/deselect posts in box and click Count & Copy.') : ('No matching vote posts found on page(s) ' + pages.join(', ') + '.'));
+				});
+			}
+			document.getElementById('smg-vt-load').onclick = loadMatchingVotePosts;
+			monsInp.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					loadMatchingVotePosts();
+				}
+			});
+			function copyText(txt, msg) {
+				const ta = document.createElement('textarea');
+				ta.value = txt;
+				ta.style.position = 'fixed';
+				ta.style.left = '-9999px';
+				document.body.appendChild(ta);
+				ta.select();
+				let ok = false;
+				try { ok = document.execCommand('copy'); } catch (e) {}
+				ta.remove();
+				if (ok) {
+					setStatus(msg);
+					return;
+				}
+				if (navigator.clipboard && navigator.clipboard.writeText) {
+					navigator.clipboard.writeText(txt).then(function () { setStatus(msg); }, function () { setStatus(msg + ' (Copy from box below)'); });
+				} else {
+					setStatus(msg + ' (Copy from box below)');
+				}
+			}
+			function copyRichTsv(tsvStr, simSet, msg) {
+				const rows = tsvStr.split('\n');
+				let html = '<table>';
+				for (let r = 0; r < rows.length; r++) {
+					const cols = rows[r].split('\t');
+					const isHdr = cols[0] === 'Category' || cols[0] === 'Post #' || cols[0] === 'Weights';
+					html += '<tr>';
+					for (let c = 0; c < cols.length; c++) {
+						const rawCell = String(cols[c] || '');
+						const isSimCell = simSet && simSet.size > 0 && Array.from(simSet).some(function (n) { return rawCell === '[B]' + n + '[/B]'; });
+						const cleanCell = escapeFormulaCell(rawCell.replace(/^\[B\]|\[\/B\]$/g, ''));
+						const val = cleanCell.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+						const cellBody = isSimCell ? ('<b>' + val + '</b>') : val;
+						html += isHdr ? ('<th><b>' + cellBody + '</b></th>') : ('<td>' + cellBody + '</td>');
+					}
+					html += '</tr>';
+				}
+				html += '</table>';
+				if (navigator.clipboard && window.ClipboardItem) {
+					const item = new ClipboardItem({ 'text/plain': new Blob([tsvStr], { type: 'text/plain' }), 'text/html': new Blob([html], { type: 'text/html' }) });
+					navigator.clipboard.write([item]).then(function () { setStatus(msg); }, function () { copyText(tsvStr, msg); });
+					return;
+				}
+				copyText(tsvStr, msg);
+			}
+			function buildVoterMatrixRowsForSubset(subsetRows, simSet, includeCatLabel) {
+				const voters = [];
+				const voterIdxMap = new Map();
+				const candOrder = [];
+				const candMap = new Map();
+				for (let r = 0; r < subsetRows.length; r++) {
+					const item = subsetRows[r];
+					const voterName = String(item.cells[1] || 'Voter').trim() || 'Voter';
+					if (!voterIdxMap.has(voterName)) {
+						voterIdxMap.set(voterName, voters.length);
+						voters.push(voterName);
+					}
+					const vIdx = voterIdxMap.get(voterName);
+					for (let s = 0; s < item.picks.length; s++) {
+						const cand = String(item.picks[s] || '').trim();
+						if (!cand) continue;
+						const w = item.pickWeights ? item.pickWeights[s] : slotWeight(getWeights(), s);
+						if (!candMap.has(cand)) {
+							const arr = new Array(voters.length).fill('');
+							candMap.set(cand, { pts: 0, votes: 0, byVoter: arr });
+							candOrder.push(cand);
+						}
+						const cRec = candMap.get(cand);
+						while (cRec.byVoter.length < voters.length) cRec.byVoter.push('');
+						const prevW = cRec.byVoter[vIdx];
+						cRec.byVoter[vIdx] = (prevW === '' ? w : (Number(prevW) + w));
+						cRec.pts += w;
+						cRec.votes += 1;
+					}
+				}
+				candMap.forEach(function (cRec) {
+					while (cRec.byVoter.length < voters.length) cRec.byVoter.push('');
+				});
+				const sortedCands = candOrder.slice().sort(function (a, b) {
+					const da = candMap.get(a);
+					const db = candMap.get(b);
+					if (db.pts !== da.pts) return db.pts - da.pts;
+					return db.votes - da.votes;
+				});
+				const lines = [];
+				const firstCell = includeCatLabel ? (String(subsetRows[0]?.cells[2] || '').trim()) : '';
+				lines.push([firstCell].concat(voters).map(escTsv).join('\t'));
+				for (let i = 0; i < sortedCands.length; i++) {
+					const cand = sortedCands[i];
+					const d = candMap.get(cand);
+					const dispName = formatBoldName(cand, simSet);
+					lines.push([dispName].concat(d.byVoter, d.pts).map(escTsv).join('\t'));
+				}
+				return lines.join('\n');
+			}
+			function buildTandemVoterMatrixTsv(rows, simSet) {
+				return buildVoterMatrixRowsForSubset(rows, simSet, false);
+			}
+			function buildNormalVoterMatrixTsv(rows, simSet) {
+				const byCat = new Map();
+				for (let r = 0; r < rows.length; r++) {
+					const item = rows[r];
+					const cat = String(item.cells[2] || 'General').trim() || 'General';
+					if (!byCat.has(cat)) byCat.set(cat, []);
+					byCat.get(cat).push(item);
+				}
+				const subMatrices = [];
+				byCat.forEach(function (catRows) {
+					subMatrices.push(buildVoterMatrixRowsForSubset(catRows, simSet, true));
+				});
+				return subMatrices.join('\n\n');
+			}
+			function buildRowsFromPostList(rawRows) {
+				const weights = getWeights();
+				const tandemMode = isRandomTandem();
+				const built = [];
+				let maxPicks = Math.max(3, weights.length);
+				const countedPosts = new Set();
+				for (let i = 0; i < rawRows.length; i++) {
+					const r = rawRows[i];
+					const picks = r.picks || [];
+					if (!picks.length) continue;
+					let lineItems = [];
+					let lineWeights = [];
+					if (tandemMode || r.tandemOrdered) {
+						for (let k = 0; k < picks.length; k++) {
+							lineItems.push(picks[k]);
+							lineWeights.push(slotWeight(weights, k));
+						}
+					} else if (r.singleLine && picks.length > 1) {
+						for (let k = 0; k < picks.length; k++) {
+							lineItems.push(picks[k]);
+							lineWeights.push(slotWeight(weights, k));
+						}
+					} else if (r.pickWeights) {
+						lineItems = picks.slice();
+						lineWeights = r.pickWeights.slice();
+					} else {
+						const lw = slotWeight(weights, 0);
+						for (let k = 0; k < picks.length; k++) {
+							lineItems.push(picks[k]);
+							lineWeights.push(lw);
+						}
+					}
+					if (lineItems.length > maxPicks) maxPicks = lineItems.length;
+					built.push({ cells: [r.num, r.voter, r.cat || 'General'].concat(lineItems), picks: lineItems, pickWeights: lineWeights, svFlags: r.svFlags || [] });
+					if (r.id) countedPosts.add(r.id);
+					else if (r.num) countedPosts.add(r.num);
+				}
+				return { rows: built, maxPicks: maxPicks, postCount: countedPosts.size };
+			}
+			function renderTally(rawRows, asTsv) {
+				const weights = getWeights();
+				const built = buildRowsFromPostList(rawRows);
+				const rows = built.rows;
+				const maxPicks = built.maxPicks;
+				const postCount = built.postCount;
+				if (!rows.length) {
+					setStatus('No vote lines found in selected posts.');
+					return;
+				}
+				const allCandidateNames = [];
+				const catMap = new Map();
+				for (let r = 0; r < rows.length; r++) {
+					const item = rows[r];
+					const row = item.cells;
+					const cat = row[2] || 'General';
+					if (!catMap.has(cat)) catMap.set(cat, new Map());
+					const uMap = catMap.get(cat);
+					for (let s = 0; s < item.picks.length; s++) {
+						const u = item.picks[s];
+						if (!u) continue;
+						allCandidateNames.push(u);
+						const w = item.pickWeights ? item.pickWeights[s] : slotWeight(weights, s);
+						if (!uMap.has(u)) uMap.set(u, { pts: 0, votes: 0, wList: [] });
+						const rec = uMap.get(u);
+						rec.pts += w;
+						rec.votes += 1;
+						rec.wList.push(w);
+					}
+				}
+				const simSet = findSimilarNames(allCandidateNames);
+				const bbBlocks = [];
+				const tsvBlocks = [];
+				const topHeader = ['Category', 'Rank', 'Candidate', 'Weighted Points', 'Total Votes', 'Points Breakdown'].map(escTsv).join('\t');
+				catMap.forEach(function (uMap, cat) {
+					const sorted = Array.from(uMap.entries()).sort(function (a, b) {
+						if (b[1].pts !== a[1].pts) return b[1].pts - a[1].pts;
+						return b[1].votes - a[1].votes;
+					});
+					const bLines = ['[B]' + cat + '[/B]'];
+					const tLines = [];
+					sorted.forEach(function (pair, idx) {
+						const u = pair[0];
+						const d = pair[1];
+						const ptsStr = '[' + d.wList.slice().sort(function (a, b) { return b - a; }).join(' + ') + ']';
+						const dispName = formatBoldName(u, simSet);
+						bLines.push((idx + 1) + '. ' + dispName + ' - ' + d.pts + ' pts (' + d.votes + ' votes) ' + ptsStr);
+						tLines.push([cat, '#' + (idx + 1), dispName, d.pts, d.votes, ptsStr].map(escTsv).join('\t'));
+					});
+					bbBlocks.push(bLines.join('\n'));
+					tsvBlocks.push(tLines.join('\n'));
+				});
+				const summary = bbBlocks.join('\n\n').trim();
+				const outBox = document.getElementById('smg-vt-out');
+				outBox.style.display = 'block';
+				outBox.textContent = summary;
+				if (asTsv) {
+					const catFirst = new Map();
+					rows.forEach(function (item, idx) {
+						const k = String(item.cells[2] || '').toLowerCase().trim();
+						if (!catFirst.has(k)) catFirst.set(k, idx);
+					});
+					const sortedVotes = rows.slice().sort(function (a, b) {
+						const ka = String(a.cells[2] || '').toLowerCase().trim();
+						const kb = String(b.cells[2] || '').toLowerCase().trim();
+						if (ka === kb) return 0;
+						return (catFirst.get(ka) || 0) - (catFirst.get(kb) || 0);
+					});
+					const voteHeaders = [];
+					const weightRow = [];
+					for (let s = 0; s < maxPicks; s++) {
+						voteHeaders.push('Vote ' + (s + 1));
+						weightRow.push(String(slotWeight(weights, s)));
+					}
+					const rawVotesBlock = [['Post #', 'Voter', 'Category'].concat(voteHeaders, ['Self Vote Points']).map(escTsv).join('\t'), ['Weights', '', ''].concat(weightRow, ['Self Vote']).map(escTsv).join('\t')];
+					for (let r = 0; r < sortedVotes.length; r++) {
+						const item = sortedVotes[r];
+						const vr = item.cells.slice(0, 3);
+						for (let s = 0; s < maxPicks; s++) {
+							const pk = item.picks[s] || '';
+							vr.push(pk ? formatBoldName(pk, simSet) : '');
+						}
+						let svPts = 0;
+						for (let s = 0; s < item.picks.length; s++) {
+							if (item.svFlags && item.svFlags[s]) {
+								svPts += (item.pickWeights ? item.pickWeights[s] : slotWeight(weights, s));
+							}
+						}
+						vr.push(svPts);
+						rawVotesBlock.push(vr.map(escTsv).join('\t'));
+					}
+					const sections = [];
+					if (isRandomTandem()) {
+						sections.push(buildTandemVoterMatrixTsv(rows, simSet));
+						sections.push(topHeader + '\n' + tsvBlocks.join('\n\n'));
+						sections.push(rawVotesBlock.join('\n'));
+					} else if (isNormalSlate()) {
+						sections.push(topHeader + '\n' + tsvBlocks.join('\n\n'));
+						sections.push(buildNormalVoterMatrixTsv(rows, simSet));
+						sections.push(rawVotesBlock.join('\n'));
+					} else {
+						sections.push(topHeader + '\n' + tsvBlocks.join('\n\n'));
+						sections.push(rawVotesBlock.join('\n'));
+					}
+					copyRichTsv(sections.join('\n\n\n'), simSet, 'Copied TSV' + (isRandomTandem() ? ' (Random Tandem matrix on top + 2 blank rows between sections)' : (isNormalSlate() ? ' (Normal Slate matrix between summary & breakdown + 2 blank rows)' : ' (top headers + 1 break between categories + [B] similar names)')) + '.');
+				} else {
+					copyText(summary, 'Tallied & copied ' + catMap.size + ' categories from ' + postCount + ' post(s).');
+				}
+			}
+			function runTally(asTsv) {
+				const raw = (postsInp.value || '').trim();
+				const tokens = raw.split(/[\s,]+/).map(function (s) {
+					return s.replace(/^#/, '').trim().toLowerCase();
+				}).filter(Boolean);
+				if (loadedSnapshot) {
+					const collected = [];
+					for (let i = 0; i < tokens.length; i++) {
+						const tok = tokens[i];
+						if (loadedSnapshot.has(tok)) {
+							const rows = loadedSnapshot.get(tok);
+							for (let r = 0; r < rows.length; r++) collected.push(rows[r]);
+						} else {
+							const domMatch = extractRowsFromDocs([document], new Set([tok]));
+							if (domMatch.postRowsMap.has(tok)) {
+								const rows = domMatch.postRowsMap.get(tok);
+								loadedSnapshot.set(tok, rows);
+								for (let r = 0; r < rows.length; r++) collected.push(rows[r]);
+							}
+						}
+					}
+					renderTally(collected, asTsv);
+					return;
+				}
+				if (tokens.length === 0) {
+					const curRes = extractRowsFromDocs([document], null);
+					renderTally(curRes.rawRows, asTsv);
+					return;
+				}
+				const wanted = new Set(tokens);
+				const neededPages = [];
+				const pageSet = new Set();
+				for (let i = 0; i < tokens.length; i++) {
+					const n = parseInt(tokens[i], 10);
+					if (Number.isInteger(n) && n >= 1) {
+						const pg = Math.ceil(n / 25);
+						if (!pageSet.has(pg)) {
+							pageSet.add(pg);
+							neededPages.push(pg);
+						}
+					}
+				}
+				const canonEl = document.querySelector('link[rel="canonical"]');
+				const canon = ((canonEl ? canonEl.getAttribute('href') : location.href) || location.href).split('#')[0].replace(/\/page-\d+\/?$/i, '').replace(/\/+$/, '');
+				const curMatch = location.pathname.match(/\/page-(\d+)\/?$/i);
+				const curPage = curMatch ? parseInt(curMatch[1], 10) : 1;
+				if (!neededPages.length) {
+					const domRes = extractRowsFromDocs([document], wanted);
+					renderTally(domRes.rawRows, asTsv);
+					return;
+				}
+				setStatus('Fetching page(s): ' + neededPages.join(', ') + '...');
+				const docs = [];
+				let idx = 0;
+				function fetchNext() {
+					if (idx >= neededPages.length) {
+						const res = extractRowsFromDocs(docs, wanted);
+						renderTally(res.rawRows, asTsv);
+						return;
+					}
+					const p = neededPages[idx++];
+					if (p === curPage) {
+						docs.push(document);
+						fetchNext();
+						return;
+					}
+					const pageUrl = p === 1 ? (canon + '/') : (canon + '/page-' + p);
+					fetch(pageUrl, { credentials: 'include' }).then(function (res) {
+						if (!res.ok) throw new Error('HTTP ' + res.status);
+						return res.text();
+					}).then(function (h) {
+						docs.push(new DOMParser().parseFromString(h, 'text/html'));
+						setTimeout(fetchNext, 150);
+					}).catch(function (err) {
+						setStatus('Page ' + p + ' error: ' + err.message);
+						setTimeout(fetchNext, 120);
+					});
+				}
+				fetchNext();
+			}
+			document.getElementById('smg-vt-go').onclick = function () { runTally(false); };
+			document.getElementById('smg-vt-tsv').onclick = function () { runTally(true); };
+			postsInp.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter') runTally(false);
+			});
+
+			if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
+		}
+
+		window.__smgVtOpen = openVoteCounter;
+		window.__smgVtClose = closeVoteCounter;
+		window.__smgVtToggle = function () {
+			if (document.getElementById(ID)) {
+				closeVoteCounter();
+			} else {
+				openVoteCounter();
+			}
+		};
+	};
+    const initModsDex = () => {
 		if (window.__smgDmInitialized) return;
 		window.__smgDmInitialized = true;
 
@@ -1121,14 +3220,15 @@
 			}, true);
 		}
 	};
-
-	const initModLoader = async () => {
+    const initModLoader = async () => {
 		if (!window._thmVanillaDex && window.BattlePokedex) {
 			window._thmVanillaDex = Object.assign({}, window.BattlePokedex);
 		}
 		const vanillaDex = window._thmVanillaDex || {};
 		setupCustomAvatars();
 		initModsDex();
+		initSlateCompiler();
+		initVoteCounter();
 		let customMods = (await idbGet('custom_mods_v1')) || [];
 		let dh2Mods = await fetchDh2ModList(false);
 
@@ -1136,7 +3236,7 @@
 			window._thmCheckedSet = new Set();
 		}
 		const checkedSet = window._thmCheckedSet;
-		let activeView = 'home'; // 'home' | 'client'
+		let activeView = 'home'; // 'home' | 'client' | 'smogon'
 
 		const loadMods = async (mods, forceFetch = false) => {
 			let cache = (!forceFetch && await idbGet('multi_mods_v2')) || {};
@@ -2261,7 +4361,9 @@
 			const pill = document.getElementById('thmHeaderPetMods');
 			const box = document.getElementById('thmOverlayBox');
 			const dex = document.getElementById('smg-dm-box');
-			const isOn = (box && box.style.display !== 'none') || !!dex;
+			const sc = document.getElementById('smg-sc-box');
+			const vt = document.getElementById('smg-vt-box');
+			const isOn = (box && box.style.display !== 'none') || !!dex || !!sc || !!vt;
 			if (!pill) return;
 			pill.dataset.active = isOn ? '1' : '0';
 			const switchTrack = pill.querySelector('.thmSwTrack');
@@ -2283,13 +4385,17 @@
 			activeView = view;
 			const homeEl = document.getElementById('thmHomeView');
 			const clientEl = document.getElementById('thmClientView');
+			const smogonEl = document.getElementById('thmSmogonView');
 			const backBtn = document.getElementById('thmBackHomeBtn');
 			const titleEl = document.getElementById('thmOverlayTitle');
 			if (homeEl) homeEl.style.display = view === 'home' ? 'grid' : 'none';
 			if (clientEl) clientEl.style.display = view === 'client' ? 'block' : 'none';
-			if (backBtn) backBtn.style.display = view === 'client' ? 'inline-block' : 'none';
+			if (smogonEl) smogonEl.style.display = view === 'smogon' ? 'grid' : 'none';
+			if (backBtn) backBtn.style.display = (view === 'client' || view === 'smogon') ? 'inline-block' : 'none';
 			if (titleEl) {
-				titleEl.textContent = view === 'client' ? 'Custom Client Support' : 'Pet Mods Central';
+				if (view === 'client') titleEl.textContent = 'Custom Client Support';
+				else if (view === 'smogon') titleEl.textContent = 'Smogon Section';
+				else titleEl.textContent = 'Pet Mods Central';
 			}
 			if (view === 'client') {
 				renderCheckboxes();
@@ -2314,6 +4420,11 @@
 					<div id="thmHomeView" style="display:grid;gap:8px;">
 						<button id="thmOpenClientBtn" type="button" style="width:100%;background:#223347;color:#cfe7ff;border:1px solid #537399;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Custom Client Support</button>
 						<button id="thmOpenDexBtn" type="button" style="width:100%;background:#2b303a;color:#e6b85c;border:1px solid #665c3b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Pet Mods Dex</button>
+						<button id="thmOpenSmogonBtn" type="button" style="width:100%;background:#23332a;color:#9ff2b5;border:1px solid #4e7d62;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Smogon Section</button>
+					</div>
+					<div id="thmSmogonView" style="display:none;gap:8px;">
+						<button id="thmOpenSlateCompilerBtn" type="button" style="width:100%;background:#1f3b2c;color:#9ff2b5;border:1px solid #6fcf8b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Slate Subs Compiler</button>
+						<button id="thmOpenVotesCalcBtn" type="button" style="width:100%;background:#223247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Votes Calculator</button>
 					</div>
 					<div id="thmClientView" style="display:none;">
 						<div id="thmModChecks" style="margin-bottom:10px;"></div>
@@ -2346,6 +4457,27 @@
 						window.__smgDmOpen();
 					} else if (typeof window.__smgDmToggle === 'function' && !document.getElementById('smg-dm-box')) {
 						window.__smgDmToggle();
+					}
+					syncMainToggleState();
+				};
+				document.getElementById('thmOpenSmogonBtn').onclick = () => {
+					applyOverlayView('smogon');
+				};
+				document.getElementById('thmOpenSlateCompilerBtn').onclick = () => {
+					box.style.display = 'none';
+					if (typeof window.__smgScOpen === 'function') {
+						window.__smgScOpen();
+					} else if (typeof window.__smgScToggle === 'function' && !document.getElementById('smg-sc-box')) {
+						window.__smgScToggle();
+					}
+					syncMainToggleState();
+				};
+				document.getElementById('thmOpenVotesCalcBtn').onclick = () => {
+					box.style.display = 'none';
+					if (typeof window.__smgVtOpen === 'function') {
+						window.__smgVtOpen();
+					} else if (typeof window.__smgVtToggle === 'function' && !document.getElementById('smg-vt-box')) {
+						window.__smgVtToggle();
 					}
 					syncMainToggleState();
 				};
@@ -2413,8 +4545,12 @@
 		const toggleOverlayWithoutRefresh = () => {
 			const box = document.getElementById('thmOverlayBox');
 			const dex = document.getElementById('smg-dm-box');
-			if (dex) {
-				if (typeof window.__smgDmToggle === 'function') window.__smgDmToggle();
+			const sc = document.getElementById('smg-sc-box');
+			const vt = document.getElementById('smg-vt-box');
+			if (dex || sc || vt) {
+				if (dex && typeof window.__smgDmToggle === 'function') window.__smgDmToggle();
+				if (sc && typeof window.__smgScClose === 'function') window.__smgScClose();
+				if (vt && typeof window.__smgVtClose === 'function') window.__smgVtClose();
 				if (box) box.style.display = 'none';
 			} else if (box && box.style.display !== 'none') {
 				box.style.display = 'none';
