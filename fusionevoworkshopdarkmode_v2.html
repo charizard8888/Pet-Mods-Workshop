@@ -20,99 +20,9 @@
   window.abilitiesdata = {};
   window.movesdata = {};
   window.itemsdata = {};
-  window.typechartdata = {};
   window.formatsdata = {};
-  window.aliasesdata = {};
   window.learnsetsdata = {};
-
-  function stripCommentsOutsideStrings(src) {
-    var out = '';
-    var inStr = false;
-    var quote = '';
-    var escaped = false;
-    for (var i = 0; i < src.length; i++) {
-      var ch = src[i];
-      var next = src[i + 1];
-      if (inStr) {
-        out += ch;
-        if (escaped) {
-          escaped = false;
-        } else if (ch === '\\') {
-          escaped = true;
-        } else if (ch === quote) {
-          inStr = false;
-        }
-      } else {
-        if (ch === '"' || ch === "'" || ch === '`') {
-          inStr = true;
-          quote = ch;
-          out += ch;
-        } else if (ch === '/' && next === '/') {
-          while (i < src.length && src[i] !== '\n') i++;
-          out += '\n';
-        } else if (ch === '/' && next === '*') {
-          i += 2;
-          while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++;
-          i++;
-        } else {
-          out += ch;
-        }
-      }
-    }
-    return out;
-  }
-
-  function extractBalancedObject(src, startBraceIdx) {
-    var depth = 0;
-    var inStr = false;
-    var quote = '';
-    var escaped = false;
-    for (var i = startBraceIdx; i < src.length; i++) {
-      var ch = src[i];
-      if (inStr) {
-        if (escaped) {
-          escaped = false;
-        } else if (ch === '\\') {
-          escaped = true;
-        } else if (ch === quote) {
-          inStr = false;
-        }
-      } else {
-        if (ch === '"' || ch === "'" || ch === '`') {
-          inStr = true;
-          quote = ch;
-        } else if (ch === '{') {
-          depth++;
-        } else if (ch === '}') {
-          depth--;
-          if (depth === 0) {
-            return src.slice(startBraceIdx, i + 1);
-          }
-        }
-      }
-    }
-    return null;
-  }
-
-  function parseShowdownTsExport(tsCode, exportName) {
-    if (!tsCode) return {};
-    var cleaned = stripCommentsOutsideStrings(tsCode);
-    var re = new RegExp('export\\s+(?:const|let|var)\\s+' + exportName + '\\b');
-    var match = re.exec(cleaned);
-    if (!match) return {};
-    var eqIdx = cleaned.indexOf('=', match.index + match[0].length);
-    if (eqIdx === -1) return {};
-    var braceIdx = cleaned.indexOf('{', eqIdx);
-    if (braceIdx === -1) return {};
-    var literal = extractBalancedObject(cleaned, braceIdx);
-    if (!literal) return {};
-    try {
-      return (new Function('return (' + literal + ');'))();
-    } catch (e) {
-      console.error('Failed to evaluate ' + exportName, e);
-      return {};
-    }
-  }
+  window.inheritedlearnsetsdata = {};
 
   function populateDataControls() {
     var mons = Object.values(window.pokedexdata || {})
@@ -142,27 +52,26 @@
     }
   }
 
-  window.psDataReady = (function loadSmogonDataFiles() {
-    var baseUrl = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/';
+  window.psDataReady = (function loadVanillaJsonDataFiles() {
+    var baseUrl = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data/';
     var sources = [
-      { file: 'pokedex.ts', exportName: 'Pokedex', prop: 'pokedexdata' },
-      { file: 'abilities.ts', exportName: 'Abilities', prop: 'abilitiesdata' },
-      { file: 'moves.ts', exportName: 'Moves', prop: 'movesdata' },
-      { file: 'items.ts', exportName: 'Items', prop: 'itemsdata' },
-      { file: 'typechart.ts', exportName: 'TypeChart', prop: 'typechartdata' },
-      { file: 'formats-data.ts', exportName: 'FormatsData', prop: 'formatsdata' },
-      { file: 'aliases.ts', exportName: 'Aliases', prop: 'aliasesdata' },
-      { file: 'learnsets.ts', exportName: 'Learnsets', prop: 'learnsetsdata' }
+      { file: 'pokedex-main.json', prop: 'pokedexdata' },
+      { file: 'abilities-main.json', prop: 'abilitiesdata' },
+      { file: 'moves-main.json', prop: 'movesdata' },
+      { file: 'items-main.json', prop: 'itemsdata' },
+      { file: 'formats-data-main.json', prop: 'formatsdata' },
+      { file: 'learnsets-main.json', prop: 'learnsetsdata' },
+      { file: 'inherited-learnsets-main.json', prop: 'inheritedlearnsetsdata' }
     ];
 
     return Promise.all(sources.map(function (s) {
       return fetch(baseUrl + s.file)
         .then(function (resp) {
           if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for ' + s.file);
-          return resp.text();
+          return resp.json();
         })
-        .then(function (text) {
-          window[s.prop] = parseShowdownTsExport(text, s.exportName);
+        .then(function (jsonData) {
+          window[s.prop] = jsonData && typeof jsonData === 'object' ? jsonData : {};
         })
         .catch(function (err) {
           console.error('Error loading ' + s.file + ':', err);
@@ -323,15 +232,19 @@ border: none;
 cursor: pointer;
 }
 
+#fusionstats {
+  cursor: help;
+}
+
 /* Hover Tooltip */
 #fe-tooltip {
   display: none;
   position: fixed;
-  max-width: 300px;
+  max-width: 320px;
   padding: 7px 10px;
   background-color: #101518;
   color: #e6ece0;
-  border: 1px solid #1abc9c;
+  border: 1px solid #355e4e;
   border-radius: 4px;
   font-size: 12px;
   line-height: 1.35;
@@ -342,8 +255,12 @@ cursor: pointer;
 
 #fe-tooltip .fe-tt-title {
   font-weight: bold;
-  color: #1abc9c;
+  color: #8cc4ab;
   margin-bottom: 3px;
+}
+
+#fe-tooltip .fe-tt-row {
+  margin-top: 3px;
 }
 
 /* Showdown Mini Icon Sheet */
@@ -373,13 +290,14 @@ cursor: pointer;
   position: absolute;
   top: 100%;
   left: 0;
-  width: 230px;
-  max-height: 240px;
+  width: 134px;
+  max-height: 230px;
   overflow-y: auto;
+  overflow-x: hidden;
   background-color: #161b1f;
-  border: 1px solid #1abc9c;
+  border: 1px solid #355e4e;
   z-index: 9999;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
 .mon-search-menu.open {
@@ -389,19 +307,23 @@ cursor: pointer;
 .mon-search-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 6px;
+  gap: 5px;
+  padding: 2px 5px;
   font-size: 13px;
   color: #d1d6c9;
   cursor: pointer;
   border-bottom: 1px solid rgba(209, 214, 201, 0.1);
+  white-space: nowrap;
+}
+
+.mon-search-item.compact-text {
+  font-size: 11px;
 }
 
 .mon-search-item:hover,
 .mon-search-item.active {
-  background-color: #1abc9c;
-  color: #0b0e10;
-  font-weight: bold;
+  background-color: #244236;
+  color: #e3eee8;
 }
 
 /* Grouped Clickable Moves Picker */
@@ -433,7 +355,7 @@ cursor: pointer;
 
 .moves-mon-label {
   font-weight: bold;
-  color: #1abc9c;
+  color: #8cc4ab;
   margin-right: 4px;
 }
 
@@ -450,16 +372,16 @@ cursor: pointer;
 }
 
 .move-chip:hover {
-  background: #1abc9c;
-  color: #0b0e10;
-  border-color: #1abc9c;
+  background: #244236;
+  color: #e3eee8;
+  border-color: #4a7c67;
 }
 
 .mega-choice-box {
   display: inline-block;
   margin-top: 3px;
   background: #14191d;
-  border: 1px solid #1abc9c;
+  border: 1px solid #355e4e;
   padding: 2px 4px;
 }
 
@@ -474,8 +396,8 @@ cursor: pointer;
 }
 
 .mega-choice-btn:hover {
-  background: #1abc9c;
-  color: #0b0e10;
+  background: #244236;
+  color: #e3eee8;
   box-shadow: none;
 }
 
@@ -534,280 +456,6 @@ datalist option:focus {
 
 /* Misc visuals
 ----------------------------------*/
-
-/* Overlays */
-.ui-widget-overlay {
-	position: fixed;
-	top: 0;
-	left: 0;
-
-}
-.ui-accordion .ui-accordion-header {
-	display: block;
-	cursor: pointer;
-	position: relative;
-	margin: 2px 0 0 0;
-	padding: .5em .5em .5em .7em;
-	font-size: 100%;
-}
-.ui-accordion .ui-accordion-content {
-	padding: 1em 2.2em;
-	border-top: 0;
-	overflow: auto;
-}
-.ui-autocomplete {
-	position: absolute;
-	top: 0;
-	left: 0;
-	cursor: default;
-}
-.ui-menu {
-	list-style: none;
-	padding: 0;
-	margin: 0;
-	display: block;
-	outline: 0;
-}
-.ui-menu .ui-menu {
-	position: absolute;
-}
-.ui-menu .ui-menu-item {
-	margin: 0;
-	cursor: pointer;
-	/* support: IE10, see #8844 */
-	list-style-image: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
-}
-.ui-menu .ui-menu-item-wrapper {
-	position: relative;
-	padding: 3px 1em 3px .4em;
-}
-.ui-menu .ui-menu-divider {
-	margin: 5px 0;
-	height: 0;
-	font-size: 0;
-	line-height: 0;
-	border-width: 1px 0 0 0;
-}
-.ui-menu .ui-state-focus,
-.ui-menu .ui-state-active {
-	margin: -1px;
-}
-
-
-.ui-tooltip {
-	padding: 8px;
-	position: absolute;
-	z-index: 9999;
-	max-width: 20px;
-}
-body .ui-tooltip {
-	border-width: 2px;
-}
-/* Component containers
-----------------------------------*/
-.ui-widget {
-	font-family: Arial,Helvetica,sans-serif;
-
-}
-.ui-widget .ui-widget {
-
-}
-.ui-widget input,
-.ui-widget select,
-.ui-widget textarea,
-.ui-widget button {
-	font-family: Arial,Helvetica,sans-serif;
-
-}
-.ui-widget.ui-widget-content {
-	border: 1px solid #c5c5c5;
-}
-.ui-widget-content {
-	border: 1px solid #dddddd;
-	background: black;
-	color: #d1d6c9;
-}
-.ui-widget-content a {
-	color: #d1d6c9;
-}
-.ui-widget-header {
-	border: 1px solid #dddddd;
-	background: black;
-	color: #d1d6c9;
-	font-weight: bold;
-}
-.ui-widget-header a {
-	color: #d1d6c9;
-}
-
-/* Interaction states
-----------------------------------*/
-.ui-state-default,
-.ui-widget-content .ui-state-default,
-.ui-widget-header .ui-state-default,
-.ui-button,
-
-/* We use html here because we need a greater specificity to make sure disabled
-works properly when clicked or hovered */
-html .ui-button.ui-state-disabled:hover,
-html .ui-button.ui-state-disabled:active {
-	border: 1px solid #c5c5c5;
-	background: #f6f6f6;
-	font-weight: normal;
-	color: #161a17;
-}
-.ui-state-default a,
-.ui-state-default a:link,
-.ui-state-default a:visited,
-a.ui-button,
-a:link.ui-button,
-a:visited.ui-button,
-.ui-button {
-	color: #161a17;
-	text-decoration: none;
-}
-.ui-state-hover,
-.ui-widget-content .ui-state-hover,
-.ui-widget-header .ui-state-hover,
-.ui-state-focus,
-.ui-widget-content .ui-state-focus,
-.ui-widget-header .ui-state-focus,
-.ui-button:hover,
-.ui-button:focus {
-	border: 4px solid black;
-	background: #161a17;
-	font-weight: normal;
-	color: #161a17;
-}
-.ui-state-hover a,
-.ui-state-hover a:hover,
-.ui-state-hover a:link,
-.ui-state-hover a:visited,
-.ui-state-focus a,
-.ui-state-focus a:hover,
-.ui-state-focus a:link,
-.ui-state-focus a:visited,
-a.ui-button:hover,
-a.ui-button:focus {
-	color: #2b2b2b;
-	text-decoration: none;
-}
-
-.ui-visual-focus {
-	box-shadow: 0 0 3px 1px rgb(94, 158, 214);
-}
-.ui-state-active,
-.ui-widget-content .ui-state-active,
-.ui-widget-header .ui-state-active,
-a.ui-button:active,
-.ui-button:active,
-.ui-button.ui-state-active:hover {
-	border: 1px solid #2b2b2b;
-	background: #2b2b2b;
-	font-weight: normal;
-	color: #ffffff;
-}
-.ui-icon-background,
-.ui-state-active .ui-icon-background {
-	border: #003eff;
-	background-color: black;
-}
-.ui-state-active a,
-.ui-state-active a:link,
-.ui-state-active a:visited {
-	color: #ffffff;
-	text-decoration: none;
-}
-
-/* Interaction Cues
-----------------------------------*/
-.ui-state-highlight,
-.ui-widget-content .ui-state-highlight,
-.ui-widget-header .ui-state-highlight {
-	border: 1px solid #dad55e;
-	background: #fffa90;
-	color: #777620;
-}
-.ui-state-checked {
-	border: 1px solid #dad55e;
-	background: black;
-}
-.ui-state-highlight a,
-.ui-widget-content .ui-state-highlight a,
-.ui-widget-header .ui-state-highlight a {
-	color: #777620;
-}
-.ui-state-error,
-.ui-widget-content .ui-state-error,
-.ui-widget-header .ui-state-error {
-	border: 1px solid #f1a899;
-	background: #fddfdf;
-	color: #5f3f3f;
-}
-.ui-state-error a,
-.ui-widget-content .ui-state-error a,
-.ui-widget-header .ui-state-error a {
-	color: #5f3f3f;
-}
-.ui-state-error-text,
-.ui-widget-content .ui-state-error-text,
-.ui-widget-header .ui-state-error-text {
-	color: #5f3f3f;
-}
-.ui-priority-primary,
-.ui-widget-content .ui-priority-primary,
-.ui-widget-header .ui-priority-primary {
-	font-weight: bold;
-}
-.ui-priority-secondary,
-.ui-widget-content .ui-priority-secondary,
-.ui-widget-header .ui-priority-secondary {
-	opacity: .7;
-	-ms-filter: "alpha(opacity=70)"; /* support: IE8 */
-	font-weight: normal;
-}
-.ui-state-disabled,
-.ui-widget-content .ui-state-disabled,
-.ui-widget-header .ui-state-disabled {
-	opacity: .35;
-	-ms-filter: "alpha(opacity=35)"; /* support: IE8 */
-	background-image: none;
-}
-.ui-state-disabled .ui-icon {
-	-ms-filter: "alpha(opacity=35)"; /* support: IE8 - See #6059 */
-}
-
-
-
-
-/* Misc visuals
-----------------------------------*/
-
-/* Corner radius */
-.ui-corner-all,
-.ui-corner-top,
-.ui-corner-left,
-.ui-corner-tl {
-	border-top-left-radius: 3px;
-}
-.ui-corner-all,
-.ui-corner-top,
-.ui-corner-right,
-.ui-corner-tr {
-	border-top-right-radius: 3px;
-}
-.ui-corner-all,
-.ui-corner-bottom,
-.ui-corner-left,
-.ui-corner-bl {
-	border-bottom-left-radius: 3px;
-}
-.ui-corner-all,
-.ui-corner-bottom,
-.ui-corner-right,
-.ui-corner-br {
-	border-bottom-right-radius: 3px;
-}
 
 /* Overlays */
 .ui-widget-overlay {
@@ -871,7 +519,6 @@ a.ui-button:active,
 </style>
 
 </head>
-
 <body> <! –– HTML Start ––>
 <div id="fe-tooltip"></div>
 <center><a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/" target="_blank"><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/></a><br>
@@ -1084,28 +731,27 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <table>
 <tr>
 <td>252+ Atk <span id="fname1"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ Def Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="phycalc"></span></td>
+<td><span id="phycalc" onInput="post()"></span></td>
 </tr>
 <tr>
 <td>252+ SpA <span id="fname2"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ SpD Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="specialcalc"></span></td>
+<td><span id="specialcalc" onInput="post()"></span></td>
 </tr>
 
 <tr>
 <td>252+ Atk (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ Def <span id="fname3"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="defcalc"></span></td>
+<td><span id="defcalc" onInput="post()"></span></td>
 </tr>
 
 <tr>
 <td>252+ SpA (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ SpD <span id="fname4"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="spdcalc"></span></td>
+<td><span id="spdcalc" onInput="post()"></span></td>
 </tr>
 </table>
 <br><br>
 </iframe>
 
 <datalist id="allabilities"></datalist>
-
 </body>
 <script> // SCRIPT START JS START JAVASCRIPT START
 window._topMatch1 = '';
@@ -1177,7 +823,72 @@ window.pk2t2 = '';
 window._lastMon1 = '';
 window._lastMon2 = '';
 
-// Clean Hover Tooltip for Abilities
+// Type Effectiveness Chart (Standard Pokémon types)
+var TYPE_CHART_DEFENSE = {
+  Normal: { Fighting: 2, Ghost: 0 },
+  Fire: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5, Grass: 0.5, Ice: 0.5, Bug: 0.5, Steel: 0.5, Fairy: 0.5 },
+  Water: { Electric: 2, Grass: 2, Fire: 0.5, Water: 0.5, Ice: 0.5, Steel: 0.5 },
+  Electric: { Ground: 2, Electric: 0.5, Flying: 0.5, Steel: 0.5 },
+  Grass: { Fire: 2, Ice: 2, Poison: 2, Flying: 2, Bug: 2, Water: 0.5, Electric: 0.5, Grass: 0.5, Ground: 0.5 },
+  Ice: { Fire: 2, Fighting: 2, Rock: 2, Steel: 2, Ice: 0.5 },
+  Fighting: { Flying: 2, Psychic: 2, Fairy: 2, Bug: 0.5, Rock: 0.5, Dark: 0.5 },
+  Poison: { Ground: 2, Psychic: 2, Grass: 0.5, Fighting: 0.5, Poison: 0.5, Bug: 0.5, Fairy: 0.5 },
+  Ground: { Water: 2, Grass: 2, Ice: 2, Poison: 0.5, Rock: 0.5, Electric: 0 },
+  Flying: { Electric: 2, Ice: 2, Rock: 2, Grass: 0.5, Fighting: 0.5, Bug: 0.5, Ground: 0 },
+  Psychic: { Bug: 2, Ghost: 2, Dark: 2, Fighting: 0.5, Psychic: 0.5 },
+  Bug: { Fire: 2, Flying: 2, Rock: 2, Grass: 0.5, Fighting: 0.5, Ground: 0.5 },
+  Rock: { Water: 2, Grass: 2, Fighting: 2, Ground: 2, Steel: 2, Normal: 0.5, Fire: 0.5, Poison: 0.5, Flying: 0.5 },
+  Ghost: { Ghost: 2, Dark: 2, Poison: 0.5, Bug: 0.5, Normal: 0, Fighting: 0 },
+  Dragon: { Ice: 2, Dragon: 2, Fairy: 2, Fire: 0.5, Water: 0.5, Electric: 0.5, Grass: 0.5 },
+  Dark: { Fighting: 2, Bug: 2, Fairy: 2, Ghost: 0.5, Dark: 0.5, Psychic: 0 },
+  Steel: { Fire: 2, Fighting: 2, Ground: 2, Normal: 0.5, Grass: 0.5, Ice: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 0.5, Dragon: 0.5, Steel: 0.5, Fairy: 0.5, Poison: 0 },
+  Fairy: { Poison: 2, Steel: 2, Fighting: 0.5, Bug: 0.5, Dark: 0.5, Dragon: 0 }
+};
+
+var ALL_ATTACK_TYPES = [
+  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
+  'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
+  'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
+];
+
+function computeFusionMatchupsHtml(t1Raw, t2Raw, fusionLabel) {
+  var types = [];
+  if (t1Raw && t1Raw.trim()) types.push(t1Raw.trim());
+  if (t2Raw && t2Raw.trim() && t2Raw.trim().toLowerCase() !== String(t1Raw || '').trim().toLowerCase()) {
+    types.push(t2Raw.trim());
+  }
+  if (!types.length) {
+    return '<div class="fe-tt-title">' + (fusionLabel || 'Fusion') + ' Matchups</div><div>No types selected yet.</div>';
+  }
+
+  var weak4x = [], weak2x = [], res05x = [], res025x = [], imm = [];
+  ALL_ATTACK_TYPES.forEach(function (atkType) {
+    var mult = 1;
+    types.forEach(function (defType) {
+      var capDef = defType.charAt(0).toUpperCase() + defType.slice(1).toLowerCase();
+      var chart = TYPE_CHART_DEFENSE[capDef];
+      if (chart && chart[atkType] !== undefined) {
+        mult *= chart[atkType];
+      }
+    });
+    if (mult === 0) imm.push(atkType);
+    else if (mult > 2) weak4x.push(atkType);
+    else if (mult > 1) weak2x.push(atkType);
+    else if (mult < 0.5) res025x.push(atkType);
+    else if (mult < 1) res05x.push(atkType);
+  });
+
+  var weakList = weak2x.map(function (t) { return t + ' (2x)'; }).concat(weak4x.map(function (t) { return t + ' (4x)'; }));
+  var resList = res05x.map(function (t) { return t + ' (0.5x)'; }).concat(res025x.map(function (t) { return t + ' (0.25x)'; }));
+
+  var html = '<div class="fe-tt-title">' + (fusionLabel || types.join('/')) + ' (' + types.join('/') + ')</div>';
+  html += '<div class="fe-tt-row"><b>Weak:</b> ' + (weakList.length ? weakList.join(', ') : 'None') + '</div>';
+  html += '<div class="fe-tt-row"><b>Resist:</b> ' + (resList.length ? resList.join(', ') : 'None') + '</div>';
+  html += '<div class="fe-tt-row"><b>Immune:</b> ' + (imm.length ? imm.join(', ') : 'None') + '</div>';
+  return html;
+}
+
+// Clean Hover Tooltip for Abilities & Fusion Matchups
 function getAbilityDescText(abilityName) {
   var name = String(abilityName || '').trim();
   if (!name) return '';
@@ -1194,18 +905,23 @@ function getAbilityDescText(abilityName) {
   return 'Loading ability description...';
 }
 
+function showTooltipHtml(el, html) {
+  var tt = document.getElementById('fe-tooltip');
+  if (!tt || !html) return;
+  tt.innerHTML = html;
+  tt.style.display = 'block';
+  positionTooltip(el, tt);
+}
+
 function showAbilityTooltip(el, abilityName) {
   var name = String(abilityName || '').trim();
   if (!name) return;
-  var tt = document.getElementById('fe-tooltip');
-  if (!tt) return;
   var desc = getAbilityDescText(name);
-  tt.innerHTML = '<div class="fe-tt-title">' + name.replace(/</g, '&lt;') + '</div><div>' + desc.replace(/</g, '&lt;') + '</div>';
-  tt.style.display = 'block';
-  positionAbilityTooltip(el, tt);
+  var html = '<div class="fe-tt-title">' + name.replace(/</g, '&lt;') + '</div><div>' + desc.replace(/</g, '&lt;') + '</div>';
+  showTooltipHtml(el, html);
 }
 
-function positionAbilityTooltip(el, tt) {
+function positionTooltip(el, tt) {
   if (!tt || tt.style.display !== 'block' || !el) return;
   var rect = el.getBoundingClientRect();
   var left = Math.min(window.innerWidth - tt.offsetWidth - 10, Math.max(8, rect.left));
@@ -1229,9 +945,23 @@ $(document).on('mouseenter', ABILITY_HOVER_SELECTORS, function () {
 });
 $(document).on('mousemove', ABILITY_HOVER_SELECTORS, function () {
   var tt = document.getElementById('fe-tooltip');
-  positionAbilityTooltip(this, tt);
+  positionTooltip(this, tt);
 });
 $(document).on('mouseleave', ABILITY_HOVER_SELECTORS, function () {
+  hideAbilityTooltip();
+});
+
+$(document).on('mouseenter', '#fusionstats', function () {
+  var t1 = document.getElementById('type') ? document.getElementById('type').value : '';
+  var t2 = document.getElementById('type2') ? document.getElementById('type2').value : '';
+  var fname = document.getElementById('fusion') ? document.getElementById('fusion').value : '';
+  showTooltipHtml(this, computeFusionMatchupsHtml(t1, t2, fname));
+});
+$(document).on('mousemove', '#fusionstats', function () {
+  var tt = document.getElementById('fe-tooltip');
+  positionTooltip(this, tt);
+});
+$(document).on('mouseleave', '#fusionstats', function () {
   hideAbilityTooltip();
 });
 
@@ -1466,10 +1196,6 @@ function resolveMonRecord(queryName) {
   var lower = trimmed.toLowerCase();
   var id = toMonId(trimmed);
   if (window.pokedexdata[id]) return window.pokedexdata[id];
-  if (window.aliasesdata && window.aliasesdata[id]) {
-    var aliasId = toMonId(window.aliasesdata[id]);
-    if (window.pokedexdata[aliasId]) return window.pokedexdata[aliasId];
-  }
   return Object.values(window.pokedexdata).find(function (m) {
     return m && typeof m.name === 'string' && m.name.trim().toLowerCase() === lower;
   }) || null;
@@ -1512,19 +1238,26 @@ function getMegaFormesFor(monName) {
   });
 }
 
-// Learnset & Move Category Helpers
+// Learnset & Move Ordering Helpers (STAB viable -> viable -> less viable, no labels)
 function getMonMoveIds(monRec) {
   var out = [];
-  if (!monRec || !window.learnsetsdata) return out;
+  if (!monRec) return out;
+  var id = toMonId(monRec.name);
+  var inh = window.inheritedlearnsetsdata && window.inheritedlearnsetsdata[id];
+  if (Array.isArray(inh)) {
+    inh.forEach(function (mvId) {
+      if (out.indexOf(mvId) === -1) out.push(mvId);
+    });
+  }
   var visited = {};
   var cur = monRec;
   var steps = 0;
   while (cur && steps < 5) {
     steps++;
-    var id = toMonId(cur.name);
-    if (!id || visited[id]) break;
-    visited[id] = true;
-    var lsEntry = window.learnsetsdata[id];
+    var curId = toMonId(cur.name);
+    if (!curId || visited[curId]) break;
+    visited[curId] = true;
+    var lsEntry = window.learnsetsdata && window.learnsetsdata[curId];
     if (lsEntry && lsEntry.learnset && typeof lsEntry.learnset === 'object') {
       Object.keys(lsEntry.learnset).forEach(function (mvId) {
         if (out.indexOf(mvId) === -1) out.push(mvId);
@@ -1548,6 +1281,32 @@ function getMoveCategory(mvId) {
   return String(mv.category);
 }
 
+function isMoveViable(mvId, mvRec) {
+  if (!mvRec) return false;
+  if (mvRec.isZ || mvRec.isMax || mvRec.isNonstandard === 'Past' || mvRec.isNonstandard === 'CAP' || mvRec.isNonstandard === 'LGPE' || mvRec.isNonstandard === 'Unobtainable') {
+    return false;
+  }
+  if (mvRec.category === 'Status') {
+    return !mvRec.isNonstandard;
+  }
+  return (Number(mvRec.basePower) || 0) > 0;
+}
+
+function getMovePriorityRank(mvId, monTypes) {
+  var mvRec = window.movesdata && window.movesdata[mvId];
+  var viable = isMoveViable(mvId, mvRec);
+  var monTypeSet = {};
+  (monTypes || []).forEach(function (t) {
+    if (t) monTypeSet[String(t).toLowerCase()] = true;
+  });
+  var mvType = mvRec && mvRec.type ? String(mvRec.type).toLowerCase() : '';
+  var isStab = Boolean(mvType && monTypeSet[mvType]);
+
+  if (isStab && viable) return 0; // STAB viable
+  if (viable) return 1;          // viable
+  return 2;                      // less viable
+}
+
 function appendMoveToTarget(targetId, moveName) {
   var box = document.getElementById(targetId);
   if (!box) return;
@@ -1564,18 +1323,28 @@ function renderGroupedMovesForCategory(targetId, pickerId, categoryName, mon1Rec
   var picker = document.getElementById(pickerId);
   if (!picker) return;
 
+  var hasLearnsets = (window.learnsetsdata && Object.keys(window.learnsetsdata).length > 0) ||
+    (window.inheritedlearnsetsdata && Object.keys(window.inheritedlearnsetsdata).length > 0);
+
   var groups = [];
   [mon1Rec, mon2Rec].forEach(function (rec) {
     if (!rec || !rec.name) return;
-    var mvIds = getMonMoveIds(rec);
-    var filtered = mvIds
-      .filter(function (id) { return getMoveCategory(id) === categoryName; })
-      .map(formatMoveDisplayName);
-    filtered.sort(function (a, b) { return a.localeCompare(b); });
-    groups.push({ label: rec.name, moves: filtered });
+    var monTypes = Array.isArray(rec.types) ? rec.types : [];
+    var mvIds = getMonMoveIds(rec).filter(function (id) {
+      return getMoveCategory(id) === categoryName;
+    });
+
+    mvIds.sort(function (a, b) {
+      var rankDiff = getMovePriorityRank(a, monTypes) - getMovePriorityRank(b, monTypes);
+      if (rankDiff !== 0) return rankDiff;
+      return formatMoveDisplayName(a).localeCompare(formatMoveDisplayName(b));
+    });
+
+    var sortedNames = mvIds.map(formatMoveDisplayName);
+    groups.push({ label: rec.name, moves: sortedNames });
   });
 
-  if (!groups.length || !window.learnsetsdata || !Object.keys(window.learnsetsdata).length) {
+  if (!groups.length || !hasLearnsets) {
     picker.innerHTML = '<span style="opacity:0.65;">Select Pokémon to load ' + categoryName + ' moves</span>';
     return;
   }
@@ -1639,7 +1408,8 @@ function handleMonSearch(inputId, menuId, shouldOpen) {
     var safeAttr = name.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     var icon = getPokemonIconHtml(name, 'flex-shrink:0;');
     var activeCls = idx === 0 && q.length > 0 ? ' active' : '';
-    return '<div class="mon-search-item' + activeCls + '" onmousedown="event.preventDefault(); selectMonFromMenu(\'' + inputId + '\', \'' + menuId + '\', \'' + safeAttr + '\')">' + icon + '<span>' + name + '</span></div>';
+    var compactCls = name.length > 14 ? ' compact-text' : '';
+    return '<div class="mon-search-item' + activeCls + compactCls + '" onmousedown="event.preventDefault(); selectMonFromMenu(\'' + inputId + '\', \'' + menuId + '\', \'' + safeAttr + '\')">' + icon + '<span>' + name + '</span></div>';
   }).join('');
   menu.classList.add('open');
 }
