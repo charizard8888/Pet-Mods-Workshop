@@ -1,0 +1,1812 @@
+<html>
+<head>
+<link rel="icon" href="https://i.imgur.com/RSLbyHs.png" type="image/png" sizes="64x64">
+<title>Fusion Evolution Workshop</title>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
+
+
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  
+  <script src="https://code.jquery.com/jquery-3.6.0.js"></script>
+  <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
+  
+  <script>
+  window.allmons = [];
+  window.pokedexdata = {};
+  window.abilitiesdata = {};
+  window.movesdata = {};
+  window.itemsdata = {};
+  window.typechartdata = {};
+  window.formatsdata = {};
+  window.aliasesdata = {};
+  window.learnsetsdata = {};
+
+  function stripCommentsOutsideStrings(src) {
+    var out = '';
+    var inStr = false;
+    var quote = '';
+    var escaped = false;
+    for (var i = 0; i < src.length; i++) {
+      var ch = src[i];
+      var next = src[i + 1];
+      if (inStr) {
+        out += ch;
+        if (escaped) {
+          escaped = false;
+        } else if (ch === '\\') {
+          escaped = true;
+        } else if (ch === quote) {
+          inStr = false;
+        }
+      } else {
+        if (ch === '"' || ch === "'" || ch === '`') {
+          inStr = true;
+          quote = ch;
+          out += ch;
+        } else if (ch === '/' && next === '/') {
+          while (i < src.length && src[i] !== '\n') i++;
+          out += '\n';
+        } else if (ch === '/' && next === '*') {
+          i += 2;
+          while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++;
+          i++;
+        } else {
+          out += ch;
+        }
+      }
+    }
+    return out;
+  }
+
+  function extractBalancedObject(src, startBraceIdx) {
+    var depth = 0;
+    var inStr = false;
+    var quote = '';
+    var escaped = false;
+    for (var i = startBraceIdx; i < src.length; i++) {
+      var ch = src[i];
+      if (inStr) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === '\\') {
+          escaped = true;
+        } else if (ch === quote) {
+          inStr = false;
+        }
+      } else {
+        if (ch === '"' || ch === "'" || ch === '`') {
+          inStr = true;
+          quote = ch;
+        } else if (ch === '{') {
+          depth++;
+        } else if (ch === '}') {
+          depth--;
+          if (depth === 0) {
+            return src.slice(startBraceIdx, i + 1);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function parseShowdownTsExport(tsCode, exportName) {
+    if (!tsCode) return {};
+    var cleaned = stripCommentsOutsideStrings(tsCode);
+    var re = new RegExp('export\\s+(?:const|let|var)\\s+' + exportName + '\\b');
+    var match = re.exec(cleaned);
+    if (!match) return {};
+    var eqIdx = cleaned.indexOf('=', match.index + match[0].length);
+    if (eqIdx === -1) return {};
+    var braceIdx = cleaned.indexOf('{', eqIdx);
+    if (braceIdx === -1) return {};
+    var literal = extractBalancedObject(cleaned, braceIdx);
+    if (!literal) return {};
+    try {
+      return (new Function('return (' + literal + ');'))();
+    } catch (e) {
+      console.error('Failed to evaluate ' + exportName, e);
+      return {};
+    }
+  }
+
+  function populateDataControls() {
+    var mons = Object.values(window.pokedexdata || {})
+      .filter(function (m) { return m && typeof m.name === 'string' && m.name.trim().length > 0; })
+      .map(function (m) { return m.name; });
+
+    window.allmons = Array.from(new Set(mons));
+
+    var allmonsList = document.getElementById('allmons');
+    if (allmonsList) {
+      allmonsList.innerHTML = '';
+      window.allmons.forEach(function (name) {
+        var opt = document.createElement('option');
+        opt.value = name;
+        allmonsList.appendChild(opt);
+      });
+    }
+
+    var allabilitiesList = document.getElementById('allabilities');
+    if (allabilitiesList) {
+      allabilitiesList.innerHTML = '';
+      var abNames = Object.values(window.abilitiesdata || {})
+        .filter(function (a) { return a && typeof a.name === 'string' && a.name.trim().length > 0; })
+        .map(function (a) { return a.name; });
+      Array.from(new Set(abNames)).forEach(function (abName) {
+        var opt = document.createElement('option');
+        opt.value = abName;
+        allabilitiesList.appendChild(opt);
+      });
+    }
+
+    if (window.jQuery && $('#fuse1').data('ui-autocomplete')) {
+      $('#fuse1').autocomplete('option', 'source', window.allmons);
+    }
+    if (window.jQuery && $('#fuse2').data('ui-autocomplete')) {
+      $('#fuse2').autocomplete('option', 'source', window.allmons);
+    }
+  }
+
+  window.psDataReady = (function loadSmogonDataFiles() {
+    var baseUrl = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/';
+    var sources = [
+      { file: 'pokedex.ts', exportName: 'Pokedex', prop: 'pokedexdata' },
+      { file: 'abilities.ts', exportName: 'Abilities', prop: 'abilitiesdata' },
+      { file: 'moves.ts', exportName: 'Moves', prop: 'movesdata' },
+      { file: 'items.ts', exportName: 'Items', prop: 'itemsdata' },
+      { file: 'typechart.ts', exportName: 'TypeChart', prop: 'typechartdata' },
+      { file: 'formats-data.ts', exportName: 'FormatsData', prop: 'formatsdata' },
+      { file: 'aliases.ts', exportName: 'Aliases', prop: 'aliasesdata' },
+      { file: 'learnsets.ts', exportName: 'Learnsets', prop: 'learnsetsdata' }
+    ];
+
+    return Promise.all(sources.map(function (s) {
+      return fetch(baseUrl + s.file)
+        .then(function (resp) {
+          if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for ' + s.file);
+          return resp.text();
+        })
+        .then(function (text) {
+          window[s.prop] = parseShowdownTsExport(text, s.exportName);
+        })
+        .catch(function (err) {
+          console.error('Error loading ' + s.file + ':', err);
+        });
+    })).then(function () {
+      populateDataControls();
+      if (typeof post === 'function') {
+        post();
+      }
+    });
+  })();
+
+  $( function() {
+    $( "#fuse1" ).autocomplete({
+      source: window.allmons
+    });
+    $( "#fuse2" ).autocomplete({
+      source: window.allmons
+    });
+  } );
+  
+  </script>
+
+
+<style> 
+
+a {
+color: green;
+text-decoration: none; /* CSS START */
+}
+body, table {
+font-size: 110%;
+background-color: #232a30;
+color: #d1d6c9;
+}
+
+
+.button2 {
+position: relative;
+  background-color: black;
+  border: solid 2px #d1d6c9;
+  font-size:70%;
+  color: #d1d6c9;
+  text-align: center;
+  -webkit-transition-duration: 0.s; /* Safari */
+  transition-duration: 0.3s;
+  text-decoration: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+
+button {
+  position: relative;
+  background-color: black;
+  border: solid 2px #d1d6c9;
+  font-size:150%;
+  color: #d1d6c9;
+  text-align: center;
+  -webkit-transition-duration: 0.1s; /* Safari */
+  transition-duration: 0.1s;
+  text-decoration: none;
+  overflow: hidden;
+  cursor: pointer;
+
+}
+
+button:hover {
+
+box-shadow: 0px 2px 10px 5px #1abc9c;
+
+}
+
+button:after {
+  content: "";
+  background: #1abc9c;
+  box-shadow: 0px 2px 10px 5px #1abc9c;
+  border: 5px solid #1abc9c;
+  display: block;
+  position: absolute;
+  padding-top: 300%;
+  padding-left: 350%;
+  margin-left: -20px!important;
+  margin-top: -120%;
+  opacity: 0;
+  transition: all 0.1s
+}
+
+button:active:after {
+  padding: 0;
+  margin: 0;
+  opacity: 1;
+  box-shadow: 0px 2px 10px 5px #1abc9c;
+  border: 5px solid #1abc9c;
+  transition: 0s
+}
+
+
+textarea {
+height: 21px;
+width: 173px;
+background-color: #232a30;
+color: #d1d6c9;
+  }
+textarea:disabled {
+background:none;
+  }
+input {
+height: 20px;
+width: 173px;
+background-color:#232a30;
+color: #d1d6c9;
+border: solid 1px;
+}
+.basestat {
+text-align: right;
+}
+.textarea2 {
+  display: block;
+  width: 550px;
+  overflow: hidden;
+  resize: both;
+  min-height: 40px;
+  line-height: 20px;
+  border: 1px solid;
+  font-size:15px;
+}
+
+.textarea2[contenteditable]:empty::before {
+  color: gray;
+}
+.textarea3 {
+  display: block;
+  width: 250px;
+  overflow: hidden;
+  resize: both;
+  min-height: 40px;
+  line-height: 20px;
+  border: 1px solid;
+  font-size:15px;
+}
+
+.textarea3[contenteditable]:empty::before {
+  content: "";
+  color: gray;
+}
+
+.textarea4 {
+  display: block;
+  width: 250px;
+  overflow: hidden;
+  resize: both;
+  min-height: 40px;
+  line-height: 20px;
+  border: 1px solid;
+  font-size:15px;
+}
+
+.textarea4[contenteditable]:empty::before {
+  content: "Combined effect of both the abilities.";
+  color: gray;
+}
+.xd {
+width: 4px;
+height: 4px;
+border: none;
+
+}
+
+.abearea {
+cursor: pointer;
+}
+
+datalist {
+  position: absolute;
+  max-height: 20em;
+  border: 0 none;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+datalist option {
+  font-size: 0.8em;
+  padding: 0.3em 1em;
+  background-color: #ccc;
+  cursor: pointer;
+}
+
+/* option active styles */
+datalist option:hover,
+datalist option:focus {
+  color: #fff;
+  background-color: #036;
+  outline: 0 none;
+}
+
+#browserdata option {
+  font-size: 1.8em;
+  padding: 0.3em 1em;
+  background-color: #ccc;
+  cursor: pointer;
+}
+
+
+
+
+/*! jQuery UI - v1.13.2 - 2022-07-14
+- http://jqueryui.com
+- Includes: core.css, accordion.css, autocomplete.css, menu.css, button.css, controlgroup.css, checkboxradio.css, datepicker.css, dialog.css, draggable.css, resizable.css, progressbar.css, selectable.css, selectmenu.css, slider.css, sortable.css, spinner.css, tabs.css, tooltip.css, theme.css
+- To view and modify this theme, visit http://jqueryui.com/themeroller/?ffDefault=Arial%2CHelvetica%2Csans-serif&fsDefault=1em&fwDefault=normal&cornerRadius=3px&bgColorHeader=e9e9e9&bgTextureHeader=flat&borderColorHeader=dddddd&fcHeader=333333&iconColorHeader=444444&bgColorContent=ffffff&bgTextureContent=flat&borderColorContent=dddddd&fcContent=333333&iconColorContent=444444&bgColorDefault=f6f6f6&bgTextureDefault=flat&borderColorDefault=c5c5c5&fcDefault=454545&iconColorDefault=777777&bgColorHover=ededed&bgTextureHover=flat&borderColorHover=cccccc&fcHover=2b2b2b&iconColorHover=555555&bgColorActive=007fff&bgTextureActive=flat&borderColorActive=003eff&fcActive=ffffff&iconColorActive=ffffff&bgColorHighlight=fffa90&bgTextureHighlight=flat&borderColorHighlight=dad55e&fcHighlight=777620&iconColorHighlight=777620&bgColorError=fddfdf&bgTextureError=flat&borderColorError=f1a899&fcError=5f3f3f&iconColorError=cc0000&bgColorOverlay=aaaaaa&bgTextureOverlay=flat&bgImgOpacityOverlay=0&opacityOverlay=30&bgColorShadow=666666&bgTextureShadow=flat&bgImgOpacityShadow=0&opacityShadow=30&thicknessShadow=5px&offsetTopShadow=0px&offsetLeftShadow=0px&cornerRadiusShadow=8px
+- Copyright jQuery Foundation and other contributors; Licensed MIT */
+
+/* Layout helpers
+----------------------------------*/
+
+
+
+/* Interaction Cues
+----------------------------------*/
+.ui-state-disabled {
+	cursor: default !important;
+	pointer-events: none;
+}
+
+
+
+/* Misc visuals
+----------------------------------*/
+
+/* Overlays */
+.ui-widget-overlay {
+	position: fixed;
+	top: 0;
+	left: 0;
+
+}
+.ui-accordion .ui-accordion-header {
+	display: block;
+	cursor: pointer;
+	position: relative;
+	margin: 2px 0 0 0;
+	padding: .5em .5em .5em .7em;
+	font-size: 100%;
+}
+.ui-accordion .ui-accordion-content {
+	padding: 1em 2.2em;
+	border-top: 0;
+	overflow: auto;
+}
+.ui-autocomplete {
+	position: absolute;
+	top: 0;
+	left: 0;
+	cursor: default;
+}
+.ui-menu {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+	display: block;
+	outline: 0;
+}
+.ui-menu .ui-menu {
+	position: absolute;
+}
+.ui-menu .ui-menu-item {
+	margin: 0;
+	cursor: pointer;
+	/* support: IE10, see #8844 */
+	list-style-image: url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
+}
+.ui-menu .ui-menu-item-wrapper {
+	position: relative;
+	padding: 3px 1em 3px .4em;
+}
+.ui-menu .ui-menu-divider {
+	margin: 5px 0;
+	height: 0;
+	font-size: 0;
+	line-height: 0;
+	border-width: 1px 0 0 0;
+}
+.ui-menu .ui-state-focus,
+.ui-menu .ui-state-active {
+	margin: -1px;
+}
+
+
+.ui-tooltip {
+	padding: 8px;
+	position: absolute;
+	z-index: 9999;
+	max-width: 20px;
+}
+body .ui-tooltip {
+	border-width: 2px;
+}
+/* Component containers
+----------------------------------*/
+.ui-widget {
+	font-family: Arial,Helvetica,sans-serif;
+
+}
+.ui-widget .ui-widget {
+
+}
+.ui-widget input,
+.ui-widget select,
+.ui-widget textarea,
+.ui-widget button {
+	font-family: Arial,Helvetica,sans-serif;
+
+}
+.ui-widget.ui-widget-content {
+	border: 1px solid #c5c5c5;
+}
+.ui-widget-content {
+	border: 1px solid #dddddd;
+	background: black;
+	color: #d1d6c9;
+}
+.ui-widget-content a {
+	color: #d1d6c9;
+}
+.ui-widget-header {
+	border: 1px solid #dddddd;
+	background: black;
+	color: #d1d6c9;
+	font-weight: bold;
+}
+.ui-widget-header a {
+	color: #d1d6c9;
+}
+
+/* Interaction states
+----------------------------------*/
+.ui-state-default,
+.ui-widget-content .ui-state-default,
+.ui-widget-header .ui-state-default,
+.ui-button,
+
+/* We use html here because we need a greater specificity to make sure disabled
+works properly when clicked or hovered */
+html .ui-button.ui-state-disabled:hover,
+html .ui-button.ui-state-disabled:active {
+	border: 1px solid #c5c5c5;
+	background: #f6f6f6;
+	font-weight: normal;
+	color: #161a17;
+}
+.ui-state-default a,
+.ui-state-default a:link,
+.ui-state-default a:visited,
+a.ui-button,
+a:link.ui-button,
+a:visited.ui-button,
+.ui-button {
+	color: #161a17;
+	text-decoration: none;
+}
+.ui-state-hover,
+.ui-widget-content .ui-state-hover,
+.ui-widget-header .ui-state-hover,
+.ui-state-focus,
+.ui-widget-content .ui-state-focus,
+.ui-widget-header .ui-state-focus,
+.ui-button:hover,
+.ui-button:focus {
+	border: 4px solid black;
+	background: #161a17;
+	font-weight: normal;
+	color: #161a17;
+}
+.ui-state-hover a,
+.ui-state-hover a:hover,
+.ui-state-hover a:link,
+.ui-state-hover a:visited,
+.ui-state-focus a,
+.ui-state-focus a:hover,
+.ui-state-focus a:link,
+.ui-state-focus a:visited,
+a.ui-button:hover,
+a.ui-button:focus {
+	color: #2b2b2b;
+	text-decoration: none;
+}
+
+.ui-visual-focus {
+	box-shadow: 0 0 3px 1px rgb(94, 158, 214);
+}
+.ui-state-active,
+.ui-widget-content .ui-state-active,
+.ui-widget-header .ui-state-active,
+a.ui-button:active,
+.ui-button:active,
+.ui-button.ui-state-active:hover {
+	border: 1px solid #2b2b2b;
+	background: #2b2b2b;
+	font-weight: normal;
+	color: #ffffff;
+}
+.ui-icon-background,
+.ui-state-active .ui-icon-background {
+	border: #003eff;
+	background-color: black;
+}
+.ui-state-active a,
+.ui-state-active a:link,
+.ui-state-active a:visited {
+	color: #ffffff;
+	text-decoration: none;
+}
+
+/* Interaction Cues
+----------------------------------*/
+.ui-state-highlight,
+.ui-widget-content .ui-state-highlight,
+.ui-widget-header .ui-state-highlight {
+	border: 1px solid #dad55e;
+	background: #fffa90;
+	color: #777620;
+}
+.ui-state-checked {
+	border: 1px solid #dad55e;
+	background: black;
+}
+.ui-state-highlight a,
+.ui-widget-content .ui-state-highlight a,
+.ui-widget-header .ui-state-highlight a {
+	color: #777620;
+}
+.ui-state-error,
+.ui-widget-content .ui-state-error,
+.ui-widget-header .ui-state-error {
+	border: 1px solid #f1a899;
+	background: #fddfdf;
+	color: #5f3f3f;
+}
+.ui-state-error a,
+.ui-widget-content .ui-state-error a,
+.ui-widget-header .ui-state-error a {
+	color: #5f3f3f;
+}
+.ui-state-error-text,
+.ui-widget-content .ui-state-error-text,
+.ui-widget-header .ui-state-error-text {
+	color: #5f3f3f;
+}
+.ui-priority-primary,
+.ui-widget-content .ui-priority-primary,
+.ui-widget-header .ui-priority-primary {
+	font-weight: bold;
+}
+.ui-priority-secondary,
+.ui-widget-content .ui-priority-secondary,
+.ui-widget-header .ui-priority-secondary {
+	opacity: .7;
+	-ms-filter: "alpha(opacity=70)"; /* support: IE8 */
+	font-weight: normal;
+}
+.ui-state-disabled,
+.ui-widget-content .ui-state-disabled,
+.ui-widget-header .ui-state-disabled {
+	opacity: .35;
+	-ms-filter: "alpha(opacity=35)"; /* support: IE8 */
+	background-image: none;
+}
+.ui-state-disabled .ui-icon {
+	-ms-filter: "alpha(opacity=35)"; /* support: IE8 - See #6059 */
+}
+
+
+
+
+/* Misc visuals
+----------------------------------*/
+
+/* Corner radius */
+.ui-corner-all,
+.ui-corner-top,
+.ui-corner-left,
+.ui-corner-tl {
+	border-top-left-radius: 3px;
+}
+.ui-corner-all,
+.ui-corner-top,
+.ui-corner-right,
+.ui-corner-tr {
+	border-top-right-radius: 3px;
+}
+.ui-corner-all,
+.ui-corner-bottom,
+.ui-corner-left,
+.ui-corner-bl {
+	border-bottom-left-radius: 3px;
+}
+.ui-corner-all,
+.ui-corner-bottom,
+.ui-corner-right,
+.ui-corner-br {
+	border-bottom-right-radius: 3px;
+}
+
+/* Overlays */
+.ui-widget-overlay {
+	background: #aaaaaa;
+	opacity: .3;
+	-ms-filter: Alpha(Opacity=30); /* support: IE8 */
+}
+.ui-widget-shadow {
+	-webkit-box-shadow: 0px 0px 5px #666666;
+	box-shadow: 0px 0px 5px #666666;
+}
+/* Switch Button */
+.theme-checkbox {
+  --toggle-size: 6px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  width: 6.25em;
+  height: 3.125em;
+  background: -webkit-gradient(linear, left top, right top, color-stop(50%, #efefef), color-stop(50%, #2a2a2a)) no-repeat;
+  background: -o-linear-gradient(left, #efefef 50%, #2a2a2a 50%) no-repeat;
+  background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
+  background-size: 205%;
+  background-position: 0;
+  -webkit-transition: 0.4s;
+  -o-transition: 0.4s;
+  transition: 0.4s;
+  border-radius: 99em;
+  position: relative;
+  cursor: pointer;
+  font-size: var(--toggle-size);
+}
+
+.theme-checkbox::before {
+  content: "";
+  width: 2.25em;
+  height: 2.25em;
+  position: absolute;
+  top: 0.438em;
+  left: 0.438em;
+  background: -webkit-gradient(linear, left top, right top, color-stop(50%, #efefef), color-stop(50%, #2a2a2a)) no-repeat;
+  background: -o-linear-gradient(left, #efefef 50%, #2a2a2a 50%) no-repeat;
+  background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
+  background-size: 205%;
+  background-position: 100%;
+  border-radius: 50%;
+  -webkit-transition: 0.4s;
+  -o-transition: 0.4s;
+  transition: 0.4s;
+}
+
+.theme-checkbox:checked::before {
+  left: calc(100% - 2.25em - 0.438em);
+  background-position: 0;
+}
+
+.theme-checkbox:checked {
+  background-position: 100%;
+}
+
+</style>
+
+</head>
+<body> <! –– HTML Start ––>
+<center><a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/" target="_blank"><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/></a><br>
+Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_blank">imas</a> <br>Playable in <a href="http://petmodsdh.com/" target="_blank" style="color:green;">Dragon Heaven</a></center><br><br>
+
+<table style="max-width:100%;">
+<tr>
+<td style="font-size:17px;">Pkmn 1</td>
+<td><input tabIndex="1" placeholder="Click types →" type="text" id="fuse1" name="fuse1" list="allmons" onInput="post();post();post();load();post()" onfocusout="post()" onClick="post()" style="width:134px;" autofocus></input><datalist id="allmons"></datalist></td>
+<td><span id="type1area1" onClick='document.getElementById("type").value = ""+pk1t1+"";post();post()'></span><span id="type2area1" onClick='document.getElementById("type").value = ""+pk1t2+"";post();post()'></span></td>
+<td><button onClick="mega();post();mega1stats();post()" class="button2">Mega</button></td>
+<td><button id="randomize" onClick="randomize();post();" class="button2">Random</button></td>
+<td>Pokedex</td>
+<td><input id="showpokedex" type="checkbox" class="theme-checkbox" onClick="pokedex()"></td>
+
+</tr>
+<tr>
+<td style="font-size:17px;">Pkmn 2</td>
+<td><input tabIndex="2" placeholder="Click types →" type="text" id="fuse2" list="allmons" onInput="post();post();load();post()" onfocusout="post()" onfocusin="post()" onfocus="post()" style="width:134px;"></input><datalist id="allmons2"></datalist></td>
+<td><span id="type1area2" onClick='document.getElementById("type2").value = ""+pk2t1+"";post();post()'></span><span id="type2area2" onClick='document.getElementById("type2").value = ""+pk2t2+"";post();post()'></span></td>
+<td colspan=2><button onClick="mega2();post();mega2stats();post()" class="button2">Mega</button></td>
+
+<td>Sheet</td>
+<td><input id="showspreadsheet" type="checkbox" class="theme-checkbox" onClick="spreadsheet()"></td>
+
+</tr>
+
+<tr>
+<td>Fusion</td>
+<td><textarea tabIndex="3" type="text" id="fusion" onInput="post()" onfocusout="post()" onfocusin="post()" onfocus="post()" style="width:134px;"></textarea></td>
+<td><span id="ft1"></span><span id="ft2"></span></td>
+<td></td>
+<td><button onClick="clearallz();post();post();clearallz();" class="button2">Reset</button></td>
+
+<td>FE Calc</td>
+<td><input id="showdamagecalc" type="checkbox" class="theme-checkbox" onClick="damagecalc()"></td>
+
+<td><span id="test"></span></td>
+</tr>
+<td>Types</td>
+<td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
+</tr>
+<tr style="height:40px;">
+<td><button onClick="load();post()" class="button2">Load</button></td>
+<td><span id="fusionstats"></span></td>
+<td style="text-align:center;">Diff</td>
+<td style="text-align:center;">Bulk</td>
+<td><span id="mon1stats"></span></td>
+<td><span id="mon2stats" style="text-align:center;"></span></td>
+<td style="text-align:center;">Avg</td>
+<td id="mega1" style="text-align:center;">Mega 1</td>
+<td id="mega2" style="text-align:center;">Mega 2</td>
+
+
+<td id="framez" rowspan=500 colspan=500></td>
+</tr>
+<tr>
+<td class="basestat">HP</td>
+<td><textarea tabIndex="6" inputmode="numeric" type="text" id="hp" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea id="modhp" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mixbulk" style="width:64px;" placeholder="Mixed" disabled></textarea></td>
+<td><textarea id="oldhp1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="oldhp" style="width:64px;" disabled></textarea></td>
+<td><textarea id="avghp" style="width:64px;" disabled></textarea></td>
+</tr>
+<tr>
+<td class="basestat">Atk</td>
+<td><textarea tabIndex="7" inputmode="numeric" type="text" id="atk" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea id="modatk" style="width:64px;" disabled></textarea></td>
+<td></td>
+<td><textarea id="oldatk1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="oldatk" style="width:64px;" disabled></textarea></td>
+<td><textarea id="avgatk" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega1atk" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega2atk" style="width:64px;" disabled></textarea></td>
+
+</tr>
+<tr>
+<td class="basestat">Def</td>
+<td><textarea tabIndex="8" inputmode="numeric" type="text" id="def" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea id="moddef" style="width:64px;" disabled></textarea></td>
+<td><textarea id="phybulk" style="width:64px;" placeholder="Phy" disabled></textarea></td>
+<td><textarea id="olddef1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="olddef" style="width:64px;" disabled></textarea></td>
+<td><textarea id="avgdef" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega1def" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega2def" style="width:64px;" disabled></textarea></td>
+</tr>
+<tr>
+<td class="basestat">SpA</td>
+<td><textarea tabIndex="9" inputmode="numeric" type="text" id="spa" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea id="modspa" style="width:64px;" disabled></textarea></td>
+<td></td>
+<td><textarea id="oldspa1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="oldspa" style="width:64px;" disabled></textarea></td>
+<td><textarea id="avgspa" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega1spa" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega2spa" style="width:64px;" disabled></textarea></td>
+</tr>
+<tr>
+<td class="basestat">SpD</td>
+<td><textarea tabIndex="10" inputmode="numeric" type="text" id="spd" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea id="modspd" style="width:64px;" disabled></textarea></td>
+<td><textarea id="specialbulk" style="width:64px;" placeholder="Special" disabled></textarea></td>
+<td><textarea id="oldspd1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="oldspd" style="width:64px;" disabled></textarea></td>
+<td><textarea id="avgspd" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega1spd" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega2spd" style="width:64px;" disabled></textarea></td>
+</tr>
+<tr>
+<td class="basestat">Spe</td>
+<td><textarea tabIndex="11" inputmode="numeric" type="text" id="spe" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea id="modspe" style="width:64px;" disabled></textarea></td>
+<td></td>
+<td><textarea id="oldspe1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="oldspe" style="width:64px;" disabled></textarea></td>
+<td><textarea id="avgspe" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega1spe" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega2spe" style="width:64px;" disabled></textarea></td>
+</tr>
+<tr>
+<tr>
+<td class="basestat">BST</td>
+<td><textarea type="text" id="bst" onInput="post()" style="width:134px;" disabled></textarea></td>
+<td><textarea id="modbst" style="width:64px;" disabled></textarea></td>
+<td></td>
+<td><textarea id="oldbst1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="oldbst" style="width:64px;" disabled></textarea></td>
+<td><textarea id="avgbst" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega1bst" style="width:64px;" disabled></textarea></td>
+<td><textarea id="mega2bst" style="width:64px;" disabled></textarea></td>
+</tr>
+<tr>
+<td class="basestat">Weight</td>
+<td><textarea type="text" id="wt" style="width:134px;" disabled></textarea></td>
+<td></td>
+<td></td>
+<td><textarea id="oldwt1" style="width:64px;" disabled></textarea></td>
+<td><textarea id="oldwt" style="width:64px;" disabled></textarea></td>
+</tr>
+<tr>
+<td style="font-size:15px;">Ability 1</td>
+<td><input tabIndex="12" placeholder="Click to select →" type="text" id="abe1" onInput="post()" list="allabilities" style="width:134px;"></input></td>
+<td colspan="2"><span id="ability1area1" class="abearea" onClick='document.getElementById("abe1").value = ""+document.getElementById("ability1area1").innerText+"";post();post()'></span></td>
+<td colspan="2"><span id="ability1area2" class="abearea" onClick='document.getElementById("abe1").value = ""+document.getElementById("ability1area2").innerText+"";post();post()'></span></td>
+<td colspan="2"><span id="ability1area3" class="abearea" onClick='document.getElementById("abe1").value = ""+document.getElementById("ability1area3").innerText+"";post();post()'></span></td>
+</tr><tr>
+<td style="font-size:15px;">Ability 2</td>
+<td><input tabIndex="13" placeholder="Click to select →" type="text" id="abe2" onInput="post()" list="allabilities" style="width:134px;"></input></td>
+<td colspan="2"><span id="ability2area1" class="abearea" onClick='document.getElementById("abe2").value = ""+document.getElementById("ability2area1").innerText+"";post();post()'></span></td>
+<td colspan="2"><span id="ability2area2" class="abearea" onClick='document.getElementById("abe2").value = ""+document.getElementById("ability2area2").innerText+"";post();post()'></span></td>
+<td colspan="2"><span id="ability2area3" class="abearea"  onClick='document.getElementById("abe2").value = ""+document.getElementById("ability2area3").innerText+"";post();post()'></span></td>
+</tr>
+<tr>
+<td>Ability</td>
+<td><textarea tabIndex="14" type="text" id="abe" onInput="post()" style="width:134px;"></textarea></td>
+<td colspan=2><button id="discordshare2" class="button2"onClick="discordshare2();post();post();copy2()">Discord Share</button></td>
+<td colspan="4"><span id="mega1abe" style="width:64px;" class="abearea" onClick='document.getElementById("abe").value = ""+document.getElementById("mega1abe").innerText+"";post();post()'></span></td>
+<td><span id="mega2abe" style="width:64px;" class="abearea" onClick='document.getElementById("abe").value = ""+document.getElementById("mega2abe").innerText+"";post();post()'></span></td>
+</tr>
+
+<tr>
+<td>Ability&nbsp;&nbsp;&nbsp;<br> Desc</td>
+<td tabIndex="15" colspan="3"><span class="textarea4" role="textbox" id="abedesc" contenteditable onInput="post()"></span></td>
+</tr>
+<tr>
+<td>Phy<br> Moves</td>
+<td tabIndex="16" colspan="4"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></td>
+</tr>
+<tr>
+<td>Special<br> Moves</td>
+<td tabIndex="17" colspan="4"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></td>
+
+</tr>
+<tr>
+<td>Status<br> Moves</td>
+<td tabIndex="18" colspan="4"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></td>
+
+</tr>
+<tr>
+<td style="font-size:18px;">Intended<br> Role</td>
+<td tabIndex="19" colspan="10"><span class="textarea3" role="textbox" id="intendedrole" contenteditable onInput="post()"></span></td>
+
+</tr>
+
+<tr>
+<td>Role&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br> Justify</td>
+<td tabIndex="20" colspan="10"><span class="textarea2" role="textbox" id="rolejustification" contenteditable onInput="post()"></span></td>
+</tr>
+
+<td tabIndex="21" style="font-size:18px;">Battlecry&nbsp;</td>
+<td colspan="10"><textarea type="text" id="cooltext" onInput="post()" style="width:552px;height:34px;" placeholder="Cool italics text below the fusion"></textarea>
+<div class="xd"><textarea id="xd" class="xd"> </textarea><textarea id="xd2" class="xd"> </textarea><textarea id="xd3" class="xd"></textarea></div>
+</td>
+</tr>
+</table>
+<br>
+<center><img src="https://play.pokemonshowdown.com/sprites/ani/gallade-mega.gif" width="64" height="99"><img src="https://play.pokemonshowdown.com/sprites/ani-shiny/serperior.gif" width="90" height="108"></center>
+<br>
+<div id="copybutton1"><button id="smogsub" tabIndex="22" onClick="smogsub();post();post();copy();document.getElementById('zzz').focus();">Copy Submission</button><br>For posting on <a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/unread" target="_blank" style="text-decoration: none;">Smogon</a><span id="zzz"></span><br><br></div> 
+<button id="discordshare" tabIndex="23" onClick="discordshare();post();post();copy2()">Copy Fusion Idea</button><br>For sharing on <a href="https://discord.gg/Mcx6BdKbzq" target="_blank" style="text-decoration:none;">Discord</a><br><br>
+<button id="devcopy" tabIndex="24" onClick="devcopy();post();post();copy3();" style="font-size:25px;">Copy Fusion Code</button><br>For Developers&nbsp;&nbsp;&nbsp;&nbsp;<br><br>
+<datalist id="types">
+<option value="Fire"><option value="Water"><option value="Grass"><option value="Electric"><option value="Ground"><option value="Bug"><option value="Poison"><option value="Fighting"><option value="Steel"><option value="Dark"><option value="Flying"><option value="Dragon"><option value="Ice"><option value="Rock"><option value="Ghost"><option value="Psychic"><option value="Normal"><option value="Fairy">
+</datalist>
+<table>
+<tr>
+<td>252+ Atk <span id="fname1"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ Def Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+<td><span id="phycalc" onInput="post()"></span></td>
+</tr>
+<tr>
+<td>252+ SpA <span id="fname2"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ SpD Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+<td><span id="specialcalc" onInput="post()"></span></td>
+</tr>
+
+<tr>
+<td>252+ Atk (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ Def <span id="fname3"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+<td><span id="defcalc" onInput="post()"></span></td>
+</tr>
+
+<tr>
+<td>252+ SpA (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ SpD <span id="fname4"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+<td><span id="spdcalc" onInput="post()"></span></td>
+</tr>
+</table>
+<br><br>
+</iframe>
+
+<datalist id="allabilities"></datalist>
+
+
+
+</body>
+<script> // SCRIPT START JS START JAVASCRIPT START
+$(document).on('keypress', 'input,textarea,button,select', function (e) {
+    if (e.which == 13) {
+        e.preventDefault();
+        var $next = $('[tabIndex=' + (+this.tabIndex + 1) + ']');
+        console.log($next.length);
+        if (!$next.length) {
+       $next = $('[tabIndex=1]');        }
+        $next.focus() .click();
+    }
+});
+
+window.mega1boosted = false;
+window.mega2boosted = false;
+window.ismega1 = false;
+window.base1atk = 0;
+window.base1def = 0;
+window.base1spa = 0;
+window.base1spd = 0;
+window.base1spe = 0;
+window.mega1atk = 0;
+window.mega1def = 0;
+window.mega1spa = 0;
+window.mega1spd = 0;
+window.mega1spe = 0;
+window.mega1abe = '';
+window.ismega2 = false;
+window.base2atk = 0;
+window.base2def = 0;
+window.base2spa = 0;
+window.base2spd = 0;
+window.base2spe = 0;
+window.mega2atk = 0;
+window.mega2def = 0;
+window.mega2spa = 0;
+window.mega2spd = 0;
+window.mega2spe = 0;
+window.mega2abe = '';
+window.pk1t1 = '';
+window.pk1t2 = '';
+window.pk2t1 = '';
+window.pk2t2 = '';
+
+function resolveMonRecord(queryName) {
+  if (!queryName || !window.pokedexdata) return null;
+  var trimmed = queryName.trim();
+  if (!trimmed) return null;
+  var lower = trimmed.toLowerCase();
+  var id = lower.replace(/[^a-z0-9]/g, '');
+  if (window.pokedexdata[id]) return window.pokedexdata[id];
+  if (window.aliasesdata && window.aliasesdata[id]) {
+    var aliasTarget = String(window.aliasesdata[id]).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (window.pokedexdata[aliasTarget]) return window.pokedexdata[aliasTarget];
+  }
+  var found = Object.values(window.pokedexdata).find(function (m) {
+    return m && typeof m.name === 'string' && m.name.trim().toLowerCase() === lower;
+  });
+  return found || null;
+}
+
+function post ()
+{
+// Front and Part Back End
+window.fuse1= document.getElementById("fuse1").value;
+window.fuse2= document.getElementById("fuse2").value;
+window.fusion = document.getElementById("fusion").value;
+window.type= document.getElementById("type").value;
+window.type2= document.getElementById("type2").value;
+window.hp= document.getElementById("hp").value;
+window.atk= document.getElementById("atk").value;
+window.def= document.getElementById("def").value;
+window.spa= document.getElementById("spa").value;
+window.spd= document.getElementById("spd").value;
+window.spe= document.getElementById("spe").value;
+window.abe= document.getElementById("abe").value;
+window.abe1= document.getElementById("abe1").value;
+window.abe2= document.getElementById("abe2").value;
+window.abedesc= document.getElementById("abedesc").innerText;
+window.physicalmoves= document.getElementById("physicalmoves").innerText;
+window.specialmoves= document.getElementById("specialmoves").innerText;
+window.statusmoves= document.getElementById("statusmoves").innerText;
+
+window.rolejustification= document.getElementById("rolejustification").innerText;
+
+window.intendedrole= document.getElementById("intendedrole").innerText;
+window.wt=document.getElementById("wt").value;
+window.cooltext=document.getElementById("cooltext").value;
+
+// Back End
+window.mon = fusion.toLowerCase();
+window.f1 = fuse1.toLowerCase();
+window.f2 = fuse2.toLowerCase();
+f1 = f1.replace(" ","");
+f1 = f1.replace(".","-");
+f1 = f1.replace(".","-");
+f2 = f2.replace(" ","");
+f2 = f2.replace(".","-");
+f2 = f2.replace(".","-");
+window.t2=type2;
+if (type2!=="") {
+    type2 = ", &quot;"+type2+"&quot;";
+}
+
+window.oldhp1 = document.getElementById("oldhp1").value;
+window.oldhp = document.getElementById("oldhp").value;
+window.avghp = Math.floor((+oldhp1 + +oldhp)/2);
+document.getElementById("avghp").innerHTML=""+avghp+"";
+document.getElementById("hp").innerHTML=""+avghp+"";
+
+window.oldatk1 = document.getElementById("oldatk1").value;
+window.oldatk = document.getElementById("oldatk").value;
+window.avgatk = Math.floor((+oldatk1 + +oldatk)/2);
+document.getElementById("avgatk").innerHTML=""+avgatk+"";
+document.getElementById("atk").innerHTML=""+avgatk+"";
+
+window.olddef1 = document.getElementById("olddef1").value;
+window.olddef = document.getElementById("olddef").value;
+window.avgdef = Math.floor((+olddef1 + +olddef)/2);
+document.getElementById("avgdef").innerHTML=""+avgdef+"";
+document.getElementById("def").innerHTML=""+avgdef+"";
+
+window.oldspa1 = document.getElementById("oldspa1").value;
+window.oldspa = document.getElementById("oldspa").value;
+window.avgspa = Math.floor((+oldspa1 + +oldspa)/2);
+document.getElementById("avgspa").innerHTML=""+avgspa+"";
+document.getElementById("spa").innerHTML=""+avgspa+"";
+
+window.oldspd1 = document.getElementById("oldspd1").value;
+window.oldspd = document.getElementById("oldspd").value;
+window.avgspd = Math.floor((+oldspd1 + +oldspd)/2);
+document.getElementById("avgspd").innerHTML=""+avgspd+"";
+document.getElementById("spd").innerHTML=""+avgspd+"";
+
+window.oldspe1 = document.getElementById("oldspe1").value;
+window.oldspe = document.getElementById("oldspe").value;
+window.avgspe = Math.floor((+oldspe1 + +oldspe)/2);
+document.getElementById("avgspe").innerHTML=""+avgspe+"";
+document.getElementById("spe").innerHTML=""+avgspe+"";
+
+window.oldwt1 = document.getElementById("oldwt1").value;
+window.oldwt = document.getElementById("oldwt").value;
+window.avgwt = (Math.round(((+oldwt1 + +oldwt)/2)*100))/100;
+document.getElementById("wt").innerHTML=""+avgwt+"";
+
+window.modhp = +hp - +avghp;
+window.modatk = +atk - +avgatk;
+window.moddef = +def - +avgdef;
+window.modspa = +spa - +avgspa;
+window.modspd = +spd - +avgspd;
+window.modspe = +spe - +avgspe;
+window.bst=+hp + +atk + +def + +spa + +spd + +spe;
+window.modbst =+modhp + +modatk + +moddef + +modspa + +modspd + +modspe
+document.getElementById("bst").innerHTML=""+bst+"";
+window.oldbst =+oldhp + +oldatk + +olddef + +oldspa + +oldspd + +oldspe;
+document.getElementById("oldbst").innerHTML=""+oldbst+"";
+
+window.oldbst1 =+oldhp1 + +oldatk1 + +olddef1 + +oldspa1 + +oldspd1 + +oldspe1;
+document.getElementById("oldbst1").innerHTML=""+oldbst1+"";
+
+let avgbst =+avghp + +avgatk + +avgdef + +avgspa + +avgspd + +avgspe;
+document.getElementById("avgbst").innerHTML=""+avgbst+"";
+
+document.getElementById("modhp").innerHTML=""+modhp+"";
+document.getElementById("modatk").innerHTML=""+modatk+"";
+document.getElementById("moddef").innerHTML=""+moddef+"";
+document.getElementById("modspa").innerHTML=""+modspa+"";
+document.getElementById("modspd").innerHTML=""+modspd+"";
+document.getElementById("modspe").innerHTML=""+modspe+"";
+document.getElementById("modbst").innerHTML=""+modbst+"";
+
+document.getElementById("mon1stats").innerHTML= `<img src="https://www.smogon.com/forums//media/minisprites/${f1}.png" style="display:block;margin-left: auto;margin-right:auto">`;
+document.getElementById("mon2stats").innerHTML= `<img src="https://www.smogon.com/forums//media/minisprites/${f2}.png" style="display:block;margin-left: auto;margin-right:auto">`;
+document.getElementById("fusionstats").innerHTML=""+fusion+"";
+
+if (type != undefined && type !== "") {
+document.getElementById("ft1").innerHTML="<img src=https://play.pokemonshowdown.com/sprites/types/"+type+".png>";
+}
+if (t2 != undefined && t2 !== "") {
+document.getElementById("ft2").innerHTML ="<img src=https://play.pokemonshowdown.com/sprites/types/"+t2+".png>";
+}
+
+if (abe2==="Doubility") {document.getElementById("abe").innerHTML=""+abe1+"";
+}if (abe1==="Doubility") {document.getElementById("abe").innerHTML=""+abe2+"";
+}
+
+ window.pk1ab1 = '';  
+  Object.values(pokedexdata).forEach(mon => {
+  if (mon.name === fuse1) {
+  			oldhp1 = `${mon.baseStats.hp}`;
+            oldatk1 = `${mon.baseStats.atk}`;
+            olddef1 = `${mon.baseStats.def}`;
+            oldspa1 = `${mon.baseStats.spa}`;
+            oldspd1 = `${mon.baseStats.spd}`;
+            oldspe1 = `${mon.baseStats.spe}`;
+            oldwt1 = `${mon.weightkg}`;
+			pk1ab1 += `${mon.abilities[0]}`;
+            pk1t1 = `${mon.types[0]}`;
+            pk1t2 = `${mon.types[1]}`;
+            }
+		});
+document.getElementById("ability1area1").innerHTML = `${pk1ab1}`;
+document.getElementById("oldhp1").innerHTML = `${oldhp1}`;
+document.getElementById("oldatk1").innerHTML = `${oldatk1}`;
+document.getElementById("olddef1").innerHTML = `${olddef1}`;
+document.getElementById("oldspa1").innerHTML = `${oldspa1}`;
+document.getElementById("oldspd1").innerHTML = `${oldspd1}`;
+document.getElementById("oldspe1").innerHTML = `${oldspe1}`;
+document.getElementById("oldwt1").innerHTML = `${oldwt1}`;
+
+
+if (pk1t2 === 'undefined') {
+	document.getElementById("type1area1").innerHTML=`<img src=https://play.pokemonshowdown.com/sprites/types/${pk1t1}.png>`;
+document.getElementById("type2area1").innerHTML=``;
+document.getElementById("type").value =`${pk1t1}`;
+}
+else {
+document.getElementById("type1area1").innerHTML=`<img src=https://play.pokemonshowdown.com/sprites/types/${pk1t1}.png>`;
+document.getElementById("type2area1").innerHTML=`<img src=https://play.pokemonshowdown.com/sprites/types/${pk1t2}.png>`;
+}
+
+window.pk1ab2 = '';  
+  Object.values(pokedexdata).forEach(mon => {
+  if (mon.name === fuse1) {
+			pk1ab2 += `${mon.abilities[1]}`;
+            }
+		});
+if (pk1ab2 != 'undefined') {
+document.getElementById("ability1area2").innerHTML = `${pk1ab2}`;
+}
+
+window.pk1ab3 = '';  
+  Object.values(pokedexdata).forEach(mon => {
+  if (mon.name === fuse1) {
+			pk1ab3 += `${mon.abilities["H"]}`;
+            }
+		});
+        
+if (pk1ab3 != 'undefined') {
+document.getElementById("ability1area3").innerHTML = `${pk1ab3}`;
+}
+
+
+// PK 2 Abilities
+
+window.pk2ab1 = '';  
+  Object.values(pokedexdata).forEach(mon => {
+  if (mon.name === fuse2) {
+			pk2ab1 += `${mon.abilities[0]}`;
+            oldhp = `${mon.baseStats.hp}`;
+            oldatk = `${mon.baseStats.atk}`;
+            olddef = `${mon.baseStats.def}`;
+            oldspa = `${mon.baseStats.spa}`;
+            oldspd = `${mon.baseStats.spd}`;
+            oldspe = `${mon.baseStats.spe}`;
+            oldwt = `${mon.weightkg}`;
+            pk2t1 = `${mon.types[0]}`;
+            pk2t2 = `${mon.types[1]}`;
+            }
+		});
+document.getElementById("ability2area1").innerHTML = `${pk2ab1}`;
+document.getElementById("oldhp").innerHTML = `${oldhp}`;
+document.getElementById("oldatk").innerHTML = `${oldatk}`;
+document.getElementById("olddef").innerHTML = `${olddef}`;
+document.getElementById("oldspa").innerHTML = `${oldspa}`;
+document.getElementById("oldspd").innerHTML = `${oldspd}`;
+document.getElementById("oldspe").innerHTML = `${oldspe}`;
+document.getElementById("oldwt").innerHTML = `${oldwt}`;
+if (pk2t2 === 'undefined') {
+	document.getElementById("type1area2").innerHTML=`<img src=https://play.pokemonshowdown.com/sprites/types/${pk2t1}.png>`;
+document.getElementById("type2area2").innerHTML=``;
+
+}
+else {
+document.getElementById("type1area2").innerHTML=`<img src=https://play.pokemonshowdown.com/sprites/types/${pk2t1}.png>`;
+document.getElementById("type2area2").innerHTML=`<img src=https://play.pokemonshowdown.com/sprites/types/${pk2t2}.png>`;
+}
+
+if (pk2t2 === 'undefined' && pk2t1 != pk1t1) {
+document.getElementById("type2").value =`${pk2t1}`;
+}
+
+
+window.pk2ab2 = '';  
+  Object.values(pokedexdata).forEach(mon => {
+  if (mon.name === fuse2) {
+			pk2ab2 += `${mon.abilities[1]}`;
+            }
+		});
+if (pk2ab2 != 'undefined') {
+document.getElementById("ability2area2").innerHTML = `${pk2ab2}`;
+}
+
+window.pk2ab3 = '';  
+  Object.values(pokedexdata).forEach(mon => {
+  if (mon.name === fuse2) {
+			pk2ab3 += `${mon.abilities["H"]}`;
+            }
+		});
+        
+if (pk2ab3 != 'undefined') {
+document.getElementById("ability2area3").innerHTML = `${pk2ab3}`;
+}
+
+// Default Abilities
+
+if (pk1ab2 === 'undefined' && pk1ab3 === 'undefined') {
+document.getElementById("abe1").value = `${pk1ab1}`;
+}
+
+if (pk2ab2 === 'undefined' && pk2ab3 === 'undefined') {
+document.getElementById("abe2").value = `${pk2ab1}`;
+}
+
+
+if (abedesc==="") { abedesc = "Combined effect of both the abilities."; }
+
+// Metagon Def = 317, HP = 364
+let atkcalc= (((42 * 100 * Math.floor(2.2 * atk + 108.9) / 317)/50 + 2) * 1.5 * 100 / 364 * 0.85).toFixed(1) + "% - " + (((42 * 100 * Math.floor(2.2 * atk + 108.9) / 317)/50 + 2) * 1.5 * 100 / 364).toFixed(1) + "%";
+
+let spacalc = (((42 * 100 * Math.floor(2.2 * spa + 108.9) / 317)/50 + 2) * 1.5 * 100 / 364 * 0.85).toFixed(1) + "% - " + (((42 * 100 * Math.floor(2.2 * spa + 108.9) / 317)/50 + 2) * 1.5 * 100 / 364).toFixed(1) + "%";
+
+// Arceuss Atk = 372, 
+let defcalc= (((42 * 100 * 372 / Math.floor(2.2 * def + 108.9))/50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204) * 0.85).toFixed(1) + "% - " + (((42 * 100 * 372 / Math.floor(2.2 * def + 108.9))/50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204)).toFixed(1) + "%";
+
+let spdcalc= (((42 * 100 * 372 / Math.floor(2.2 * spd + 108.9))/50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204) * 0.85).toFixed(1) + "% - " + (((42 * 100 * 372 / Math.floor(2.2 * spd + 108.9))/50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204)).toFixed(1) + "%";
+
+let phybulk = Math.round((2 * hp + 204) * (2.2 * def + 108.9) / 1325.12);
+
+let specialbulk = Math.round((2 * hp + 204) * (2.2 * spd + 108.9) / 1325.12);
+
+let mixbulk = Math.round((2 * hp + 204) * ((2.2 * def + 108.9) + (2.2 * spd + 108.9))/ 1325.12/2);
+
+if (mega1boosted === true) {
+f1+= `-mega`; 
+fuse1 += `-Mega`;
+}
+if (mega2boosted === true) {
+f2+= `-mega`;
+fuse2+= `-Mega`;
+}
+// POST LAYOUT || COPY PASTE LAYOUT
+document.getElementById("xd").innerHTML=":swsh/"+f1+"::swsh/"+f2+":\n[I]"+cooltext+"[/I][hide="+fusion+"][B]DNA Donors[/B]: "+fuse1+" / "+fuse2+"\n[B]Fusion Name[/B]: "+fusion+"\n[B]New Types[/B]: [IMG]https://play.pokemonshowdown.com/sprites/types/"+type+".png[/IMG][IMG]https://play.pokemonshowdown.com/sprites/types/"+t2+".png[/IMG]\n[B]Base Stats[/B]: "+hp+" / "+atk+" / "+def+" / "+spa+" / "+spd+" / "+spe+" [BST: "+bst+"] (+"+modhp+" HP / +"+modatk+" Atk / +"+moddef+" Def / +"+modspa+" SpA / +"+modspd+" SpD / +"+modspe+" Spe)\n[B]New Ability[/B]: [I]"+abe+"[/I] = ("+abe1+" + "+abe2+")\n[B]Ability Description[/B]: "+abedesc+"\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] "+physicalmoves+"\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] "+specialmoves+"\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] "+statusmoves+"\n[B]Intended Role[/B]: "+intendedrole+"\n[B]Role Justification[/B]: "+rolejustification+"[/hide]";
+
+document.getElementById("xd2").innerHTML="\`\`\`"+fusion+" = "+fuse1+" + "+fuse2+"\n"+type+"/"+t2+"\n\nHPs: "+hp+" \t\t+"+modhp+"\t\t" +mixbulk+ "\nAtk: "+atk+"\t\t+"+modatk+"\nDef: "+def+"\t\t+"+moddef+"\t\t" +phybulk+ "\nSpA: "+spa+"\t\t+"+modspa+"\nSpD: "+spd+"\t\t+"+modspd+"\t\t" +specialbulk+ "\nSpe: "+spe+"\t\t+"+modspe+"\nBST: "+bst+"\t\t+"+modbst+"\n\n"+abe+" = "+abe1+" + "+abe2+"\n"+abedesc+"\`\`\`";
+
+document.getElementById("xd3").innerHTML=""+mon+": {\n\tnum: ###, \n\t\/\/fusion: [&quot;"+fuse1+"&quot;, &quot;"+fuse2+"&quot;],\n\tname: &quot;"+fusion+"&quot;, \n\ttypes: [&quot;"+type+"&quot;"+type2+"],\n\tbaseStats: {hp: "+hp+", atk: "+atk+", def: "+def+", spa: "+spa+", spd: "+spd+", spe: "+spe+"}, \n\tabilities: {0: &quot;"+abe+"&quot;}, \n\tweightkg: "+wt+",\n },";
+
+
+if (atk != 0) {
+document.getElementById("phycalc").innerHTML=`${atkcalc}`;
+document.getElementById("fname1").innerHTML=`${fusion}`;
+}
+
+
+if (spa != 0) {
+document.getElementById("specialcalc").innerHTML=`${spacalc}`;
+document.getElementById("fname2").innerHTML=`${fusion}`;
+}
+
+if (def != 0) {
+document.getElementById("defcalc").innerHTML=`${defcalc}`;
+document.getElementById("fname3").innerHTML=`${fusion}`;
+}
+
+if (spd != 0) {
+document.getElementById("spdcalc").innerHTML=`${spdcalc}`;
+document.getElementById("fname4").innerHTML=`${fusion}`;
+}
+
+document.getElementById("phybulk").innerHTML=`${phybulk}`;
+
+document.getElementById("specialbulk").innerHTML=`${specialbulk}`;
+
+document.getElementById("mixbulk").innerHTML=`${mixbulk}`;
+
+
+
+
+
+} // FUNCTION END
+// CLICK TO COPY SCRIPT
+function smogsub() {
+const element = document.getElementById("smogsub");
+document.getElementById("smogsub").innerHTML=`<span style="background-color:#630404;color:white;border-radius:15px;width:20px;">Copied</span>`;
+//setInterval(function () {element.innerHTML = "Hello"}, 1000);
+setTimeout(function() {element.innerHTML = `Copy Submission`;}, 300);
+}
+
+function discordshare() {
+const element = document.getElementById("discordshare");
+document.getElementById("discordshare").innerHTML=`<span style="background-color:#04244a;color:white;border-radius:2px;">Copied</span>`;
+//setInterval(function () {element.innerHTML = "Hello"}, 1000);
+setTimeout(function() {element.innerHTML = `Copy Fusion Idea`;}, 300);
+}
+
+function discordshare2() {
+const element = document.getElementById("discordshare2");
+document.getElementById("discordshare2").innerHTML=`<span style="background-color:#04244a;color:white;border-radius:2px;">Copied</span>`;
+//setInterval(function () {element.innerHTML = "Hello"}, 1000);
+setTimeout(function() {element.innerHTML = `Discord Share`;}, 300);
+}
+
+
+function devcopy() {
+const element = document.getElementById("devcopy");
+document.getElementById("devcopy").innerHTML=`<span style="background-color:#26917c;color:white;border-radius:2px;">Copied</span>`;
+//setInterval(function () {element.innerHTML = "Hello"}, 1000);
+setTimeout(function() {element.innerHTML = `Copy Fusion Code`;}, 300);
+}
+
+/*function hax() {
+//setInterval(function () {post()}, 1000);
+setTimeout(function() {post()}, 4000);
+}*/
+
+function load() { // LOADS STATS IN THE BOXES
+document.getElementById("hp").value = document.getElementById("avghp").innerHTML;
+document.getElementById("atk").value = document.getElementById("avgatk").innerHTML;
+document.getElementById("def").value = document.getElementById("avgdef").innerHTML;
+document.getElementById("spa").value = document.getElementById("avgspa").innerHTML;
+document.getElementById("spd").value = document.getElementById("avgspd").innerHTML;
+document.getElementById("spe").value = document.getElementById("avgspe").innerHTML;
+window.mega1boosted = false;
+window.mega2boosted = false;
+}
+
+
+function mega() { // MEGA 1 SCRIPT
+
+
+
+
+// Back End
+let mon = fusion.toLowerCase();
+let f1 = fuse1.toLowerCase();
+let f2 = fuse2.toLowerCase();
+f1 = f1.replace(" ","");
+f2 = f2.replace(" ","");
+let t2=type2;
+if (type2!=="") {
+    type2 = ", &quot;"+type2+"&quot;";
+}
+
+window.ismega1 = false;  
+ window.base1atk =0;
+ window.base1def =0;
+ window.base1spa =0;
+ window.base1spd =0;
+ window.base1spe =0;
+ window.mega1atk =0;
+ window.mega1def =0;
+ window.mega1spa =0;
+ window.mega1spd =0;
+ window.mega1spe =0;
+ window.mega1abe= '';
+ 
+
+ window.atk1 = parseInt(document.getElementById("atk").value);
+ window.def1 = parseInt(document.getElementById("def").value);
+ window.spa1 = parseInt(document.getElementById("spa").value);
+ window.spd1 = parseInt(document.getElementById("spd").value);
+ window.spe1 = parseInt(document.getElementById("spe").value);
+ 
+ Object.values(pokedexdata).forEach(mon => {
+  if (mon.name.trim().trim().toLowerCase() === fuse1.trim().trim().toLowerCase()) {
+            base1atk = mon.baseStats.atk;
+            base1def = mon.baseStats.def;
+            base1spa = mon.baseStats.spa;
+            base1spd = mon.baseStats.spd;
+            base1spe = mon.baseStats.spe;
+            }
+		
+  Object.values(pokedexdata).forEach(megamon => {
+  if (megamon.baseSpecies === fuse1 && megamon.forme === 'Mega') {
+			ismega1 = true;
+            mega1atk = megamon.baseStats.atk;
+            mega1def = megamon.baseStats.def;
+            mega1spa = megamon.baseStats.spa;
+            mega1spd = megamon.baseStats.spd;
+            mega1spe = megamon.baseStats.spe;
+            mega1abe = megamon.abilities[0];
+            }
+		});
+        
+        });
+
+if (mega2boosted === true) {
+
+atk = parseInt(atk) - mega2atk + base2atk;
+def = parseInt(def) - mega2def + base2def;
+spa = parseInt(spa) - mega2spa + base2spa;
+spd = parseInt(spd) - mega2spd + base2spd;
+spe = parseInt(spe) - mega2spe + base2spe;
+
+mega1boosted = false;
+mega2boosted = false;
+post();
+}
+
+if (ismega1 === true && mega1boosted === false && mega2boosted === false) {
+
+
+document.getElementById("mega1atk").innerHTML = mega1atk - base1atk;
+document.getElementById("mega1def").innerHTML = mega1def - base1def;
+document.getElementById("mega1spa").innerHTML = mega1spa - base1spa;
+document.getElementById("mega1spd").innerHTML = mega1spd - base1spd;
+document.getElementById("mega1spe").innerHTML = mega1spe - base1spe;
+document.getElementById("mega1bst").innerHTML = (mega1atk - base1atk + mega1def - base1def + mega1spa - base1spa + mega1spd - base1spd + mega1spe - base1spe);
+
+document.getElementById("atk").value = parseInt(atk) + mega1atk - base1atk;
+document.getElementById("def").value = parseInt(def) + mega1def - base1def;
+document.getElementById("spa").value = parseInt(spa) + mega1spa - base1spa;
+document.getElementById("spd").value = parseInt(spd) + mega1spd - base1spd;
+document.getElementById("spe").value = parseInt(spe) + mega1spe - base1spe;
+document.getElementById("mega1abe").innerHTML = `${mega1abe}`;
+document.getElementById("abe").value = `${mega1abe}`;
+
+document.getElementById("mega1").innerHTML= `<img src="https://www.smogon.com/forums//media/minisprites/${f1}-mega.png">`;
+mega1boosted = true;
+}
+
+}
+
+
+function mega2() { // MEGA 2 SCRIPT
+let fuse1= document.getElementById("fuse1").value;
+let fuse2= document.getElementById("fuse2").value;
+let fusion = document.getElementById("fusion").value;
+let type= document.getElementById("type").value;
+let type2= document.getElementById("type2").value;
+let hp= document.getElementById("hp").value;
+let atk= document.getElementById("atk").value;
+let def= document.getElementById("def").value;
+let spa= document.getElementById("spa").value;
+let spd= document.getElementById("spd").value;
+let spe= document.getElementById("spe").value;
+let abe= document.getElementById("abe").value;
+let abe1= document.getElementById("abe1").value;
+let abe2= document.getElementById("abe2").value;
+let abedesc= document.getElementById("abedesc").innerText;
+let physicalmoves= document.getElementById("physicalmoves").innerText;
+let specialmoves= document.getElementById("specialmoves").innerText;
+let statusmoves= document.getElementById("statusmoves").innerText;
+
+let rolejustification= document.getElementById("rolejustification").innerText;
+
+let intendedrole= document.getElementById("intendedrole").innerText;
+let wt=document.getElementById("wt").value;
+let cooltext=document.getElementById("cooltext").value;
+
+
+// Back End
+let mon = fusion.toLowerCase();
+let t2=type2;
+if (type2!=="") {
+type2 = ", &quot;"+type2+"&quot;";
+}
+
+ let ismega2 = false;  
+ window.base2atk =0;
+ window.base2def =0;
+ window.base2spa =0;
+ window.base2spd =0;
+ window.base2spe =0;
+ window.mega2atk =0;
+ window.mega2def =0;
+ window.mega2spa =0;
+ window.mega2spd =0;
+ window.mega2spe =0;
+ let mega2abe = '';
+ 
+ let atk1 = parseInt(document.getElementById("atk").value);
+ let def1 = parseInt(document.getElementById("def").value);
+ let spa1 = parseInt(document.getElementById("spa").value);
+ let spd1 = parseInt(document.getElementById("spd").value);
+ let spe1 = parseInt(document.getElementById("spe").value);
+ 
+ Object.values(pokedexdata).forEach(mon => {
+  if (mon.name === fuse2) {
+            base2atk = mon.baseStats.atk;
+            base2def = mon.baseStats.def;
+            base2spa = mon.baseStats.spa;
+            base2spd = mon.baseStats.spd;
+            base2spe = mon.baseStats.spe;
+            }
+		
+  Object.values(pokedexdata).forEach(megamon => {
+  if (megamon.baseSpecies === fuse2 && megamon.forme === 'Mega') {
+			ismega2 = true;
+            mega2atk = megamon.baseStats.atk;
+            mega2def = megamon.baseStats.def;
+            mega2spa = megamon.baseStats.spa;
+            mega2spd = megamon.baseStats.spd;
+            mega2spe = megamon.baseStats.spe;
+            mega2abe = megamon.abilities[0];
+            }
+		});
+        
+        });
+        
+if (mega1boosted === true) {
+
+atk = parseInt(atk) - mega1atk + base1atk;
+def = parseInt(def) - mega1def + base1def;
+spa = parseInt(spa) - mega1spa + base1spa;
+spd = parseInt(spd) - mega1spd + base1spd;
+spe = parseInt(spe) - mega1spe + base1spe;
+
+mega1boosted = false;
+mega2boosted = false;
+
+post();
+}
+
+if (ismega2 === true && mega1boosted === false && mega2boosted === false) {
+
+
+document.getElementById("mega2atk").innerHTML = mega2atk - base2atk;
+document.getElementById("mega2def").innerHTML = mega2def - base2def;
+document.getElementById("mega2spa").innerHTML = mega2spa - base2spa;
+document.getElementById("mega2spd").innerHTML = mega2spd - base2spd;
+document.getElementById("mega2spe").innerHTML = mega2spe - base2spe;
+document.getElementById("mega2bst").innerHTML = (mega2atk - base2atk + mega2def - base2def + mega2spa - base2spa + mega2spd - base2spd + mega2spe - base2spe);
+
+document.getElementById("atk").value = parseInt(atk) + mega2atk - base2atk;
+document.getElementById("def").value = parseInt(def) + mega2def - base2def;
+document.getElementById("spa").value = parseInt(spa) + mega2spa - base2spa;
+document.getElementById("spd").value = parseInt(spd) + mega2spd - base2spd;
+document.getElementById("spe").value = parseInt(spe) + mega2spe - base2spe;
+
+document.getElementById("mega2abe").innerHTML = `${mega2abe}`;
+document.getElementById("abe").value = `${mega2abe}`;
+
+document.getElementById("mega2").innerHTML= `<img src="https://www.smogon.com/forums//media/minisprites/${f2}-mega.png">`;
+
+
+mega2boosted = true;
+}
+
+}
+
+
+/* \left(\left(\frac{\left(42\:\cdot \:BP\:\cdot \left(\frac{Atk}{299}\right)\:\right)}{\:50}\:+\:2\right)\:\cdot \:1.5\:\right)\cdot \frac{100}{404}
+*/
+
+/*function mega1stats() {
+
+document.getElementById("atk").value = parseInt(document.getElementById("avgatk").value) + parseInt(document.getElementById("mega1atk").value);
+document.getElementById("def").value = parseInt(document.getElementById("avgdef").value) + parseInt(document.getElementById("mega1def").value);
+document.getElementById("spa").value = parseInt(document.getElementById("avgspa").value) + parseInt(document.getElementById("mega1spa").value);
+document.getElementById("spd").value = parseInt(document.getElementById("avgspd").value) + parseInt(document.getElementById("mega1spd").value);
+document.getElementById("spe").value = parseInt(document.getElementById("avgspe").value) + parseInt(document.getElementById("mega1spe").value);
+}*/
+
+/*function mega2stats() {
+
+document.getElementById("atk").value = parseInt(document.getElementById("avgatk").value) + parseInt(document.getElementById("mega2atk").value);
+document.getElementById("def").value = parseInt(document.getElementById("avgdef").value) + parseInt(document.getElementById("mega2def").value);
+document.getElementById("spa").value = parseInt(document.getElementById("avgspa").value) + parseInt(document.getElementById("mega2spa").value);
+document.getElementById("spd").value = parseInt(document.getElementById("avgspd").value) + parseInt(document.getElementById("mega2spd").value);
+document.getElementById("spe").value = parseInt(document.getElementById("avgspe").value) + parseInt(document.getElementById("mega2spe").value);
+}*/
+
+function copy() { // TEXTBOX, SELECT FOR CLICK TO COPY
+  let xd = document.getElementById("xd");
+  xd.select();
+  document.execCommand("copy");
+}
+function copy2() {
+  let xd2 = document.getElementById("xd2");
+  xd2.select();
+  document.execCommand("copy");
+}
+function copy3() {
+  let xd3 = document.getElementById("xd3");
+  xd3.select();
+  document.execCommand("copy");
+}
+
+function clearallz() { // CLEAR ALL BOXES
+window.mega1boosted = false;
+window.mega2boosted = false;
+	document.getElementById('fuse1').value = '';
+    document.getElementById('fuse2').value = '';
+    document.getElementById('fusion').value = '';
+    
+    fuse1 ='';
+    fuse2 = '';
+    fusion = '';
+    atk = '';
+    mon = '';
+    f1 = '';
+    f2 = '';
+
+    
+    document.getElementById('type').value = '';
+    document.getElementById('type2').value = '';
+    document.getElementById('abe1').value = '';
+    document.getElementById('abe2').value = '';
+    document.getElementById('abe').value = '';
+    document.getElementById('abedesc').innerHTML = '';
+    document.getElementById('physicalmoves').innerText = '';
+    document.getElementById('specialmoves').innerText = '';
+    document.getElementById('statusmoves').innerText = '';
+    document.getElementById('intendedrole').innerText = '';
+    document.getElementById('rolejustification').innerText = '';
+    document.getElementById('cooltext').value = '';
+    document.getElementById('atk').innerText = '0';
+
+    document.getElementById('type1area1').innerHTML = ``;
+    document.getElementById('type1area2').innerHTML = ``;
+	document.getElementById('type2area1').innerHTML = ``;
+    document.getElementById('type2area2').innerHTML = ``;
+    
+    
+	document.getElementById('type').innerHTML = '';
+	document.getElementById('type2').innerHTML = '';
+    
+    document.getElementById('ft1').innerHTML = ``;
+    document.getElementById('ft2').innerHTML = ``;
+
+    document.getElementById('mon1stats').innerHTML = ``;
+    document.getElementById('mon2stats').innerHTML = ``;
+    document.getElementById('mega1').innerHTML = `Mega 1`;
+    document.getElementById('mega2').innerHTML = `Mega 2`;
+
+    document.getElementById('mega1abe').innerHTML = ``;
+    document.getElementById('mega2abe').innerHTML = ``;
+    
+    document.getElementById('hp').value = 0;
+    document.getElementById('atk').value= 0;
+    document.getElementById('def').value= 0;
+    document.getElementById('spa').value= 0;
+    document.getElementById('spd').value= 0;
+    document.getElementById('spe').value= 0;
+    document.getElementById('wt').innerText= 0;
+    
+    document.getElementById('oldhp1').innerText= 0;
+    document.getElementById('oldatk1').innerText= 0;
+    document.getElementById('olddef1').innerText= 0;
+    document.getElementById('oldspa1').innerText= 0;
+    document.getElementById('oldspd1').innerText= 0;
+    document.getElementById('oldspe1').innerText= 0;
+    document.getElementById('oldwt1').innerText= 0;
+    
+    document.getElementById('oldhp').innerText= 0;
+    document.getElementById('oldatk').innerText= 0;
+    document.getElementById('olddef').innerText= 0;
+    document.getElementById('oldspa').innerText= 0;
+    document.getElementById('oldspd').innerText= 0;
+    document.getElementById('oldspe').innerText= 0;
+    document.getElementById('oldwt').innerText= 0;
+    
+    document.getElementById('modhp').innerText= 0;
+    document.getElementById('modatk').innerText= 0;
+    document.getElementById('moddef').innerText= 0;
+    document.getElementById('modspa').innerText= 0;
+    document.getElementById('modspd').innerText= 0;
+    document.getElementById('modspe').innerText= 0;
+    document.getElementById('modbst').innerText= 0;
+    
+
+    document.getElementById('mega1atk').innerText= 0;
+    document.getElementById('mega1def').innerText= 0;
+    document.getElementById('mega1spa').innerText= 0;
+    document.getElementById('mega1spd').innerText= 0;
+    document.getElementById('mega1spe').innerText= 0;
+    document.getElementById('mega1bst').innerText= 0;
+    
+    document.getElementById('mega2atk').innerText= 0;
+    document.getElementById('mega2def').innerText= 0;
+    document.getElementById('mega2spa').innerText= 0;
+    document.getElementById('mega2spd').innerText= 0;
+    document.getElementById('mega2spe').innerText= 0;
+    document.getElementById('mega2bst').innerText= 0;
+    
+}
+
+// SEARCH DROPDOWN MENU
+var search = document.querySelector('#fuse2');
+var results = document.querySelector('#allmons2');
+if (search && results) {
+  search.addEventListener('keyup', function handler() {
+    while (results.children.length) results.removeChild(results.firstChild);
+    var inputVal = new RegExp(search.value.trim(), 'i');
+    var count = 0;
+    for (var i = 0; i < (window.allmons || []).length && count < 5; i++) {
+      var monName = window.allmons[i];
+      if (inputVal.test(monName)) {
+        var opt = document.createElement('option');
+        opt.value = monName;
+        opt.textContent = monName;
+        results.appendChild(opt);
+        count++;
+      }
+    }
+  });
+}
+
+function pokedex() {
+	if (document.getElementById("showpokedex").checked == true) { 
+		document.getElementById("framez").innerHTML= `<iframe src="https://dex.pokemonshowdown.com/" width=1000 height=600></iframe>`;
+	}
+	else {
+		document.getElementById("framez").innerHTML= ``;
+	}
+}
+function spreadsheet() {
+	if (document.getElementById("showspreadsheet").checked == true) { 
+		document.getElementById("framez").innerHTML= `<iframe src="https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false" width=1100 height=600></iframe>`;
+	}
+	else {
+		document.getElementById("framez").innerHTML= ``;
+	}
+}
+function damagecalc() {
+	if (document.getElementById("showdamagecalc").checked == true) { 
+		document.getElementById("framez").innerHTML= `<iframe src="https://charizard8888.github.io/FECalc/dist/index.html" width=1100 height=600></iframe>`;
+	}
+	else {
+		document.getElementById("framez").innerHTML= ``;
+	}
+}
+function randomize() {
+    var monslist = window.allmons || [];
+    if (!monslist.length) return;
+
+    var randomNumber = Math.floor(Math.random() * monslist.length);
+    document.getElementById('fuse1').value = monslist[randomNumber];
+    
+    var randomNumber2 = Math.floor(Math.random() * monslist.length);
+    document.getElementById('fuse2').value = monslist[randomNumber2];
+    post();
+    post();
+    post();
+}
+
+</script>
+</html>
