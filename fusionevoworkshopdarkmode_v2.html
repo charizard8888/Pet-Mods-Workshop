@@ -1062,7 +1062,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <br>
 <center><img src="https://play.pokemonshowdown.com/sprites/ani/gallade-mega.gif" width="64" height="99"><img src="https://play.pokemonshowdown.com/sprites/ani-shiny/serperior.gif" width="90" height="108"></center>
 <br>
-<div id="copybutton1"><button id="smogsub" tabIndex="22" onClick="smogsub();post();copy();document.getElementById('zzz').focus();">Copy Submission</button><br>For posting on <a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/unread" target="_blank" style="text-decoration: none;">Smogon</a><span id="zzz"></span><br><br></div> 
+<div id="copybutton1"><button id="smogsub" tabIndex="22" onClick="smogsub();post();copy();document.getElementById('zzz').focus();">Copy Submission</button><br>For posting on Smogon<span id="zzz"></span><br><br></div> 
 <button id="discordshare" tabIndex="23" onClick="discordshare();post();copy2()">Copy Fusion Idea</button><br>For sharing on <a href="https://discord.gg/Mcx6BdKbzq" target="_blank" style="text-decoration:none;">Discord</a><br><br>
 <button id="devcopy" tabIndex="24" onClick="devcopy();post();copy3();" style="font-size:25px;">Copy Fusion Code</button><br>For Developers&nbsp;&nbsp;&nbsp;&nbsp;<br><br>
 <datalist id="types">
@@ -1396,226 +1396,6 @@ $(document).on('mouseleave', '#fusionstats', function () {
   hideAbilityTooltip();
 });
 
-// Showdown pokemonicons-sheet.png alternate forme index map (40x30 grid, 12 columns)
-var SHOWDOWN_FORME_ICON_INDEX = {
-  venusaurmega: 1026,
-  charizardmegax: 1027,
-  charizardmegay: 1028,
-  blastoisemega: 1029,
-  beedrillmega: 1030,
-  pidgeotmega: 1031,
-  rattataalola: 1032,
-  raticatealola: 1033,
-  raticatealolatotem: 1033,
-  pikachucosplay: 1034,
-  pikachurockstar: 1035,
-  pikachubelle: 1036,
-  pikachupopstar: 1037,
-  pikachuphd: 1038,
-  pikachulibre: 1039,
-  pikachuoriginal: 1040,
-  pikachuhoenn: 1041,
-  pikachusinnoh: 1042,
-  pikachuunova: 1043,
-  pikachukalos: 1044,
-  pikachualola: 1045,
-  pikachupartner: 1046,
-  pikachustarter: 1047,
-  pikachuworld: 1048,
-  raichualola: 1049,
-  sandshrewalola: 1050,
-  sandslashalola: 1051,
-  vulpixalola: 1052,
-  ninetalesalola: 1053,
-  diglettalola: 1054,
-  dugtrioalola: 1055,
-  meowthalola: 1056,
-  meowthgalar: 1057,
-  persianalola: 1058,
-  growlithehisui: 1059,
-  arcaninehisui: 1060,
-  alakazammega: 1061,
-  geodudealola: 1062,
-  graveleralola: 1063,
-  golemalola: 1064,
-  ponytagalar: 1065,
-  rapidashgalar: 1066,
-  slowpokegalar: 1067,
-  slowbromega: 1068,
-  slowbrogalar: 1069,
-  farfetchdgalar: 1070,
-  grimeralola: 1071,
-  mukalola: 1072,
-  gengarmega: 1073,
-  voltorbhisui: 1074,
-  electrodehisui: 1075,
-  exeggutoralola: 1076,
-  marowakalola: 1077,
-  marowakalolatotem: 1077,
-  weezinggalar: 1078,
-  kangaskhanmega: 1079,
-  mrmimegalar: 1080,
-  pinsirmega: 1081,
-  taurospaldeacombat: 1082,
-  taurospaldeablaze: 1083,
-  taurospaldeaaqua: 1084,
-  gyaradosmega: 1085,
-  eeveestarter: 1086,
-  aerodactylmega: 1087,
-  mewtwomegax: 1088,
-  mewtwomegay: 1089,
-  articunogalar: 1090,
-  zapdosgalar: 1091,
-  moltresgalar: 1092,
-  typhlosionhisui: 1093,
-  pichuspikyeared: 1094,
-  ampharosmega: 1095,
-  wooperpaldea: 1096,
-  slowkinggalar: 1097,
-  steelixmega: 1125,
-  qwilfishhisui: 1126,
-  scizormega: 1127,
-  heracrossmega: 1128,
-  sneaselhisui: 1129,
-  corsolagalar: 1130,
-  houndoommega: 1131,
-  tyranitarmega: 1132,
-  sceptilemega: 1133,
-  blazikenmega: 1134,
-  swampertmega: 1135,
-  zigzagoongalar: 1136,
-  linoonegalar: 1137,
-  gardevoirmega: 1138,
-  sableyemega: 1139,
-  mawilemega: 1140,
-  aggronmega: 1141,
-  medichammega: 1142,
-  manectricmega: 1143,
-  sharpedomega: 1144,
-  cameruptmega: 1145,
-  altariamega: 1146,
-  castformsunny: 1147,
-  castformrainy: 1148,
-  castformsnowy: 1149,
-  banettemega: 1150,
-  absolmega: 1151,
-  glaliemega: 1152,
-  salamencemega: 1153,
-  metagrossmega: 1154,
-  latiasmega: 1155,
-  latiosmega: 1156,
-  kyogreprimal: 1157,
-  groudonprimal: 1158,
-  rayquazamega: 1159,
-  deoxysattack: 1160,
-  deoxysdefense: 1161,
-  deoxysspeed: 1162,
-  wormadamsandy: 1165,
-  wormadamtrash: 1166,
-  cherrimsunshine: 1167,
-  lopunnymega: 1170,
-  garchompmega: 1171,
-  lucariomega: 1172,
-  abomasnowmega: 1173,
-  gallademega: 1174,
-  rotomheat: 1175,
-  rotomwash: 1176,
-  rotomfrost: 1177,
-  rotomfan: 1178,
-  rotommow: 1179,
-  dialgaorigin: 1180,
-  palkiaorigin: 1181,
-  giratinaorigin: 1182,
-  shayminsky: 1183,
-  samurotthisui: 1201,
-  lilliganthisui: 1202,
-  basculinbluestriped: 1203,
-  basculinwhitestriped: 1204,
-  darumakagalar: 1205,
-  darmanitanzen: 1206,
-  darmanitangalar: 1207,
-  darmanitangalarzen: 1208,
-  yamaskgalar: 1209,
-  zoruahisui: 1210,
-  zoroarkhisui: 1211,
-  stunfiskgalar: 1215,
-  braviaryhisui: 1216,
-  tornadustherian: 1217,
-  thundurustherian: 1218,
-  landorustherian: 1219,
-  kyuremblack: 1220,
-  kyuremwhite: 1221,
-  keldeoresolute: 1222,
-  meloettapirouette: 1223,
-  genesectdouse: 1224,
-  genesectshock: 1225,
-  genesectburn: 1226,
-  genesectchill: 1227,
-  greninjaash: 1228,
-  vivillonfancy: 1247,
-  vivillonpokeball: 1248,
-  floetteeternal: 1253,
-  meowsticf: 1267,
-  aegislashblade: 1268,
-  pumpkaboosmall: 1269,
-  pumpkaboolarge: 1270,
-  pumpkaboosuper: 1271,
-  gourgeistsmall: 1272,
-  gourgeistlarge: 1273,
-  gourgeistsuper: 1274,
-  avalugghisui: 1275,
-  xerneasneutral: 1276,
-  zygarde10: 1277,
-  zygardecomplete: 1278,
-  dianciemega: 1279,
-  hoopaunbound: 1280,
-  decidueyehisui: 1281,
-  oricoriopompom: 1282,
-  oricoriopau: 1283,
-  oricoriosensu: 1284,
-  lycanrocmidnight: 1285,
-  lycanrocdusk: 1286,
-  wishiwashischool: 1287,
-  sliggoohisui: 1288,
-  goodrahisui: 1289,
-  mimikyubusted: 1290,
-  necrozmaduskmane: 1309,
-  necrozmadawnwings: 1310,
-  necrozmaultra: 1311,
-  magearnaoriginal: 1312,
-  cramorantgulping: 1313,
-  cramorantgorging: 1314,
-  toxtricitylowkey: 1315,
-  eiscuenoice: 1325,
-  indeedeef: 1326,
-  morpekohangry: 1327,
-  zaciancrowned: 1328,
-  zamazentacrowned: 1329,
-  eternatuseternamax: 1330,
-  urshifurapidstrike: 1331,
-  zarudedada: 1332,
-  calyrexice: 1333,
-  calyrexshadow: 1334,
-  ursalunabloodmoon: 1335,
-  basculegionf: 1336,
-  enamorustherian: 1337,
-  oinkolognef: 1338,
-  mausholdfour: 1339,
-  squawkabillyblue: 1340,
-  squawkabillyyellow: 1341,
-  squawkabillywhite: 1342,
-  palafinhero: 1343,
-  tatsugiridroopy: 1344,
-  tatsugiristretchy: 1345,
-  dudunsparcethreesegment: 1346,
-  gimmighoulroaming: 1347,
-  ogerponwellspring: 1348,
-  ogerponhearthflame: 1349,
-  ogerponcornerstone: 1350,
-  terapagosterastal: 1351,
-  terapagosstellar: 1352
-};
-
 function toMonId(str) {
   return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -1635,12 +1415,12 @@ function resolveMonRecord(queryName) {
 function getPokemonIconIndex(monOrName) {
   var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
   if (!rec) return 0;
-  var id = toMonId(rec.name);
-  if (SHOWDOWN_FORME_ICON_INDEX[id] !== undefined) {
-    return SHOWDOWN_FORME_ICON_INDEX[id];
-  }
   var num = Number(rec.num) || 0;
   if (num > 0) return num;
+  if (rec.baseSpecies) {
+    var baseRec = resolveMonRecord(rec.baseSpecies);
+    if (baseRec && Number(baseRec.num) > 0) return Number(baseRec.num);
+  }
   return 0;
 }
 
@@ -1726,32 +1506,30 @@ function stepStat(statId, delta) {
   post();
 }
 
-['hp', 'atk', 'def', 'spa', 'spd', 'spe'].forEach(function (statId) {
-  $(document).on('wheel', '#' + statId, function (e) {
-    e.preventDefault();
-    if (e.stopPropagation) e.stopPropagation();
-    var orig = e.originalEvent || e;
-    if (orig && orig.preventDefault) orig.preventDefault();
-    var dy = orig.deltaY !== undefined ? orig.deltaY : 0;
-    if (dy === 0) return;
-    var step = dy < 0 ? 1 : -1;
-    var acc = (window._scrollStepAccum[statId] || 0) + dy;
-    var threshold = 60;
-    if (Math.abs(acc) >= threshold) {
-      var ticks = Math.trunc(acc / threshold);
-      window._scrollStepAccum[statId] = acc - ticks * threshold;
-      stepStat(statId, -ticks);
-    } else {
-      window._scrollStepAccum[statId] = acc;
-      if (Math.abs(dy) >= 25) {
-        window._scrollStepAccum[statId] = 0;
-        stepStat(statId, step);
-      }
+window.addEventListener('wheel', function (e) {
+  var activeEl = document.activeElement;
+  if (!activeEl || !activeEl.classList || !activeEl.classList.contains('base-stat-input')) return;
+  var statId = activeEl.id;
+  if (!statId) return;
+  e.preventDefault();
+  e.stopPropagation();
+  var dy = e.deltaY !== undefined ? e.deltaY : 0;
+  if (dy === 0) return;
+  var step = dy < 0 ? 1 : -1;
+  var acc = (window._scrollStepAccum[statId] || 0) + dy;
+  var threshold = 60;
+  if (Math.abs(acc) >= threshold) {
+    var ticks = Math.trunc(acc / threshold);
+    window._scrollStepAccum[statId] = acc - ticks * threshold;
+    stepStat(statId, -ticks);
+  } else {
+    window._scrollStepAccum[statId] = acc;
+    if (Math.abs(dy) >= 25) {
+      window._scrollStepAccum[statId] = 0;
+      stepStat(statId, step);
     }
-    return false;
-  });
-});
-
+  }
+}, { passive: false, capture: true });
 function updateSheetOpenLink() {
   var link = document.getElementById('opensheetlink');
   var sel = document.getElementById('sheetformat');
