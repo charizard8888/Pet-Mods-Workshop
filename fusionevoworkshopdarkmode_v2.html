@@ -253,6 +253,7 @@ textarea {
   width: 173px;
   background-color: #232a30;
   color: #d1d6c9;
+  border: 1px solid #767676;
 }
 textarea:disabled {
   background: none;
@@ -262,7 +263,7 @@ input, select {
   width: 173px;
   background-color: #232a30;
   color: #d1d6c9;
-  border: solid 1px;
+  border: solid 1px #767676;
 }
 .basestat {
   text-align: right;
@@ -274,7 +275,11 @@ input, select {
   resize: both;
   min-height: 40px;
   line-height: 20px;
-  border: 1px solid;
+  background-color: #232a30;
+  color: #d1d6c9;
+  border: 1px solid #767676;
+  padding: 2px 4px;
+  box-sizing: border-box;
   font-size: 15px;
 }
 .textarea2[contenteditable]:empty::before {
@@ -287,7 +292,11 @@ input, select {
   resize: both;
   min-height: 40px;
   line-height: 20px;
-  border: 1px solid;
+  background-color: #232a30;
+  color: #d1d6c9;
+  border: 1px solid #767676;
+  padding: 2px 4px;
+  box-sizing: border-box;
   font-size: 15px;
 }
 .textarea3[contenteditable]:empty::before {
@@ -301,7 +310,11 @@ input, select {
   resize: both;
   min-height: 40px;
   line-height: 20px;
-  border: 1px solid;
+  background-color: #232a30;
+  color: #d1d6c9;
+  border: 1px solid #767676;
+  padding: 2px 4px;
+  box-sizing: border-box;
   font-size: 15px;
 }
 .textarea4[contenteditable]:empty::before {
@@ -457,7 +470,6 @@ input, select {
   display: inline-block;
   vertical-align: top;
   margin-left: 6px;
-  max-width: 240px;
 }
 .moves-collapse-box {
   display: inline-block;
@@ -477,6 +489,7 @@ input, select {
 .moves-picker-panel {
   position: relative;
   width: 750px;
+  box-sizing: border-box;
   margin-top: 4px;
   background: #14191d;
   border: 1px solid #355e4e;
@@ -641,11 +654,15 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 
 <td>Sheet</td>
 <td><input id="showspreadsheet" type="checkbox" class="theme-checkbox" onClick="spreadsheet()"></td>
-<td><select id="sheetformat" onChange="spreadsheet()" style="width:145px;font-size:12px;" title="Choose FE format sheet">
-  <option value="fe_main">Fusion Evolution (Main)</option>
+<td><select id="sheetformat" onChange="spreadsheet(); post();" style="width:155px;font-size:12px;" title="Choose FE format sheet">
+  <option value="fe_main">FE Main</option>
   <option value="fe_restrictions">FE Restrictions</option>
   <option value="fe_vgc">FE VGC</option>
-  <option value="feuu">FEUU</option>
+  <option value="fe_alpha">FE Alpha</option>
+  <option value="fe_ru">FE RU</option>
+  <option value="fe_nu">FE NU</option>
+  <option value="fe_lc">FE LC</option>
+  <option value="fe_dondozo">FE Dondozo</option>
 </select></td>
 
 </tr>
@@ -665,11 +682,11 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <tr>
 <td>Types</td>
 <td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
-<td colspan="6"><span id="fe-legality-bar" class="fe-notice-info">BST Boost: 0 / +20</span></td>
+<td colspan="6"><span id="fe-legality-bar" class="fe-notice-info">BST Boost: +0 / +20</span></td>
 </tr>
 <tr>
 <td style="font-size:14px;">Set / Rules</td>
-<td colspan="2"><input type="text" id="feset" placeholder="Set (e.g. Set 1)" onInput="post()" style="width:82px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="Restrictions followed" onInput="post()" style="width:140px;font-size:12px;"></input></td>
+<td colspan="2"><input type="text" id="feset" placeholder="1, 2, 3" onInput="post()" style="width:67px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="1, 2, 3" onInput="post()" style="width:104px;font-size:12px;"></input></td>
 <td colspan="5"><div id="forme-shift-preview" class="forme-preview-box"></div></td>
 </tr>
 <tr style="height:40px;">
@@ -934,9 +951,13 @@ window._lastMon2 = '';
 
 var FE_SHEET_URLS = {
   fe_main: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false',
-  fe_restrictions: 'https://docs.google.com/spreadsheets/d/19BfZgIlF9Z-nDgMFB4xbzSo_sDmsxJmZLyBXhl5X5RA/pubhtml?widget=true&amp;headers=false',
-  fe_vgc: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false',
-  feuu: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false'
+  fe_restrictions: 'https://docs.google.com/spreadsheets/d/12uIqDAAAv-isza6fP_2TfFeF7be6Iyfioi4tB3rEIug/edit?gid=296271381#gid=296271381',
+  fe_vgc: 'https://docs.google.com/spreadsheets/d/1DoV2Vk9B2mYxwVQt9ebA2CvygBLk29az3iszycMAh2k/edit?gid=0#gid=0',
+  fe_alpha: 'https://docs.google.com/spreadsheets/u/1/d/1VnRGTaWn24bB_P071Zy-ZIC15J1CA432YQDfNco3Cnk/edit',
+  fe_ru: 'https://docs.google.com/spreadsheets/d/1oelJdiPECm0guZWA9lIHG0w8xQV2nReGZu5lh2d0qcI/edit#gid=0',
+  fe_nu: 'https://docs.google.com/spreadsheets/d/1PGYIFPSfjMtA0cGQgjyxnngJ2WODLWIH9v46_upPSOA/edit#gid=2050594721',
+  fe_lc: 'https://docs.google.com/spreadsheets/d/1kMsbcskEBV3cl_Hri6ZWJzPHIFWpEZEzhqJdNg9CW2E/edit#gid=0',
+  fe_dondozo: 'https://docs.google.com/spreadsheets/d/1Xj5AL9jm8t6kj2hhx2Le_MPzkiT8NHIy_m2XW9WMa9g/edit#gid=0'
 };
 
 var VGC_STAPLE_MOVES = {
@@ -949,7 +970,7 @@ var VGC_STAPLE_MOVES = {
   willowisp: true, thunderwave: true, haze: true, clearsmog: true
 };
 
-// Type Effectiveness Chart (Standard Pokémon types)
+// Type Effectiveness Chart (Standard Pokemon types)
 var TYPE_CHART_DEFENSE = {
   Normal: { Fighting: 2, Ghost: 0 },
   Fire: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5, Grass: 0.5, Ice: 0.5, Bug: 0.5, Steel: 0.5, Fairy: 0.5 },
@@ -1715,6 +1736,25 @@ function resetMegaColumns() {
   setStatBox("mega2bst", 0);
 }
 
+function formatRestrictionsHeaderLine(fesetVal, ferestVal) {
+  var s = String(fesetVal || '').trim();
+  var r = String(ferestVal || '').trim();
+  if (!s && !r) return '';
+  var left = s ? ('Set ' + s.replace(/^set\s*/i, '')) : '';
+  var right = '';
+  if (r) {
+    var nums = r.split(/[,&/]+/).map(function (x) { return x.trim().replace(/^restrictions?\s*/i, ''); }).filter(Boolean);
+    if (nums.length > 1) {
+      var head = nums.slice(0, -1).join(', ');
+      right = 'Restrictions ' + head + ' and ' + nums[nums.length - 1];
+    } else if (nums.length === 1) {
+      right = 'Restriction ' + nums[0];
+    }
+  }
+  var combined = left && right ? (left + ': ' + right) : (left || right);
+  return '\n[SIZE=4][I]' + combined + '[/I][/SIZE]';
+}
+
 function post() {
   window.fuse1 = document.getElementById("fuse1").value;
   window.fuse2 = document.getElementById("fuse2").value;
@@ -2002,14 +2042,12 @@ function post() {
   if (t2) {
     typeImgsBb += "[IMG]https://play.pokemonshowdown.com/sprites/types/" + t2 + ".png[/IMG]";
   }
-  var restBb = "";
-  if (fesetVal) restBb += "\n[B]Set[/B]: " + fesetVal;
-  if (ferestVal) restBb += "\n[B]Restrictions[/B]: " + ferestVal;
+  var restHeaderLine = formatRestrictionsHeaderLine(fesetVal, ferestVal);
 
   var typeSlashStr = t2 ? (type + "/" + t2) : type;
-  var restDiscord = (fesetVal || ferestVal) ? ("\n" + [fesetVal, ferestVal].filter(Boolean).join(" | ")) : "";
+  var restDiscord = (fesetVal || ferestVal) ? ("\n" + formatRestrictionsHeaderLine(fesetVal, ferestVal).replace(/\[\/?[^\]]+\]/g, '').trim()) : "";
 
-  document.getElementById("xd").innerHTML = ":swsh/" + outF1 + "::swsh/" + outF2 + ":\n[I]" + cooltext + "[/I][hide=" + fusion + "][B]DNA Donors[/B]: " + outFuse1 + " / " + outFuse2 + restBb + "\n[B]Fusion Name[/B]: " + fusion + "\n[B]New Types[/B]: " + typeImgsBb + "\n[B]Base Stats[/B]: " + hp + " / " + atk + " / " + def + " / " + spa + " / " + spd + " / " + spe + " [BST: " + bst + "] (+" + modhp + " HP / +" + modatk + " Atk / +" + moddef + " Def / +" + modspa + " SpA / +" + modspd + " SpD / +" + modspe + " Spe)\n[B]New Ability[/B]: [I]" + curAbe + "[/I] = (" + curAbe1 + " + " + curAbe2 + ")\n[B]Ability Description[/B]: " + descText + "\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] " + physicalmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] " + specialmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] " + statusmoves + "\n[B]Intended Role[/B]: " + intendedrole + "\n[B]Role Justification[/B]: " + rolejustification + "[/hide]";
+  document.getElementById("xd").innerHTML = ":swsh/" + outF1 + "::swsh/" + outF2 + ":" + restHeaderLine + "\n[I]" + cooltext + "[/I][hide=" + fusion + "][B]DNA Donors[/B]: " + outFuse1 + " / " + outFuse2 + "\n[B]Fusion Name[/B]: " + fusion + "\n[B]New Types[/B]: " + typeImgsBb + "\n[B]Base Stats[/B]: " + hp + " / " + atk + " / " + def + " / " + spa + " / " + spd + " / " + spe + " [BST: " + bst + "] (+" + modhp + " HP / +" + modatk + " Atk / +" + moddef + " Def / +" + modspa + " SpA / +" + modspd + " SpD / +" + modspe + " Spe)\n[B]New Ability[/B]: [I]" + curAbe + "[/I] = (" + curAbe1 + " + " + curAbe2 + ")\n[B]Ability Description[/B]: " + descText + "\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] " + physicalmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] " + specialmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] " + statusmoves + "\n[B]Intended Role[/B]: " + intendedrole + "\n[B]Role Justification[/B]: " + rolejustification + "[/hide]";
 
   document.getElementById("xd2").innerHTML = "```" + fusion + " = " + outFuse1 + " + " + outFuse2 + "\n" + typeSlashStr + restDiscord + "\n\nHPs: " + hp + " \t\t+" + modhp + "\t\t" + mixbulk + "\nAtk: " + atk + "\t\t+" + modatk + "\nDef: " + def + "\t\t+" + moddef + "\t\t" + phybulk + "\nSpA: " + spa + "\t\t+" + modspa + "\nSpD: " + spd + "\t\t+" + modspd + "\t\t" + specialbulk + "\nSpe: " + spe + "\t\t+" + modspe + "\nBST: " + bst + "\t\t+" + modbst + "\n\n" + curAbe + " = " + curAbe1 + " + " + curAbe2 + "\n" + descText + "```";
 
