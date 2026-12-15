@@ -638,16 +638,16 @@
 
   <!-- Four Permanent Tool Switch Buttons -->
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
-    <button type="button" class="tool-switch-btn active" data-target="tool1View">Pokémon Name Cheat Code Finder</button>
-    <button type="button" class="tool-switch-btn" data-target="tool2View">Pokémon Cheat Code Checker</button>
-    <button type="button" class="tool-switch-btn" data-target="tool3View">Move Cheat Codes Finder</button>
+    <button type="button" class="tool-switch-btn active" data-target="tool1View">Team Cheat Code Finder</button>
+    <button type="button" class="tool-switch-btn" data-target="tool2View">Pokemon Cheat Code Checker</button>
+    <button type="button" class="tool-switch-btn" data-target="tool3View">Moveset Cheat Codes Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool4View">Cheat Codes Dex</button>
   </nav>
 
-  <!-- ==================== TOOL 1: POKÉMON NAME CHEAT CODE FINDER ==================== -->
+  <!-- ==================== TOOL 1: POKemon NAME CHEAT CODE FINDER ==================== -->
   <section id="tool1View" class="tool-view active">
     <div class="t1-wrap">
-      <h1>Pokémon Name Cheat Code Finder</h1>
+      <h1>Team Cheat Code Finder</h1>
 
       <div class="t1-panel">
         <div class="t1-row">
@@ -769,7 +769,7 @@
         <div class="squad-header">
           <div>
             <span>Squad Options</span>
-            <span class="squad-empty" data-role="emptyMsg"> — Click any Pokémon card below to select or deselect</span>
+            <span class="squad-empty" data-role="emptyMsg"> — Click any Pokemon card below to select or deselect</span>
           </div>
           <div style="display:flex; gap:6px;">
             <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
@@ -797,7 +797,7 @@
         <div class="squad-header">
           <div>
             <span>Squad Options</span>
-            <span class="squad-empty" data-role="emptyMsg"> — Click any Pokémon card above to select or deselect</span>
+            <span class="squad-empty" data-role="emptyMsg"> — Click any Pokemon card above to select or deselect</span>
           </div>
           <div style="display:flex; gap:6px;">
             <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
@@ -820,14 +820,14 @@
     </div>
   </section>
 
-  <!-- ==================== TOOL 2: POKÉMON CHEAT CODE CHECKER ==================== -->
+  <!-- ==================== TOOL 2: POKemon CHEAT CODE CHECKER ==================== -->
   <section id="tool2View" class="tool-view">
     <div class="t2-wrap">
-      <h1>Pokémon Cheat Code Checker</h1>
+      <h1>Pokemon Cheat Code Checker</h1>
 
       <div class="t2-panel">
         <div class="t2-row">
-          <label>Pokémon:
+          <label>Pokemon:
             <input type="text" id="t2_pokeInput" class="poke-box" placeholder="e.g. Charizard, Ninetales" autocomplete="off">
           </label>
 
@@ -892,7 +892,7 @@
       <div class="poke-banner" id="t2_pokeBanner" style="display:none;"></div>
 
       <h2>Team Cheat Codes</h2>
-      <div class="status" id="t2_teamStatusText">Waiting for Pokémon data...</div>
+      <div class="status" id="t2_teamStatusText">Waiting for Pokemon data...</div>
       <div class="team-list" id="t2_teamResults" style="display:none;"></div>
 
       <h2>Move Cheat Codes</h2>
@@ -997,7 +997,7 @@
         </div>
       </details>
 
-      <div class="status" id="t3_statusText">Loading Pokémon data...</div>
+      <div class="status" id="t3_statusText">Loading Pokemon data...</div>
       <div class="t3-results-grid" id="t3_results"></div>
     </div>
   </section>
@@ -1858,7 +1858,7 @@ try {
 
         const slotListMap = letters.map(ch => byLetter[ch] || []);
         const totalUniqueFound = new Set(filteredPool.map(x => x.info.pokeId)).size;
-        statusText.innerHTML = `<span>Code "<strong>${rawCode}</strong>" (${letters.length} letters) — <strong>${totalUniqueFound}</strong> matching Pokémon across slots</span>`;
+        statusText.innerHTML = `<span>Code "<strong>${rawCode}</strong>" (${letters.length} letters) — <strong>${totalUniqueFound}</strong> matching Pokemon across slots</span>`;
 
         const fragment = document.createDocumentFragment();
 
@@ -1872,7 +1872,7 @@ try {
           header.innerHTML = `
             <div class="letter-header-left">
               <span class="letter-badge">${ch}</span>
-              <span class="letter-count">Slot ${slotIdx + 1} — <strong>${list.length}</strong> Pokémon</span>
+              <span class="letter-count">Slot ${slotIdx + 1} — <strong>${list.length}</strong> Pokemon</span>
               <div class="sprite-strip"></div>
             </div>
             <span class="toggle-indicator">[Collapse]</span>
@@ -1885,7 +1885,7 @@ try {
           body.className = 'letter-body';
 
           if (list.length === 0) {
-            body.innerHTML = `<div style="color:#777; font-size:0.88rem;">No Pokémon starting with "${ch}" match your current filters.</div>`;
+            body.innerHTML = `<div style="color:#777; font-size:0.88rem;">No Pokemon starting with "${ch}" match your current filters.</div>`;
           } else {
             const grid = document.createElement('div');
             grid.className = 'poke-grid';
@@ -1900,7 +1900,7 @@ try {
               const expandBtn = document.createElement('button');
               expandBtn.type = 'button';
               expandBtn.className = 'btn-small';
-              expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokémon (${list.length - PREVIEW_LIMIT} more)`;
+              expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokemon (${list.length - PREVIEW_LIMIT} more)`;
 
               let expanded = false;
               expandBtn.addEventListener('click', () => {
@@ -1910,7 +1910,7 @@ try {
                   expandBtn.textContent = `− Show top ${PREVIEW_LIMIT} only`;
                 } else {
                   grid.innerHTML = initialItems.map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
-                  expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokémon (${list.length - PREVIEW_LIMIT} more)`;
+                  expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokemon (${list.length - PREVIEW_LIMIT} more)`;
                 }
                 bindSelectButtons(slotListMap);
               });
@@ -1999,7 +1999,7 @@ try {
             ALL_POKEMON = cached.pokeList;
             MOVE_NAMES = cached.moveNames || {};
             dbStatus.style.color = '#8aff8a';
-            dbStatus.textContent = `${ALL_POKEMON.length} Pokémon loaded`;
+            dbStatus.textContent = `${ALL_POKEMON.length} Pokemon loaded`;
             runSearch();
             return;
           }
@@ -2025,7 +2025,7 @@ try {
           MOVE_NAMES = bundle.moveNames;
 
           dbStatus.style.color = '#8aff8a';
-          dbStatus.textContent = `${ALL_POKEMON.length} Pokémon loaded`;
+          dbStatus.textContent = `${ALL_POKEMON.length} Pokemon loaded`;
 
           runSearch();
           writeSharedCache(cacheKey, bundle);
@@ -2342,8 +2342,8 @@ try {
           document.getElementById('t2_teamResults').style.display = 'none';
           document.getElementById('t2_teamResults').innerHTML = '';
           document.getElementById('t2_moveResults').innerHTML = '';
-          document.getElementById('t2_teamStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokémon name above to check qualifying Team Cheat Codes.' : 'Waiting for Pokémon data...';
-          document.getElementById('t2_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokémon name above to check Move Cheat Codes.' : 'Loading Pokédex & learnsets...';
+          document.getElementById('t2_teamStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokemon name above to check qualifying Team Cheat Codes.' : 'Waiting for Pokemon data...';
+          document.getElementById('t2_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokemon name above to check Move Cheat Codes.' : 'Loading Pokédex & learnsets...';
           return;
         }
 
@@ -2360,7 +2360,7 @@ try {
           document.getElementById('t2_teamResults').innerHTML = '';
           document.getElementById('t2_moveResults').innerHTML = '';
           document.getElementById('t2_teamStatusText').textContent = '';
-          document.getElementById('t2_moveStatusText').textContent = `No Pokémon matching "${document.getElementById('t2_pokeInput').value.trim()}".`;
+          document.getElementById('t2_moveStatusText').textContent = `No Pokemon matching "${document.getElementById('t2_pokeInput').value.trim()}".`;
           return;
         }
 
@@ -2649,7 +2649,7 @@ try {
 
               buildSearchablePokemonIndex();
               dbStatus.style.color = '#8aff8a';
-              dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
+              dbStatus.textContent = `${ALL_POKE_LIST.length} Pokemon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
               handlePokemonInputChange();
               return;
             }
@@ -2667,7 +2667,7 @@ try {
 
           buildSearchablePokemonIndex();
           dbStatus.style.color = '#8aff8a';
-          dbStatus.textContent = `${ALL_POKE_LIST.length} Pokémon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
+          dbStatus.textContent = `${ALL_POKE_LIST.length} Pokemon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
 
           handlePokemonInputChange();
           writeSharedCache(cacheKey, { POKE_MOVES, POKEDEX, FORMATS, MOVES_META });
@@ -2896,7 +2896,7 @@ try {
           }
         });
 
-        statusText.textContent = `Code "${displayCode}" (${uniqueLetters.length} letters) — Found ${matches.length} matching Pokémon:`;
+        statusText.textContent = `Code "${displayCode}" (${uniqueLetters.length} letters) — Found ${matches.length} matching Pokemon:`;
 
         const fragment = document.createDocumentFragment();
         matches.forEach(({ info, displayTier, byLetter }) => {
@@ -3009,7 +3009,7 @@ try {
             MOVES_META = cached.MOVES_META || {};
 
             dbStatus.style.color = '#8aff8a';
-            dbStatus.textContent = `${Object.keys(POKE_MOVES).length} Pokémon loaded`;
+            dbStatus.textContent = `${Object.keys(POKE_MOVES).length} Pokemon loaded`;
             runSearch();
             return;
           }
@@ -3017,7 +3017,7 @@ try {
 
         dbStatus.style.color = '#ffcc66';
         dbStatus.textContent = 'Loading...';
-        statusText.textContent = 'Fetching Pokémon data...';
+        statusText.textContent = 'Fetching Pokemon data...';
 
         try {
           if (base.includes('raw.githubusercontent.com') && !base.includes('/data')) {
@@ -3031,7 +3031,7 @@ try {
           }
 
           dbStatus.style.color = '#8aff8a';
-          dbStatus.textContent = `${Object.keys(POKE_MOVES).length} Pokémon loaded`;
+          dbStatus.textContent = `${Object.keys(POKE_MOVES).length} Pokemon loaded`;
 
           runSearch();
           writeSharedCache(cacheKey, { POKE_MOVES, POKEDEX, FORMATS, MOVES_META });
