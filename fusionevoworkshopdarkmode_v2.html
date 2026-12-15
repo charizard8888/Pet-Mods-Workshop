@@ -434,7 +434,7 @@ input, select {
 
 .draft-select {
   height: 20px;
-  width: 130px;
+  width: 90px;
   background-color: #181e22;
   color: #c2cbc2;
   border: 1px solid #435059;
@@ -821,8 +821,17 @@ input, select {
 <center><a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/" target="_blank"><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/></a><br>
 Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_blank">imas</a> <br>Playable in <a href="http://petmodsdh.com/" target="_blank" style="color:green;">Dragon Heaven</a></center><br><br>
 
+
+  <table>
+      <tr>
+  <td colspan="7"><div class="draft-controls-bar"><select id="draftselect" class="draft-select" onChange="loadSelectedDraft()"><option value="">Drafts</option></select><button type="button" onClick="saveDraftNow()" class="draft-btn">Save Draft</button><button type="button" onClick="deleteSelectedDraft()" class="draft-btn delete-btn">Delete Draft</button><button type="button" onClick="openDraftJsonBox('import')" class="draft-btn">Import Drafts</button><button type="button" onClick="openDraftJsonBox('export')" class="draft-btn">Export Drafts</button><span id="draftstatus" class="draft-status-text"></span></div><div id="draft-json-panel" class="draft-json-panel"><textarea id="draft-json-textarea" class="draft-json-textarea" placeholder="Paste drafts JSON here to import..."></textarea><div class="draft-json-actions"><button type="button" id="draft-json-apply-btn" onClick="applyDraftJsonAction()" class="draft-btn">Import Now</button><button type="button" onClick="closeDraftJsonBox()" class="draft-btn delete-btn">Close</button></div></div></td>
+</tr>
+  </table>
+  <br>
 <table style="max-width:100%;">
-<tr>
+
+
+  <tr>
 <td style="font-size:17px;">Pkmn 1</td>
 <td><div class="mon-search-wrap"><input tabIndex="1" placeholder="Click to select →" type="text" id="fuse1" name="fuse1" autocomplete="off" onInput="handleMonSearch('fuse1', 'fuse1-menu', true); post()" onfocus="handleMonSearch('fuse1', 'fuse1-menu', false)" onfocusout="setTimeout(function(){ closeMonMenu('fuse1-menu'); post(); }, 150)" onClick="handleMonSearch('fuse1', 'fuse1-menu', false)" style="width:134px;" autofocus></input><div id="fuse1-menu" class="mon-search-menu"></div></div></td>
 <td><span id="type1area1" onClick='selectTypeFromParent(1, pk1t1)'></span><span id="type2area1" onClick='selectTypeFromParent(1, pk1t2)'></span></td>
@@ -868,12 +877,11 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <tr>
 <td>Types</td>
 <td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
-<td colspan="7"><div class="draft-controls-bar"><select id="draftselect" class="draft-select" onChange="loadSelectedDraft()"><option value="">Saved Drafts...</option></select><button type="button" onClick="saveDraftNow()" class="draft-btn">Save Draft</button><button type="button" onClick="deleteSelectedDraft()" class="draft-btn delete-btn">Delete Draft</button><button type="button" onClick="openDraftJsonBox('import')" class="draft-btn">Import Drafts</button><button type="button" onClick="openDraftJsonBox('export')" class="draft-btn">Export Drafts</button><span id="draftstatus" class="draft-status-text"></span></div><div id="draft-json-panel" class="draft-json-panel"><textarea id="draft-json-textarea" class="draft-json-textarea" placeholder="Paste drafts JSON here to import..."></textarea><div class="draft-json-actions"><button type="button" id="draft-json-apply-btn" onClick="applyDraftJsonAction()" class="draft-btn">Import Now</button><button type="button" onClick="closeDraftJsonBox()" class="draft-btn delete-btn">Close</button></div></div></td>
 </tr>
 <tr>
 <td style="font-size:14px;">Set / Rules</td>
 <td colspan="2"><input type="text" id="feset" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input></td>
-</tr>
+</tr></tr><table>
 <tr style="height:40px;">
 <td><button onClick="load()" class="button2">Load</button></td>
 <td><span id="fusionstats"></span></td>
@@ -1774,7 +1782,7 @@ function refreshDraftDropdown(selectedName) {
   var map = getDraftsMap();
   var names = Object.keys(map).sort(function (a, b) { return a.localeCompare(b); });
   var currentChoice = selectedName !== undefined ? selectedName : sel.value;
-  sel.innerHTML = '<option value="">Saved Drafts...</option>' + names.map(function (n) {
+  sel.innerHTML = '<option value="">Drafts</option>' + names.map(function (n) {
     var safe = n.replace(/"/g, '&quot;');
     var isSel = n === currentChoice ? ' selected' : '';
     return '<option value="' + safe + '"' + isSel + '>' + n.replace(/</g, '&lt;') + '</option>';
