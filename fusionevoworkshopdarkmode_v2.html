@@ -347,10 +347,55 @@ input, select {
   line-height: 1.35;
 }
 
+/* Subtle Dark Mode Draft Bar */
+.draft-controls-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+}
+
+.draft-select {
+  height: 20px;
+  width: 135px;
+  background-color: #181e22;
+  color: #c2cbc2;
+  border: 1px solid #435059;
+  border-radius: 3px;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+.draft-btn {
+  background-color: #181e22;
+  color: #c2cbc2;
+  border: 1px solid #435059;
+  border-radius: 3px;
+  font-size: 11px;
+  height: 20px;
+  padding: 0 7px;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.draft-btn:hover {
+  background-color: #21332c;
+  border-color: #557a6b;
+  color: #e2ebe5;
+  box-shadow: none;
+}
+
+.draft-btn.delete-btn:hover {
+  background-color: #332222;
+  border-color: #7a5555;
+  color: #ebdada;
+  box-shadow: none;
+}
+
 .draft-status-text {
   font-size: 11px;
   color: #88a497;
-  margin-left: 6px;
+  margin-left: 4px;
 }
 
 /* Hover Tooltip */
@@ -544,7 +589,7 @@ input, select {
   user-select: none;
 }
 .move-chip:hover {
-  background: #22382f;
+  background: #244236;
   color: #e3eee8;
   border-color: #4a7c67;
 }
@@ -552,9 +597,6 @@ input, select {
   background: #214536;
   color: #c9eedc;
   border-color: #559479;
-}
-.move-chip.shared-move {
-  border-style: dashed;
 }
 
 .mega-choice-box {
@@ -648,7 +690,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 
 <td>Sheet</td>
 <td><input id="showspreadsheet" type="checkbox" class="theme-checkbox" onClick="spreadsheet()"></td>
-<td colspan="2"><select id="sheetformat" onChange="spreadsheet(); updateSheetOpenLink(); post();" style="width:140px;font-size:12px;" title="Choose FE format sheet">
+<td colspan="2"><select id="sheetformat" onChange="spreadsheet(); updateSheetOpenLink();" style="width:140px;font-size:12px;" title="Choose FE format sheet">
   <option value="fe_main">FE Main</option>
   <option value="fe_restrictions">FE Restrictions</option>
   <option value="fe_vgc">FE VGC</option>
@@ -657,7 +699,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
   <option value="fe_nu">FE NU</option>
   <option value="fe_lc">FE LC</option>
   <option value="fe_dondozo">FE Dondozo</option>
-</select> <a id="opensheetlink" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false" target="_blank" style="font-size:12px;color:#8cc4ab;">Open Sheet</a></td>
+</select> <a id="opensheetlink" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false" target="_blank" style="font-size:12px;color:#8cc4ab;">Open Sheet ↗</a></td>
 
 </tr>
 
@@ -676,11 +718,11 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <tr>
 <td>Types</td>
 <td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
-<td colspan="6"><button type="button" onClick="saveDraftNow()" class="button2">Save Draft</button> <button type="button" onClick="restoreDraftNow()" class="button2">Restore Draft</button><span id="draftstatus" class="draft-status-text"></span></td>
+<td colspan="6"><div class="draft-controls-bar"><select id="draftselect" class="draft-select" onChange="loadSelectedDraft()"><option value="">Saved Drafts...</option></select><button type="button" onClick="saveDraftNow()" class="draft-btn">Save Draft</button><button type="button" onClick="deleteSelectedDraft()" class="draft-btn delete-btn">Delete Draft</button><span id="draftstatus" class="draft-status-text"></span></div></td>
 </tr>
 <tr>
 <td style="font-size:14px;">Set / Rules</td>
-<td colspan="2"><input type="text" id="feset" placeholder="1, 2, 3" onInput="post()" style="width:67px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="1, 2, 3" onInput="post()" style="width:104px;font-size:12px;"></input></td>
+<td colspan="2"><input type="text" id="feset" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input></td>
 <td colspan="5"><div id="forme-shift-preview" class="forme-preview-box"></div></td>
 </tr>
 <tr style="height:40px;">
@@ -942,15 +984,15 @@ window.pk2t2 = '';
 window._lastMon1 = '';
 window._lastMon2 = '';
 
-var FE_DRAFT_STORAGE_KEY = 'fe_workshop_draft_v1';
+var FE_DRAFTS_STORAGE_KEY = 'fe_workshop_named_drafts_v1';
 
 var FE_SHEET_URLS = {
   fe_main: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false',
-  fe_restrictions: 'https://docs.google.com/spreadsheets/d/12uIqDAAAv-isza6fP_2TfFeF7be6Iyfioi4tB3rEIug/edit?gid=296271381#gid=296271381',
+  fe_restrictions: 'https://docs.google.com/spreadsheets/d/12uIqDAAAv-isza6fP_2TfFeF7be6Iyfioi4tB3rEIug/edit?gid=0#gid=0',
   fe_vgc: 'https://docs.google.com/spreadsheets/d/1DoV2Vk9B2mYxwVQt9ebA2CvygBLk29az3iszycMAh2k/edit?gid=0#gid=0',
   fe_alpha: 'https://docs.google.com/spreadsheets/u/1/d/1VnRGTaWn24bB_P071Zy-ZIC15J1CA432YQDfNco3Cnk/edit',
   fe_ru: 'https://docs.google.com/spreadsheets/d/1oelJdiPECm0guZWA9lIHG0w8xQV2nReGZu5lh2d0qcI/edit#gid=0',
-  fe_nu: 'https://docs.google.com/spreadsheets/d/1PGYIFPSfjMtA0cGQgjyxnngJ2WODLWIH9v46_upPSOA/edit#gid=2050594721',
+  fe_nu: 'https://docs.google.com/spreadsheets/d/1PGYIFPSfjMtA0cGQgjyxnngJ2WODLWIH9v46_upPSOA/edit?gid=0#gid=0',
   fe_lc: 'https://docs.google.com/spreadsheets/d/1kMsbcskEBV3cl_Hri6ZWJzPHIFWpEZEzhqJdNg9CW2E/edit#gid=0',
   fe_dondozo: 'https://docs.google.com/spreadsheets/d/1Xj5AL9jm8t6kj2hhx2Le_MPzkiT8NHIy_m2XW9WMa9g/edit#gid=0'
 };
@@ -1438,80 +1480,136 @@ function updateSheetOpenLink() {
   link.href = url.replace(/&amp;/g, '&');
 }
 
-function saveDraftNow() {
+function getDraftsMap() {
   try {
-    var payload = {
-      fuse1: document.getElementById('fuse1') ? document.getElementById('fuse1').value : '',
-      fuse2: document.getElementById('fuse2') ? document.getElementById('fuse2').value : '',
-      fusion: document.getElementById('fusion') ? document.getElementById('fusion').value : '',
-      type: document.getElementById('type') ? document.getElementById('type').value : '',
-      type2: document.getElementById('type2') ? document.getElementById('type2').value : '',
-      feset: document.getElementById('feset') ? document.getElementById('feset').value : '',
-      ferestrictions: document.getElementById('ferestrictions') ? document.getElementById('ferestrictions').value : '',
-      hp: document.getElementById('hp') ? document.getElementById('hp').value : '',
-      atk: document.getElementById('atk') ? document.getElementById('atk').value : '',
-      def: document.getElementById('def') ? document.getElementById('def').value : '',
-      spa: document.getElementById('spa') ? document.getElementById('spa').value : '',
-      spd: document.getElementById('spd') ? document.getElementById('spd').value : '',
-      spe: document.getElementById('spe') ? document.getElementById('spe').value : '',
-      abe1: document.getElementById('abe1') ? document.getElementById('abe1').value : '',
-      abe2: document.getElementById('abe2') ? document.getElementById('abe2').value : '',
-      abe: document.getElementById('abe') ? document.getElementById('abe').value : '',
-      abedesc: document.getElementById('abedesc') ? document.getElementById('abedesc').innerText : '',
-      physicalmoves: document.getElementById('physicalmoves') ? document.getElementById('physicalmoves').innerText : '',
-      specialmoves: document.getElementById('specialmoves') ? document.getElementById('specialmoves').innerText : '',
-      statusmoves: document.getElementById('statusmoves') ? document.getElementById('statusmoves').innerText : '',
-      intendedrole: document.getElementById('intendedrole') ? document.getElementById('intendedrole').innerText : '',
-      rolejustification: document.getElementById('rolejustification') ? document.getElementById('rolejustification').innerText : '',
-      cooltext: document.getElementById('cooltext') ? document.getElementById('cooltext').value : '',
-      sheetformat: document.getElementById('sheetformat') ? document.getElementById('sheetformat').value : 'fe_main'
-    };
-    localStorage.setItem(FE_DRAFT_STORAGE_KEY, JSON.stringify(payload));
-    var st = document.getElementById('draftstatus');
-    if (st) st.innerText = 'Draft saved';
+    var raw = localStorage.getItem(FE_DRAFTS_STORAGE_KEY);
+    if (!raw) return {};
+    var parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveDraftsMap(map) {
+  try {
+    localStorage.setItem(FE_DRAFTS_STORAGE_KEY, JSON.stringify(map || {}));
   } catch (e) {}
 }
 
-function restoreDraftNow() {
-  try {
-    var raw = localStorage.getItem(FE_DRAFT_STORAGE_KEY);
-    if (!raw) return;
-    var p = JSON.parse(raw);
-    if (!p) return;
-    if (p.fuse1 !== undefined) document.getElementById('fuse1').value = p.fuse1;
-    if (p.fuse2 !== undefined) document.getElementById('fuse2').value = p.fuse2;
-    if (p.fusion !== undefined) document.getElementById('fusion').value = p.fusion;
-    if (p.type !== undefined) document.getElementById('type').value = p.type;
-    if (p.type2 !== undefined) document.getElementById('type2').value = p.type2;
-    if (p.feset !== undefined && document.getElementById('feset')) document.getElementById('feset').value = p.feset;
-    if (p.ferestrictions !== undefined && document.getElementById('ferestrictions')) document.getElementById('ferestrictions').value = p.ferestrictions;
-    if (p.sheetformat !== undefined && document.getElementById('sheetformat')) {
-      document.getElementById('sheetformat').value = p.sheetformat;
-      updateSheetOpenLink();
-    }
-    window._lastMon1 = toMonId(p.fuse1 || '');
-    window._lastMon2 = toMonId(p.fuse2 || '');
-    post();
-    if (p.hp !== undefined) setStatBox('hp', p.hp);
-    if (p.atk !== undefined) setStatBox('atk', p.atk);
-    if (p.def !== undefined) setStatBox('def', p.def);
-    if (p.spa !== undefined) setStatBox('spa', p.spa);
-    if (p.spd !== undefined) setStatBox('spd', p.spd);
-    if (p.spe !== undefined) setStatBox('spe', p.spe);
-    if (p.abe1 !== undefined) document.getElementById('abe1').value = p.abe1;
-    if (p.abe2 !== undefined) document.getElementById('abe2').value = p.abe2;
-    if (p.abe !== undefined) document.getElementById('abe').value = p.abe;
-    if (p.abedesc !== undefined) document.getElementById('abedesc').innerText = p.abedesc;
-    if (p.physicalmoves !== undefined) document.getElementById('physicalmoves').innerText = p.physicalmoves;
-    if (p.specialmoves !== undefined) document.getElementById('specialmoves').innerText = p.specialmoves;
-    if (p.statusmoves !== undefined) document.getElementById('statusmoves').innerText = p.statusmoves;
-    if (p.intendedrole !== undefined) document.getElementById('intendedrole').innerText = p.intendedrole;
-    if (p.rolejustification !== undefined) document.getElementById('rolejustification').innerText = p.rolejustification;
-    if (p.cooltext !== undefined) document.getElementById('cooltext').value = p.cooltext;
-    post();
+function refreshDraftDropdown(selectedName) {
+  var sel = document.getElementById('draftselect');
+  if (!sel) return;
+  var map = getDraftsMap();
+  var names = Object.keys(map).sort(function (a, b) { return a.localeCompare(b); });
+  var currentChoice = selectedName !== undefined ? selectedName : sel.value;
+  sel.innerHTML = '<option value="">Saved Drafts...</option>' + names.map(function (n) {
+    var safe = n.replace(/"/g, '&quot;');
+    var isSel = n === currentChoice ? ' selected' : '';
+    return '<option value="' + safe + '"' + isSel + '>' + n.replace(/</g, '&lt;') + '</option>';
+  }).join('');
+}
+
+function captureCurrentDraftPayload() {
+  return {
+    fuse1: document.getElementById('fuse1') ? document.getElementById('fuse1').value : '',
+    fuse2: document.getElementById('fuse2') ? document.getElementById('fuse2').value : '',
+    fusion: document.getElementById('fusion') ? document.getElementById('fusion').value : '',
+    type: document.getElementById('type') ? document.getElementById('type').value : '',
+    type2: document.getElementById('type2') ? document.getElementById('type2').value : '',
+    feset: document.getElementById('feset') ? document.getElementById('feset').value : '',
+    ferestrictions: document.getElementById('ferestrictions') ? document.getElementById('ferestrictions').value : '',
+    hp: document.getElementById('hp') ? document.getElementById('hp').value : '',
+    atk: document.getElementById('atk') ? document.getElementById('atk').value : '',
+    def: document.getElementById('def') ? document.getElementById('def').value : '',
+    spa: document.getElementById('spa') ? document.getElementById('spa').value : '',
+    spd: document.getElementById('spd') ? document.getElementById('spd').value : '',
+    spe: document.getElementById('spe') ? document.getElementById('spe').value : '',
+    abe1: document.getElementById('abe1') ? document.getElementById('abe1').value : '',
+    abe2: document.getElementById('abe2') ? document.getElementById('abe2').value : '',
+    abe: document.getElementById('abe') ? document.getElementById('abe').value : '',
+    abedesc: document.getElementById('abedesc') ? document.getElementById('abedesc').innerText : '',
+    physicalmoves: document.getElementById('physicalmoves') ? document.getElementById('physicalmoves').innerText : '',
+    specialmoves: document.getElementById('specialmoves') ? document.getElementById('specialmoves').innerText : '',
+    statusmoves: document.getElementById('statusmoves') ? document.getElementById('statusmoves').innerText : '',
+    intendedrole: document.getElementById('intendedrole') ? document.getElementById('intendedrole').innerText : '',
+    rolejustification: document.getElementById('rolejustification') ? document.getElementById('rolejustification').innerText : '',
+    cooltext: document.getElementById('cooltext') ? document.getElementById('cooltext').value : '',
+    sheetformat: document.getElementById('sheetformat') ? document.getElementById('sheetformat').value : 'fe_main'
+  };
+}
+
+function applyDraftPayload(p) {
+  if (!p) return;
+  if (p.fuse1 !== undefined) document.getElementById('fuse1').value = p.fuse1;
+  if (p.fuse2 !== undefined) document.getElementById('fuse2').value = p.fuse2;
+  if (p.fusion !== undefined) document.getElementById('fusion').value = p.fusion;
+  if (p.type !== undefined) document.getElementById('type').value = p.type;
+  if (p.type2 !== undefined) document.getElementById('type2').value = p.type2;
+  if (p.feset !== undefined && document.getElementById('feset')) document.getElementById('feset').value = p.feset;
+  if (p.ferestrictions !== undefined && document.getElementById('ferestrictions')) document.getElementById('ferestrictions').value = p.ferestrictions;
+  if (p.sheetformat !== undefined && document.getElementById('sheetformat')) {
+    document.getElementById('sheetformat').value = p.sheetformat;
+    updateSheetOpenLink();
+  }
+  window._lastMon1 = toMonId(p.fuse1 || '');
+  window._lastMon2 = toMonId(p.fuse2 || '');
+  post();
+  if (p.hp !== undefined) setStatBox('hp', p.hp);
+  if (p.atk !== undefined) setStatBox('atk', p.atk);
+  if (p.def !== undefined) setStatBox('def', p.def);
+  if (p.spa !== undefined) setStatBox('spa', p.spa);
+  if (p.spd !== undefined) setStatBox('spd', p.spd);
+  if (p.spe !== undefined) setStatBox('spe', p.spe);
+  if (p.abe1 !== undefined) document.getElementById('abe1').value = p.abe1;
+  if (p.abe2 !== undefined) document.getElementById('abe2').value = p.abe2;
+  if (p.abe !== undefined) document.getElementById('abe').value = p.abe;
+  if (p.abedesc !== undefined) document.getElementById('abedesc').innerText = p.abedesc;
+  if (p.physicalmoves !== undefined) document.getElementById('physicalmoves').innerText = p.physicalmoves;
+  if (p.specialmoves !== undefined) document.getElementById('specialmoves').innerText = p.specialmoves;
+  if (p.statusmoves !== undefined) document.getElementById('statusmoves').innerText = p.statusmoves;
+  if (p.intendedrole !== undefined) document.getElementById('intendedrole').innerText = p.intendedrole;
+  if (p.rolejustification !== undefined) document.getElementById('rolejustification').innerText = p.rolejustification;
+  if (p.cooltext !== undefined) document.getElementById('cooltext').value = p.cooltext;
+  post();
+}
+
+function saveDraftNow() {
+  var fName = document.getElementById('fusion') ? document.getElementById('fusion').value.trim() : '';
+  var p1 = document.getElementById('fuse1') ? document.getElementById('fuse1').value.trim() : '';
+  var p2 = document.getElementById('fuse2') ? document.getElementById('fuse2').value.trim() : '';
+  var draftName = fName || ((p1 || p2) ? (p1 + ' + ' + p2).trim() : 'Untitled Fusion');
+  var map = getDraftsMap();
+  map[draftName] = captureCurrentDraftPayload();
+  saveDraftsMap(map);
+  refreshDraftDropdown(draftName);
+  var st = document.getElementById('draftstatus');
+  if (st) st.innerText = 'Saved "' + draftName + '"';
+}
+
+function loadSelectedDraft() {
+  var sel = document.getElementById('draftselect');
+  if (!sel || !sel.value) return;
+  var map = getDraftsMap();
+  if (map[sel.value]) {
+    applyDraftPayload(map[sel.value]);
     var st = document.getElementById('draftstatus');
-    if (st) st.innerText = 'Draft restored';
-  } catch (e) {}
+    if (st) st.innerText = 'Loaded "' + sel.value + '"';
+  }
+}
+
+function deleteSelectedDraft() {
+  var sel = document.getElementById('draftselect');
+  if (!sel || !sel.value) return;
+  var target = sel.value;
+  var map = getDraftsMap();
+  if (map[target]) {
+    delete map[target];
+    saveDraftsMap(map);
+    refreshDraftDropdown('');
+    var st = document.getElementById('draftstatus');
+    if (st) st.innerText = 'Deleted "' + target + '"';
+  }
 }
 
 // Learnset & Move Ordering Helpers (STAB viable -> viable -> less viable, no labels)
@@ -1669,13 +1767,8 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, shar
       return formatMoveDisplayName(a).localeCompare(formatMoveDisplayName(b));
     });
 
-    var sortedItems = mvIds.map(function (id) {
-      return {
-        name: formatMoveDisplayName(id),
-        shared: bothPresent && mon1MoveSet[id] && mon2MoveSet[id]
-      };
-    });
-    groups.push({ label: rec.name, moves: sortedItems });
+    var sortedNames = mvIds.map(formatMoveDisplayName);
+    groups.push({ label: rec.name, moves: sortedNames });
   });
 
   if (!groups.length || !hasLearnsets) {
@@ -1687,14 +1780,11 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, shar
     if (!grp.moves.length) {
       return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span><span style="opacity:0.6;">None</span></div>';
     }
-    var chips = grp.moves.map(function (item) {
-      var mvName = item.name;
+    var chips = grp.moves.map(function (mvName) {
       var safeMv = mvName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
       var isSel = Boolean(selectedSet[toMonId(mvName)]);
-      var classes = ['move-chip'];
-      if (isSel) classes.push('selected-move');
-      if (item.shared) classes.push('shared-move');
-      return '<span class="' + classes.join(' ') + '" onClick="toggleMoveInTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
+      var cls = isSel ? 'move-chip selected-move' : 'move-chip';
+      return '<span class="' + cls + '" onClick="toggleMoveInTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
     }).join('');
     return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span>' + chips + '</div>';
   }).join('');
@@ -2537,5 +2627,7 @@ function randomize() {
   post();
 }
 
+refreshDraftDropdown('');
+updateSheetOpenLink();
 </script>
 </html>
