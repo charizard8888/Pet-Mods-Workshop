@@ -347,12 +347,12 @@ input, select {
   margin-bottom: 4px;
 }
 
-.fuse-ab-header {
-  font-size: 13px;
+/*.fuse-ab-header {
+  font-size: 16px;
   font-weight: bold;
   color: #d1d6c9;
   margin-bottom: 4px;
-}
+}*/
 
 .fuse-ab-controls {
   display: flex;
@@ -381,27 +381,33 @@ input, select {
 
 .ab-desc-space {
   margin-top: 5px;
-  font-size: 12px;
+  width: 700px;
+  font-size: 14px;
   line-height: 1.35;
   color: #d1d6c9;
   background-color: #1c2227;
   border: 1px solid #767676;
   padding: 4px 6px;
 }
-
 .ab-new-desc-textarea {
   display: block;
   margin-top: 5px;
-  width: 100%;
-  max-width: 730px;
-  height: 54px;
+  width: 730px;
+  min-height: 35px;
+  line-height: 20px;
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: 14px;
   background-color: #232a30;
   color: #d1d6c9;
   border: 1px solid #767676;
   padding: 4px 6px;
-  resize: vertical;
+  overflow: hidden;
+  resize: both;
+  box-sizing: border-box;
+}
+.ab-new-desc-textarea[contenteditable]:empty::before {
+  content: "";
+  color: gray;
 }
 
 .add-ab-btn {
@@ -966,43 +972,41 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <td><textarea id="oldwt" style="width:64px;" disabled></textarea></td>
 </tr>
 </table>
-
+<br>
 <table style="max-width:100%;">
 <tr>
-<td style="font-size:15px;vertical-align:top;padding-top:8px;">Fusion<br>Abilities</td>
 <td>
-<div id="fuse-abilities-container" class="fuse-ability-zone">
-  <div class="fuse-ability-row" data-ab-index="1">
-    <div class="fuse-ab-header">Fuse Ability 1</div>
+  <div data-ab-index="1">
+    <div class="fuse-ab-header">Fusion Ability 1</div>
     <div class="fuse-ab-controls">
       <select id="fab1_p1" class="ab-parent-select" onChange="post()"></select>
       <select id="fab1_p2" class="ab-parent-select" onChange="post()"></select>
       <input type="text" id="fab1_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()"></input>
     </div>
     <div id="fab1_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
-    <textarea id="fab1_desc" class="ab-new-desc-textarea" placeholder="Description of new ability" onInput="post()"></textarea>
+    <textarea id="fab1_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." contenteditable onInput="post()"></textarea>
   </div>
 
   <div id="fuse-ab-row-2" class="fuse-ability-row" data-ab-index="2" style="display:none;">
-    <div class="fuse-ab-header">Fuse Ability 2</div>
+    <div class="fuse-ab-header">Fusion Ability 2</div>
     <div class="fuse-ab-controls">
       <select id="fab2_p1" class="ab-parent-select" onChange="post()"></select>
       <select id="fab2_p2" class="ab-parent-select" onChange="post()"></select>
       <input type="text" id="fab2_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()"></input>
     </div>
     <div id="fab2_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
-    <textarea id="fab2_desc" class="ab-new-desc-textarea" placeholder="Description of new ability" onInput="post()"></textarea>
+    <textarea id="fab2_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." onInput="post()" contenteditable></textarea>
   </div>
 
   <div id="fuse-ab-row-3" class="fuse-ability-row" data-ab-index="3" style="display:none;">
-    <div class="fuse-ab-header">Fuse Ability 3</div>
+    <div class="fuse-ab-header">Fusion Ability 3</div>
     <div class="fuse-ab-controls">
       <select id="fab3_p1" class="ab-parent-select" onChange="post()"></select>
       <select id="fab3_p2" class="ab-parent-select" onChange="post()"></select>
-      <input type="text" id="fab3_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()"></input>
+      <input type="text" id="fab3_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()" contenteditable></input>
     </div>
     <div id="fab3_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
-    <textarea id="fab3_desc" class="ab-new-desc-textarea" placeholder="Description of new ability" onInput="post()"></textarea>
+    <textarea id="fab3_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." onInput="post()"></textarea>
   </div>
 
   <div>
@@ -1010,11 +1014,10 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
     <span id="mega1abe" style="margin-left:8px;" class="abearea" onClick='setPrimaryAbilityValue(this.innerText)'></span>
     <span id="mega2abe" style="margin-left:8px;" class="abearea" onClick='setPrimaryAbilityValue(this.innerText)'></span>
   </div>
-</div>
 </td>
 </tr>
 </table>
-
+<br>
 <table style="max-width:100%;">
 <tr>
 <td>Phy<br> Moves</td>
@@ -2282,7 +2285,7 @@ function formatAbilitiesSmogonLines(abList) {
   return (abList || []).map(function (ab) {
     var nm = ab.name || 'Fused Ability';
     var d = ab.desc || 'Combined effect of both the abilities.';
-    return '[B]New Ability[/B]: [I]' + nm + '[/I] = (' + ab.p1 + ' + ' + ab.p2 + ') - ' + d;
+    return '[B]Fusion Ability[/B]: [I]' + nm + '[/I] = (' + ab.p1 + ' + ' + ab.p2 + ') - ' + d;
   }).join('\n');
 }
 
@@ -2583,7 +2586,7 @@ function post() {
   var typeSlashStr = t2 ? (type + "/" + t2) : type;
   var restDiscord = (fesetVal || ferestVal) ? formatRestrictionsHeaderLine(fesetVal, ferestVal).replace(/\[\/?[^\]]+\]/g, '').trim() : "";
 
-  document.getElementById("xd").innerHTML = ":swsh/" + outF1 + "::swsh/" + outF2 + ":" + restHeaderLine + "\n[I]" + cooltext + "[/I][hide=" + fusion + "][B]DNA Donors[/B]: " + outFuse1 + " / " + outFuse2 + "\n[B]Fusion Name[/B]: " + fusion + "\n[B]New Types[/B]: " + typeImgsBb + "\n[B]Base Stats[/B]: " + hp + " / " + atk + " / " + def + " / " + spa + " / " + spd + " / " + spe + " [BST: " + bst + "] (+" + modhp + " HP / +" + modatk + " Atk / +" + moddef + " Def / +" + modspa + " SpA / +" + modspd + " SpD / +" + modspe + " Spe)\n" + smogonAbBlock + "\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] " + physicalmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] " + specialmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] " + statusmoves + "\n[B]Intended Role[/B]: " + intendedrole + "\n[B]Role Justification[/B]: " + rolejustification + "[/hide]";
+  document.getElementById("xd").innerHTML = ":swsh/" + outF1 + "::swsh/" + outF2 + ":" + restHeaderLine + "\n[I]" + cooltext + "[/I][hide=" + fusion + "][B]DNA Donors[/B]: " + outFuse1 + " / " + outFuse2 + "\n[B]Fusion Name[/B]: " + fusion + "\n[B]New Types[/B]: " + typeImgsBb + "\n[B]Base Stats[/B]: " + hp + " / " + atk + " / " + def + " / " + spa + " / " + spd + " / " + spe + " [BST: " + bst + "] (+" + modhp + " HP / +" + modatk + " Atk / +" + moddef + " Def / +" + modspa + " SpA / +" + modspd + " SpD / +" + modspe + " Spe)\n\n" + smogonAbBlock + "\n\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] " + physicalmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] " + specialmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] " + statusmoves + "\n\n[B]Intended Role[/B]: " + intendedrole + "\n[B]Role Justification[/B]: " + rolejustification + "[/hide]";
 
   document.getElementById("xd2").innerHTML = buildAlignedDiscordBlock(
     fusion, outFuse1, outFuse2, typeSlashStr, restDiscord,
