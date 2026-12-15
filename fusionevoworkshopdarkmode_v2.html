@@ -5,24 +5,111 @@
 <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
 
-
-
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  
   <script src="https://code.jquery.com/jquery-3.6.0.js"></script>
   <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
-  
+
   <script>
   window.allmons = [];
   window.pokedexdata = {};
   window.abilitiesdata = {};
+  window.abilitiestextdata = {};
   window.movesdata = {};
   window.itemsdata = {};
   window.formatsdata = {};
   window.learnsetsdata = {};
   window.inheritedlearnsetsdata = {};
+
+  function stripCommentsOutsideStrings(src) {
+    var out = '';
+    var inStr = false;
+    var quote = '';
+    var escaped = false;
+    for (var i = 0; i < src.length; i++) {
+      var ch = src[i];
+      var next = src[i + 1];
+      if (inStr) {
+        out += ch;
+        if (escaped) {
+          escaped = false;
+        } else if (ch === '\\') {
+          escaped = true;
+        } else if (ch === quote) {
+          inStr = false;
+        }
+      } else {
+        if (ch === '"' || ch === "'" || ch === '`') {
+          inStr = true;
+          quote = ch;
+          out += ch;
+        } else if (ch === '/' && next === '/') {
+          while (i < src.length && src[i] !== '\n') i++;
+          out += '\n';
+        } else if (ch === '/' && next === '*') {
+          i += 2;
+          while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++;
+          i++;
+        } else {
+          out += ch;
+        }
+      }
+    }
+    return out;
+  }
+
+  function extractBalancedObject(src, startBraceIdx) {
+    var depth = 0;
+    var inStr = false;
+    var quote = '';
+    var escaped = false;
+    for (var i = startBraceIdx; i < src.length; i++) {
+      var ch = src[i];
+      if (inStr) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === '\\') {
+          escaped = true;
+        } else if (ch === quote) {
+          inStr = false;
+        }
+      } else {
+        if (ch === '"' || ch === "'" || ch === '`') {
+          inStr = true;
+          quote = ch;
+        } else if (ch === '{') {
+          depth++;
+        } else if (ch === '}') {
+          depth--;
+          if (depth === 0) {
+            return src.slice(startBraceIdx, i + 1);
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function parseShowdownTsExport(tsCode, exportName) {
+    if (!tsCode) return {};
+    var cleaned = stripCommentsOutsideStrings(tsCode);
+    var re = new RegExp('export\\s+(?:const|let|var)\\s+' + exportName + '\\b');
+    var match = re.exec(cleaned);
+    if (!match) return {};
+    var eqIdx = cleaned.indexOf('=', match.index + match[0].length);
+    if (eqIdx === -1) return {};
+    var braceIdx = cleaned.indexOf('{', eqIdx);
+    if (braceIdx === -1) return {};
+    var literal = extractBalancedObject(cleaned, braceIdx);
+    if (!literal) return {};
+    try {
+      return (new Function('return (' + literal + ');'))();
+    } catch (e) {
+      console.error('Failed to evaluate ' + exportName, e);
+      return {};
+    }
+  }
 
   function populateDataControls() {
     var mons = Object.values(window.pokedexdata || {})
@@ -52,9 +139,9 @@
     }
   }
 
-  window.psDataReady = (function loadVanillaJsonDataFiles() {
+  window.psDataReady = (function loadVanillaDataFiles() {
     var baseUrl = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data/';
-    var sources = [
+    var jsonSources = [
       { file: 'pokedex-main.json', prop: 'pokedexdata' },
       { file: 'abilities-main.json', prop: 'abilitiesdata' },
       { file: 'moves-main.json', prop: 'movesdata' },
@@ -64,7 +151,7 @@
       { file: 'inherited-learnsets-main.json', prop: 'inheritedlearnsetsdata' }
     ];
 
-    return Promise.all(sources.map(function (s) {
+    var jsonPromises = jsonSources.map(function (s) {
       return fetch(baseUrl + s.file)
         .then(function (resp) {
           if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for ' + s.file);
@@ -76,60 +163,65 @@
         .catch(function (err) {
           console.error('Error loading ' + s.file + ':', err);
         });
-    })).then(function () {
+    });
+
+    var abilityTextPromise = fetch('https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts')
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for text/abilities.ts');
+        return resp.text();
+      })
+      .then(function (tsCode) {
+        window.abilitiestextdata = parseShowdownTsExport(tsCode, 'AbilitiesText') || {};
+      })
+      .catch(function (err) {
+        console.error('Error loading text/abilities.ts:', err);
+      });
+
+    return Promise.all(jsonPromises.concat([abilityTextPromise])).then(function () {
       populateDataControls();
     });
   })();
   </script>
 
-
-<style> 
-
+<style>
 a {
-color: green;
-text-decoration: none; /* CSS START */
+  color: green;
+  text-decoration: none;
 }
 body, table {
-font-size: 110%;
-background-color: #232a30;
-color: #d1d6c9;
+  font-size: 110%;
+  background-color: #232a30;
+  color: #d1d6c9;
 }
 
-
 .button2 {
-position: relative;
+  position: relative;
   background-color: black;
   border: solid 2px #d1d6c9;
-  font-size:70%;
+  font-size: 70%;
   color: #d1d6c9;
   text-align: center;
-  -webkit-transition-duration: 0.s; /* Safari */
   transition-duration: 0.3s;
   text-decoration: none;
   overflow: hidden;
   cursor: pointer;
 }
 
-
 button {
   position: relative;
   background-color: black;
   border: solid 2px #d1d6c9;
-  font-size:150%;
+  font-size: 150%;
   color: #d1d6c9;
   text-align: center;
-  -webkit-transition-duration: 0.1s; /* Safari */
   transition-duration: 0.1s;
   text-decoration: none;
   overflow: hidden;
   cursor: pointer;
-
 }
 
 button:hover {
-
-box-shadow: 0px 2px 10px 5px #1abc9c;
-
+  box-shadow: 0px 2px 10px 5px #1abc9c;
 }
 
 button:after {
@@ -141,10 +233,10 @@ button:after {
   position: absolute;
   padding-top: 300%;
   padding-left: 350%;
-  margin-left: -20px!important;
+  margin-left: -20px !important;
   margin-top: -120%;
   opacity: 0;
-  transition: all 0.1s
+  transition: all 0.1s;
 }
 
 button:active:after {
@@ -153,28 +245,27 @@ button:active:after {
   opacity: 1;
   box-shadow: 0px 2px 10px 5px #1abc9c;
   border: 5px solid #1abc9c;
-  transition: 0s
+  transition: 0s;
 }
-
 
 textarea {
-height: 21px;
-width: 173px;
-background-color: #232a30;
-color: #d1d6c9;
-  }
+  height: 21px;
+  width: 173px;
+  background-color: #232a30;
+  color: #d1d6c9;
+}
 textarea:disabled {
-background:none;
-  }
-input {
-height: 20px;
-width: 173px;
-background-color:#232a30;
-color: #d1d6c9;
-border: solid 1px;
+  background: none;
+}
+input, select {
+  height: 20px;
+  width: 173px;
+  background-color: #232a30;
+  color: #d1d6c9;
+  border: solid 1px;
 }
 .basestat {
-text-align: right;
+  text-align: right;
 }
 .textarea2 {
   display: block;
@@ -184,9 +275,8 @@ text-align: right;
   min-height: 40px;
   line-height: 20px;
   border: 1px solid;
-  font-size:15px;
+  font-size: 15px;
 }
-
 .textarea2[contenteditable]:empty::before {
   color: gray;
 }
@@ -198,14 +288,12 @@ text-align: right;
   min-height: 40px;
   line-height: 20px;
   border: 1px solid;
-  font-size:15px;
+  font-size: 15px;
 }
-
 .textarea3[contenteditable]:empty::before {
   content: "";
   color: gray;
 }
-
 .textarea4 {
   display: block;
   width: 250px;
@@ -214,26 +302,50 @@ text-align: right;
   min-height: 40px;
   line-height: 20px;
   border: 1px solid;
-  font-size:15px;
+  font-size: 15px;
 }
-
 .textarea4[contenteditable]:empty::before {
   content: "Combined effect of both the abilities.";
   color: gray;
 }
 .xd {
-width: 4px;
-height: 4px;
-border: none;
-
+  width: 4px;
+  height: 4px;
+  border: none;
 }
 
 .abearea {
-cursor: pointer;
+  cursor: pointer;
 }
 
 #fusionstats {
   cursor: help;
+}
+
+/* Subtle Non-Blocking Status & Legality Notice */
+#fe-legality-bar {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+.fe-notice-ok {
+  background-color: #1c2824;
+  border: 1px solid #35584a;
+  color: #a9c7b8;
+}
+.fe-notice-warn {
+  background-color: #2b2320;
+  border: 1px solid #6b493e;
+  color: #ddb3a4;
+}
+.fe-notice-info {
+  background-color: #1c242b;
+  border: 1px solid #3c5368;
+  color: #adc5d9;
 }
 
 /* Hover Tooltip */
@@ -252,26 +364,26 @@ cursor: pointer;
   pointer-events: none;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
 }
-
+#fe-tooltip .fe-tt-title {
+  font-weight: bold;
+  color: #8cc4ab;
+  margin-bottom: 3px;
+}
 #fe-tooltip .infobox {
   line-height: 1.4;
 }
-
 #fe-tooltip .message-effect-weak {
   color: #e06c75;
   font-weight: bold;
 }
-
 #fe-tooltip .message-effect-resist {
   color: #7ec699;
   font-weight: bold;
 }
-
 #fe-tooltip .message-effect-immune {
   color: #98c379;
   font-weight: bold;
 }
-
 #fe-tooltip .extreme-mult {
   font-weight: bold;
   font-style: italic;
@@ -294,13 +406,11 @@ cursor: pointer;
   display: inline-block;
   width: 134px;
 }
-
 .mon-search-wrap input {
   width: 134px;
   height: 20px;
   box-sizing: border-box;
 }
-
 .mon-search-menu {
   display: none;
   position: absolute;
@@ -315,11 +425,9 @@ cursor: pointer;
   z-index: 9999;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
 }
-
 .mon-search-menu.open {
   display: block;
 }
-
 .mon-search-item {
   display: flex;
   align-items: center;
@@ -334,11 +442,9 @@ cursor: pointer;
   border-bottom: 1px solid rgba(209, 214, 201, 0.1);
   white-space: nowrap;
 }
-
 .mon-search-item.compact-text {
   font-size: 11px;
 }
-
 .mon-search-item:hover,
 .mon-search-item.active {
   background-color: #244236;
@@ -353,7 +459,6 @@ cursor: pointer;
   margin-left: 6px;
   max-width: 240px;
 }
-
 .moves-collapse-box {
   display: inline-block;
   background: #171c20;
@@ -361,7 +466,6 @@ cursor: pointer;
   border-radius: 3px;
   padding: 2px 6px;
 }
-
 .moves-collapse-box summary {
   cursor: pointer;
   font-size: 12px;
@@ -370,36 +474,58 @@ cursor: pointer;
   user-select: none;
   white-space: nowrap;
 }
-
-.moves-picker-box {
+.moves-picker-panel {
   position: relative;
   width: 750px;
-  max-height: 140px;
-  overflow-y: auto;
   margin-top: 4px;
   background: #14191d;
   border: 1px solid #355e4e;
   border-radius: 3px;
-  padding: 4px 6px;
-  font-size: 13px;
-  line-height: 1.45;
+  padding: 5px 6px;
   z-index: 500;
 }
-
+.moves-filter-row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.moves-filter-input {
+  width: 170px;
+  height: 20px;
+  font-size: 12px;
+  padding: 1px 5px;
+}
+.vgc-filter-label {
+  font-size: 11px;
+  color: #a9c7b8;
+  cursor: pointer;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.vgc-filter-label input {
+  width: 12px;
+  height: 12px;
+}
+.moves-picker-box {
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.45;
+}
 .moves-mon-group {
   margin-bottom: 5px;
 }
-
 .moves-mon-group:last-child {
   margin-bottom: 0;
 }
-
 .moves-mon-label {
   font-weight: bold;
   color: #8cc4ab;
   margin-right: 4px;
 }
-
 .move-chip {
   display: inline-block;
   background: #232a30;
@@ -410,12 +536,17 @@ cursor: pointer;
   margin: 2px 2px;
   cursor: pointer;
   font-size: 13px;
+  user-select: none;
 }
-
 .move-chip:hover {
-  background: #244236;
+  background: #22382f;
   color: #e3eee8;
   border-color: #4a7c67;
+}
+.move-chip.selected-move {
+  background: #214536;
+  color: #c9eedc;
+  border-color: #559479;
 }
 
 .mega-choice-box {
@@ -425,7 +556,6 @@ cursor: pointer;
   border: 1px solid #355e4e;
   padding: 2px 4px;
 }
-
 .mega-choice-btn {
   background: #232a30;
   color: #d1d6c9;
@@ -435,79 +565,18 @@ cursor: pointer;
   margin: 1px;
   cursor: pointer;
 }
-
 .mega-choice-btn:hover {
   background: #244236;
   color: #e3eee8;
   box-shadow: none;
 }
 
-datalist {
-  position: absolute;
-  max-height: 20em;
-  border: 0 none;
-  overflow-x: hidden;
-  overflow-y: auto;
+.forme-preview-box {
+  font-size: 11px;
+  color: #9ec0b0;
+  margin-top: 2px;
 }
 
-datalist option {
-  font-size: 0.8em;
-  padding: 0.3em 1em;
-  background-color: #ccc;
-  cursor: pointer;
-}
-
-/* option active styles */
-datalist option:hover,
-datalist option:focus {
-  color: #fff;
-  background-color: #036;
-  outline: 0 none;
-}
-
-#browserdata option {
-  font-size: 1.8em;
-  padding: 0.3em 1em;
-  background-color: #ccc;
-  cursor: pointer;
-}
-
-
-
-
-/*! jQuery UI - v1.13.2 - 2022-07-14
-- http://jqueryui.com
-- Includes: core.css, accordion.css, autocomplete.css, menu.css, button.css, controlgroup.css, checkboxradio.css, datepicker.css, dialog.css, draggable.css, resizable.css, progressbar.css, selectable.css, selectmenu.css, slider.css, sortable.css, spinner.css, tabs.css, tooltip.css, theme.css
-- To view and modify this theme, visit http://jqueryui.com/themeroller/?ffDefault=Arial%2CHelvetica%2Csans-serif&fsDefault=1em&fwDefault=normal&cornerRadius=3px&bgColorHeader=e9e9e9&bgTextureHeader=flat&borderColorHeader=dddddd&fcHeader=333333&iconColorHeader=444444&bgColorContent=ffffff&bgTextureContent=flat&borderColorContent=dddddd&fcContent=333333&iconColorContent=444444&bgColorDefault=f6f6f6&bgTextureDefault=flat&borderColorDefault=c5c5c5&fcDefault=454545&iconColorDefault=777777&bgColorHover=ededed&bgTextureHover=flat&borderColorHover=cccccc&fcHover=2b2b2b&iconColorHover=555555&bgColorActive=007fff&bgTextureActive=flat&borderColorActive=003eff&fcActive=ffffff&iconColorActive=ffffff&bgColorHighlight=fffa90&bgTextureHighlight=flat&borderColorHighlight=dad55e&fcHighlight=777620&iconColorHighlight=777620&bgColorError=fddfdf&bgTextureError=flat&borderColorError=f1a899&fcError=5f3f3f&iconColorError=cc0000&bgColorOverlay=aaaaaa&bgTextureOverlay=flat&bgImgOpacityOverlay=0&opacityOverlay=30&bgColorShadow=666666&bgTextureShadow=flat&bgImgOpacityShadow=0&opacityShadow=30&thicknessShadow=5px&offsetTopShadow=0px&offsetLeftShadow=0px&cornerRadiusShadow=8px
-- Copyright jQuery Foundation and other contributors; Licensed MIT */
-
-/* Layout helpers
-----------------------------------*/
-
-
-
-/* Interaction Cues
-----------------------------------*/
-.ui-state-disabled {
-	cursor: default !important;
-	pointer-events: none;
-}
-
-
-
-/* Misc visuals
-----------------------------------*/
-
-/* Overlays */
-.ui-widget-overlay {
-	background: #aaaaaa;
-	opacity: .3;
-	-ms-filter: Alpha(Opacity=30); /* support: IE8 */
-}
-.ui-widget-shadow {
-	-webkit-box-shadow: 0px 0px 5px #666666;
-	box-shadow: 0px 0px 5px #666666;
-}
 /* Switch Button */
 .theme-checkbox {
   --toggle-size: 6px;
@@ -516,20 +585,15 @@ datalist option:focus {
   appearance: none;
   width: 6.25em;
   height: 3.125em;
-  background: -webkit-gradient(linear, left top, right top, color-stop(50%, #efefef), color-stop(50%, #2a2a2a)) no-repeat;
-  background: -o-linear-gradient(left, #efefef 50%, #2a2a2a 50%) no-repeat;
   background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
   background-size: 205%;
   background-position: 0;
-  -webkit-transition: 0.4s;
-  -o-transition: 0.4s;
   transition: 0.4s;
   border-radius: 99em;
   position: relative;
   cursor: pointer;
   font-size: var(--toggle-size);
 }
-
 .theme-checkbox::before {
   content: "";
   width: 2.25em;
@@ -537,28 +601,20 @@ datalist option:focus {
   position: absolute;
   top: 0.438em;
   left: 0.438em;
-  background: -webkit-gradient(linear, left top, right top, color-stop(50%, #efefef), color-stop(50%, #2a2a2a)) no-repeat;
-  background: -o-linear-gradient(left, #efefef 50%, #2a2a2a 50%) no-repeat;
   background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
   background-size: 205%;
   background-position: 100%;
   border-radius: 50%;
-  -webkit-transition: 0.4s;
-  -o-transition: 0.4s;
   transition: 0.4s;
 }
-
 .theme-checkbox:checked::before {
   left: calc(100% - 2.25em - 0.438em);
   background-position: 0;
 }
-
 .theme-checkbox:checked {
   background-position: 100%;
 }
-
 </style>
-
 </head>
 
 <body> <! –– HTML Start ––>
@@ -585,6 +641,12 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 
 <td>Sheet</td>
 <td><input id="showspreadsheet" type="checkbox" class="theme-checkbox" onClick="spreadsheet()"></td>
+<td><select id="sheetformat" onChange="spreadsheet()" style="width:145px;font-size:12px;" title="Choose FE format sheet">
+  <option value="fe_main">Fusion Evolution (Main)</option>
+  <option value="fe_restrictions">FE Restrictions</option>
+  <option value="fe_vgc">FE VGC</option>
+  <option value="feuu">FEUU</option>
+</select></td>
 
 </tr>
 
@@ -600,8 +662,15 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 
 <td><span id="test"></span></td>
 </tr>
+<tr>
 <td>Types</td>
 <td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
+<td colspan="6"><span id="fe-legality-bar" class="fe-notice-info">BST Boost: 0 / +20</span></td>
+</tr>
+<tr>
+<td style="font-size:14px;">Set / Rules</td>
+<td colspan="2"><input type="text" id="feset" placeholder="Set (e.g. Set 1)" onInput="post()" style="width:82px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="Restrictions followed" onInput="post()" style="width:140px;font-size:12px;"></input></td>
+<td colspan="5"><div id="forme-shift-preview" class="forme-preview-box"></div></td>
 </tr>
 <tr style="height:40px;">
 <td><button onClick="load()" class="button2">Load</button></td>
@@ -683,7 +752,6 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <td><textarea id="mega2spe" style="width:64px;" disabled></textarea></td>
 </tr>
 <tr>
-<tr>
 <td class="basestat">BST</td>
 <td><textarea type="text" id="bst" onInput="post()" style="width:134px;" disabled></textarea></td>
 <td><textarea id="modbst" style="width:64px;" disabled></textarea></td>
@@ -729,16 +797,16 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td>Phy<br> Moves</td>
-<td tabIndex="16" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Phy Moves</summary><div id="phymoves-picker" class="moves-picker-box"></div></details></span></span></td>
+<td tabIndex="16" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Phy Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="phymoves-filter" class="moves-filter-input" placeholder="Filter move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="phymoves-vgc" onChange="post()">VGC</label></div><div id="phymoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
 </tr>
 <tr>
 <td>Special<br> Moves</td>
-<td tabIndex="17" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Special Moves</summary><div id="specialmoves-picker" class="moves-picker-box"></div></details></span></span></td>
+<td tabIndex="17" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Special Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="specialmoves-filter" class="moves-filter-input" placeholder="Filter move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="specialmoves-vgc" onChange="post()">VGC</label></div><div id="specialmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
 
 </tr>
 <tr>
 <td>Status<br> Moves</td>
-<td tabIndex="18" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Status Moves</summary><div id="statusmoves-picker" class="moves-picker-box"></div></details></span></span></td>
+<td tabIndex="18" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Status Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="statusmoves-filter" class="moves-filter-input" placeholder="Filter move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="statusmoves-vgc" onChange="post()">VGC</label></div><div id="statusmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
 
 </tr>
 <tr>
@@ -788,7 +856,6 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 </table>
 <br><br>
-</iframe>
 
 <datalist id="allabilities"></datalist>
 
@@ -843,6 +910,7 @@ window.mega1spd = 0;
 window.mega1spe = 0;
 window.mega1abe = '';
 window.mega1FormeApplied = '';
+window.mega1SecondaryType = '';
 window.ismega2 = false;
 window.base2atk = 0;
 window.base2def = 0;
@@ -856,12 +924,30 @@ window.mega2spd = 0;
 window.mega2spe = 0;
 window.mega2abe = '';
 window.mega2FormeApplied = '';
+window.mega2SecondaryType = '';
 window.pk1t1 = '';
 window.pk1t2 = '';
 window.pk2t1 = '';
 window.pk2t2 = '';
 window._lastMon1 = '';
 window._lastMon2 = '';
+
+var FE_SHEET_URLS = {
+  fe_main: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false',
+  fe_restrictions: 'https://docs.google.com/spreadsheets/d/19BfZgIlF9Z-nDgMFB4xbzSo_sDmsxJmZLyBXhl5X5RA/pubhtml?widget=true&amp;headers=false',
+  fe_vgc: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false',
+  feuu: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false'
+};
+
+var VGC_STAPLE_MOVES = {
+  protect: true, detect: true, fakeout: true, tailwind: true, trickroom: true,
+  wideguard: true, quickguard: true, followme: true, ragepowder: true, helpinghand: true,
+  icywind: true, electroweb: true, snarl: true, bulldoze: true, rockslide: true,
+  heatwave: true, blizzard: true, muddychwater: true, dazzlinggleam: true, makeitrain: true,
+  coaching: true, afteryou: true, allyswitch: true, batonpass: true, uturn: true,
+  voltswitch: true, flipturn: true, taunt: true, encore: true, spore: true,
+  willowisp: true, thunderwave: true, haze: true, clearsmog: true
+};
 
 // Type Effectiveness Chart (Standard Pokémon types)
 var TYPE_CHART_DEFENSE = {
@@ -929,12 +1015,41 @@ function computeFusionMatchupsHtml(t1Raw, t2Raw, fusionLabel) {
   return html;
 }
 
+// Ability Description Tooltip from Showdown data/text/abilities.ts
+function getAbilityDescText(abilityName) {
+  var name = String(abilityName || '').trim();
+  if (!name) return '';
+  var id = toMonId(name);
+  var txtRec = (window.abilitiestextdata && window.abilitiestextdata[id]) || null;
+  if (!txtRec && window.abilitiestextdata) {
+    txtRec = Object.values(window.abilitiestextdata).find(function (entry) {
+      return entry && typeof entry.name === 'string' && entry.name.trim().toLowerCase() === name.toLowerCase();
+    }) || null;
+  }
+  if (txtRec && (txtRec.shortDesc || txtRec.desc)) {
+    return txtRec.shortDesc || txtRec.desc;
+  }
+  var abRec = (window.abilitiesdata && window.abilitiesdata[id]) || null;
+  if (abRec && (abRec.shortDesc || abRec.desc)) {
+    return abRec.shortDesc || abRec.desc;
+  }
+  return 'No description available.';
+}
+
 function showTooltipHtml(el, html) {
   var tt = document.getElementById('fe-tooltip');
   if (!tt || !html) return;
   tt.innerHTML = html;
   tt.style.display = 'block';
   positionTooltip(el, tt);
+}
+
+function showAbilityTooltip(el, abilityName) {
+  var name = String(abilityName || '').trim();
+  if (!name) return;
+  var desc = getAbilityDescText(name);
+  var html = '<div class="fe-tt-title">' + name.replace(/</g, '&lt;') + '</div><div>' + desc.replace(/</g, '&lt;') + '</div>';
+  showTooltipHtml(el, html);
 }
 
 function positionTooltip(el, tt) {
@@ -953,6 +1068,19 @@ function hideAbilityTooltip() {
   var tt = document.getElementById('fe-tooltip');
   if (tt) tt.style.display = 'none';
 }
+
+var ABILITY_HOVER_SELECTORS = '#ability1area1, #ability1area2, #ability1area3, #ability2area1, #ability2area2, #ability2area3, #mega1abe, #mega2abe, #abe1, #abe2, #abe';
+$(document).on('mouseenter', ABILITY_HOVER_SELECTORS, function () {
+  var val = this.tagName === 'INPUT' || this.tagName === 'TEXTAREA' ? this.value : this.innerText;
+  showAbilityTooltip(this, val);
+});
+$(document).on('mousemove', ABILITY_HOVER_SELECTORS, function () {
+  var tt = document.getElementById('fe-tooltip');
+  positionTooltip(this, tt);
+});
+$(document).on('mouseleave', ABILITY_HOVER_SELECTORS, function () {
+  hideAbilityTooltip();
+});
 
 $(document).on('mouseenter', '#fusionstats', function () {
   var t1 = document.getElementById('type') ? document.getElementById('type').value : '';
@@ -1241,6 +1369,86 @@ function getMegaFormesFor(monName) {
   });
 }
 
+function getInBattleFormesFor(monName) {
+  if (!monName || !window.pokedexdata) return [];
+  var baseRec = resolveMonRecord(monName);
+  if (!baseRec) return [];
+  var baseId = toMonId(baseRec.baseSpecies || baseRec.name);
+  return Object.values(window.pokedexdata).filter(function (entry) {
+    if (!entry || !entry.baseStats) return false;
+    if (toMonId(entry.name) === toMonId(baseRec.name)) return false;
+    var formeStr = String(entry.forme || '');
+    if (/^mega/i.test(formeStr)) return false;
+    return toMonId(entry.baseSpecies || '') === baseId && (entry.battleOnly || /zen|blade|pirouette|school|complete|noice|hero|terastal|stellar|origin|crowned/i.test(formeStr));
+  });
+}
+
+function renderFormeShiftNotice(mon1Rec, mon2Rec) {
+  var box = document.getElementById('forme-shift-preview');
+  if (!box) return;
+  var notes = [];
+  [mon1Rec, mon2Rec].forEach(function (rec) {
+    if (!rec) return;
+    var formes = getInBattleFormesFor(rec.name);
+    if (formes.length) {
+      var f = formes[0];
+      var s = f.baseStats || {};
+      notes.push(rec.name + ' → ' + (f.forme || f.name) + ' (' + (s.hp || '?') + '/' + (s.atk || '?') + '/' + (s.def || '?') + '/' + (s.spa || '?') + '/' + (s.spd || '?') + '/' + (s.spe || '?') + ')');
+    }
+  });
+  box.innerHTML = notes.length ? ('Forme shift: ' + notes.join(' | ')) : '';
+}
+
+function updateLegalityNotices(mon1Rec, mon2Rec, t1Val, t2Val, modBstVal) {
+  var bar = document.getElementById('fe-legality-bar');
+  if (!bar) return;
+  var notes = [];
+  var hasWarning = false;
+
+  var fmtEl = document.getElementById('sheetformat');
+  var fmt = fmtEl ? fmtEl.value : 'fe_main';
+  var bstCap = fmt === 'feuu' ? 40 : 20;
+  var diffNum = Number(modBstVal) || 0;
+  notes.push('BST Boost: ' + (diffNum >= 0 ? '+' + diffNum : diffNum) + ' / +' + bstCap);
+
+  if (diffNum > bstCap) {
+    hasWarning = true;
+    notes.push('Exceeds +' + bstCap + ' BST cap');
+  }
+
+  var allowedTypes = {};
+  [mon1Rec, mon2Rec].forEach(function (rec) {
+    if (rec && Array.isArray(rec.types)) {
+      rec.types.forEach(function (t) {
+        if (t) allowedTypes[String(t).toLowerCase()] = true;
+      });
+    }
+  });
+
+  if (Object.keys(allowedTypes).length > 0) {
+    [t1Val, t2Val].forEach(function (tv) {
+      if (tv && tv.trim() && !allowedTypes[tv.trim().toLowerCase()]) {
+        hasWarning = true;
+        notes.push(tv.trim() + ' not on selected parents');
+      }
+    });
+  }
+
+  [mon1Rec, mon2Rec].forEach(function (rec) {
+    if (!rec || !rec.name) return;
+    var id = toMonId(rec.name);
+    if (id === 'floetteeternal') {
+      hasWarning = true;
+      notes.push('Floette-Eternal is restricted/banned in standard FE');
+    } else if (rec.battleOnly) {
+      notes.push(rec.name + ' is battle-only');
+    }
+  });
+
+  bar.className = hasWarning ? 'fe-notice-warn' : 'fe-notice-ok';
+  bar.innerHTML = notes.join(' • ');
+}
+
 // Learnset & Move Ordering Helpers (STAB viable -> viable -> less viable, no labels)
 function getMonMoveIds(monRec) {
   var out = [];
@@ -1310,21 +1518,50 @@ function getMovePriorityRank(mvId, monTypes) {
   return 2;                      // less viable
 }
 
-function appendMoveToTarget(targetId, moveName) {
+function getSelectedMoveSet(targetId) {
+  var box = document.getElementById(targetId);
+  var set = {};
+  if (!box) return set;
+  var raw = (box.innerText || '').trim();
+  if (!raw) return set;
+  raw.split(',').forEach(function (s) {
+    var k = toMonId(s);
+    if (k) set[k] = true;
+  });
+  return set;
+}
+
+function toggleMoveInTarget(targetId, moveName) {
   var box = document.getElementById(targetId);
   if (!box) return;
   var current = (box.innerText || '').trim();
   var parts = current ? current.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
-  if (parts.indexOf(moveName) === -1) {
-    parts.push(moveName);
-    box.innerText = parts.join(', ');
-    post();
+  var targetKey = toMonId(moveName);
+  var existingIdx = -1;
+  for (var i = 0; i < parts.length; i++) {
+    if (toMonId(parts[i]) === targetKey) {
+      existingIdx = i;
+      break;
+    }
   }
+  if (existingIdx !== -1) {
+    parts.splice(existingIdx, 1);
+  } else {
+    parts.push(moveName);
+  }
+  box.innerText = parts.join(', ');
+  post();
 }
 
-function renderGroupedMovesForCategory(targetId, pickerId, categoryName, mon1Rec, mon2Rec) {
+function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, categoryName, mon1Rec, mon2Rec) {
   var picker = document.getElementById(pickerId);
   if (!picker) return;
+
+  var filterInput = document.getElementById(filterId);
+  var vgcCheck = document.getElementById(vgcId);
+  var query = filterInput ? filterInput.value.trim().toLowerCase() : '';
+  var vgcOnly = Boolean(vgcCheck && vgcCheck.checked);
+  var selectedSet = getSelectedMoveSet(targetId);
 
   var hasLearnsets = (window.learnsetsdata && Object.keys(window.learnsetsdata).length > 0) ||
     (window.inheritedlearnsetsdata && Object.keys(window.inheritedlearnsetsdata).length > 0);
@@ -1334,7 +1571,15 @@ function renderGroupedMovesForCategory(targetId, pickerId, categoryName, mon1Rec
     if (!rec || !rec.name) return;
     var monTypes = Array.isArray(rec.types) ? rec.types : [];
     var mvIds = getMonMoveIds(rec).filter(function (id) {
-      return getMoveCategory(id) === categoryName;
+      if (getMoveCategory(id) !== categoryName) return false;
+      var disp = formatMoveDisplayName(id);
+      if (query && disp.toLowerCase().indexOf(query) === -1 && id.indexOf(toMonId(query)) === -1) {
+        return false;
+      }
+      if (vgcOnly && !VGC_STAPLE_MOVES[id]) {
+        return false;
+      }
+      return true;
     });
 
     mvIds.sort(function (a, b) {
@@ -1358,7 +1603,9 @@ function renderGroupedMovesForCategory(targetId, pickerId, categoryName, mon1Rec
     }
     var chips = grp.moves.map(function (mvName) {
       var safeMv = mvName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-      return '<span class="move-chip" onClick="appendMoveToTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
+      var isSel = Boolean(selectedSet[toMonId(mvName)]);
+      var cls = isSel ? 'move-chip selected-move' : 'move-chip';
+      return '<span class="' + cls + '" onClick="toggleMoveInTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
     }).join('');
     return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span>' + chips + '</div>';
   }).join('');
@@ -1446,6 +1693,8 @@ function resetMegaColumns() {
   window.mega2boosted = false;
   window.mega1FormeApplied = '';
   window.mega2FormeApplied = '';
+  window.mega1SecondaryType = '';
+  window.mega2SecondaryType = '';
   document.getElementById("mega1").innerHTML = "Mega 1";
   document.getElementById("mega2").innerHTML = "Mega 2";
   document.getElementById("mega1-picker").innerHTML = "";
@@ -1482,6 +1731,8 @@ function post() {
   window.rolejustification = document.getElementById("rolejustification").innerText;
   window.intendedrole = document.getElementById("intendedrole").innerText;
   window.cooltext = document.getElementById("cooltext").value;
+  var fesetVal = document.getElementById("feset") ? document.getElementById("feset").value.trim() : '';
+  var ferestVal = document.getElementById("ferestrictions") ? document.getElementById("ferestrictions").value.trim() : '';
 
   var mon1Rec = resolveMonRecord(fuse1);
   var mon2Rec = resolveMonRecord(fuse2);
@@ -1709,9 +1960,12 @@ function post() {
     document.getElementById("abe2").value = pk2ab1;
   }
 
-  renderGroupedMovesForCategory("physicalmoves", "phymoves-picker", "Physical", mon1Rec, mon2Rec);
-  renderGroupedMovesForCategory("specialmoves", "specialmoves-picker", "Special", mon1Rec, mon2Rec);
-  renderGroupedMovesForCategory("statusmoves", "statusmoves-picker", "Status", mon1Rec, mon2Rec);
+  renderGroupedMovesForCategory("physicalmoves", "phymoves-picker", "phymoves-filter", "phymoves-vgc", "Physical", mon1Rec, mon2Rec);
+  renderGroupedMovesForCategory("specialmoves", "specialmoves-picker", "specialmoves-filter", "specialmoves-vgc", "Special", mon1Rec, mon2Rec);
+  renderGroupedMovesForCategory("statusmoves", "statusmoves-picker", "statusmoves-filter", "statusmoves-vgc", "Status", mon1Rec, mon2Rec);
+
+  updateLegalityNotices(mon1Rec, mon2Rec, type, t2, modbst);
+  renderFormeShiftNotice(mon1Rec, mon2Rec);
 
   var descText = abedesc === "" ? "Combined effect of both the abilities." : abedesc;
 
@@ -1744,9 +1998,20 @@ function post() {
   var curAbe1 = document.getElementById("abe1").value || "";
   var curAbe2 = document.getElementById("abe2").value || "";
 
-  document.getElementById("xd").innerHTML = ":swsh/" + outF1 + "::swsh/" + outF2 + ":\n[I]" + cooltext + "[/I][hide=" + fusion + "][B]DNA Donors[/B]: " + outFuse1 + " / " + outFuse2 + "\n[B]Fusion Name[/B]: " + fusion + "\n[B]New Types[/B]: [IMG]https://play.pokemonshowdown.com/sprites/types/" + type + ".png[/IMG][IMG]https://play.pokemonshowdown.com/sprites/types/" + t2 + ".png[/IMG]\n[B]Base Stats[/B]: " + hp + " / " + atk + " / " + def + " / " + spa + " / " + spd + " / " + spe + " [BST: " + bst + "] (+" + modhp + " HP / +" + modatk + " Atk / +" + moddef + " Def / +" + modspa + " SpA / +" + modspd + " SpD / +" + modspe + " Spe)\n[B]New Ability[/B]: [I]" + curAbe + "[/I] = (" + curAbe1 + " + " + curAbe2 + ")\n[B]Ability Description[/B]: " + descText + "\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] " + physicalmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] " + specialmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] " + statusmoves + "\n[B]Intended Role[/B]: " + intendedrole + "\n[B]Role Justification[/B]: " + rolejustification + "[/hide]";
+  var typeImgsBb = type ? "[IMG]https://play.pokemonshowdown.com/sprites/types/" + type + ".png[/IMG]" : "";
+  if (t2) {
+    typeImgsBb += "[IMG]https://play.pokemonshowdown.com/sprites/types/" + t2 + ".png[/IMG]";
+  }
+  var restBb = "";
+  if (fesetVal) restBb += "\n[B]Set[/B]: " + fesetVal;
+  if (ferestVal) restBb += "\n[B]Restrictions[/B]: " + ferestVal;
 
-  document.getElementById("xd2").innerHTML = "```" + fusion + " = " + outFuse1 + " + " + outFuse2 + "\n" + type + "/" + t2 + "\n\nHPs: " + hp + " \t\t+" + modhp + "\t\t" + mixbulk + "\nAtk: " + atk + "\t\t+" + modatk + "\nDef: " + def + "\t\t+" + moddef + "\t\t" + phybulk + "\nSpA: " + spa + "\t\t+" + modspa + "\nSpD: " + spd + "\t\t+" + modspd + "\t\t" + specialbulk + "\nSpe: " + spe + "\t\t+" + modspe + "\nBST: " + bst + "\t\t+" + modbst + "\n\n" + curAbe + " = " + curAbe1 + " + " + curAbe2 + "\n" + descText + "```";
+  var typeSlashStr = t2 ? (type + "/" + t2) : type;
+  var restDiscord = (fesetVal || ferestVal) ? ("\n" + [fesetVal, ferestVal].filter(Boolean).join(" | ")) : "";
+
+  document.getElementById("xd").innerHTML = ":swsh/" + outF1 + "::swsh/" + outF2 + ":\n[I]" + cooltext + "[/I][hide=" + fusion + "][B]DNA Donors[/B]: " + outFuse1 + " / " + outFuse2 + restBb + "\n[B]Fusion Name[/B]: " + fusion + "\n[B]New Types[/B]: " + typeImgsBb + "\n[B]Base Stats[/B]: " + hp + " / " + atk + " / " + def + " / " + spa + " / " + spd + " / " + spe + " [BST: " + bst + "] (+" + modhp + " HP / +" + modatk + " Atk / +" + moddef + " Def / +" + modspa + " SpA / +" + modspd + " SpD / +" + modspe + " Spe)\n[B]New Ability[/B]: [I]" + curAbe + "[/I] = (" + curAbe1 + " + " + curAbe2 + ")\n[B]Ability Description[/B]: " + descText + "\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] " + physicalmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] " + specialmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] " + statusmoves + "\n[B]Intended Role[/B]: " + intendedrole + "\n[B]Role Justification[/B]: " + rolejustification + "[/hide]";
+
+  document.getElementById("xd2").innerHTML = "```" + fusion + " = " + outFuse1 + " + " + outFuse2 + "\n" + typeSlashStr + restDiscord + "\n\nHPs: " + hp + " \t\t+" + modhp + "\t\t" + mixbulk + "\nAtk: " + atk + "\t\t+" + modatk + "\nDef: " + def + "\t\t+" + moddef + "\t\t" + phybulk + "\nSpA: " + spa + "\t\t+" + modspa + "\nSpD: " + spd + "\t\t+" + modspd + "\t\t" + specialbulk + "\nSpe: " + spe + "\t\t+" + modspe + "\nBST: " + bst + "\t\t+" + modbst + "\n\n" + curAbe + " = " + curAbe1 + " + " + curAbe2 + "\n" + descText + "```";
 
   document.getElementById("xd3").innerHTML = "" + mon + ": {\n\tnum: ###, \n\t\/\/fusion: [&quot;" + outFuse1 + "&quot;, &quot;" + outFuse2 + "&quot;],\n\tname: &quot;" + fusion + "&quot;, \n\ttypes: [&quot;" + type + "&quot;" + t2Code + "],\n\tbaseStats: {hp: " + hp + ", atk: " + atk + ", def: " + def + ", spa: " + spa + ", spd: " + spd + ", spe: " + spe + "}, \n\tabilities: {0: &quot;" + curAbe + "&quot;}, \n\tweightkg: " + wt + ",\n },";
 
@@ -1838,6 +2103,7 @@ function revertMega1() {
   setStatBox("spe", (Number(document.getElementById("spe").value) || 0) - window.mega1spe + window.base1spe);
   window.mega1boosted = false;
   window.mega1FormeApplied = '';
+  window.mega1SecondaryType = '';
   document.getElementById("mega1").innerHTML = "Mega 1";
   document.getElementById("mega1abe").innerHTML = "";
   setStatBox("mega1atk", 0);
@@ -1857,6 +2123,7 @@ function revertMega2() {
   setStatBox("spe", (Number(document.getElementById("spe").value) || 0) - window.mega2spe + window.base2spe);
   window.mega2boosted = false;
   window.mega2FormeApplied = '';
+  window.mega2SecondaryType = '';
   document.getElementById("mega2").innerHTML = "Mega 2";
   document.getElementById("mega2abe").innerHTML = "";
   setStatBox("mega2atk", 0);
@@ -1888,6 +2155,7 @@ function applyMega1Forme(megaName) {
   var mSpd = Number(megaRec.baseStats.spd) || 0;
   var mSpe = Number(megaRec.baseStats.spe) || 0;
   var mAbe = (megaRec.abilities && megaRec.abilities[0]) ? megaRec.abilities[0] : '';
+  var mSecType = (megaRec.types && megaRec.types[1]) ? megaRec.types[1] : '';
 
   window.base1atk = bAtk;
   window.base1def = bDef;
@@ -1901,6 +2169,7 @@ function applyMega1Forme(megaName) {
   window.mega1spe = mSpe;
   window.mega1abe = mAbe;
   window.mega1FormeApplied = megaRec.forme || 'Mega';
+  window.mega1SecondaryType = mSecType;
 
   var dAtk = mAtk - bAtk;
   var dDef = mDef - bDef;
@@ -1924,8 +2193,11 @@ function applyMega1Forme(megaName) {
   document.getElementById("mega1abe").innerHTML = `${mAbe}`;
   document.getElementById("abe").value = `${mAbe}`;
   document.getElementById("abe").innerHTML = `${mAbe}`;
+  if (mSecType) {
+    document.getElementById("type2").value = `${mSecType}`;
+  }
 
-  document.getElementById("mega1").innerHTML = getPokemonIconHtml(megaRec, "display:block;margin-left:auto;margin-right:auto;");
+  document.getElementById("mega1").innerHTML = getPokemonIconHtml(megaRec, "display:block;margin-left:auto;margin-right:auto;") + (mSecType ? `<div style="font-size:10px;">${mSecType}</div>` : '');
   window.mega1boosted = true;
   post();
 }
@@ -1962,6 +2234,7 @@ function applyMega2Forme(megaName) {
   var mSpd = Number(megaRec.baseStats.spd) || 0;
   var mSpe = Number(megaRec.baseStats.spe) || 0;
   var mAbe = (megaRec.abilities && megaRec.abilities[0]) ? megaRec.abilities[0] : '';
+  var mSecType = (megaRec.types && megaRec.types[1]) ? megaRec.types[1] : '';
 
   window.base2atk = bAtk;
   window.base2def = bDef;
@@ -1975,6 +2248,7 @@ function applyMega2Forme(megaName) {
   window.mega2spe = mSpe;
   window.mega2abe = mAbe;
   window.mega2FormeApplied = megaRec.forme || 'Mega';
+  window.mega2SecondaryType = mSecType;
 
   var dAtk = mAtk - bAtk;
   var dDef = mDef - bDef;
@@ -1998,8 +2272,11 @@ function applyMega2Forme(megaName) {
   document.getElementById("mega2abe").innerHTML = `${mAbe}`;
   document.getElementById("abe").value = `${mAbe}`;
   document.getElementById("abe").innerHTML = `${mAbe}`;
+  if (mSecType) {
+    document.getElementById("type2").value = `${mSecType}`;
+  }
 
-  document.getElementById("mega2").innerHTML = getPokemonIconHtml(megaRec, "display:block;margin-left:auto;margin-right:auto;");
+  document.getElementById("mega2").innerHTML = getPokemonIconHtml(megaRec, "display:block;margin-left:auto;margin-right:auto;") + (mSecType ? `<div style="font-size:10px;">${mSecType}</div>` : '');
   window.mega2boosted = true;
   post();
 }
@@ -2041,6 +2318,9 @@ function clearallz() {
   document.getElementById('fuse1').value = '';
   document.getElementById('fuse2').value = '';
   document.getElementById('fusion').value = '';
+  if (document.getElementById('feset')) document.getElementById('feset').value = '';
+  if (document.getElementById('ferestrictions')) document.getElementById('ferestrictions').value = '';
+  if (document.getElementById('forme-shift-preview')) document.getElementById('forme-shift-preview').innerHTML = '';
 
   fuse1 = '';
   fuse2 = '';
@@ -2122,7 +2402,10 @@ function pokedex() {
 }
 function spreadsheet() {
   if (document.getElementById("showspreadsheet").checked == true) {
-    document.getElementById("framez").innerHTML = `<iframe src="https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false" width=1100 height=600></iframe>`;
+    var fmtSel = document.getElementById("sheetformat");
+    var key = fmtSel ? fmtSel.value : 'fe_main';
+    var url = FE_SHEET_URLS[key] || FE_SHEET_URLS.fe_main;
+    document.getElementById("framez").innerHTML = `<iframe src="${url}" width=1100 height=600></iframe>`;
   } else {
     document.getElementById("framez").innerHTML = ``;
   }
