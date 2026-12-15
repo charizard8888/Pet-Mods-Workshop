@@ -240,27 +240,36 @@ cursor: pointer;
 #fe-tooltip {
   display: none;
   position: fixed;
-  max-width: 320px;
+  max-width: 340px;
   padding: 7px 10px;
   background-color: #101518;
   color: #e6ece0;
   border: 1px solid #355e4e;
   border-radius: 4px;
   font-size: 12px;
-  line-height: 1.35;
+  line-height: 1.4;
   z-index: 10000;
   pointer-events: none;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
 }
 
-#fe-tooltip .fe-tt-title {
-  font-weight: bold;
-  color: #8cc4ab;
-  margin-bottom: 3px;
+#fe-tooltip .infobox {
+  line-height: 1.4;
 }
 
-#fe-tooltip .fe-tt-row {
-  margin-top: 3px;
+#fe-tooltip .message-effect-weak {
+  color: #e06c75;
+  font-weight: bold;
+}
+
+#fe-tooltip .message-effect-resist {
+  color: #7ec699;
+  font-weight: bold;
+}
+
+#fe-tooltip .message-effect-immune {
+  color: #98c379;
+  font-weight: bold;
 }
 
 /* Showdown Mini Icon Sheet */
@@ -277,11 +286,11 @@ cursor: pointer;
 .mon-search-wrap {
   position: relative;
   display: inline-block;
-  width: 134px;
+  width: 173px;
 }
 
 .mon-search-wrap input {
-  width: 134px;
+  width: 173px;
   box-sizing: border-box;
 }
 
@@ -290,7 +299,7 @@ cursor: pointer;
   position: absolute;
   top: 100%;
   left: 0;
-  width: 134px;
+  width: 173px;
   max-height: 230px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -308,7 +317,7 @@ cursor: pointer;
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 5px;
+  padding: 2px 6px;
   font-size: 13px;
   color: #d1d6c9;
   cursor: pointer;
@@ -326,27 +335,38 @@ cursor: pointer;
   color: #e3eee8;
 }
 
-/* Grouped Clickable Moves Picker */
-.moves-picker-cell {
-  vertical-align: top;
-  padding-left: 8px;
+/* Outside-Table Collapsible Move Selectors */
+.moves-outside-section {
+  max-width: 960px;
+  margin-top: 10px;
 }
 
-.moves-picker-box {
-  max-height: 110px;
-  overflow-y: auto;
+.moves-collapse-box {
+  margin-bottom: 8px;
   background: #171c20;
   border: 1px solid rgba(209, 214, 201, 0.25);
   border-radius: 3px;
-  padding: 4px 6px;
-  font-size: 12px;
-  line-height: 1.45;
-  min-width: 260px;
-  max-width: 520px;
+  padding: 5px 8px;
+}
+
+.moves-collapse-box summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  color: #8cc4ab;
+  user-select: none;
+}
+
+.moves-picker-box {
+  max-height: 150px;
+  overflow-y: auto;
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .moves-mon-group {
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .moves-mon-group:last-child {
@@ -356,7 +376,7 @@ cursor: pointer;
 .moves-mon-label {
   font-weight: bold;
   color: #8cc4ab;
-  margin-right: 4px;
+  margin-right: 5px;
 }
 
 .move-chip {
@@ -365,10 +385,10 @@ cursor: pointer;
   color: #d1d6c9;
   border: 1px solid rgba(209, 214, 201, 0.35);
   border-radius: 3px;
-  padding: 0px 5px;
-  margin: 1px 2px;
+  padding: 1px 6px;
+  margin: 2px 2px;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .move-chip:hover {
@@ -519,6 +539,7 @@ datalist option:focus {
 </style>
 
 </head>
+
 <body> <! –– HTML Start ––>
 <div id="fe-tooltip"></div>
 <center><a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/" target="_blank"><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/></a><br>
@@ -527,7 +548,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <table style="max-width:100%;">
 <tr>
 <td style="font-size:17px;">Pkmn 1</td>
-<td><div class="mon-search-wrap"><input tabIndex="1" placeholder="Type to search →" type="text" id="fuse1" name="fuse1" autocomplete="off" onInput="handleMonSearch('fuse1', 'fuse1-menu', true); post()" onfocus="handleMonSearch('fuse1', 'fuse1-menu', false)" onfocusout="setTimeout(function(){ closeMonMenu('fuse1-menu'); post(); }, 150)" onClick="handleMonSearch('fuse1', 'fuse1-menu', false)" style="width:134px;" autofocus></input><div id="fuse1-menu" class="mon-search-menu"></div></div></td>
+<td><div class="mon-search-wrap"><input tabIndex="1" placeholder="Type to search →" type="text" id="fuse1" name="fuse1" autocomplete="off" onInput="handleMonSearch('fuse1', 'fuse1-menu', true); post()" onfocus="handleMonSearch('fuse1', 'fuse1-menu', false)" onfocusout="setTimeout(function(){ closeMonMenu('fuse1-menu'); post(); }, 150)" onClick="handleMonSearch('fuse1', 'fuse1-menu', false)" style="width:173px;" autofocus></input><div id="fuse1-menu" class="mon-search-menu"></div></div></td>
 <td><span id="type1area1" onClick='document.getElementById("type").value = ""+pk1t1+"";post()'></span><span id="type2area1" onClick='document.getElementById("type2").value = ""+pk1t2+"";post()'></span></td>
 <td><button onClick="mega()" class="button2">Mega</button><div id="mega1-picker"></div></td>
 <td><button id="randomize" onClick="randomize()" class="button2">Random</button></td>
@@ -537,7 +558,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td style="font-size:17px;">Pkmn 2</td>
-<td><div class="mon-search-wrap"><input tabIndex="2" placeholder="Type to search →" type="text" id="fuse2" autocomplete="off" onInput="handleMonSearch('fuse2', 'fuse2-menu', true); post()" onfocus="handleMonSearch('fuse2', 'fuse2-menu', false)" onfocusout="setTimeout(function(){ closeMonMenu('fuse2-menu'); post(); }, 150)" onClick="handleMonSearch('fuse2', 'fuse2-menu', false)" style="width:134px;"></input><div id="fuse2-menu" class="mon-search-menu"></div></div></td>
+<td><div class="mon-search-wrap"><input tabIndex="2" placeholder="Type to search →" type="text" id="fuse2" autocomplete="off" onInput="handleMonSearch('fuse2', 'fuse2-menu', true); post()" onfocus="handleMonSearch('fuse2', 'fuse2-menu', false)" onfocusout="setTimeout(function(){ closeMonMenu('fuse2-menu'); post(); }, 150)" onClick="handleMonSearch('fuse2', 'fuse2-menu', false)" style="width:173px;"></input><div id="fuse2-menu" class="mon-search-menu"></div></div></td>
 <td><span id="type1area2" onClick='document.getElementById("type2").value = ""+pk2t1+"";post()'></span><span id="type2area2" onClick='document.getElementById("type2").value = ""+pk2t2+"";post()'></span></td>
 <td colspan=2><button onClick="mega2()" class="button2">Mega</button><div id="mega2-picker"></div></td>
 
@@ -548,7 +569,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 
 <tr>
 <td>Fusion</td>
-<td><textarea tabIndex="3" type="text" id="fusion" onInput="post()" onfocusout="post()" onfocusin="post()" onfocus="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="3" type="text" id="fusion" onInput="post()" onfocusout="post()" onfocusin="post()" onfocus="post()" style="width:173px;"></textarea></td>
 <td><span id="ft1"></span><span id="ft2"></span></td>
 <td></td>
 <td><button onClick="clearallz()" class="button2">Reset</button></td>
@@ -559,7 +580,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <td><span id="test"></span></td>
 </tr>
 <td>Types</td>
-<td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
+<td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:86px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:86px;font-size:12px;" placeholder="Type 2"></input></td>
 </tr>
 <tr style="height:40px;">
 <td><button onClick="load()" class="button2">Load</button></td>
@@ -577,7 +598,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">HP</td>
-<td><textarea tabIndex="6" inputmode="numeric" type="text" id="hp" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="6" inputmode="numeric" type="text" id="hp" onInput="post()" style="width:173px;"></textarea></td>
 <td><textarea id="modhp" style="width:64px;" disabled></textarea></td>
 <td><textarea id="mixbulk" style="width:64px;" placeholder="Mixed" disabled></textarea></td>
 <td><textarea id="oldhp1" style="width:64px;" disabled></textarea></td>
@@ -586,7 +607,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">Atk</td>
-<td><textarea tabIndex="7" inputmode="numeric" type="text" id="atk" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="7" inputmode="numeric" type="text" id="atk" onInput="post()" style="width:173px;"></textarea></td>
 <td><textarea id="modatk" style="width:64px;" disabled></textarea></td>
 <td></td>
 <td><textarea id="oldatk1" style="width:64px;" disabled></textarea></td>
@@ -598,7 +619,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">Def</td>
-<td><textarea tabIndex="8" inputmode="numeric" type="text" id="def" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="8" inputmode="numeric" type="text" id="def" onInput="post()" style="width:173px;"></textarea></td>
 <td><textarea id="moddef" style="width:64px;" disabled></textarea></td>
 <td><textarea id="phybulk" style="width:64px;" placeholder="Phy" disabled></textarea></td>
 <td><textarea id="olddef1" style="width:64px;" disabled></textarea></td>
@@ -609,7 +630,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">SpA</td>
-<td><textarea tabIndex="9" inputmode="numeric" type="text" id="spa" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="9" inputmode="numeric" type="text" id="spa" onInput="post()" style="width:173px;"></textarea></td>
 <td><textarea id="modspa" style="width:64px;" disabled></textarea></td>
 <td></td>
 <td><textarea id="oldspa1" style="width:64px;" disabled></textarea></td>
@@ -620,7 +641,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">SpD</td>
-<td><textarea tabIndex="10" inputmode="numeric" type="text" id="spd" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="10" inputmode="numeric" type="text" id="spd" onInput="post()" style="width:173px;"></textarea></td>
 <td><textarea id="modspd" style="width:64px;" disabled></textarea></td>
 <td><textarea id="specialbulk" style="width:64px;" placeholder="Special" disabled></textarea></td>
 <td><textarea id="oldspd1" style="width:64px;" disabled></textarea></td>
@@ -631,7 +652,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">Spe</td>
-<td><textarea tabIndex="11" inputmode="numeric" type="text" id="spe" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="11" inputmode="numeric" type="text" id="spe" onInput="post()" style="width:173px;"></textarea></td>
 <td><textarea id="modspe" style="width:64px;" disabled></textarea></td>
 <td></td>
 <td><textarea id="oldspe1" style="width:64px;" disabled></textarea></td>
@@ -643,7 +664,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <tr>
 <tr>
 <td class="basestat">BST</td>
-<td><textarea type="text" id="bst" onInput="post()" style="width:134px;" disabled></textarea></td>
+<td><textarea type="text" id="bst" onInput="post()" style="width:173px;" disabled></textarea></td>
 <td><textarea id="modbst" style="width:64px;" disabled></textarea></td>
 <td></td>
 <td><textarea id="oldbst1" style="width:64px;" disabled></textarea></td>
@@ -654,7 +675,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">Weight</td>
-<td><textarea type="text" id="wt" style="width:134px;" disabled></textarea></td>
+<td><textarea type="text" id="wt" style="width:173px;" disabled></textarea></td>
 <td></td>
 <td></td>
 <td><textarea id="oldwt1" style="width:64px;" disabled></textarea></td>
@@ -662,20 +683,20 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td style="font-size:15px;">Ability 1</td>
-<td><input tabIndex="12" placeholder="Click to select →" type="text" id="abe1" onInput="post()" list="allabilities" style="width:134px;"></input></td>
+<td><input tabIndex="12" placeholder="Click to select →" type="text" id="abe1" onInput="post()" list="allabilities" style="width:173px;"></input></td>
 <td colspan="2"><span id="ability1area1" class="abearea" onClick='document.getElementById("abe1").value = ""+document.getElementById("ability1area1").innerText+"";post()'></span></td>
 <td colspan="2"><span id="ability1area2" class="abearea" onClick='document.getElementById("abe1").value = ""+document.getElementById("ability1area2").innerText+"";post()'></span></td>
 <td colspan="2"><span id="ability1area3" class="abearea" onClick='document.getElementById("abe1").value = ""+document.getElementById("ability1area3").innerText+"";post()'></span></td>
 </tr><tr>
 <td style="font-size:15px;">Ability 2</td>
-<td><input tabIndex="13" placeholder="Click to select →" type="text" id="abe2" onInput="post()" list="allabilities" style="width:134px;"></input></td>
+<td><input tabIndex="13" placeholder="Click to select →" type="text" id="abe2" onInput="post()" list="allabilities" style="width:173px;"></input></td>
 <td colspan="2"><span id="ability2area1" class="abearea" onClick='document.getElementById("abe2").value = ""+document.getElementById("ability2area1").innerText+"";post()'></span></td>
 <td colspan="2"><span id="ability2area2" class="abearea" onClick='document.getElementById("abe2").value = ""+document.getElementById("ability2area2").innerText+"";post()'></span></td>
 <td colspan="2"><span id="ability2area3" class="abearea"  onClick='document.getElementById("abe2").value = ""+document.getElementById("ability2area3").innerText+"";post()'></span></td>
 </tr>
 <tr>
 <td>Ability</td>
-<td><textarea tabIndex="14" type="text" id="abe" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="14" type="text" id="abe" onInput="post()" style="width:173px;"></textarea></td>
 <td colspan=2><button id="discordshare2" class="button2"onClick="discordshare2();copy2()">Discord Share</button></td>
 <td colspan="4"><span id="mega1abe" style="width:64px;" class="abearea" onClick='document.getElementById("abe").value = ""+document.getElementById("mega1abe").innerText+"";post()'></span></td>
 <td><span id="mega2abe" style="width:64px;" class="abearea" onClick='document.getElementById("abe").value = ""+document.getElementById("mega2abe").innerText+"";post()'></span></td>
@@ -687,19 +708,16 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td>Phy<br> Moves</td>
-<td tabIndex="16" colspan="3"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span></td>
-<td colspan="6" class="moves-picker-cell"><div id="phymoves-picker" class="moves-picker-box"></div></td>
+<td tabIndex="16" colspan="4"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></td>
 </tr>
 <tr>
 <td>Special<br> Moves</td>
-<td tabIndex="17" colspan="3"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span></td>
-<td colspan="6" class="moves-picker-cell"><div id="specialmoves-picker" class="moves-picker-box"></div></td>
+<td tabIndex="17" colspan="4"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></td>
 
 </tr>
 <tr>
 <td>Status<br> Moves</td>
-<td tabIndex="18" colspan="3"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span></td>
-<td colspan="6" class="moves-picker-cell"><div id="statusmoves-picker" class="moves-picker-box"></div></td>
+<td tabIndex="18" colspan="4"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></td>
 
 </tr>
 <tr>
@@ -719,6 +737,21 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </td>
 </tr>
 </table>
+
+<div class="moves-outside-section">
+  <details class="moves-collapse-box">
+    <summary>Physical Moves</summary>
+    <div id="phymoves-picker" class="moves-picker-box"></div>
+  </details>
+  <details class="moves-collapse-box">
+    <summary>Special Moves</summary>
+    <div id="specialmoves-picker" class="moves-picker-box"></div>
+  </details>
+  <details class="moves-collapse-box">
+    <summary>Status Moves</summary>
+    <div id="statusmoves-picker" class="moves-picker-box"></div>
+  </details>
+</div>
 <br>
 <center><img src="https://play.pokemonshowdown.com/sprites/ani/gallade-mega.gif" width="64" height="99"><img src="https://play.pokemonshowdown.com/sprites/ani-shiny/serperior.gif" width="90" height="108"></center>
 <br>
@@ -858,7 +891,7 @@ function computeFusionMatchupsHtml(t1Raw, t2Raw, fusionLabel) {
     types.push(t2Raw.trim());
   }
   if (!types.length) {
-    return '<div class="fe-tt-title">' + (fusionLabel || 'Fusion') + ' Matchups</div><div>No types selected yet.</div>';
+    return '<div class="infobox">' + (fusionLabel || 'Fusion') + ' (ignoring abilities):<br><span class="message-effect-weak">Weaknesses</span>: <font color="#999999">None</font><br><span class="message-effect-resist">Resistances</span>: <font color="#999999">None</font><br><span class="message-effect-immune">Immunities</span>: <font color="#999999">None</font></div>';
   }
 
   var weak4x = [], weak2x = [], res05x = [], res025x = [], imm = [];
@@ -872,37 +905,21 @@ function computeFusionMatchupsHtml(t1Raw, t2Raw, fusionLabel) {
       }
     });
     if (mult === 0) imm.push(atkType);
-    else if (mult > 2) weak4x.push(atkType);
+    else if (mult > 2) weak4x.push('<b>' + atkType + '</b>');
     else if (mult > 1) weak2x.push(atkType);
-    else if (mult < 0.5) res025x.push(atkType);
+    else if (mult < 0.5) res025x.push('<b>' + atkType + '</b>');
     else if (mult < 1) res05x.push(atkType);
   });
 
-  var weakList = weak2x.map(function (t) { return t + ' (2x)'; }).concat(weak4x.map(function (t) { return t + ' (4x)'; }));
-  var resList = res05x.map(function (t) { return t + ' (0.5x)'; }).concat(res025x.map(function (t) { return t + ' (0.25x)'; }));
+  var weakAll = weak2x.concat(weak4x);
+  var resAll = res05x.concat(res025x);
+  var titleName = (fusionLabel && fusionLabel.trim()) ? fusionLabel.trim() : types.join('/');
 
-  var html = '<div class="fe-tt-title">' + (fusionLabel || types.join('/')) + ' (' + types.join('/') + ')</div>';
-  html += '<div class="fe-tt-row"><b>Weak:</b> ' + (weakList.length ? weakList.join(', ') : 'None') + '</div>';
-  html += '<div class="fe-tt-row"><b>Resist:</b> ' + (resList.length ? resList.join(', ') : 'None') + '</div>';
-  html += '<div class="fe-tt-row"><b>Immune:</b> ' + (imm.length ? imm.join(', ') : 'None') + '</div>';
+  var html = '<div class="infobox">' + titleName + ' (ignoring abilities):<br>';
+  html += '<span class="message-effect-weak">Weaknesses</span>: ' + (weakAll.length ? weakAll.join(', ') : '<font color="#999999">None</font>') + '<br>';
+  html += '<span class="message-effect-resist">Resistances</span>: ' + (resAll.length ? resAll.join(', ') : '<font color="#999999">None</font>') + '<br>';
+  html += '<span class="message-effect-immune">Immunities</span>: ' + (imm.length ? imm.join(', ') : '<font color="#999999">None</font>') + '</div>';
   return html;
-}
-
-// Clean Hover Tooltip for Abilities & Fusion Matchups
-function getAbilityDescText(abilityName) {
-  var name = String(abilityName || '').trim();
-  if (!name) return '';
-  var id = toMonId(name);
-  var rec = (window.abilitiesdata && window.abilitiesdata[id]) || null;
-  if (!rec && window.abilitiesdata) {
-    rec = Object.values(window.abilitiesdata).find(function (a) {
-      return a && typeof a.name === 'string' && a.name.trim().toLowerCase() === name.toLowerCase();
-    }) || null;
-  }
-  if (rec) {
-    return rec.shortDesc || rec.desc || 'No description available.';
-  }
-  return 'Loading ability description...';
 }
 
 function showTooltipHtml(el, html) {
@@ -911,14 +928,6 @@ function showTooltipHtml(el, html) {
   tt.innerHTML = html;
   tt.style.display = 'block';
   positionTooltip(el, tt);
-}
-
-function showAbilityTooltip(el, abilityName) {
-  var name = String(abilityName || '').trim();
-  if (!name) return;
-  var desc = getAbilityDescText(name);
-  var html = '<div class="fe-tt-title">' + name.replace(/</g, '&lt;') + '</div><div>' + desc.replace(/</g, '&lt;') + '</div>';
-  showTooltipHtml(el, html);
 }
 
 function positionTooltip(el, tt) {
@@ -937,19 +946,6 @@ function hideAbilityTooltip() {
   var tt = document.getElementById('fe-tooltip');
   if (tt) tt.style.display = 'none';
 }
-
-var ABILITY_HOVER_SELECTORS = '#ability1area1, #ability1area2, #ability1area3, #ability2area1, #ability2area2, #ability2area3, #mega1abe, #mega2abe, #abe1, #abe2, #abe';
-$(document).on('mouseenter', ABILITY_HOVER_SELECTORS, function () {
-  var val = this.tagName === 'INPUT' || this.tagName === 'TEXTAREA' ? this.value : this.innerText;
-  showAbilityTooltip(this, val);
-});
-$(document).on('mousemove', ABILITY_HOVER_SELECTORS, function () {
-  var tt = document.getElementById('fe-tooltip');
-  positionTooltip(this, tt);
-});
-$(document).on('mouseleave', ABILITY_HOVER_SELECTORS, function () {
-  hideAbilityTooltip();
-});
 
 $(document).on('mouseenter', '#fusionstats', function () {
   var t1 = document.getElementById('type') ? document.getElementById('type').value : '';
