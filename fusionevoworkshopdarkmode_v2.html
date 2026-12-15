@@ -137,6 +137,9 @@
     if (typeof window.refreshSearchDropdowns === 'function') {
       window.refreshSearchDropdowns();
     }
+    if (typeof window.post === 'function') {
+      window.post();
+    }
   }
 
   window.psDataReady = (function loadSmogonDataFiles() {
@@ -166,9 +169,6 @@
         });
     })).then(function () {
       populateDataControls();
-      if (typeof post === 'function') {
-        post();
-      }
     });
   })();
   </script>
@@ -323,6 +323,29 @@ border: none;
 cursor: pointer;
 }
 
+/* Hover Tooltip */
+#fe-tooltip {
+  display: none;
+  position: fixed;
+  max-width: 300px;
+  padding: 7px 10px;
+  background-color: #101518;
+  color: #e6ece0;
+  border: 1px solid #1abc9c;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1.35;
+  z-index: 10000;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+
+#fe-tooltip .fe-tt-title {
+  font-weight: bold;
+  color: #1abc9c;
+  margin-bottom: 3px;
+}
+
 /* Showdown Mini Icon Sheet */
 .picon {
   display: inline-block;
@@ -379,6 +402,57 @@ cursor: pointer;
   background-color: #1abc9c;
   color: #0b0e10;
   font-weight: bold;
+}
+
+/* Grouped Clickable Moves Picker */
+.moves-picker-cell {
+  vertical-align: top;
+  padding-left: 8px;
+}
+
+.moves-picker-box {
+  max-height: 110px;
+  overflow-y: auto;
+  background: #171c20;
+  border: 1px solid rgba(209, 214, 201, 0.25);
+  border-radius: 3px;
+  padding: 4px 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  min-width: 260px;
+  max-width: 520px;
+}
+
+.moves-mon-group {
+  margin-bottom: 4px;
+}
+
+.moves-mon-group:last-child {
+  margin-bottom: 0;
+}
+
+.moves-mon-label {
+  font-weight: bold;
+  color: #1abc9c;
+  margin-right: 4px;
+}
+
+.move-chip {
+  display: inline-block;
+  background: #232a30;
+  color: #d1d6c9;
+  border: 1px solid rgba(209, 214, 201, 0.35);
+  border-radius: 3px;
+  padding: 0px 5px;
+  margin: 1px 2px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.move-chip:hover {
+  background: #1abc9c;
+  color: #0b0e10;
+  border-color: #1abc9c;
 }
 
 .mega-choice-box {
@@ -797,7 +871,9 @@ a.ui-button:active,
 </style>
 
 </head>
+
 <body> <! –– HTML Start ––>
+<div id="fe-tooltip"></div>
 <center><a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/" target="_blank"><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/></a><br>
 Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_blank">imas</a> <br>Playable in <a href="http://petmodsdh.com/" target="_blank" style="color:green;">Dragon Heaven</a></center><br><br>
 
@@ -964,16 +1040,19 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td>Phy<br> Moves</td>
-<td tabIndex="16" colspan="4"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></td>
+<td tabIndex="16" colspan="3"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span></td>
+<td colspan="6" class="moves-picker-cell"><div id="phymoves-picker" class="moves-picker-box"></div></td>
 </tr>
 <tr>
 <td>Special<br> Moves</td>
-<td tabIndex="17" colspan="4"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></td>
+<td tabIndex="17" colspan="3"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span></td>
+<td colspan="6" class="moves-picker-cell"><div id="specialmoves-picker" class="moves-picker-box"></div></td>
 
 </tr>
 <tr>
 <td>Status<br> Moves</td>
-<td tabIndex="18" colspan="4"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></td>
+<td tabIndex="18" colspan="3"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span></td>
+<td colspan="6" class="moves-picker-cell"><div id="statusmoves-picker" class="moves-picker-box"></div></td>
 
 </tr>
 <tr>
@@ -1027,12 +1106,33 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 
 <datalist id="allabilities"></datalist>
 
-
-
 </body>
 <script> // SCRIPT START JS START JAVASCRIPT START
+window._topMatch1 = '';
+window._topMatch2 = '';
+
+$(document).on('keydown', '#fuse1, #fuse2', function (e) {
+    if (e.which == 13 || e.which == 9) {
+      var isFirst = this.id === 'fuse1';
+      var menuId = isFirst ? 'fuse1-menu' : 'fuse2-menu';
+      var topMatch = isFirst ? window._topMatch1 : window._topMatch2;
+      var menu = document.getElementById(menuId);
+      if (topMatch && (this.value.trim().length > 0 || (menu && menu.classList.contains('open')))) {
+        this.value = topMatch;
+        closeMonMenu(menuId);
+        post();
+        if (e.which == 13) {
+          e.preventDefault();
+          var $next = $('[tabIndex=' + (+this.tabIndex + 1) + ']');
+          if (!$next.length) $next = $('[tabIndex=1]');
+          $next.focus().click();
+        }
+      }
+    }
+});
+
 $(document).on('keypress', 'input,textarea,button,select', function (e) {
-    if (e.which == 13) {
+    if (e.which == 13 && this.id !== 'fuse1' && this.id !== 'fuse2') {
         e.preventDefault();
         var $next = $('[tabIndex=' + (+this.tabIndex + 1) + ']');
         if (!$next.length) {
@@ -1076,6 +1176,64 @@ window.pk2t1 = '';
 window.pk2t2 = '';
 window._lastMon1 = '';
 window._lastMon2 = '';
+
+// Clean Hover Tooltip for Abilities
+function getAbilityDescText(abilityName) {
+  var name = String(abilityName || '').trim();
+  if (!name) return '';
+  var id = toMonId(name);
+  var rec = (window.abilitiesdata && window.abilitiesdata[id]) || null;
+  if (!rec && window.abilitiesdata) {
+    rec = Object.values(window.abilitiesdata).find(function (a) {
+      return a && typeof a.name === 'string' && a.name.trim().toLowerCase() === name.toLowerCase();
+    }) || null;
+  }
+  if (rec) {
+    return rec.shortDesc || rec.desc || 'No description available.';
+  }
+  return 'Loading ability description...';
+}
+
+function showAbilityTooltip(el, abilityName) {
+  var name = String(abilityName || '').trim();
+  if (!name) return;
+  var tt = document.getElementById('fe-tooltip');
+  if (!tt) return;
+  var desc = getAbilityDescText(name);
+  tt.innerHTML = '<div class="fe-tt-title">' + name.replace(/</g, '&lt;') + '</div><div>' + desc.replace(/</g, '&lt;') + '</div>';
+  tt.style.display = 'block';
+  positionAbilityTooltip(el, tt);
+}
+
+function positionAbilityTooltip(el, tt) {
+  if (!tt || tt.style.display !== 'block' || !el) return;
+  var rect = el.getBoundingClientRect();
+  var left = Math.min(window.innerWidth - tt.offsetWidth - 10, Math.max(8, rect.left));
+  var top = rect.bottom + 6;
+  if (top + tt.offsetHeight > window.innerHeight - 8) {
+    top = Math.max(8, rect.top - tt.offsetHeight - 6);
+  }
+  tt.style.left = left + 'px';
+  tt.style.top = top + 'px';
+}
+
+function hideAbilityTooltip() {
+  var tt = document.getElementById('fe-tooltip');
+  if (tt) tt.style.display = 'none';
+}
+
+var ABILITY_HOVER_SELECTORS = '#ability1area1, #ability1area2, #ability1area3, #ability2area1, #ability2area2, #ability2area3, #mega1abe, #mega2abe, #abe1, #abe2, #abe';
+$(document).on('mouseenter', ABILITY_HOVER_SELECTORS, function () {
+  var val = this.tagName === 'INPUT' || this.tagName === 'TEXTAREA' ? this.value : this.innerText;
+  showAbilityTooltip(this, val);
+});
+$(document).on('mousemove', ABILITY_HOVER_SELECTORS, function () {
+  var tt = document.getElementById('fe-tooltip');
+  positionAbilityTooltip(this, tt);
+});
+$(document).on('mouseleave', ABILITY_HOVER_SELECTORS, function () {
+  hideAbilityTooltip();
+});
 
 // Showdown pokemonicons-sheet.png alternate forme index map (40x30 grid, 12 columns)
 var SHOWDOWN_FORME_ICON_INDEX = {
@@ -1354,6 +1512,86 @@ function getMegaFormesFor(monName) {
   });
 }
 
+// Learnset & Move Category Helpers
+function getMonMoveIds(monRec) {
+  var out = [];
+  if (!monRec || !window.learnsetsdata) return out;
+  var visited = {};
+  var cur = monRec;
+  var steps = 0;
+  while (cur && steps < 5) {
+    steps++;
+    var id = toMonId(cur.name);
+    if (!id || visited[id]) break;
+    visited[id] = true;
+    var lsEntry = window.learnsetsdata[id];
+    if (lsEntry && lsEntry.learnset && typeof lsEntry.learnset === 'object') {
+      Object.keys(lsEntry.learnset).forEach(function (mvId) {
+        if (out.indexOf(mvId) === -1) out.push(mvId);
+      });
+    }
+    var nextName = cur.changesFrom || cur.prevo || '';
+    cur = nextName ? resolveMonRecord(nextName) : null;
+  }
+  return out;
+}
+
+function formatMoveDisplayName(mvId) {
+  var mv = window.movesdata && window.movesdata[mvId];
+  if (mv && mv.name) return mv.name;
+  return mvId;
+}
+
+function getMoveCategory(mvId) {
+  var mv = window.movesdata && window.movesdata[mvId];
+  if (!mv || !mv.category) return '';
+  return String(mv.category);
+}
+
+function appendMoveToTarget(targetId, moveName) {
+  var box = document.getElementById(targetId);
+  if (!box) return;
+  var current = (box.innerText || '').trim();
+  var parts = current ? current.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+  if (parts.indexOf(moveName) === -1) {
+    parts.push(moveName);
+    box.innerText = parts.join(', ');
+    post();
+  }
+}
+
+function renderGroupedMovesForCategory(targetId, pickerId, categoryName, mon1Rec, mon2Rec) {
+  var picker = document.getElementById(pickerId);
+  if (!picker) return;
+
+  var groups = [];
+  [mon1Rec, mon2Rec].forEach(function (rec) {
+    if (!rec || !rec.name) return;
+    var mvIds = getMonMoveIds(rec);
+    var filtered = mvIds
+      .filter(function (id) { return getMoveCategory(id) === categoryName; })
+      .map(formatMoveDisplayName);
+    filtered.sort(function (a, b) { return a.localeCompare(b); });
+    groups.push({ label: rec.name, moves: filtered });
+  });
+
+  if (!groups.length || !window.learnsetsdata || !Object.keys(window.learnsetsdata).length) {
+    picker.innerHTML = '<span style="opacity:0.65;">Select Pokémon to load ' + categoryName + ' moves</span>';
+    return;
+  }
+
+  picker.innerHTML = groups.map(function (grp) {
+    if (!grp.moves.length) {
+      return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span><span style="opacity:0.6;">None</span></div>';
+    }
+    var chips = grp.moves.map(function (mvName) {
+      var safeMv = mvName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      return '<span class="move-chip" onClick="appendMoveToTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
+    }).join('');
+    return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span>' + chips + '</div>';
+  }).join('');
+}
+
 function closeMonMenu(menuId) {
   var menu = document.getElementById(menuId);
   if (menu) menu.classList.remove('open');
@@ -1388,16 +1626,20 @@ function handleMonSearch(inputId, menuId, shouldOpen) {
     }
   }
 
+  if (inputId === 'fuse1') window._topMatch1 = matches.length ? matches[0] : '';
+  if (inputId === 'fuse2') window._topMatch2 = matches.length ? matches[0] : '';
+
   if (!matches.length) {
     menu.innerHTML = '<div class="mon-search-item" style="cursor:default;opacity:0.7;">No matches</div>';
     menu.classList.add('open');
     return;
   }
 
-  menu.innerHTML = matches.map(function (name) {
+  menu.innerHTML = matches.map(function (name, idx) {
     var safeAttr = name.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     var icon = getPokemonIconHtml(name, 'flex-shrink:0;');
-    return '<div class="mon-search-item" onmousedown="event.preventDefault(); selectMonFromMenu(\'' + inputId + '\', \'' + menuId + '\', \'' + safeAttr + '\')">' + icon + '<span>' + name + '</span></div>';
+    var activeCls = idx === 0 && q.length > 0 ? ' active' : '';
+    return '<div class="mon-search-item' + activeCls + '" onmousedown="event.preventDefault(); selectMonFromMenu(\'' + inputId + '\', \'' + menuId + '\', \'' + safeAttr + '\')">' + icon + '<span>' + name + '</span></div>';
   }).join('');
   menu.classList.add('open');
 }
@@ -1693,6 +1935,10 @@ function post() {
   if (!pk2ab2 && !pk2ab3 && pk2ab1) {
     document.getElementById("abe2").value = pk2ab1;
   }
+
+  renderGroupedMovesForCategory("physicalmoves", "phymoves-picker", "Physical", mon1Rec, mon2Rec);
+  renderGroupedMovesForCategory("specialmoves", "specialmoves-picker", "Special", mon1Rec, mon2Rec);
+  renderGroupedMovesForCategory("statusmoves", "statusmoves-picker", "Status", mon1Rec, mon2Rec);
 
   var descText = abedesc === "" ? "Combined effect of both the abilities." : abedesc;
 
@@ -2015,6 +2261,9 @@ function copy3() {
 function clearallz() {
   window._lastMon1 = '';
   window._lastMon2 = '';
+  window._topMatch1 = '';
+  window._topMatch2 = '';
+  hideAbilityTooltip();
   resetMegaColumns();
   document.getElementById('fuse1').value = '';
   document.getElementById('fuse2').value = '';
