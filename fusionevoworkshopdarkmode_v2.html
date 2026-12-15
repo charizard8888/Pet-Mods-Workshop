@@ -813,6 +813,7 @@ input, select {
     width: 92vw;
     max-width: 550px;
   }
+
 }
 </style>
 </head>
@@ -898,7 +899,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">HP<button type="button" class="mobile-step-btn" onClick="stepStat('hp', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('hp', 1)">+</button></td>
-<td><textarea tabIndex="6" inputmode="numeric" type="text" id="hp" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="6" inputmode="numeric" type="text" id="hp" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
 <td><textarea id="modhp" style="width:64px;" disabled></textarea></td>
 <td><textarea id="mixbulk" style="width:64px;" placeholder="Mixed" disabled></textarea></td>
 <td><textarea id="oldhp1" style="width:64px;" disabled></textarea></td>
@@ -907,7 +908,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">Atk<button type="button" class="mobile-step-btn" onClick="stepStat('atk', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('atk', 1)">+</button></td>
-<td><textarea tabIndex="7" inputmode="numeric" type="text" id="atk" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="7" inputmode="numeric" type="text" id="atk" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
 <td><textarea id="modatk" style="width:64px;" disabled></textarea></td>
 <td></td>
 <td><textarea id="oldatk1" style="width:64px;" disabled></textarea></td>
@@ -919,7 +920,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">Def<button type="button" class="mobile-step-btn" onClick="stepStat('def', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('def', 1)">+</button></td>
-<td><textarea tabIndex="8" inputmode="numeric" type="text" id="def" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="8" inputmode="numeric" type="text" id="def" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
 <td><textarea id="moddef" style="width:64px;" disabled></textarea></td>
 <td><textarea id="phybulk" style="width:64px;" placeholder="Phy" disabled></textarea></td>
 <td><textarea id="olddef1" style="width:64px;" disabled></textarea></td>
@@ -930,7 +931,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">SpA<button type="button" class="mobile-step-btn" onClick="stepStat('spa', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('spa', 1)">+</button></td>
-<td><textarea tabIndex="9" inputmode="numeric" type="text" id="spa" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="9" inputmode="numeric" type="text" id="spa" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
 <td><textarea id="modspa" style="width:64px;" disabled></textarea></td>
 <td></td>
 <td><textarea id="oldspa1" style="width:64px;" disabled></textarea></td>
@@ -941,7 +942,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">SpD<button type="button" class="mobile-step-btn" onClick="stepStat('spd', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('spd', 1)">+</button></td>
-<td><textarea tabIndex="10" inputmode="numeric" type="text" id="spd" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="10" inputmode="numeric" type="text" id="spd" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
 <td><textarea id="modspd" style="width:64px;" disabled></textarea></td>
 <td><textarea id="specialbulk" style="width:64px;" placeholder="Special" disabled></textarea></td>
 <td><textarea id="oldspd1" style="width:64px;" disabled></textarea></td>
@@ -952,7 +953,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td class="basestat">Spe<button type="button" class="mobile-step-btn" onClick="stepStat('spe', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('spe', 1)">+</button></td>
-<td><textarea tabIndex="11" inputmode="numeric" type="text" id="spe" onInput="post()" style="width:134px;"></textarea></td>
+<td><textarea tabIndex="11" inputmode="numeric" type="text" id="spe" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
 <td><textarea id="modspe" style="width:64px;" disabled></textarea></td>
 <td></td>
 <td><textarea id="oldspe1" style="width:64px;" disabled></textarea></td>
