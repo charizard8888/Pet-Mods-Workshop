@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cheat Codes</title>
   <style>
-    * { box-sizing: border-box; }
+- { box-sizing: border-box; }
     body {
       font-family: monospace;
       width: 100%;
@@ -1070,8 +1070,8 @@
     const FAST_JSON_URL = DEFAULT_DEX_DATA_URL;
     const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
     const CODES_INFO_JSON_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
-    const MINISPRITE_BASE = 'https://www.smogon.com/forums/media/minisprites';
-    const SHARED_DB_NAME = 'PokeCheatCodeFast_v4';
+    const MINISPRITE_BASE = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main';
+    const SHARED_DB_NAME = 'PokeCheatCodeFast_v5';
     const SHARED_STORE_NAME = 'compactData';
 
     const TIER_RANK = {
@@ -1188,7 +1188,7 @@
         return json;
       })();
 
-try {
+      try {
         return await SHARED_CODES_INFO_PROMISE;
       } finally {
         SHARED_CODES_INFO_PROMISE = null;
@@ -1201,6 +1201,7 @@ try {
         martyr: { name: 'MARTYR', type: 'team', desc: 'The entire team gains Supreme Overlord.' }
       };
     }
+
     function normalizeBaseUrl(url) {
       let clean = (url || '').trim().replace(/\/+$/, '');
       clean = clean
@@ -1233,15 +1234,24 @@ try {
     }
 
     function getMinispriteSlug(name, pokeId) {
-      if (!name) return pokeId;
-      return name
+      if (!name) return String(pokeId || '').toLowerCase();
+      return String(name)
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/['’:.]/g, '')
+        .replace(/♀/g, '-f')
+        .replace(/♂/g, '-m')
         .replace(/[^a-z0-9-]+/g, '-')
         .replace(/-+/g, '-')
         .replace(/^-|-$/g, '');
+    }
+
+    function buildSpriteImgHtml(info, extraStyle = 'display:block;margin-left:auto;margin-right:auto;', lazy = true) {
+      const primaryUrl = `${MINISPRITE_BASE}/${info.spriteSlug}.png`;
+      const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug}.png`;
+      const lazyAttr = lazy ? ' loading="lazy"' : '';
+      return `<img src="${primaryUrl}" alt="${escapeHtml(info.name)}" style="${extraStyle}"${lazyAttr} onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">`;
     }
 
     function computeMoveRank(id, m) {
@@ -1616,11 +1626,9 @@ try {
             row.className = 'squad-letter-row';
 
             const chipsHtml = picked.map(p => {
-              const sUrl = `${MINISPRITE_BASE}/${p.spriteSlug}.png`;
-              const fUrl = `${MINISPRITE_BASE}/${p.baseSpeciesSlug}.png`;
               return `
                 <span class="squad-chip">
-                  <img src="${sUrl}" alt="${p.name}" style="display:block;" onerror="if(this.src!=='${fUrl}'){this.src='${fUrl}';}else{this.style.display='none';}">
+                  ${buildSpriteImgHtml(p, 'display:block;', false)}
                   <span>${p.name}</span>
                   <span class="squad-chip-remove" data-slot="${idx}" data-poke="${p.pokeId}" title="Remove">×</span>
                 </span>
@@ -1674,8 +1682,6 @@ try {
       }
 
       function createPokeCardHTML(info, displayTier, matchedMoves, slotIdx) {
-        const spriteUrl = `${MINISPRITE_BASE}/${info.spriteSlug}.png`;
-        const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug}.png`;
         const tierHtml = `<span class="tag tag-tier">${displayTier}</span>`;
         const isSelected = (SELECTED_SLOTS[slotIdx] || []).some(p => p.pokeId === info.pokeId);
         const matchedMovesHtml = matchedMoves.length > 0
@@ -1687,8 +1693,7 @@ try {
             <div class="poke-card-row">
               <div class="identity-group">
                 <div class="sprite-slot">
-                  <img src="${spriteUrl}" alt="${info.name}" style="display:block;margin-left:auto;margin-right:auto;" loading="lazy"
-                       onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">
+                  ${buildSpriteImgHtml(info)}
                 </div>
                 <span class="poke-title" title="${info.name}">${info.name}</span>
                 ${tierHtml}
@@ -1713,12 +1718,9 @@ try {
 
           const slice = strip._pokeList.slice(0, maxCount);
           strip.innerHTML = slice.map(item => {
-            const sUrl = `${MINISPRITE_BASE}/${item.info.spriteSlug}.png`;
-            const fUrl = `${MINISPRITE_BASE}/${item.info.baseSpeciesSlug}.png`;
             return `
               <div class="strip-sprite-item" title="${item.info.name}">
-                <img src="${sUrl}" alt="${item.info.name}" style="display:block;margin-left:auto;margin-right:auto;" loading="lazy"
-                     onerror="if(this.src!=='${fUrl}'){this.src='${fUrl}';}else{this.style.display='none';}">
+                ${buildSpriteImgHtml(item.info)}
               </div>
             `;
           }).join('');
@@ -1992,7 +1994,7 @@ try {
         const dbStatus = document.getElementById('t1_dbStatus');
         const statusText = document.getElementById('t1_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `dex_bundle_v4_${base}`;
+        const cacheKey = `dex_bundle_v5_${base}`;
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
@@ -2374,12 +2376,10 @@ try {
         const pillsToShow = substringMatches.slice(0, 14);
         if (pillsToShow.length > 1 || pillsToShow[0].nameLower !== query) {
           pillsDiv.innerHTML = pillsToShow.map(p => {
-            const sUrl = `${MINISPRITE_BASE}/${p.spriteSlug}.png`;
-            const fUrl = `${MINISPRITE_BASE}/${p.baseSpeciesSlug}.png`;
             const isActive = p.pokeId === SELECTED_POKE_ID;
             return `
               <span class="form-pill ${isActive ? 'active' : ''}" data-poke="${p.pokeId}">
-                <img src="${sUrl}" alt="${p.name}" style="display:block;" onerror="if(this.src!=='${fUrl}'){this.src='${fUrl}';}else{this.style.display='none';}">
+                ${buildSpriteImgHtml(p, 'display:block;', false)}
                 <span>${p.name}</span>
               </span>
             `;
@@ -2494,15 +2494,11 @@ try {
         }
         sortCodeItems(matchedMoveCodes, sortMode);
 
-        const spriteUrl = `${MINISPRITE_BASE}/${poke.spriteSlug}.png`;
-        const fallbackUrl = `${MINISPRITE_BASE}/${poke.baseSpeciesSlug}.png`;
-
         banner.style.display = 'flex';
         banner.innerHTML = `
           <div class="identity-group">
             <div class="sprite-slot">
-              <img src="${spriteUrl}" alt="${poke.name}" style="display:block;margin-left:auto;margin-right:auto;"
-                   onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">
+              ${buildSpriteImgHtml(poke, 'display:block;margin-left:auto;margin-right:auto;', false)}
             </div>
             <span class="poke-title">${poke.name}</span>
             <span class="tag tag-tier">${poke.natDexTier}</span>
@@ -2630,7 +2626,7 @@ try {
         const dbStatus = document.getElementById('t2_dbStatus');
         const statusText = document.getElementById('t2_moveStatusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v4_${base}`;
+        const cacheKey = `compact_v5_${base}`;
 
         dbStatus.style.color = '#ffcc66';
         dbStatus.textContent = 'Loading...';
@@ -2905,16 +2901,13 @@ try {
           card.className = 't3-card';
 
           const tierHtml = `<span class="tag tag-tier">${displayTier}</span>`;
-          const spriteUrl = `${MINISPRITE_BASE}/${info.spriteSlug}.png`;
-          const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug}.png`;
           const statsText = `${info.stats.hp}/${info.stats.atk}/${info.stats.def}/${info.stats.spa}/${info.stats.spd}/${info.stats.spe} [${info.stats.bst}]`;
 
           const header = document.createElement('div');
           header.className = 't3-card-header';
           header.innerHTML = `
             <div class="sprite-slot">
-              <img src="${spriteUrl}" alt="${info.name}" style="display:block;margin-left:auto;margin-right:auto;" loading="lazy"
-                   onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">
+              ${buildSpriteImgHtml(info)}
             </div>
             <span class="poke-title">${info.name}</span>
             ${tierHtml}
@@ -2999,7 +2992,7 @@ try {
         const dbStatus = document.getElementById('t3_dbStatus');
         const statusText = document.getElementById('t3_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v4_${base}`;
+        const cacheKey = `compact_v5_${base}`;
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
