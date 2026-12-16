@@ -577,12 +577,12 @@ input, select {
   color: #ff6b6b;
 }
 
-/* Showdown Mini Icon Sheet */
+/* Coloured Box Sprite Icon */
 .picon {
   display: inline-block;
-  width: 40px;
-  height: 30px;
-  background-repeat: no-repeat;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
   image-rendering: pixelated;
   vertical-align: middle;
 }
@@ -1093,16 +1093,56 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <script> // SCRIPT START JS START JAVASCRIPT START
 window._topMatch1 = '';
 window._topMatch2 = '';
+window._menuIdx1 = 0;
+window._menuIdx2 = 0;
+window._menuMatches1 = [];
+window._menuMatches2 = [];
 window._draftJsonMode = 'import';
 window._scrollStepAccum = {};
 window.activeFuseAbilityCount = 1;
 
+function updateMenuHighlight(menuId, idx) {
+  var menu = document.getElementById(menuId);
+  if (!menu) return;
+  var items = menu.querySelectorAll('.mon-search-item[data-mon]');
+  items.forEach(function (el, i) {
+    el.classList.toggle('active', i === idx);
+  });
+  if (items[idx] && items[idx].scrollIntoView) {
+    items[idx].scrollIntoView({ block: 'nearest' });
+  }
+}
+
 $(document).on('keydown', '#fuse1, #fuse2', function (e) {
+    var isFirst = this.id === 'fuse1';
+    var menuId = isFirst ? 'fuse1-menu' : 'fuse2-menu';
+    var menu = document.getElementById(menuId);
+    var matches = isFirst ? window._menuMatches1 : window._menuMatches2;
+    var curIdx = isFirst ? window._menuIdx1 : window._menuIdx2;
+
+    if (e.which == 40 || e.which == 38) {
+      e.preventDefault();
+      if (!menu || !menu.classList.contains('open')) {
+        handleMonSearch(this.id, menuId, true);
+        matches = isFirst ? window._menuMatches1 : window._menuMatches2;
+        curIdx = isFirst ? window._menuIdx1 : window._menuIdx2;
+      }
+      if (!matches || !matches.length) return;
+      var delta = e.which == 40 ? 1 : -1;
+      var nextIdx = (curIdx + delta + matches.length) % matches.length;
+      if (isFirst) {
+        window._menuIdx1 = nextIdx;
+        window._topMatch1 = matches[nextIdx];
+      } else {
+        window._menuIdx2 = nextIdx;
+        window._topMatch2 = matches[nextIdx];
+      }
+      updateMenuHighlight(menuId, nextIdx);
+      return;
+    }
+
     if (e.which == 13 || e.which == 9) {
-      var isFirst = this.id === 'fuse1';
-      var menuId = isFirst ? 'fuse1-menu' : 'fuse2-menu';
-      var topMatch = isFirst ? window._topMatch1 : window._topMatch2;
-      var menu = document.getElementById(menuId);
+      var topMatch = (matches && matches[curIdx]) || (isFirst ? window._topMatch1 : window._topMatch2);
       if (topMatch && (this.value.trim().length > 0 || (menu && menu.classList.contains('open')))) {
         this.value = topMatch;
         closeMonMenu(menuId);
@@ -1400,6 +1440,18 @@ function toMonId(str) {
   return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
+function toColouredBoxSpriteSlug(monOrName) {
+  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
+  var rawName = (rec && rec.name) ? rec.name : String(monOrName || '');
+  return rawName
+    .trim()
+    .toLowerCase()
+    .replace(/['’.]/g, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
 function resolveMonRecord(queryName) {
   if (!queryName || !window.pokedexdata) return null;
   var trimmed = String(queryName).trim();
@@ -1412,24 +1464,17 @@ function resolveMonRecord(queryName) {
   }) || null;
 }
 
-function getPokemonIconIndex(monOrName) {
-  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
-  if (!rec) return 0;
-  var num = Number(rec.num) || 0;
-  if (num > 0) return num;
-  if (rec.baseSpecies) {
-    var baseRec = resolveMonRecord(rec.baseSpecies);
-    if (baseRec && Number(baseRec.num) > 0) return Number(baseRec.num);
-  }
-  return 0;
-}
-
 function getPokemonIconHtml(monOrName, extraStyle) {
-  var idx = getPokemonIconIndex(monOrName);
-  var top = Math.floor(idx / 12) * 30;
-  var left = (idx % 12) * 40;
-  var style = (extraStyle || '') + 'background:transparent url(https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png) no-repeat scroll -' + left + 'px -' + top + 'px;';
-  return '<span class="picon" style="' + style + '"></span>';
+  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
+  var slug = toColouredBoxSpriteSlug(rec || monOrName);
+  if (!slug) return '';
+  var baseSlug = rec && rec.baseSpecies ? toColouredBoxSpriteSlug(rec.baseSpecies) : slug;
+  var baseUrl = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/';
+  var fallbackAttr = baseSlug !== slug
+    ? ' onerror="this.onerror=null;this.src=\'' + baseUrl + baseSlug + '.png\';"'
+    : '';
+  var style = extraStyle || '';
+  return '<img class="picon" src="' + baseUrl + slug + '.png" alt="' + slug + '" style="' + style + '"' + fallbackAttr + '>';
 }
 
 function getMegaFormesFor(monName) {
@@ -1968,8 +2013,16 @@ function handleMonSearch(inputId, menuId, shouldOpen) {
     }
   }
 
-  if (inputId === 'fuse1') window._topMatch1 = matches.length ? matches[0] : '';
-  if (inputId === 'fuse2') window._topMatch2 = matches.length ? matches[0] : '';
+  var isFirst = inputId === 'fuse1';
+  if (isFirst) {
+    window._menuMatches1 = matches;
+    window._menuIdx1 = 0;
+    window._topMatch1 = matches.length ? matches[0] : '';
+  } else {
+    window._menuMatches2 = matches;
+    window._menuIdx2 = 0;
+    window._topMatch2 = matches.length ? matches[0] : '';
+  }
 
   if (!matches.length) {
     menu.innerHTML = '<div class="mon-search-item" style="cursor:default;opacity:0.7;">No matches</div>';
@@ -1980,9 +2033,9 @@ function handleMonSearch(inputId, menuId, shouldOpen) {
   menu.innerHTML = matches.map(function (name, idx) {
     var safeAttr = name.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     var icon = getPokemonIconHtml(name, 'flex-shrink:0;');
-    var activeCls = idx === 0 && q.length > 0 ? ' active' : '';
+    var activeCls = idx === 0 ? ' active' : '';
     var compactCls = name.length > 14 ? ' compact-text' : '';
-    return '<div class="mon-search-item' + activeCls + compactCls + '" onmousedown="event.preventDefault(); selectMonFromMenu(\'' + inputId + '\', \'' + menuId + '\', \'' + safeAttr + '\')">' + icon + '<span>' + name + '</span></div>';
+    return '<div class="mon-search-item' + activeCls + compactCls + '" data-mon="' + safeAttr + '" onmousedown="event.preventDefault(); selectMonFromMenu(\'' + inputId + '\', \'' + menuId + '\', \'' + safeAttr + '\')">' + icon + '<span>' + name + '</span></div>';
   }).join('');
   menu.classList.add('open');
 }
