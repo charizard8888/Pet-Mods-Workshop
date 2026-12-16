@@ -325,7 +325,6 @@ input, select {
 #fusionstats {
   cursor: help;
 }
-
 /* Fusion Abilities Styling Matched to Standard Theme */
 .fuse-ability-zone {
   background-color: #232a30;
@@ -346,13 +345,6 @@ input, select {
 .fuse-ability-row:last-of-type {
   margin-bottom: 4px;
 }
-
-/*.fuse-ab-header {
-  font-size: 16px;
-  font-weight: bold;
-  color: #d1d6c9;
-  margin-bottom: 4px;
-}*/
 
 .fuse-ab-controls {
   display: flex;
@@ -403,7 +395,6 @@ input, select {
   padding: 4px 6px;
   overflow: hidden;
   resize: both;
-  box-sizing: border-box;
 }
 .ab-new-desc-textarea[contenteditable]:empty::before {
   content: "";
@@ -587,57 +578,297 @@ input, select {
   vertical-align: middle;
 }
 
-/* Dynamic Searchable Dropdown */
+/* Teambuilder Dropdown Search (40% width, ~10% wider than PS builder, separate scroll) */
 .mon-search-wrap {
   position: relative;
   display: inline-block;
   width: 134px;
 }
-.mon-search-wrap input {
-  width: 134px;
-  height: 20px;
-  box-sizing: border-box;
-}
-.mon-search-menu {
-  display: none;
-  position: absolute;
-  top: 100%;
-  left: 0;
-  width: 230px;
-  max-height: 245px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  background-color: #161b1f;
-  border: 1px solid #355e4e;
-  z-index: 9999;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
-}
-.mon-search-menu.open {
-  display: block;
-}
-.mon-search-item {
-  display: flex;
+.tb-input-shell {
+  display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  width: 230px;
-  height: 35px;
-  padding: 0 6px;
+  gap: 3px;
+  min-width: 134px;
+  max-width: 360px;
+  min-height: 22px;
+  padding: 2px 4px;
+  background-color: rgba(20, 25, 29, 0.88);
+  border: 1px solid rgba(135, 155, 168, 0.35);
+  border-radius: 2px;
   box-sizing: border-box;
-  font-size: 13px;
-  color: #d1d6c9;
+}
+.tb-input-shell:focus-within {
+  border-color: rgba(162, 184, 196, 0.6);
+}
+.tb-filter-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+.tb-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  background-color: rgba(255, 255, 255, 0.11);
+  border: 1px solid rgba(162, 184, 196, 0.35);
+  border-radius: 2px;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: normal;
+  color: #e8eff3;
   cursor: pointer;
-  border-bottom: 1px solid rgba(209, 214, 201, 0.1);
   white-space: nowrap;
 }
-.mon-search-item.compact-text {
+.tb-filter-chip.selected-chip {
+  background-color: rgba(162, 184, 196, 0.28);
+  border-color: rgba(210, 224, 232, 0.65);
+}
+.mon-search-wrap input.tb-search-input {
+  width: 124px;
+  height: 18px;
+  padding: 0 3px;
+  background-color: transparent;
+  color: #e2e8ec;
+  border: none;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: normal;
+  box-sizing: border-box;
+}
+.mon-search-wrap input.tb-search-input:focus {
+  outline: none;
+}
+.utilichart-dropdown {
+  display: none;
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  width: 40vw;
+  min-width: 725px;
+  max-width: calc(100vw - 24px);
+  background-color: rgba(27, 32, 37, 0.9);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(130, 148, 160, 0.26);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  z-index: 9999;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: normal;
+  color: #d2dae0;
+}
+.utilichart-dropdown.open {
+  display: block;
+}
+.sortrow {
+  display: flex;
+  align-items: center;
+  background-color: rgba(18, 22, 26, 0.75);
+  border-bottom: 1px solid rgba(130, 148, 160, 0.16);
+  padding: 4px 6px;
+  gap: 2px;
+  user-select: none;
+}
+.sortcol {
+  background: transparent;
+  border: none;
+  color: #b4c0c8;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
   font-size: 11px;
+  font-weight: normal;
+  padding: 2px 3px;
+  cursor: pointer;
+  border-radius: 2px;
+  text-align: left;
+  white-space: nowrap;
 }
-.mon-search-item:hover,
-.mon-search-item.active {
-  background-color: #244236;
-  color: #e3eee8;
+.sortcol:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ecf1f4;
+  box-shadow: none;
 }
-
+.sortcol.cur {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #eef3f6;
+}
+.numsortcol {
+  width: 38px;
+  flex-shrink: 0;
+  text-align: left;
+}
+.numsortcol.cur {
+  cursor: default;
+}
+.icon-spacer {
+  width: 34px;
+  flex-shrink: 0;
+}
+.pnamesortcol {
+  flex: 1.45;
+  min-width: 118px;
+}
+.typesortcol {
+  flex: 1.0;
+  min-width: 74px;
+}
+.abilitysortcol {
+  flex: 1.75;
+  min-width: 148px;
+}
+.statsortcol {
+  width: 28px;
+  flex-shrink: 0;
+  text-align: center;
+  padding: 2px 0;
+  font-size: 10px;
+}
+.utilichart-list {
+  max-height: 390px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.utilichart-list h3 {
+  margin: 0;
+  padding: 4px 10px;
+  background-color: rgba(34, 40, 46, 0.72);
+  border-top: 1px solid rgba(130, 148, 160, 0.14);
+  border-bottom: 1px solid rgba(130, 148, 160, 0.14);
+  color: #bcc7cf;
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: normal;
+  letter-spacing: 0.3px;
+}
+.result-item {
+  display: flex;
+  align-items: center;
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(210, 218, 224, 0.06);
+  cursor: pointer;
+  gap: 2px;
+  min-height: 40px;
+  color: #d2dae0;
+  background-color: rgba(27, 32, 37, 0.45);
+  text-decoration: none;
+}
+.result-item:nth-child(even) {
+  background-color: rgba(22, 26, 30, 0.45);
+}
+.result-item:hover,
+.result-item.active {
+  background-color: rgba(145, 160, 172, 0.24);
+  color: #f2f6f8;
+}
+.filter-row-item {
+  justify-content: space-between;
+  padding: 5px 10px;
+  min-height: 30px;
+}
+.filter-row-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.filter-pill-btn {
+  font-family: Verdana, Helvetica, Arial, sans-serif;
+  font-size: 10px;
+  font-weight: normal;
+  color: #d8e2e8;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(162, 184, 196, 0.35);
+  border-radius: 2px;
+  padding: 1px 6px;
+}
+.col {
+  display: inline-block;
+  vertical-align: middle;
+  overflow: hidden;
+}
+.numcol {
+  width: 38px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: #9aa7b2;
+}
+.iconcol {
+  width: 34px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.iconcol .picon {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 34px;
+  max-height: 32px;
+  image-rendering: pixelated;
+}
+.pokemonnamecol {
+  flex: 1.45;
+  min-width: 118px;
+  font-size: 12px;
+  color: #e0e6ea;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pokemonnamecol small {
+  font-size: 11px;
+  color: #9aa7b2;
+}
+.typecol {
+  flex: 1.0;
+  min-width: 74px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.typecol img.pixelated {
+  display: inline-block;
+  width: 32px;
+  height: 14px;
+  image-rendering: pixelated;
+}
+.twoabilitycol {
+  flex: 0.95;
+  min-width: 78px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: #cdd5db;
+}
+.abilitycol {
+  flex: 0.8;
+  min-width: 70px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: #b2bec7;
+}
+.statcol,
+.bstcol {
+  width: 28px;
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  color: #dae1e6;
+  white-space: nowrap;
+}
+.bstcol {
+  color: #ebf0f3;
+}
+.utilichart-empty {
+  padding: 14px;
+  text-align: center;
+  color: #9aa7b2;
+  font-size: 12px;
+}
 /* Compact Inline Collapsible Move Selectors Next to Move Boxes */
 .moves-inline-host {
   position: relative;
@@ -813,7 +1044,21 @@ input, select {
     width: 92vw;
     max-width: 550px;
   }
-
+  .mon-search-wrap,
+  .tb-input-shell {
+    width: 100%;
+    max-width: 92vw;
+  }
+  .utilichart-dropdown {
+    width: 92vw;
+    min-width: 0;
+    max-width: 92vw;
+    overflow-x: auto;
+  }
+  .sortrow,
+  .result-item {
+    min-width: 660px;
+  }
 }
 </style>
 </head>
@@ -834,7 +1079,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 
   <tr>
 <td style="font-size:17px;">Pkmn 1</td>
-<td><div class="mon-search-wrap"><input tabIndex="1" placeholder="Click to select →" type="text" id="fuse1" name="fuse1" autocomplete="off" onInput="handleMonSearch('fuse1', 'fuse1-menu', true); post()" onfocus="handleMonSearch('fuse1', 'fuse1-menu', false)" onfocusout="setTimeout(function(){ closeMonMenu('fuse1-menu'); post(); }, 150)" onClick="handleMonSearch('fuse1', 'fuse1-menu', false)" style="width:134px;" autofocus></input><div id="fuse1-menu" class="mon-search-menu"></div></div></td>
+<td><div class="mon-search-wrap" id="fuse1-wrap"><div class="tb-input-shell" id="fuse1-shell"><span id="fuse1-chips" class="tb-filter-chips"></span><input tabIndex="1" placeholder="Click to select →" type="text" id="fuse1" name="fuse1" class="tb-search-input" autocomplete="off" autofocus></input></div><div id="fuse1-menu" class="utilichart-dropdown"></div></div></td>
 <td><span id="type1area1" onClick='selectTypeFromParent(1, pk1t1)'></span><span id="type2area1" onClick='selectTypeFromParent(1, pk1t2)'></span></td>
 <td><button onClick="mega()" class="button2">Mega</button><div id="mega1-picker"></div></td>
 <td><button id="randomize" onClick="randomize()" class="button2">Random</button></td>
@@ -844,7 +1089,7 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td style="font-size:17px;">Pkmn 2</td>
-<td><div class="mon-search-wrap"><input tabIndex="2" placeholder="Click to select →" type="text" id="fuse2" autocomplete="off" onInput="handleMonSearch('fuse2', 'fuse2-menu', true); post()" onfocus="handleMonSearch('fuse2', 'fuse2-menu', false)" onfocusout="setTimeout(function(){ closeMonMenu('fuse2-menu'); post(); }, 150)" onClick="handleMonSearch('fuse2', 'fuse2-menu', false)" style="width:134px;"></input><div id="fuse2-menu" class="mon-search-menu"></div></div></td>
+<td><div class="mon-search-wrap" id="fuse2-wrap"><div class="tb-input-shell" id="fuse2-shell"><span id="fuse2-chips" class="tb-filter-chips"></span><input tabIndex="2" placeholder="Click to select →" type="text" id="fuse2" class="tb-search-input" autocomplete="off"></input></div><div id="fuse2-menu" class="utilichart-dropdown"></div></div></td>
 <td><span id="type1area2" onClick='selectTypeFromParent(2, pk2t1)'></span><span id="type2area2" onClick='selectTypeFromParent(2, pk2t2)'></span></td>
 <td colspan=2><button onClick="mega2()" class="button2">Mega</button><div id="mega2-picker"></div></td>
 
@@ -1091,81 +1336,686 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <br><br>
 </body>
 <script> // SCRIPT START JS START JAVASCRIPT START
-window._topMatch1 = '';
-window._topMatch2 = '';
-window._menuIdx1 = 0;
-window._menuIdx2 = 0;
-window._menuMatches1 = [];
-window._menuMatches2 = [];
 window._draftJsonMode = 'import';
 window._scrollStepAccum = {};
 window.activeFuseAbilityCount = 1;
 
-function updateMenuHighlight(menuId, idx) {
-  var menu = document.getElementById(menuId);
-  if (!menu) return;
-  var items = menu.querySelectorAll('.mon-search-item[data-mon]');
-  items.forEach(function (el, i) {
-    el.classList.toggle('active', i === idx);
+var TB_TIER_ORDER = ['AG', 'Uber', 'OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'LC', 'NFE', 'Illegal', 'Untiered'];
+var TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+
+var TB_SEARCH_STATE = {
+  fuse1: {
+    inputId: 'fuse1',
+    otherInputId: 'fuse2',
+    wrapId: 'fuse1-wrap',
+    chipsId: 'fuse1-chips',
+    menuId: 'fuse1-menu',
+    otherMenuId: 'fuse2-menu',
+    filters: [],
+    chipSelectedForBackspace: false,
+    sortCol: null,
+    reverseSort: false,
+    selectableItems: [],
+    selection: 0
+  },
+  fuse2: {
+    inputId: 'fuse2',
+    otherInputId: 'fuse1',
+    wrapId: 'fuse2-wrap',
+    chipsId: 'fuse2-chips',
+    menuId: 'fuse2-menu',
+    otherMenuId: 'fuse1-menu',
+    filters: [],
+    chipSelectedForBackspace: false,
+    sortCol: null,
+    reverseSort: false,
+    selectableItems: [],
+    selection: 0
+  }
+};
+
+function toColouredBoxSpriteSlug(monOrName) {
+  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
+  var rawName = (rec && rec.name) ? rec.name : String(monOrName || '');
+  return rawName
+    .trim()
+    .toLowerCase()
+    .replace(/['’.]/g, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function getPokemonIconHtml(monOrName, extraStyle) {
+  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
+  var slug = toColouredBoxSpriteSlug(rec || monOrName);
+  if (!slug) return '';
+  var baseSlug = rec && rec.baseSpecies ? toColouredBoxSpriteSlug(rec.baseSpecies) : slug;
+  var baseUrl = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/';
+  var fallbackAttr = baseSlug !== slug
+    ? ' onerror="this.onerror=null;this.src=\'' + baseUrl + baseSlug + '.png\';"'
+    : '';
+  var style = extraStyle || '';
+  return '<img class="picon" src="' + baseUrl + slug + '.png" alt="' + slug + '" style="' + style + '"' + fallbackAttr + '>';
+}
+
+function formatDisplayNameHtml(name) {
+  var dashIdx = name.indexOf('-');
+  if (dashIdx === -1) return name;
+  var base = name.slice(0, dashIdx);
+  var suffix = name.slice(dashIdx);
+  return base + '<small>' + suffix + '</small>';
+}
+
+function getMonNatDexTier(id, rec) {
+  var fmt = window.formatsdata && window.formatsdata[id];
+  if (fmt) {
+    if (fmt.natDexTier) return fmt.natDexTier;
+    if (fmt.tier) return fmt.tier;
+  }
+  if (rec) {
+    if (rec.natDexTier) return rec.natDexTier;
+    if (rec.tier) return rec.tier;
+  }
+  return 'Untiered';
+}
+
+function tbGetAllMonEntries() {
+  var dex = window.pokedexdata || {};
+  var keys = Object.keys(dex);
+  var out = [];
+  keys.forEach(function (id) {
+    var rec = dex[id];
+    if (!rec || !rec.name || !rec.baseStats) return;
+    var bs = rec.baseStats;
+    var hp = Number(bs.hp) || 0;
+    var atk = Number(bs.atk) || 0;
+    var def = Number(bs.def) || 0;
+    var spa = Number(bs.spa) || 0;
+    var spd = Number(bs.spd) || 0;
+    var spe = Number(bs.spe) || 0;
+    var bst = hp + atk + def + spa + spd + spe;
+    var ab = rec.abilities || {};
+    var regList = [ab[0], ab[1]].filter(Boolean);
+    var hidList = ab.H ? [ab.H] : [];
+    var allAbs = Object.values(ab).filter(Boolean);
+
+    out.push({
+      id: id,
+      name: rec.name,
+      baseSpecies: rec.baseSpecies || rec.name,
+      changesFrom: rec.changesFrom || '',
+      prevo: rec.prevo || '',
+      types: Array.isArray(rec.types) ? rec.types : [],
+      regList: regList,
+      hidList: hidList,
+      allAbilitiesList: allAbs,
+      allAbilitiesText: allAbs.join(' '),
+      hp: hp,
+      atk: atk,
+      def: def,
+      spa: spa,
+      spd: spd,
+      spe: spe,
+      bst: bst,
+      tier: getMonNatDexTier(id, rec)
+    });
   });
-  if (items[idx] && items[idx].scrollIntoView) {
-    items[idx].scrollIntoView({ block: 'nearest' });
+  return out;
+}
+
+function tbMonLearnsMove(mon, moveQueryOrId) {
+  var targetMoveId = toMonId(moveQueryOrId);
+  if (!targetMoveId) return false;
+  var dex = window.pokedexdata || {};
+  var inhMap = window.inheritedlearnsetsdata || {};
+  var lsMap = window.learnsetsdata || {};
+  var visited = {};
+  var queue = [mon.id, toMonId(mon.baseSpecies), toMonId(mon.changesFrom), toMonId(mon.prevo)].filter(Boolean);
+
+  while (queue.length) {
+    var curId = queue.shift();
+    if (!curId || visited[curId]) continue;
+    visited[curId] = true;
+
+    var inh = inhMap[curId];
+    if (Array.isArray(inh) && inh.indexOf(targetMoveId) !== -1) return true;
+
+    var ls = lsMap[curId];
+    var table = (ls && ls.learnset) ? ls.learnset : ls;
+    if (table && typeof table === 'object' && Object.prototype.hasOwnProperty.call(table, targetMoveId)) {
+      return true;
+    }
+
+    var dexRec = dex[curId];
+    if (dexRec) {
+      if (dexRec.baseSpecies) queue.push(toMonId(dexRec.baseSpecies));
+      if (dexRec.changesFrom) queue.push(toMonId(dexRec.changesFrom));
+      if (dexRec.prevo) queue.push(toMonId(dexRec.prevo));
+    }
+  }
+  return false;
+}
+
+function tbMonHasAbility(mon, abilityNameOrId) {
+  var qId = toMonId(abilityNameOrId);
+  var qLow = String(abilityNameOrId || '').trim().toLowerCase();
+  return (mon.allAbilitiesList || []).some(function (abName) {
+    return toMonId(abName) === qId || String(abName).toLowerCase() === qLow;
+  });
+}
+
+function tbMatchesAllFilters(st, mon) {
+  for (var i = 0; i < st.filters.length; i++) {
+    var f = st.filters[i];
+    if (f.kind === 'type') {
+      var wantType = String(f.value).toLowerCase();
+      var hasType = (mon.types || []).some(function (t) {
+        return String(t).toLowerCase() === wantType;
+      });
+      if (!hasType) return false;
+    } else if (f.kind === 'ability') {
+      if (!tbMonHasAbility(mon, f.value)) return false;
+    } else if (f.kind === 'move') {
+      if (!tbMonLearnsMove(mon, f.value)) return false;
+    } else if (f.kind === 'tier') {
+      if (String(mon.tier).toLowerCase() !== String(f.value).toLowerCase()) return false;
+    }
+  }
+  return true;
+}
+
+function tbRenderChips(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var chipsEl = document.getElementById(st.chipsId);
+  if (!chipsEl) return;
+  if (!st.filters.length) {
+    chipsEl.innerHTML = '';
+    st.chipSelectedForBackspace = false;
+    return;
+  }
+  chipsEl.innerHTML = st.filters.map(function (f, idx) {
+    var isLastSel = st.chipSelectedForBackspace && idx === st.filters.length - 1;
+    var cls = 'tb-filter-chip' + (isLastSel ? ' selected-chip' : '');
+    return '<span class="' + cls + '" onmousedown="event.preventDefault(); tbRemoveFilter(\'' + slotId + '\', ' + idx + ')">' +
+      '<span>' + f.value.replace(/</g, '&lt;') + '</span><span>×</span></span>';
+  }).join('');
+}
+
+function tbAddFilter(slotId, kind, value) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  if (!value) return;
+  var exists = st.filters.some(function (f) {
+    return f.kind === kind && toMonId(f.value) === toMonId(value);
+  });
+  if (!exists) {
+    st.filters.push({ kind: kind, value: value });
+  }
+  if (inp) inp.value = '';
+  st.chipSelectedForBackspace = false;
+  st.selection = 0;
+  tbRenderChips(slotId);
+  tbRenderDropdown(slotId);
+}
+
+function tbRemoveFilter(slotId, idx) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (idx >= 0 && idx < st.filters.length) {
+    st.filters.splice(idx, 1);
+  }
+  st.chipSelectedForBackspace = false;
+  st.selection = 0;
+  tbRenderChips(slotId);
+  tbRenderDropdown(slotId);
+}
+
+function tbTierRank(t) {
+  var idx = TB_TIER_ORDER.indexOf(t);
+  return idx === -1 ? TB_TIER_ORDER.length : idx;
+}
+
+function tbPrefixRank(name, q) {
+  if (!q) return 0;
+  var low = name.toLowerCase();
+  if (low.indexOf(q) === 0) return 0;
+  var compactName = toMonId(name);
+  var compactQ = toMonId(q);
+  if (compactQ && compactName.indexOf(compactQ) === 0) return 1;
+  return 2;
+}
+
+function tbSortMonList(st, list, q) {
+  if (!st.sortCol) {
+    list.sort(function (a, b) {
+      if (q) {
+        var pa = tbPrefixRank(a.name, q);
+        var pb = tbPrefixRank(b.name, q);
+        if (pa !== pb) return pa - pb;
+      }
+      var tr = tbTierRank(a.tier) - tbTierRank(b.tier);
+      if (tr !== 0) return tr;
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }
+
+  var dir = st.reverseSort ? -1 : 1;
+  var statCols = ['hp', 'atk', 'def', 'spa', 'spd', 'spe', 'bst'];
+  list.sort(function (a, b) {
+    if (statCols.indexOf(st.sortCol) !== -1) {
+      var d = (b[st.sortCol] - a[st.sortCol]) * dir;
+      return d !== 0 ? d : a.name.localeCompare(b.name);
+    }
+    if (st.sortCol === 'type') {
+      var td = a.types.join('/').localeCompare(b.types.join('/')) * dir;
+      return td !== 0 ? td : a.name.localeCompare(b.name);
+    }
+    if (st.sortCol === 'ability') {
+      var ad = a.allAbilitiesText.localeCompare(b.allAbilitiesText) * dir;
+      return ad !== 0 ? ad : a.name.localeCompare(b.name);
+    }
+    return a.name.localeCompare(b.name) * dir;
+  });
+  return list;
+}
+
+function tbFindMatchingTypes(q) {
+  if (!q) return [];
+  var qId = toMonId(q);
+  return TB_ALL_TYPES.filter(function (t) {
+    return t.toLowerCase().indexOf(q) !== -1 || (qId && toMonId(t).indexOf(qId) !== -1);
+  });
+}
+
+function tbFindMatchingTiers(q) {
+  if (!q) return [];
+  var qId = toMonId(q);
+  return TB_TIER_ORDER.filter(function (t) {
+    return t !== 'Untiered' && (t.toLowerCase() === q || (q.length >= 2 && t.toLowerCase().indexOf(q) === 0) || toMonId(t) === qId);
+  });
+}
+
+function tbFindMatchingMoves(q) {
+  if (!q || q.length < 2) return [];
+  var qId = toMonId(q);
+  var mvMap = window.movesdata || {};
+  var matches = [];
+  Object.keys(mvMap).forEach(function (id) {
+    var mv = mvMap[id];
+    var name = (mv && mv.name) ? mv.name : id;
+    if (name.toLowerCase().indexOf(q) !== -1 || (qId && id.indexOf(qId) !== -1)) {
+      matches.push(name);
+    }
+  });
+  matches.sort(function (a, b) {
+    var ap = a.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+    var bp = b.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+    return ap !== bp ? ap - bp : a.localeCompare(b);
+  });
+  return matches.slice(0, 10);
+}
+
+function tbFindMatchingAbilities(q) {
+  if (!q || q.length < 2) return [];
+  var qId = toMonId(q);
+  var abMap = window.abilitiesdata || {};
+  var matches = [];
+  Object.keys(abMap).forEach(function (id) {
+    var ab = abMap[id];
+    var name = (ab && ab.name) ? ab.name : id;
+    if (name.toLowerCase().indexOf(q) !== -1 || (qId && id.indexOf(qId) !== -1)) {
+      matches.push(name);
+    }
+  });
+  matches.sort(function (a, b) {
+    var ap = a.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+    var bp = b.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+    return ap !== bp ? ap - bp : a.localeCompare(b);
+  });
+  return matches.slice(0, 10);
+}
+
+function tbBuildSortRowHtml(slotId, st) {
+  var cols = [
+    { key: '', label: 'Sort: ', cls: 'numsortcol' },
+    { spacer: true },
+    { key: 'name', label: 'Name', cls: 'pnamesortcol' },
+    { key: 'type', label: 'Types', cls: 'typesortcol' },
+    { key: 'ability', label: 'Abilities', cls: 'abilitysortcol' },
+    { key: 'hp', label: 'HP', cls: 'statsortcol' },
+    { key: 'atk', label: 'Atk', cls: 'statsortcol' },
+    { key: 'def', label: 'Def', cls: 'statsortcol' },
+    { key: 'spa', label: 'SpA', cls: 'statsortcol' },
+    { key: 'spd', label: 'SpD', cls: 'statsortcol' },
+    { key: 'spe', label: 'Spe', cls: 'statsortcol' },
+    { key: 'bst', label: 'BST', cls: 'statsortcol' }
+  ];
+
+  return '<div class="sortrow">' + cols.map(function (c) {
+    if (c.spacer) return '<span class="icon-spacer"></span>';
+    var isCur = (!c.key && !st.sortCol) || (c.key && st.sortCol === c.key);
+    var arrow = (c.key && st.sortCol === c.key) ? (st.reverseSort ? ' ▼' : ' ▲') : '';
+    return '<button type="button" class="sortcol ' + c.cls + (isCur ? ' cur' : '') + '" onmousedown="event.preventDefault(); tbToggleSort(\'' + slotId + '\', \'' + c.key + '\')">' + c.label + arrow + '</button>';
+  }).join('') + '</div>';
+}
+
+function tbToggleSort(slotId, colKey) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (!colKey) {
+    st.sortCol = null;
+    st.reverseSort = false;
+  } else if (st.sortCol === colKey) {
+    if (!st.reverseSort) {
+      st.reverseSort = true;
+    } else {
+      st.sortCol = null;
+      st.reverseSort = false;
+    }
+  } else {
+    st.sortCol = colKey;
+    st.reverseSort = false;
+  }
+  st.selection = 0;
+  tbRenderDropdown(slotId);
+}
+
+function tbRenderDropdown(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  var menu = document.getElementById(st.menuId);
+  if (!inp || !menu) return;
+
+  var q = inp.value.trim().toLowerCase();
+  var qCompact = toMonId(q);
+  var allEntries = tbGetAllMonEntries();
+
+  if (!allEntries.length) {
+    menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list"><div class="utilichart-empty">Loading Pokémon data...</div></div>';
+    return;
+  }
+
+  var filteredMons = allEntries.filter(function (m) {
+    return tbMatchesAllFilters(st, m);
+  });
+
+  var matchingMons = filteredMons.filter(function (m) {
+    if (!q) return true;
+    return m.name.toLowerCase().indexOf(q) !== -1 || (qCompact && toMonId(m.name).indexOf(qCompact) !== -1);
+  });
+  matchingMons = tbSortMonList(st, matchingMons, q);
+
+  var matchingTypes = q ? tbFindMatchingTypes(q) : [];
+  var matchingTiers = q ? tbFindMatchingTiers(q) : [];
+  var matchingMoves = q ? tbFindMatchingMoves(q) : [];
+  var matchingAbilities = q ? tbFindMatchingAbilities(q) : [];
+
+  st.selectableItems = [];
+  var listHtml = '';
+
+  if (matchingTypes.length) {
+    listHtml += '<h3>Types</h3>';
+    matchingTypes.forEach(function (tName) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'type', value: tName });
+      var safeT = tName.replace(/"/g, '&quot;');
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + tName + '</span><img src="https://play.pokemonshowdown.com/sprites/types/' + safeT + '.png" alt="' + safeT + '" height="14" width="32" class="pixelated"></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (matchingTiers.length) {
+    listHtml += '<h3>Tiers</h3>';
+    matchingTiers.forEach(function (tCode) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'tier', value: tCode });
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + tCode + '</span></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (matchingMons.length) {
+    listHtml += '<h3>Pokémon</h3>';
+    var currentTier = null;
+    var hasPrefixSplit = Boolean(q && !st.sortCol);
+    var seenNonPrefixHeader = false;
+
+    matchingMons.forEach(function (m) {
+      if (hasPrefixSplit) {
+        var isPrefix = tbPrefixRank(m.name, q) < 2;
+        if (!isPrefix && !seenNonPrefixHeader) {
+          seenNonPrefixHeader = true;
+          listHtml += '<h3>Other Pokémon</h3>';
+        }
+      } else if (!st.sortCol && m.tier !== currentTier) {
+        currentTier = m.tier;
+        listHtml += '<h3>' + m.tier + '</h3>';
+      }
+
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'pokemon', value: m.name });
+
+      var typeIcons = m.types.map(function (t) {
+        var safeT = String(t).replace(/"/g, '&quot;');
+        return '<img src="https://play.pokemonshowdown.com/sprites/types/' + safeT + '.png" alt="' + safeT + '" height="14" width="32" class="pixelated">';
+      }).join('');
+
+      var regText = m.regList.join('<br>');
+      var hidText = m.hidList.join('<br>');
+      var iconHtml = getPokemonIconHtml(m);
+
+      listHtml += (
+        '<a class="result-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+          '<span class="col numcol">' + m.tier + '</span>' +
+          '<span class="col iconcol">' + iconHtml + '</span>' +
+          '<span class="col pokemonnamecol">' + formatDisplayNameHtml(m.name) + '</span>' +
+          '<span class="col typecol">' + typeIcons + '</span>' +
+          '<span class="col twoabilitycol">' + regText + '</span>' +
+          '<span class="col abilitycol">' + hidText + '</span>' +
+          '<span class="col statcol">' + m.hp + '</span>' +
+          '<span class="col statcol">' + m.atk + '</span>' +
+          '<span class="col statcol">' + m.def + '</span>' +
+          '<span class="col statcol">' + m.spa + '</span>' +
+          '<span class="col statcol">' + m.spd + '</span>' +
+          '<span class="col statcol">' + m.spe + '</span>' +
+          '<span class="col bstcol">' + m.bst + '</span>' +
+        '</a>'
+      );
+    });
+  }
+
+  if (matchingMoves.length) {
+    listHtml += '<h3>Moves</h3>';
+    matchingMoves.forEach(function (mvName) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'move', value: mvName });
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + mvName.replace(/</g, '&lt;') + '</span></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (matchingAbilities.length) {
+    listHtml += '<h3>Abilities</h3>';
+    matchingAbilities.forEach(function (abName) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'ability', value: abName });
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + abName.replace(/</g, '&lt;') + '</span></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (!st.selectableItems.length) {
+    listHtml = '<div class="utilichart-empty">No matching Pokémon or filters</div>';
+  } else {
+    if (st.selection >= st.selectableItems.length) st.selection = 0;
+    if (st.selection < 0) st.selection = 0;
+  }
+
+  menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list">' + listHtml + '</div>';
+  tbHighlightSelection(slotId);
+}
+function tbHighlightSelection(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var menu = document.getElementById(st.menuId);
+  if (!menu) return;
+  var els = menu.querySelectorAll('.result-item[data-sidx]');
+  els.forEach(function (el) {
+    el.classList.toggle('active', Number(el.getAttribute('data-sidx')) === st.selection);
+  });
+  var activeEl = menu.querySelector('.result-item[data-sidx="' + st.selection + '"]');
+  if (activeEl && activeEl.scrollIntoView) {
+    activeEl.scrollIntoView({ block: 'nearest' });
   }
 }
 
-$(document).on('keydown', '#fuse1, #fuse2', function (e) {
-    var isFirst = this.id === 'fuse1';
-    var menuId = isFirst ? 'fuse1-menu' : 'fuse2-menu';
-    var menu = document.getElementById(menuId);
-    var matches = isFirst ? window._menuMatches1 : window._menuMatches2;
-    var curIdx = isFirst ? window._menuIdx1 : window._menuIdx2;
+function tbExecuteSelectable(slotId, sIdx) {
+  var st = TB_SEARCH_STATE[slotId];
+  var item = st.selectableItems[sIdx];
+  if (!item) return;
+  var inp = document.getElementById(st.inputId);
+  if (item.kind === 'pokemon') {
+    if (inp) inp.value = item.value;
+    st.chipSelectedForBackspace = false;
+    closeMonMenu(st.menuId);
+    post();
+  } else {
+    tbAddFilter(slotId, item.kind, item.value);
+  }
+}
 
-    if (e.which == 40 || e.which == 38) {
+function closeMonMenu(menuId) {
+  var menu = document.getElementById(menuId);
+  if (menu) menu.classList.remove('open');
+}
+
+function openMonMenu(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (!st) return;
+  closeMonMenu(st.otherMenuId);
+  var menu = document.getElementById(st.menuId);
+  if (menu) {
+    menu.classList.add('open');
+    tbRenderDropdown(slotId);
+  }
+}
+
+window.refreshSearchDropdowns = function () {
+  if (document.getElementById('fuse1-menu') && document.getElementById('fuse1-menu').classList.contains('open')) {
+    tbRenderDropdown('fuse1');
+  }
+  if (document.getElementById('fuse2-menu') && document.getElementById('fuse2-menu').classList.contains('open')) {
+    tbRenderDropdown('fuse2');
+  }
+};
+
+['fuse1', 'fuse2'].forEach(function (slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  if (!inp) return;
+
+  inp.addEventListener('focus', function () {
+    openMonMenu(slotId);
+  });
+
+  inp.addEventListener('click', function () {
+    openMonMenu(slotId);
+  });
+
+  inp.addEventListener('input', function () {
+    st.chipSelectedForBackspace = false;
+    tbRenderChips(slotId);
+    st.selection = 0;
+    openMonMenu(slotId);
+    post();
+  });
+
+  inp.addEventListener('keydown', function (e) {
+    var menu = document.getElementById(st.menuId);
+    var isOpen = menu && menu.classList.contains('open');
+
+    if (e.key === 'Backspace' && inp.value === '' && st.filters.length > 0) {
       e.preventDefault();
-      if (!menu || !menu.classList.contains('open')) {
-        handleMonSearch(this.id, menuId, true);
-        matches = isFirst ? window._menuMatches1 : window._menuMatches2;
-        curIdx = isFirst ? window._menuIdx1 : window._menuIdx2;
-      }
-      if (!matches || !matches.length) return;
-      var delta = e.which == 40 ? 1 : -1;
-      var nextIdx = (curIdx + delta + matches.length) % matches.length;
-      if (isFirst) {
-        window._menuIdx1 = nextIdx;
-        window._topMatch1 = matches[nextIdx];
+      if (st.chipSelectedForBackspace) {
+        tbRemoveFilter(slotId, st.filters.length - 1);
       } else {
-        window._menuIdx2 = nextIdx;
-        window._topMatch2 = matches[nextIdx];
+        st.chipSelectedForBackspace = true;
+        tbRenderChips(slotId);
       }
-      updateMenuHighlight(menuId, nextIdx);
       return;
     }
 
-    if (e.which == 13 || e.which == 9) {
-      var topMatch = (matches && matches[curIdx]) || (isFirst ? window._topMatch1 : window._topMatch2);
-      if (topMatch && (this.value.trim().length > 0 || (menu && menu.classList.contains('open')))) {
-        this.value = topMatch;
-        closeMonMenu(menuId);
-        post();
-        if (e.which == 13) {
+    if (st.chipSelectedForBackspace && e.key !== 'Backspace') {
+      st.chipSelectedForBackspace = false;
+      tbRenderChips(slotId);
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) {
+        openMonMenu(slotId);
+        return;
+      }
+      if (!st.selectableItems.length) return;
+      var step = e.key === 'ArrowDown' ? 1 : -1;
+      st.selection = (st.selection + step + st.selectableItems.length) % st.selectableItems.length;
+      tbHighlightSelection(slotId);
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      closeMonMenu(st.menuId);
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      if (isOpen && st.selectableItems[st.selection]) {
+        var picked = st.selectableItems[st.selection];
+        if (picked.kind !== 'pokemon') {
           e.preventDefault();
-          var $next = $('[tabIndex=' + (+this.tabIndex + 1) + ']');
+          tbAddFilter(slotId, picked.kind, picked.value);
+          return;
+        }
+        inp.value = picked.value;
+        closeMonMenu(st.menuId);
+        post();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          var $next = $('[tabIndex=' + (+inp.tabIndex + 1) + ']');
           if (!$next.length) $next = $('[tabIndex=1]');
           $next.focus().click();
         }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        closeMonMenu(st.menuId);
+        post();
+        var $nextEnter = $('[tabIndex=' + (+inp.tabIndex + 1) + ']');
+        if (!$nextEnter.length) $nextEnter = $('[tabIndex=1]');
+        $nextEnter.focus().click();
       }
     }
+  });
 });
 
 $(document).on('keypress', 'input,textarea,button,select', function (e) {
-    if (e.which == 13 && this.id !== 'fuse1' && this.id !== 'fuse2') {
-        e.preventDefault();
-        var $next = $('[tabIndex=' + (+this.tabIndex + 1) + ']');
-        if (!$next.length) {
-          $next = $('[tabIndex=1]');
-        }
-        $next.focus().click();
+  if (e.which == 13 && this.id !== 'fuse1' && this.id !== 'fuse2') {
+    e.preventDefault();
+    var $next = $('[tabIndex=' + (+this.tabIndex + 1) + ']');
+    if (!$next.length) {
+      $next = $('[tabIndex=1]');
     }
+    $next.focus().click();
+  }
+});
+
+document.addEventListener('click', function (e) {
+  var target = e.target;
+  if (!target || !target.closest) return;
+  if (!target.closest('#fuse1-wrap')) closeMonMenu('fuse1-menu');
+  if (!target.closest('#fuse2-wrap')) closeMonMenu('fuse2-menu');
 });
 
 window.mega1boosted = false;
@@ -1228,7 +2078,6 @@ var VGC_STAPLE_MOVES = {
   willowisp: true, thunderwave: true, haze: true, clearsmog: true
 };
 
-// Type Effectiveness Chart (Standard Pokemon types)
 var TYPE_CHART_DEFENSE = {
   Normal: { Fighting: 2, Ghost: 0 },
   Fire: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5, Grass: 0.5, Ice: 0.5, Bug: 0.5, Steel: 0.5, Fairy: 0.5 },
@@ -1294,7 +2143,6 @@ function computeFusionMatchupsHtml(t1Raw, t2Raw, fusionLabel) {
   return html;
 }
 
-// Ability Description Lookup from Showdown data/text/abilities.ts
 function getAbilityDescText(abilityName) {
   var name = String(abilityName || '').trim();
   if (!name) return '';
@@ -1440,18 +2288,6 @@ function toMonId(str) {
   return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function toColouredBoxSpriteSlug(monOrName) {
-  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
-  var rawName = (rec && rec.name) ? rec.name : String(monOrName || '');
-  return rawName
-    .trim()
-    .toLowerCase()
-    .replace(/['’.]/g, '')
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
 function resolveMonRecord(queryName) {
   if (!queryName || !window.pokedexdata) return null;
   var trimmed = String(queryName).trim();
@@ -1462,19 +2298,6 @@ function resolveMonRecord(queryName) {
   return Object.values(window.pokedexdata).find(function (m) {
     return m && typeof m.name === 'string' && m.name.trim().toLowerCase() === lower;
   }) || null;
-}
-
-function getPokemonIconHtml(monOrName, extraStyle) {
-  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
-  var slug = toColouredBoxSpriteSlug(rec || monOrName);
-  if (!slug) return '';
-  var baseSlug = rec && rec.baseSpecies ? toColouredBoxSpriteSlug(rec.baseSpecies) : slug;
-  var baseUrl = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/';
-  var fallbackAttr = baseSlug !== slug
-    ? ' onerror="this.onerror=null;this.src=\'' + baseUrl + baseSlug + '.png\';"'
-    : '';
-  var style = extraStyle || '';
-  return '<img class="picon" src="' + baseUrl + slug + '.png" alt="' + slug + '" style="' + style + '"' + fallbackAttr + '>';
 }
 
 function getMegaFormesFor(monName) {
@@ -1575,6 +2398,7 @@ window.addEventListener('wheel', function (e) {
     }
   }
 }, { passive: false, capture: true });
+
 function updateSheetOpenLink() {
   var link = document.getElementById('opensheetlink');
   var sel = document.getElementById('sheetformat');
@@ -1802,7 +2626,6 @@ function applyDraftJsonAction() {
   }
 }
 
-// Learnset & Move Ordering Helpers (STAB viable -> viable -> less viable, no labels)
 function getMonMoveIds(monRec) {
   var out = [];
   if (!monRec) return out;
@@ -1870,9 +2693,9 @@ function getMovePriorityRank(mvId, monTypes) {
   var viable = isMoveViable(mvId, mvRec);
   var isStab = isMoveStabForTypes(mvId, monTypes);
 
-  if (isStab && viable) return 0; // STAB viable
-  if (viable) return 1;          // viable
-  return 2;                      // less viable
+  if (isStab && viable) return 0;
+  if (viable) return 1;
+  return 2;
 }
 
 function getSelectedMoveSet(targetId) {
@@ -1978,83 +2801,6 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
     return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span>' + chips + '</div>';
   }).join('');
 }
-
-function closeMonMenu(menuId) {
-  var menu = document.getElementById(menuId);
-  if (menu) menu.classList.remove('open');
-}
-
-function selectMonFromMenu(inputId, menuId, monName) {
-  var inp = document.getElementById(inputId);
-  if (inp) {
-    inp.value = monName;
-  }
-  closeMonMenu(menuId);
-  post();
-}
-
-function handleMonSearch(inputId, menuId, shouldOpen) {
-  var inp = document.getElementById(inputId);
-  var menu = document.getElementById(menuId);
-  if (!inp || !menu) return;
-  if (shouldOpen === false && !menu.classList.contains('open') && document.activeElement !== inp) return;
-
-  var q = inp.value.trim().toLowerCase();
-  var qCompact = toMonId(q);
-  var list = window.allmons || [];
-  var matches = [];
-
-  for (var i = 0; i < list.length; i++) {
-    var name = list[i];
-    var low = name.toLowerCase();
-    if (!q || low.indexOf(q) !== -1 || (qCompact && toMonId(name).indexOf(qCompact) !== -1)) {
-      matches.push(name);
-      if (matches.length >= 12) break;
-    }
-  }
-
-  var isFirst = inputId === 'fuse1';
-  if (isFirst) {
-    window._menuMatches1 = matches;
-    window._menuIdx1 = 0;
-    window._topMatch1 = matches.length ? matches[0] : '';
-  } else {
-    window._menuMatches2 = matches;
-    window._menuIdx2 = 0;
-    window._topMatch2 = matches.length ? matches[0] : '';
-  }
-
-  if (!matches.length) {
-    menu.innerHTML = '<div class="mon-search-item" style="cursor:default;opacity:0.7;">No matches</div>';
-    menu.classList.add('open');
-    return;
-  }
-
-  menu.innerHTML = matches.map(function (name, idx) {
-    var safeAttr = name.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    var icon = getPokemonIconHtml(name, 'flex-shrink:0;');
-    var activeCls = idx === 0 ? ' active' : '';
-    var compactCls = name.length > 14 ? ' compact-text' : '';
-    return '<div class="mon-search-item' + activeCls + compactCls + '" data-mon="' + safeAttr + '" onmousedown="event.preventDefault(); selectMonFromMenu(\'' + inputId + '\', \'' + menuId + '\', \'' + safeAttr + '\')">' + icon + '<span>' + name + '</span></div>';
-  }).join('');
-  menu.classList.add('open');
-}
-
-window.refreshSearchDropdowns = function () {
-  if (document.activeElement && document.activeElement.id === 'fuse1') {
-    handleMonSearch('fuse1', 'fuse1-menu', true);
-  }
-  if (document.activeElement && document.activeElement.id === 'fuse2') {
-    handleMonSearch('fuse2', 'fuse2-menu', true);
-  }
-};
-
-document.addEventListener('click', function (e) {
-  var target = e.target;
-  if (!target || !target.closest) return;
-  if (!target.closest('#fuse1') && !target.closest('#fuse1-menu')) closeMonMenu('fuse1-menu');
-  if (!target.closest('#fuse2') && !target.closest('#fuse2-menu')) closeMonMenu('fuse2-menu');
-});
 
 function setStatBox(id, val) {
   var el = document.getElementById(id);
@@ -2735,8 +3481,19 @@ function copy3() {
 function clearallz() {
   window._lastMon1 = '';
   window._lastMon2 = '';
-  window._topMatch1 = '';
-  window._topMatch2 = '';
+  ['fuse1', 'fuse2'].forEach(function (slotId) {
+    var st = TB_SEARCH_STATE[slotId];
+    if (st) {
+      st.filters = [];
+      st.chipSelectedForBackspace = false;
+      st.sortCol = null;
+      st.reverseSort = false;
+      st.selectableItems = [];
+      st.selection = 0;
+      tbRenderChips(slotId);
+      closeMonMenu(st.menuId);
+    }
+  });
   hideAbilityTooltip();
   resetMegaColumns();
   setFuseAbilitySlotVisibleCount(1);
