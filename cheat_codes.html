@@ -92,6 +92,117 @@
       display: block;
     }
 
+    /* ==================== CUSTOM MULTI-LINE PRESET DROPDOWN ==================== */
+    .preset-dd-wrap {
+      position: relative;
+      flex: 1 1 280px;
+      min-width: 220px;
+      max-width: 100%;
+    }
+    .preset-dd-trigger {
+      width: 100%;
+      background: #1e1e1e !important;
+      color: #e0e0e0 !important;
+      border: 1px solid #444 !important;
+      padding: 5px 9px !important;
+      font-family: monospace;
+      font-size: 0.88rem !important;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      line-height: 1.38;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .preset-dd-trigger:hover {
+      border-color: #666 !important;
+      background: #242424 !important;
+    }
+    .preset-dd-trigger-text {
+      flex: 1;
+      min-width: 0;
+    }
+    .preset-dd-trigger-code {
+      color: #ffcc66;
+      font-weight: bold;
+      letter-spacing: 1.2px;
+    }
+    .preset-dd-trigger-code.team {
+      color: #90caf9;
+    }
+    .preset-dd-arrow {
+      color: #999;
+      flex-shrink: 0;
+      font-size: 0.8rem;
+      margin-top: 1px;
+    }
+    .preset-dd-menu {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 2px);
+      z-index: 940;
+      background: #16181b;
+      border: 1px solid #4c5661;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.7);
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .preset-dd-menu.open {
+      display: block;
+    }
+    .preset-dd-search-row {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #121417;
+      padding: 6px 8px;
+      border-bottom: 1px solid #2d333a;
+    }
+    .preset-dd-search {
+      width: 100%;
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 4px 7px;
+      font-family: monospace;
+      font-size: 0.86rem;
+    }
+    .preset-dd-item {
+      padding: 6px 9px;
+      border-bottom: 1px solid #23272c;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      line-height: 1.38;
+      white-space: normal;
+      word-break: break-word;
+    }
+    .preset-dd-item:last-child {
+      border-bottom: none;
+    }
+    .preset-dd-item:hover, .preset-dd-item.selected {
+      background: #212c38;
+    }
+    .preset-dd-item-code {
+      font-weight: bold;
+      font-size: 0.88rem;
+      letter-spacing: 1.5px;
+      color: #ffcc66;
+    }
+    .preset-dd-item-code.team {
+      color: #90caf9;
+    }
+    .preset-dd-item-desc {
+      font-size: 0.81rem;
+      color: #cfd6de;
+    }
+
     /* ==================== TOOL 1 STYLES ==================== */
     .t1-wrap { width: 100%; max-width: 100%; margin: 0; }
     .t1-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
@@ -123,11 +234,6 @@
     .t1-wrap input[type="text"].search-box { width: 300px; max-width: 100%; }
     .t1-wrap input[type="number"].stat-val { width: 70px; }
     .t1-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
-    .preset-wide-select {
-      flex: 1 1 260px;
-      min-width: 220px;
-      max-width: 100%;
-    }
     .t1-wrap button, .nav-cache-controls button {
       background: #2c2c2c;
       color: #fff;
@@ -767,6 +873,10 @@
       gap: 8px;
       align-items: center;
     }
+    .t4-search-label {
+      flex: 1 1 360px;
+      min-width: 240px;
+    }
     .t4-wrap label { font-size: 0.88rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
     .t4-wrap input[type="text"], .t4-wrap select {
       background: #1e1e1e;
@@ -777,7 +887,7 @@
       font-size: 0.92rem;
       max-width: 100%;
     }
-    .t4-wrap input[type="text"].search-box { width: 320px; max-width: 100%; }
+    .t4-wrap input[type="text"].search-box { flex: 1; width: 100%; min-width: 200px; }
     .t4-wrap button {
       background: #2c2c2c;
       color: #fff;
@@ -870,26 +980,32 @@
       margin-bottom: 10px;
     }
     .t5-mod-title {
-      font-size: 1.08rem;
+      font-size: 1.12rem;
       font-weight: bold;
       color: #ffcc66;
       letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+    .t5-credits {
+      font-size: 0.92rem;
+      color: #ccc;
       margin-bottom: 10px;
-      padding-bottom: 6px;
+      padding-bottom: 8px;
       border-bottom: 1px solid #2c2c2c;
     }
     .t5-link-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       font-size: 0.92rem;
+      margin-bottom: 12px;
     }
     .t5-link-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      padding: 5px 8px;
+      padding: 6px 9px;
       background: #141414;
       border: 1px solid #2a2a2a;
     }
@@ -897,18 +1013,37 @@
       border-color: #444;
       background: #191919;
     }
-    .t5-link-label {
-      color: #d4d4d4;
-      font-weight: bold;
-    }
     .t5-resource-link {
       color: #8aff8a;
       text-decoration: none;
-      word-break: break-all;
+      font-weight: bold;
     }
     .t5-resource-link:hover {
       color: #b4ffb4;
       text-decoration: none;
+    }
+    .t5-format-box {
+      background: #141414;
+      border: 1px solid #2a2a2a;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .t5-format-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .t5-format-label {
+      color: #ffcc66;
+      font-weight: bold;
+    }
+    .t5-format-val {
+      color: #e0e0e0;
     }
   </style>
 </head>
@@ -936,9 +1071,13 @@
       <div class="t1-panel">
         <div class="t1-row">
           <label>Code: <input type="text" id="t1_codeInput" class="code-box" maxlength="12" placeholder="SPOOKY"></label>
-          <select id="t1_teamPresetSelect" class="preset-wide-select" title="Select an existing Team Cheat Code">
-            <option value="">-- Team Code Presets --</option>
-          </select>
+          <div id="t1_teamPresetWrap" class="preset-dd-wrap">
+            <button type="button" id="t1_teamPresetBtn" class="preset-dd-trigger">
+              <span class="preset-dd-trigger-text">-- Team Code Presets --</span>
+              <span class="preset-dd-arrow">▼</span>
+            </button>
+            <div id="t1_teamPresetMenu" class="preset-dd-menu"></div>
+          </div>
         </div>
 
         <div class="t1-row">
@@ -1206,9 +1345,13 @@
       <div class="t3-panel">
         <div class="t3-row">
           <label>Code: <input type="text" id="t3_codeInput" class="code-box" maxlength="12" placeholder="BURN"></label>
-          <select id="t3_movePresetSelect" class="preset-wide-select" title="Select an existing Moveset Cheat Code">
-            <option value="">-- Moveset Code Presets --</option>
-          </select>
+          <div id="t3_movePresetWrap" class="preset-dd-wrap">
+            <button type="button" id="t3_movePresetBtn" class="preset-dd-trigger">
+              <span class="preset-dd-trigger-text">-- Moveset Code Presets --</span>
+              <span class="preset-dd-arrow">▼</span>
+            </button>
+            <div id="t3_movePresetMenu" class="preset-dd-menu"></div>
+          </div>
         </div>
 
         <div class="t3-row">
@@ -1321,7 +1464,7 @@
 
       <div class="t4-panel">
         <div class="t4-row">
-          <label>Search Code/Effect:
+          <label class="t4-search-label">Search Code/Effect:
             <input type="text" id="t4_searchInput" class="search-box" placeholder="ABLAZE, TEAM, MOVESET, burn, priority, KO" autocomplete="off">
           </label>
 
@@ -1363,28 +1506,143 @@
 
       <div class="t5-panel">
         <div class="t5-mod-title">CH34T C0D3Z!</div>
+        <div class="t5-credits">Brought to you by <strong class="username" style="color:#8f1aef">zxgzxg</strong> and <strong class="username" style="color:#af512c">iforgetwhyimhere</strong>!</div>
+
         <div class="t5-link-list">
           <div class="t5-link-row">
-            <span class="t5-link-label">Smogon Thread -</span>
-            <a class="t5-resource-link" href="https://www.smogon.com/forums/threads/3789229/" target="_blank" rel="noopener noreferrer">https://www.smogon.com/forums/threads/3789229/</a>
+            <a class="t5-resource-link" href="https://www.smogon.com/forums/threads/3789229/" target="_blank" rel="noopener noreferrer">Smogon Thread</a>
           </div>
           <div class="t5-link-row">
-            <span class="t5-link-label">Playable Here -</span>
-            <a class="t5-resource-link" href="https://ps-iforgetwhyimhere-dev.psim.us/" target="_blank" rel="noopener noreferrer">https://ps-iforgetwhyimhere-dev.psim.us/</a>
+            <a class="t5-resource-link" href="https://ps-iforgetwhyimhere-dev.psim.us/" target="_blank" rel="noopener noreferrer">Playable Here</a>
           </div>
           <div class="t5-link-row">
-            <span class="t5-link-label">Spreadsheet -</span>
-            <a class="t5-resource-link" href="https://docs.google.com/spreadsheets/d/1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os/" target="_blank" rel="noopener noreferrer">https://docs.google.com/spreadsheets/d/1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os/</a>
+            <a class="t5-resource-link" href="https://docs.google.com/spreadsheets/d/1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os/" target="_blank" rel="noopener noreferrer">Spreadsheet</a>
           </div>
           <div class="t5-link-row">
-            <span class="t5-link-label">Replays -</span>
-            <a class="t5-resource-link" href="https://replay.pokemonshowdown.com/?format=gen9natdexcheatcodes" target="_blank" rel="noopener noreferrer">https://replay.pokemonshowdown.com/?format=gen9natdexcheatcodes</a>
+            <a class="t5-resource-link" href="https://replay.pokemonshowdown.com/?format=gen9natdexcheatcodes" target="_blank" rel="noopener noreferrer">Replays</a>
+          </div>
+        </div>
+
+        <div class="t5-format-box">
+          <div class="t5-format-row">
+            <span class="t5-format-label">Rulesets:</span>
+            <span id="t5_rulesetsVal" class="t5-format-val">Loading...</span>
+          </div>
+          <div class="t5-format-row">
+            <span class="t5-format-label">Bans:</span>
+            <span id="t5_bansVal" class="t5-format-val">Loading...</span>
           </div>
         </div>
       </div>
     </div>
   </section>
   <script>
+    // ==================== CUSTOM MULTI-LINE PRESET DROPDOWN CONTROLLER ====================
+    function createPresetDropdown({ wrapId, btnId, menuId, placeholder, isTeam, onSelect }) {
+      const wrap = document.getElementById(wrapId);
+      const btn = document.getElementById(btnId);
+      const menu = document.getElementById(menuId);
+      let items = [];
+      let selectedCode = '';
+
+      function renderTrigger() {
+        const textSpan = btn.querySelector('.preset-dd-trigger-text');
+        if (!selectedCode) {
+          textSpan.innerHTML = `<span style="color:#aaa;">${escapeHtml(placeholder)} (${items.length})</span>`;
+          return;
+        }
+        const found = items.find(x => x.code === selectedCode);
+        const descHtml = found && found.desc
+          ? ` <span style="color:#cfd6de;">— ${escapeHtml(found.desc)}</span>`
+          : '';
+        textSpan.innerHTML = `<span class="preset-dd-trigger-code${isTeam ? ' team' : ''}">${escapeHtml(selectedCode)}</span>${descHtml}`;
+      }
+
+      function renderMenuList(filterQuery = '') {
+        const q = filterQuery.trim().toLowerCase();
+        const filtered = q
+          ? items.filter(x => x.code.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q))
+          : items;
+
+        let listHtml = `
+          <div class="preset-dd-search-row">
+            <input type="text" class="preset-dd-search" placeholder="Filter ${items.length} presets by code or effect..." value="${escapeHtml(filterQuery)}">
+          </div>
+          <div class="preset-dd-item" data-code="">
+            <span class="preset-dd-item-desc" style="color:#999;">-- Clear Selection --</span>
+          </div>
+        `;
+
+        if (filtered.length === 0) {
+          listHtml += `<div style="padding:8px 10px;color:#777;font-size:0.83rem;">No presets matching "${escapeHtml(filterQuery)}".</div>`;
+        } else {
+          listHtml += filtered.map(item => `
+            <div class="preset-dd-item${item.code === selectedCode ? ' selected' : ''}" data-code="${escapeHtml(item.code)}">
+              <span class="preset-dd-item-code${isTeam ? ' team' : ''}">${escapeHtml(item.code)}</span>
+              <span class="preset-dd-item-desc">${item.desc ? escapeHtml(item.desc) : '<em style="color:#777;">No description listed.</em>'}</span>
+            </div>
+          `).join('');
+        }
+
+        menu.innerHTML = listHtml;
+
+        const searchInput = menu.querySelector('.preset-dd-search');
+        if (searchInput) {
+          searchInput.addEventListener('click', (e) => e.stopPropagation());
+          searchInput.addEventListener('input', (e) => {
+            const val = e.target.value;
+            renderMenuList(val);
+            const reInput = menu.querySelector('.preset-dd-search');
+            if (reInput) {
+              reInput.focus();
+              reInput.setSelectionRange(val.length, val.length);
+            }
+          });
+        }
+
+        menu.querySelectorAll('.preset-dd-item').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const code = el.dataset.code || '';
+            selectedCode = code;
+            renderTrigger();
+            menu.classList.remove('open');
+            if (typeof onSelect === 'function') onSelect(code);
+          });
+        });
+      }
+
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = !menu.classList.contains('open');
+        document.querySelectorAll('.preset-dd-menu.open').forEach(m => m.classList.remove('open'));
+        if (willOpen) {
+          renderMenuList('');
+          menu.classList.add('open');
+          const searchInput = menu.querySelector('.preset-dd-search');
+          if (searchInput) searchInput.focus();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (wrap && !wrap.contains(e.target)) {
+          menu.classList.remove('open');
+        }
+      });
+
+      return {
+        setItems(newItems) {
+          items = Array.isArray(newItems) ? newItems : [];
+          renderTrigger();
+        },
+        setValue(code) {
+          const clean = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
+          selectedCode = items.some(x => x.code === clean) ? clean : '';
+          renderTrigger();
+        }
+      };
+    }
+
     // ==================== TOOL SWITCHER & JUMP HELPERS ====================
     function switchToTool(targetId) {
       const buttons = document.querySelectorAll('.tool-switch-btn');
@@ -1406,16 +1664,14 @@
       if (String(kind || '').toLowerCase() === 'team') {
         switchToTool('tool1View');
         const inp = document.getElementById('t1_codeInput');
-        const sel = document.getElementById('t1_teamPresetSelect');
         if (inp) inp.value = clean;
-        if (sel) sel.value = Array.from(sel.options).some(o => o.value === clean) ? clean : '';
+        if (window.t1PresetDropdown) window.t1PresetDropdown.setValue(clean);
         if (typeof window.t1RunSearch === 'function') window.t1RunSearch();
       } else {
         switchToTool('tool3View');
         const inp = document.getElementById('t3_codeInput');
-        const sel = document.getElementById('t3_movePresetSelect');
         if (inp) inp.value = clean;
-        if (sel) sel.value = Array.from(sel.options).some(o => o.value === clean) ? clean : '';
+        if (window.t3PresetDropdown) window.t3PresetDropdown.setValue(clean);
         if (typeof window.t3RunSearch === 'function') window.t3RunSearch();
       }
     };
@@ -1431,6 +1687,7 @@
     const FAST_JSON_URL = DEFAULT_DEX_DATA_URL;
     const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
     const CODES_INFO_JSON_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
+    const FORMATS_TS_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/formats.ts';
     const MINISPRITE_BASE = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main';
     const SHOWDOWN_TYPES_BASE = 'https://play.pokemonshowdown.com/sprites/types';
     const SHARED_DB_NAME = 'PokeCheatCodeFast_v5';
@@ -1540,7 +1797,6 @@
       }
     }
 
-    // In-memory + IndexedDB shared cache for instant cross-tool reuse
     const MEMORY_CACHE_MAP = new Map();
 
     function openSharedCacheDB() {
@@ -1936,6 +2192,18 @@
       let EFFECT_TEXT = '';
       let JUSTIFICATION_TEXT = '';
 
+      window.t1PresetDropdown = createPresetDropdown({
+        wrapId: 't1_teamPresetWrap',
+        btnId: 't1_teamPresetBtn',
+        menuId: 't1_teamPresetMenu',
+        placeholder: '-- Team Code Presets --',
+        isTeam: true,
+        onSelect(code) {
+          document.getElementById('t1_codeInput').value = code;
+          runSearch();
+        }
+      });
+
       function rebuildTeamCodeLookup(codesJson) {
         const map = {};
         const merged = withManualCodes(codesJson || {});
@@ -1946,23 +2214,16 @@
           const codeKey = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
           if (!codeKey) continue;
           map[codeKey] = {
-            name: codeKey,
+            code: codeKey,
             desc: String(entry.desc || '').trim()
           };
         }
         TEAM_CODE_LOOKUP = map;
 
-        const presetSel = document.getElementById('t1_teamPresetSelect');
-        if (presetSel) {
-          const curVal = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-          const codes = Object.keys(map).sort((a, b) => a.localeCompare(b));
-          presetSel.innerHTML = '<option value="">-- Team Code Presets (' + codes.length + ') --</option>' +
-            codes.map(c => {
-              const desc = map[c].desc;
-              const label = desc ? `${c} — ${desc}` : c;
-              return `<option value="${c}"${c === curVal ? ' selected' : ''}>${escapeHtml(label)}</option>`;
-            }).join('');
-        }
+        const items = Object.values(map).sort((a, b) => a.code.localeCompare(b.code));
+        window.t1PresetDropdown.setItems(items);
+        const curVal = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        window.t1PresetDropdown.setValue(curVal);
       }
 
       function parseMovesTsNamesFast(rawMovesTs) {
@@ -2645,17 +2906,10 @@
       document.querySelectorAll('#tool1View [data-role="preview"]').forEach(el => el.addEventListener('click', copySquadBBCode));
       document.querySelectorAll('#tool1View [data-role="clearBtn"]').forEach(btn => btn.addEventListener('click', clearSquadOptions));
 
-      document.getElementById('t1_teamPresetSelect').addEventListener('change', (e) => {
-        if (!e.target.value) return;
-        document.getElementById('t1_codeInput').value = e.target.value;
-        runSearch();
-      });
-
       document.getElementById('t1_searchBtn').addEventListener('click', runSearch);
       document.getElementById('t1_codeInput').addEventListener('input', () => {
         const clean = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-        const presetSel = document.getElementById('t1_teamPresetSelect');
-        if (presetSel) presetSel.value = Array.from(presetSel.options).some(o => o.value === clean) ? clean : '';
+        if (window.t1PresetDropdown) window.t1PresetDropdown.setValue(clean);
       });
       document.getElementById('t1_codeInput').addEventListener('keyup', (e) => {
         if (e.key === 'Enter') runSearch();
@@ -3714,6 +3968,18 @@
       let T3_POKE_INDEX = [];
       let T3_RENDER_GEN = 0;
 
+      window.t3PresetDropdown = createPresetDropdown({
+        wrapId: 't3_movePresetWrap',
+        btnId: 't3_movePresetBtn',
+        menuId: 't3_movePresetMenu',
+        placeholder: '-- Moveset Code Presets --',
+        isTeam: false,
+        onSelect(code) {
+          document.getElementById('t3_codeInput').value = code;
+          runSearch();
+        }
+      });
+
       function rebuildMoveCodeLookup(codesJson) {
         const map = {};
         const merged = withManualCodes(codesJson || {});
@@ -3724,34 +3990,18 @@
           const codeKey = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
           if (!codeKey) continue;
           map[codeKey] = {
-            name: codeKey,
+            code: codeKey,
             desc: String(entry.desc || '').trim()
           };
         }
         MOVE_CODE_LOOKUP = map;
 
-        const presetSel = document.getElementById('t3_movePresetSelect');
-        if (presetSel) {
-          const curVal = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-          const codes = Object.keys(map).sort((a, b) => a.localeCompare(b));
-          presetSel.innerHTML = '<option value="">-- Moveset Code Presets (' + codes.length + ') --</option>' +
-            codes.map(c => {
-              const desc = map[c].desc;
-              const label = desc ? `${c} — ${desc}` : c;
-              return `<option value="${c}"${c === curVal ? ' selected' : ''}>${escapeHtml(label)}</option>`;
-            }).join('');
-        }
+        const items = Object.values(map).sort((a, b) => a.code.localeCompare(b.code));
+        window.t3PresetDropdown.setItems(items);
+        const curVal = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        window.t3PresetDropdown.setValue(curVal);
       }
 
-      function formatMoveName(moveId) {
-        return MOVES_META[moveId]?.name || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
-      }
-
-      function getMoveRank(moveId) {
-        return MOVES_META[moveId]?.rank ?? 2;
-      }
-
-      // Pre-build sorted move arrays & letter buckets once per data load for instant search/jump
       function buildTool3Index() {
         const list = [];
         for (const [pokeId, moveIds] of Object.entries(POKE_MOVES || {})) {
@@ -4025,7 +4275,6 @@
 
         statusText.textContent = `Code "${displayCode}" (${uniqueLetters.length} letters) — Found ${matches.length} matching Pokemon:`;
 
-        // Chunked progressive rendering eliminates UI lag when switching tabs or jumping to popular codes
         const FIRST_BATCH = 36;
         const CHUNK_SIZE = 60;
         const firstFrag = document.createDocumentFragment();
@@ -4156,17 +4405,10 @@
 
       window.t3ReloadData = (force) => loadAllSmogonData(document.getElementById('t3_baseUrlInput').value, force);
 
-      document.getElementById('t3_movePresetSelect').addEventListener('change', (e) => {
-        if (!e.target.value) return;
-        document.getElementById('t3_codeInput').value = e.target.value;
-        runSearch();
-      });
-
       document.getElementById('t3_searchBtn').addEventListener('click', runSearch);
       document.getElementById('t3_codeInput').addEventListener('input', () => {
         const clean = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-        const presetSel = document.getElementById('t3_movePresetSelect');
-        if (presetSel) presetSel.value = Array.from(presetSel.options).some(o => o.value === clean) ? clean : '';
+        if (window.t3PresetDropdown) window.t3PresetDropdown.setValue(clean);
       });
       document.getElementById('t3_codeInput').addEventListener('keyup', (e) => {
         if (e.key === 'Enter') runSearch();
@@ -4345,6 +4587,55 @@
       loadCodesDex(false);
     })();
 
+    // ==================== TOOL 5 SCRIPT (RESOURCES LIVE FORMATS.TS) ====================
+    (function initTool5Resources() {
+      function extractArrayFieldFromTs(rawText, fieldName) {
+        const regex = new RegExp(`${fieldName}\\s*:\\s*\\[([\\s\\S]*?)\\]`);
+        const match = rawText.match(regex);
+        if (!match) return [];
+        const inner = match[1];
+        const items = [];
+        const strRegex = /(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
+        let m;
+        while ((m = strRegex.exec(inner)) !== null) {
+          items.push(m[2].replace(/\\'/g, "'").replace(/\\"/g, '"'));
+        }
+        return items;
+      }
+
+      async function loadFormatRulesAndBans(forceRefresh = false) {
+        const rulesEl = document.getElementById('t5_rulesetsVal');
+        const bansEl = document.getElementById('t5_bansVal');
+        if (!rulesEl || !bansEl) return;
+
+        const cacheKey = `formats_ts_${FORMATS_TS_URL}`;
+        try {
+          let rawText = null;
+          if (!forceRefresh) {
+            rawText = await readSharedCache(cacheKey);
+          }
+          if (!rawText) {
+            const res = await fetch(FORMATS_TS_URL);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            rawText = await res.text();
+            writeSharedCache(cacheKey, rawText);
+          }
+
+          const rulesets = extractArrayFieldFromTs(rawText, 'ruleset');
+          const banlist = extractArrayFieldFromTs(rawText, 'banlist');
+
+          rulesEl.textContent = rulesets.length ? rulesets.join(', ') : 'None listed';
+          bansEl.textContent = banlist.length ? banlist.join(', ') : 'None listed';
+        } catch (err) {
+          rulesEl.innerHTML = `<span style="color:#ff7777;">Failed to load (${escapeHtml(err.message)})</span>`;
+          bansEl.innerHTML = `<span style="color:#ff7777;">Failed to load (${escapeHtml(err.message)})</span>`;
+        }
+      }
+
+      window.t5ReloadData = (force) => loadFormatRulesAndBans(force);
+      loadFormatRulesAndBans(false);
+    })();
+
     // ==================== GLOBAL CLEAR CACHE BUTTON ====================
     document.getElementById('globalClearCacheBtn').addEventListener('click', async () => {
       await clearAllSharedCache();
@@ -4353,6 +4644,7 @@
       if (typeof window.t2ReloadData === 'function') window.t2ReloadData(true);
       if (typeof window.t3ReloadData === 'function') window.t3ReloadData(true);
       if (typeof window.t4ReloadData === 'function') window.t4ReloadData(true);
+      if (typeof window.t5ReloadData === 'function') window.t5ReloadData(true);
     });
   </script>
 </body>
