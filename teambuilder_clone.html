@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Showdown Teambuilder Picker Standalone</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #1d2227;
+      color: #d3dbe0;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      font-weight: normal;
+    }
+    .tb-picker-host {
+      position: relative;
+      display: inline-block;
+      width: 40vw;
+      min-width: 725px;
+      max-width: 96vw;
+    }
+    .tb-input-shell {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      min-height: 30px;
+      padding: 3px 6px;
+      background-color: rgba(20, 25, 29, 0.88);
+      border: 1px solid rgba(135, 155, 168, 0.28);
+      border-radius: 3px;
+    }
+    .tb-input-shell:focus-within {
+      border-color: rgba(162, 184, 196, 0.5);
+    }
+    .tb-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 6px;
+      background-color: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(162, 184, 196, 0.32);
+      border-radius: 2px;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: normal;
+      color: #e8eff3;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tb-filter-chip.selected-chip {
+      background-color: rgba(162, 184, 196, 0.28);
+      border-color: rgba(210, 224, 232, 0.65);
+    }
+    .tb-search-input {
+      flex: 1;
+      min-width: 120px;
+      height: 22px;
+      padding: 0 4px;
+      background-color: transparent;
+      color: #e2e8ec;
+      border: none;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      font-weight: normal;
+    }
+    .tb-search-input:focus {
+      outline: none;
+    }
+    .utilichart-dropdown {
+      display: none;
+      position: absolute;
+      top: calc(100% + 2px);
+      left: 0;
+      width: 100%;
+      background-color: rgba(27, 32, 37, 0.88);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(130, 148, 160, 0.24);
+      border-radius: 3px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      z-index: 9999;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      font-weight: normal;
+      color: #d2dae0;
+    }
+    .utilichart-dropdown.open {
+      display: block;
+    }
+    .sortrow {
+      display: flex;
+      align-items: center;
+      background-color: rgba(18, 22, 26, 0.72);
+      border-bottom: 1px solid rgba(130, 148, 160, 0.16);
+      padding: 4px 6px;
+      gap: 2px;
+      user-select: none;
+    }
+    .sortcol {
+      background: transparent;
+      border: none;
+      color: #b4c0c8;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      font-weight: normal;
+      padding: 2px 3px;
+      cursor: pointer;
+      border-radius: 2px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .sortcol:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: #ecf1f4;
+    }
+    .sortcol.cur {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #eef3f6;
+    }
+    .numsortcol {
+      width: 38px;
+      flex-shrink: 0;
+      text-align: left;
+    }
+    .numsortcol.cur {
+      cursor: default;
+    }
+    .icon-spacer {
+      width: 34px;
+      flex-shrink: 0;
+    }
+    .pnamesortcol {
+      flex: 1.45;
+      min-width: 118px;
+    }
+    .typesortcol {
+      flex: 1.0;
+      min-width: 74px;
+    }
+    .abilitysortcol {
+      flex: 1.75;
+      min-width: 148px;
+    }
+    .statsortcol {
+      width: 28px;
+      flex-shrink: 0;
+      text-align: center;
+      padding: 2px 0;
+      font-size: 10px;
+    }
+    .utilichart-list {
+      max-height: 410px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .utilichart-list h3 {
+      margin: 0;
+      padding: 4px 10px;
+      background-color: rgba(34, 40, 46, 0.68);
+      border-top: 1px solid rgba(130, 148, 160, 0.14);
+      border-bottom: 1px solid rgba(130, 148, 160, 0.14);
+      color: #bcc7cf;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      font-weight: normal;
+      letter-spacing: 0.3px;
+    }
+    .result-item {
+      display: flex;
+      align-items: center;
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(210, 218, 224, 0.06);
+      cursor: pointer;
+      gap: 2px;
+      min-height: 40px;
+      color: #d2dae0;
+      background-color: rgba(27, 32, 37, 0.45);
+      text-decoration: none;
+    }
+    .result-item:nth-child(even) {
+      background-color: rgba(22, 26, 30, 0.45);
+    }
+    .result-item:hover,
+    .result-item.active {
+      background-color: rgba(145, 160, 172, 0.24);
+      color: #f2f6f8;
+    }
+    .filter-row-item {
+      justify-content: space-between;
+      padding: 5px 10px;
+      min-height: 30px;
+    }
+    .filter-row-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-pill-btn {
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 10px;
+      font-weight: normal;
+      color: #d8e2e8;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(162, 184, 196, 0.35);
+      border-radius: 2px;
+      padding: 1px 6px;
+    }
+    .col {
+      display: inline-block;
+      vertical-align: middle;
+      overflow: hidden;
+    }
+    .numcol {
+      width: 38px;
+      flex-shrink: 0;
+      font-size: 11px;
+      color: #9aa7b2;
+    }
+    .iconcol {
+      width: 34px;
+      height: 32px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .picon {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 34px;
+      max-height: 32px;
+      image-rendering: pixelated;
+    }
+    .pokemonnamecol {
+      flex: 1.45;
+      min-width: 118px;
+      font-size: 12px;
+      color: #e0e6ea;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pokemonnamecol small {
+      font-size: 11px;
+      color: #9aa7b2;
+    }
+    .typecol {
+      flex: 1.0;
+      min-width: 74px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .typecol img.pixelated {
+      display: inline-block;
+      width: 32px;
+      height: 14px;
+      image-rendering: pixelated;
+    }
+    .twoabilitycol {
+      flex: 0.95;
+      min-width: 78px;
+      font-size: 11px;
+      line-height: 1.25;
+      color: #cdd5db;
+    }
+    .abilitycol {
+      flex: 0.8;
+      min-width: 70px;
+      font-size: 11px;
+      line-height: 1.25;
+      color: #b2bec7;
+    }
+    .statcol,
+    .bstcol {
+      width: 28px;
+      flex-shrink: 0;
+      font-size: 11px;
+      line-height: 1.2;
+      text-align: center;
+      color: #dae1e6;
+      white-space: nowrap;
+    }
+    .bstcol {
+      color: #ebf0f3;
+    }
+    .utilichart-empty {
+      padding: 14px;
+      text-align: center;
+      color: #9aa7b2;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="tb-picker-host" id="tb-picker-host">
+    <div class="tb-input-shell" id="tb-input-shell">
+      <span id="tb-filter-chips"></span>
+      <input
+        id="tb-mon-input"
+        class="tb-search-input"
+        type="text"
+        autocomplete="off"
+        placeholder="Search Pokémon, type, move, or ability..."
+      >
+    </div>
+    <div id="tb-dropdown" class="utilichart-dropdown">
+      <div class="sortrow" id="tb-sortrow">
+        <button type="button" class="sortcol numsortcol cur" data-sort="">Sort: </button>
+        <span class="icon-spacer"></span>
+        <button type="button" class="sortcol pnamesortcol" data-sort="name">Name</button>
+        <button type="button" class="sortcol typesortcol" data-sort="type">Types</button>
+        <button type="button" class="sortcol abilitysortcol" data-sort="ability">Abilities</button>
+        <button type="button" class="sortcol statsortcol" data-sort="hp">HP</button>
+        <button type="button" class="sortcol statsortcol" data-sort="atk">Atk</button>
+        <button type="button" class="sortcol statsortcol" data-sort="def">Def</button>
+        <button type="button" class="sortcol statsortcol" data-sort="spa">SpA</button>
+        <button type="button" class="sortcol statsortcol" data-sort="spd">SpD</button>
+        <button type="button" class="sortcol statsortcol" data-sort="spe">Spe</button>
+        <button type="button" class="sortcol statsortcol" data-sort="bst">BST</button>
+      </div>
+      <div id="tb-list" class="utilichart-list"></div>
+    </div>
+  </div>
+
+  <script>
+    var TIER_ORDER = ['AG', 'Uber', 'OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'LC', 'NFE', 'Illegal', 'Untiered'];
+    var ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+
+    var FALLBACK_MONS = [
+      { id: 'alomomola', name: 'Alomomola', types: ['Water'], abilities: { 0: 'Healer', 1: 'Hydration', H: 'Regenerator' }, baseStats: { hp: 165, atk: 75, def: 80, spa: 40, spd: 45, spe: 65 }, tier: 'OU' },
+      { id: 'arceusbug', name: 'Arceus-Bug', types: ['Bug'], abilities: { 0: 'Multitype' }, baseStats: { hp: 120, atk: 120, def: 120, spa: 120, spd: 120, spe: 120 }, tier: 'Uber' },
+      { id: 'brutebonnet', name: 'Brute Bonnet', types: ['Grass', 'Dark'], abilities: { 0: 'Protosynthesis' }, baseStats: { hp: 111, atk: 127, def: 99, spa: 79, spd: 99, spe: 55 }, tier: 'RU' },
+      { id: 'ceruledge', name: 'Ceruledge', types: ['Fire', 'Ghost'], abilities: { 0: 'Flash Fire', H: 'Weak Armor' }, baseStats: { hp: 75, atk: 125, def: 80, spa: 60, spd: 100, spe: 85 }, tier: 'OU' },
+      { id: 'charizard', name: 'Charizard', types: ['Fire', 'Flying'], abilities: { 0: 'Blaze', H: 'Solar Power' }, baseStats: { hp: 78, atk: 84, def: 78, spa: 109, spd: 85, spe: 100 }, tier: 'PU' },
+      { id: 'charizardmegax', name: 'Charizard-Mega-X', types: ['Fire', 'Dragon'], abilities: { 0: 'Tough Claws' }, baseStats: { hp: 78, atk: 130, def: 111, spa: 130, spd: 85, spe: 100 }, tier: 'Uber' },
+      { id: 'cinderace', name: 'Cinderace', types: ['Fire'], abilities: { 0: 'Blaze', H: 'Libero' }, baseStats: { hp: 80, atk: 116, def: 75, spa: 65, spd: 75, spe: 119 }, tier: 'OU' },
+      { id: 'clefable', name: 'Clefable', types: ['Fairy'], abilities: { 0: 'Cute Charm', 1: 'Magic Guard', H: 'Unaware' }, baseStats: { hp: 95, atk: 70, def: 73, spa: 95, spd: 90, spe: 60 }, tier: 'OU' },
+      { id: 'corviknight', name: 'Corviknight', types: ['Flying', 'Steel'], abilities: { 0: 'Pressure', 1: 'Unnerve', H: 'Mirror Armor' }, baseStats: { hp: 98, atk: 87, def: 105, spa: 53, spd: 85, spe: 67 }, tier: 'OU' },
+      { id: 'darkrai', name: 'Darkrai', types: ['Dark'], abilities: { 0: 'Bad Dreams' }, baseStats: { hp: 70, atk: 90, def: 90, spa: 135, spd: 90, spe: 125 }, tier: 'OU' },
+      { id: 'deoxysspeed', name: 'Deoxys-Speed', types: ['Psychic'], abilities: { 0: 'Pressure' }, baseStats: { hp: 50, atk: 95, def: 90, spa: 95, spd: 90, spe: 180 }, tier: 'OU' },
+      { id: 'dondozo', name: 'Dondozo', types: ['Water'], abilities: { 0: 'Unaware', 1: 'Oblivious', H: 'Water Veil' }, baseStats: { hp: 150, atk: 100, def: 115, spa: 65, spd: 65, spe: 35 }, tier: 'OU' },
+      { id: 'dragapult', name: 'Dragapult', types: ['Dragon', 'Ghost'], abilities: { 0: 'Clear Body', 1: 'Infiltrator', H: 'Cursed Body' }, baseStats: { hp: 88, atk: 120, def: 75, spa: 100, spd: 75, spe: 142 }, tier: 'OU' },
+      { id: 'dragonite', name: 'Dragonite', types: ['Dragon', 'Flying'], abilities: { 0: 'Inner Focus', H: 'Multiscale' }, baseStats: { hp: 91, atk: 134, def: 95, spa: 100, spd: 100, spe: 80 }, tier: 'OU' },
+      { id: 'enamorus', name: 'Enamorus', types: ['Fairy', 'Flying'], abilities: { 0: 'Cute Charm', H: 'Contrary' }, baseStats: { hp: 74, atk: 115, def: 70, spa: 135, spd: 80, spe: 106 }, tier: 'OU' },
+      { id: 'gholdengo', name: 'Gholdengo', types: ['Steel', 'Ghost'], abilities: { 0: 'Good as Gold' }, baseStats: { hp: 87, atk: 60, def: 95, spa: 133, spd: 91, spe: 84 }, tier: 'OU' },
+      { id: 'porygonz', name: 'Porygon-Z', types: ['Normal'], abilities: { 0: 'Adaptability', 1: 'Download', H: 'Analytic' }, baseStats: { hp: 85, atk: 80, def: 70, spa: 135, spd: 75, spe: 90 }, tier: 'RU' },
+      { id: 'samurotthisui', name: 'Samurott-Hisui', types: ['Water', 'Dark'], abilities: { 0: 'Torrent', H: 'Sharpness' }, baseStats: { hp: 90, atk: 108, def: 80, spa: 100, spd: 65, spe: 85 }, tier: 'OU' }
+    ];
+
+    var pokedexMap = {};
+    var formatsMap = {};
+    var movesMap = {};
+    var abilitiesMap = {};
+    var learnsetsMap = {};
+    var inheritedLearnsetsMap = {};
+
+    var activeFilters = []; // [{ kind: 'type'|'move'|'ability', value: '...' }]
+    var chipSelectedForBackspace = false;
+    var sortCol = null;
+    var reverseSort = false;
+    var selectableItems = [];
+    var selection = 0;
+
+    var inputEl = document.getElementById('tb-mon-input');
+    var chipsEl = document.getElementById('tb-filter-chips');
+    var dropdownEl = document.getElementById('tb-dropdown');
+    var listEl = document.getElementById('tb-list');
+    var sortrowEl = document.getElementById('tb-sortrow');
+
+    function toId(str) {
+      return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function toSpriteSlug(name) {
+      return String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/['’.]/g, '')
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+    }
+
+    function getSpriteUrl(name) {
+      return 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/' + toSpriteSlug(name) + '.png';
+    }
+
+    function formatDisplayNameHtml(name) {
+      var dashIdx = name.indexOf('-');
+      if (dashIdx === -1) return name;
+      var base = name.slice(0, dashIdx);
+      var suffix = name.slice(dashIdx);
+      return base + '<small>' + suffix + '</small>';
+    }
+
+    function getMonTier(id, rec) {
+      var fmt = formatsMap[id];
+      if (fmt && fmt.tier) return fmt.tier;
+      if (rec && rec.tier) return rec.tier;
+      return 'Untiered';
+    }
+
+    function getAllMonEntries() {
+      var keys = Object.keys(pokedexMap);
+      var out = [];
+      if (keys.length) {
+        keys.forEach(function (id) {
+          var rec = pokedexMap[id];
+          if (!rec || !rec.name || !rec.baseStats) return;
+          var bs = rec.baseStats;
+          var hp = Number(bs.hp) || 0;
+          var atk = Number(bs.atk) || 0;
+          var def = Number(bs.def) || 0;
+          var spa = Number(bs.spa) || 0;
+          var spd = Number(bs.spd) || 0;
+          var spe = Number(bs.spe) || 0;
+          var bst = hp + atk + def + spa + spd + spe;
+          var ab = rec.abilities || {};
+          var regList = [ab[0], ab[1]].filter(Boolean);
+          var hidList = ab.H ? [ab.H] : [];
+          var allAbs = Object.values(ab).filter(Boolean);
+
+          out.push({
+            id: id,
+            name: rec.name,
+            baseSpecies: rec.baseSpecies || rec.name,
+            changesFrom: rec.changesFrom || '',
+            prevo: rec.prevo || '',
+            types: Array.isArray(rec.types) ? rec.types : [],
+            regList: regList,
+            hidList: hidList,
+            allAbilitiesList: allAbs,
+            allAbilitiesText: allAbs.join(' '),
+            hp: hp,
+            atk: atk,
+            def: def,
+            spa: spa,
+            spd: spd,
+            spe: spe,
+            bst: bst,
+            tier: getMonTier(id, rec)
+          });
+        });
+      } else {
+        FALLBACK_MONS.forEach(function (rec) {
+          var bs = rec.baseStats;
+          var bst = bs.hp + bs.atk + bs.def + bs.spa + bs.spd + bs.spe;
+          var ab = rec.abilities || {};
+          var regList = [ab[0], ab[1]].filter(Boolean);
+          var hidList = ab.H ? [ab.H] : [];
+          var allAbs = Object.values(ab).filter(Boolean);
+          out.push({
+            id: rec.id,
+            name: rec.name,
+            baseSpecies: rec.name,
+            changesFrom: '',
+            prevo: '',
+            types: rec.types,
+            regList: regList,
+            hidList: hidList,
+            allAbilitiesList: allAbs,
+            allAbilitiesText: allAbs.join(' '),
+            hp: bs.hp,
+            atk: bs.atk,
+            def: bs.def,
+            spa: bs.spa,
+            spd: bs.spd,
+            spe: bs.spe,
+            bst: bst,
+            tier: rec.tier
+          });
+        });
+      }
+      return out;
+    }
+
+    function monLearnsMove(mon, moveQueryOrId) {
+      var targetMoveId = toId(moveQueryOrId);
+      if (!targetMoveId) return false;
+      var visited = {};
+      var queue = [mon.id, toId(mon.baseSpecies), toId(mon.changesFrom), toId(mon.prevo)].filter(Boolean);
+
+      while (queue.length) {
+        var curId = queue.shift();
+        if (!curId || visited[curId]) continue;
+        visited[curId] = true;
+
+        var inh = inheritedLearnsetsMap[curId];
+        if (Array.isArray(inh) && inh.indexOf(targetMoveId) !== -1) return true;
+
+        var ls = learnsetsMap[curId];
+        var table = (ls && ls.learnset) ? ls.learnset : ls;
+        if (table && typeof table === 'object' && Object.prototype.hasOwnProperty.call(table, targetMoveId)) {
+          return true;
+        }
+
+        var dexRec = pokedexMap[curId];
+        if (dexRec) {
+          if (dexRec.baseSpecies) queue.push(toId(dexRec.baseSpecies));
+          if (dexRec.changesFrom) queue.push(toId(dexRec.changesFrom));
+          if (dexRec.prevo) queue.push(toId(dexRec.prevo));
+        }
+      }
+      return false;
+    }
+
+    function monHasAbility(mon, abilityNameOrId) {
+      var qId = toId(abilityNameOrId);
+      var qLow = String(abilityNameOrId || '').trim().toLowerCase();
+      return (mon.allAbilitiesList || []).some(function (abName) {
+        return toId(abName) === qId || String(abName).toLowerCase() === qLow;
+      });
+    }
+
+    function matchesAllActiveFilters(mon) {
+      for (var i = 0; i < activeFilters.length; i++) {
+        var f = activeFilters[i];
+        if (f.kind === 'type') {
+          var wantType = String(f.value).toLowerCase();
+          var hasType = (mon.types || []).some(function (t) {
+            return String(t).toLowerCase() === wantType;
+          });
+          if (!hasType) return false;
+        } else if (f.kind === 'ability') {
+          if (!monHasAbility(mon, f.value)) return false;
+        } else if (f.kind === 'move') {
+          if (!monLearnsMove(mon, f.value)) return false;
+        }
+      }
+      return true;
+    }
+
+    function renderFilterChips() {
+      if (!activeFilters.length) {
+        chipsEl.innerHTML = '';
+        chipSelectedForBackspace = false;
+        return;
+      }
+      chipsEl.innerHTML = activeFilters.map(function (f, idx) {
+        var isLastSel = chipSelectedForBackspace && idx === activeFilters.length - 1;
+        var cls = 'tb-filter-chip' + (isLastSel ? ' selected-chip' : '');
+        return '<span class="' + cls + '" data-chip-idx="' + idx + '" onmousedown="event.preventDefault(); removeFilterAt(' + idx + ')">' +
+          '<span>' + f.value.replace(/</g, '&lt;') + '</span><span>×</span></span>';
+      }).join('');
+    }
+
+    function addFilter(kind, value) {
+      if (!value) return;
+      var exists = activeFilters.some(function (f) {
+        return f.kind === kind && toId(f.value) === toId(value);
+      });
+      if (!exists) {
+        activeFilters.push({ kind: kind, value: value });
+      }
+      inputEl.value = '';
+      chipSelectedForBackspace = false;
+      selection = 0;
+      renderFilterChips();
+      renderDropdown();
+    }
+
+    function removeFilterAt(idx) {
+      if (idx >= 0 && idx < activeFilters.length) {
+        activeFilters.splice(idx, 1);
+      }
+      chipSelectedForBackspace = false;
+      selection = 0;
+      renderFilterChips();
+      renderDropdown();
+    }
+
+    function tierRank(t) {
+      var idx = TIER_ORDER.indexOf(t);
+      return idx === -1 ? TIER_ORDER.length : idx;
+    }
+
+    function prefixRank(name, q) {
+      if (!q) return 0;
+      var low = name.toLowerCase();
+      if (low.indexOf(q) === 0) return 0;
+      var compactName = toId(name);
+      var compactQ = toId(q);
+      if (compactQ && compactName.indexOf(compactQ) === 0) return 1;
+      return 2;
+    }
+
+    function sortMonList(list) {
+      var q = inputEl.value.trim().toLowerCase();
+      if (!sortCol) {
+        list.sort(function (a, b) {
+          if (q) {
+            var pa = prefixRank(a.name, q);
+            var pb = prefixRank(b.name, q);
+            if (pa !== pb) return pa - pb;
+          }
+          var tr = tierRank(a.tier) - tierRank(b.tier);
+          if (tr !== 0) return tr;
+          return a.name.localeCompare(b.name);
+        });
+        return list;
+      }
+
+      var dir = reverseSort ? -1 : 1;
+      var statCols = ['hp', 'atk', 'def', 'spa', 'spd', 'spe', 'bst'];
+      list.sort(function (a, b) {
+        if (statCols.indexOf(sortCol) !== -1) {
+          var d = (b[sortCol] - a[sortCol]) * dir;
+          return d !== 0 ? d : a.name.localeCompare(b.name);
+        }
+        if (sortCol === 'type') {
+          var td = a.types.join('/').localeCompare(b.types.join('/')) * dir;
+          return td !== 0 ? td : a.name.localeCompare(b.name);
+        }
+        if (sortCol === 'ability') {
+          var ad = a.allAbilitiesText.localeCompare(b.allAbilitiesText) * dir;
+          return ad !== 0 ? ad : a.name.localeCompare(b.name);
+        }
+        return a.name.localeCompare(b.name) * dir;
+      });
+      return list;
+    }
+
+    function findMatchingTypes(q) {
+      if (!q) return [];
+      var qId = toId(q);
+      return ALL_TYPES.filter(function (t) {
+        return t.toLowerCase().indexOf(q) !== -1 || (qId && toId(t).indexOf(qId) !== -1);
+      });
+    }
+
+    function findMatchingMoves(q) {
+      if (!q || q.length < 2) return [];
+      var qId = toId(q);
+      var matches = [];
+      Object.keys(movesMap).forEach(function (id) {
+        var mv = movesMap[id];
+        var name = (mv && mv.name) ? mv.name : id;
+        if (name.toLowerCase().indexOf(q) !== -1 || (qId && id.indexOf(qId) !== -1)) {
+          matches.push(name);
+        }
+      });
+      matches.sort(function (a, b) {
+        var ap = a.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+        var bp = b.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+        return ap !== bp ? ap - bp : a.localeCompare(b);
+      });
+      return matches.slice(0, 12);
+    }
+
+    function findMatchingAbilities(q) {
+      if (!q || q.length < 2) return [];
+      var qId = toId(q);
+      var matches = [];
+      Object.keys(abilitiesMap).forEach(function (id) {
+        var ab = abilitiesMap[id];
+        var name = (ab && ab.name) ? ab.name : id;
+        if (name.toLowerCase().indexOf(q) !== -1 || (qId && id.indexOf(qId) !== -1)) {
+          matches.push(name);
+        }
+      });
+      matches.sort(function (a, b) {
+        var ap = a.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+        var bp = b.toLowerCase().indexOf(q) === 0 ? 0 : 1;
+        return ap !== bp ? ap - bp : a.localeCompare(b);
+      });
+      return matches.slice(0, 12);
+    }
+
+    function updateSortButtons() {
+      var resetBtn = sortrowEl.querySelector('.numsortcol');
+      var btns = sortrowEl.querySelectorAll('[data-sort]');
+      btns.forEach(function (btn) {
+        var col = btn.getAttribute('data-sort');
+        if (!col) {
+          btn.classList.toggle('cur', !sortCol);
+          return;
+        }
+        var label = btn.getAttribute('data-base');
+        if (!label) {
+          label = btn.textContent.replace(/\s*[▲▼]$/, '');
+          btn.setAttribute('data-base', label);
+        }
+        if (col === sortCol) {
+          btn.classList.add('cur');
+          btn.textContent = label + (reverseSort ? ' ▼' : ' ▲');
+        } else {
+          btn.classList.remove('cur');
+          btn.textContent = label;
+        }
+      });
+      if (resetBtn) resetBtn.classList.toggle('cur', !sortCol);
+    }
+
+    function renderDropdown() {
+      var q = inputEl.value.trim().toLowerCase();
+      var qCompact = toId(q);
+      updateSortButtons();
+
+      var allMons = getAllMonEntries().filter(matchesAllActiveFilters);
+      var matchingMons = allMons.filter(function (m) {
+        if (!q) return true;
+        return m.name.toLowerCase().indexOf(q) !== -1 || (qCompact && toId(m.name).indexOf(qCompact) !== -1);
+      });
+      matchingMons = sortMonList(matchingMons);
+
+      var matchingTypes = q ? findMatchingTypes(q) : [];
+      var matchingMoves = q ? findMatchingMoves(q) : [];
+      var matchingAbilities = q ? findMatchingAbilities(q) : [];
+
+      selectableItems = [];
+      var html = '';
+
+      if (matchingTypes.length) {
+        html += '<h3>Types</h3>';
+        matchingTypes.forEach(function (tName) {
+          var sIdx = selectableItems.length;
+          selectableItems.push({ kind: 'type', value: tName });
+          var safeT = tName.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+          html += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); executeSelectable(' + sIdx + ')">' +
+            '<span class="filter-row-left"><span>' + tName + '</span><img src="https://play.pokemonshowdown.com/sprites/types/' + safeT + '.png" alt="' + safeT + '" height="14" width="32" class="pixelated"></span>' +
+            '<span class="filter-pill-btn">Filter</span></a>';
+        });
+      }
+
+      if (matchingMons.length) {
+        html += '<h3>Pokémon</h3>';
+        var currentTier = null;
+        var hasPrefixSplit = Boolean(q && !sortCol);
+        var seenNonPrefixHeader = false;
+
+        matchingMons.forEach(function (m) {
+          if (hasPrefixSplit) {
+            var isPrefix = prefixRank(m.name, q) < 2;
+            if (!isPrefix && !seenNonPrefixHeader) {
+              seenNonPrefixHeader = true;
+              html += '<h3>Other Pokémon</h3>';
+            }
+          } else if (!sortCol && m.tier !== currentTier) {
+            currentTier = m.tier;
+            html += '<h3>' + m.tier + '</h3>';
+          }
+
+          var sIdx = selectableItems.length;
+          selectableItems.push({ kind: 'pokemon', value: m.name });
+
+          var typeIcons = m.types.map(function (t) {
+            var safeT = String(t).replace(/"/g, '&quot;');
+            return '<img src="https://play.pokemonshowdown.com/sprites/types/' + safeT + '.png" alt="' + safeT + '" height="14" width="32" class="pixelated">';
+          }).join('');
+
+          var regText = m.regList.join('<br>');
+          var hidText = m.hidList.join('<br>');
+          var safeName = m.name.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+          html += (
+            '<a class="result-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); executeSelectable(' + sIdx + ')">' +
+              '<span class="col numcol">' + m.tier + '</span>' +
+              '<span class="col iconcol"><img class="picon" src="' + getSpriteUrl(m.name) + '" alt="' + safeName + '"></span>' +
+              '<span class="col pokemonnamecol">' + formatDisplayNameHtml(m.name) + '</span>' +
+              '<span class="col typecol">' + typeIcons + '</span>' +
+              '<span class="col twoabilitycol">' + regText + '</span>' +
+              '<span class="col abilitycol">' + hidText + '</span>' +
+              '<span class="col statcol">' + m.hp + '</span>' +
+              '<span class="col statcol">' + m.atk + '</span>' +
+              '<span class="col statcol">' + m.def + '</span>' +
+              '<span class="col statcol">' + m.spa + '</span>' +
+              '<span class="col statcol">' + m.spd + '</span>' +
+              '<span class="col statcol">' + m.spe + '</span>' +
+              '<span class="col bstcol">' + m.bst + '</span>' +
+            '</a>'
+          );
+        });
+      }
+
+      if (matchingMoves.length) {
+        html += '<h3>Moves</h3>';
+        matchingMoves.forEach(function (mvName) {
+          var sIdx = selectableItems.length;
+          selectableItems.push({ kind: 'move', value: mvName });
+          html += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); executeSelectable(' + sIdx + ')">' +
+            '<span class="filter-row-left"><span>' + mvName.replace(/</g, '&lt;') + '</span></span>' +
+            '<span class="filter-pill-btn">Filter</span></a>';
+        });
+      }
+
+      if (matchingAbilities.length) {
+        html += '<h3>Abilities</h3>';
+        matchingAbilities.forEach(function (abName) {
+          var sIdx = selectableItems.length;
+          selectableItems.push({ kind: 'ability', value: abName });
+          html += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); executeSelectable(' + sIdx + ')">' +
+            '<span class="filter-row-left"><span>' + abName.replace(/</g, '&lt;') + '</span></span>' +
+            '<span class="filter-pill-btn">Filter</span></a>';
+        });
+      }
+
+      if (!selectableItems.length) {
+        listEl.innerHTML = '<div class="utilichart-empty">No matching Pokémon or filters</div>';
+        return;
+      }
+
+      if (selection >= selectableItems.length) selection = 0;
+      if (selection < 0) selection = 0;
+
+      listEl.innerHTML = html;
+      highlightSelection();
+    }
+
+    function highlightSelection() {
+      var els = listEl.querySelectorAll('.result-item[data-sidx]');
+      els.forEach(function (el) {
+        el.classList.toggle('active', Number(el.getAttribute('data-sidx')) === selection);
+      });
+      var activeEl = listEl.querySelector('.result-item[data-sidx="' + selection + '"]');
+      if (activeEl && activeEl.scrollIntoView) {
+        activeEl.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    function executeSelectable(sIdx) {
+      var item = selectableItems[sIdx];
+      if (!item) return;
+      if (item.kind === 'pokemon') {
+        inputEl.value = item.value;
+        chipSelectedForBackspace = false;
+        dropdownEl.classList.remove('open');
+      } else {
+        addFilter(item.kind, item.value);
+      }
+    }
+
+    function openPicker() {
+      dropdownEl.classList.add('open');
+      renderDropdown();
+    }
+
+    sortrowEl.querySelectorAll('[data-sort]').forEach(function (btn) {
+      btn.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        var col = btn.getAttribute('data-sort');
+        if (!col) {
+          sortCol = null;
+          reverseSort = false;
+        } else if (sortCol === col) {
+          if (!reverseSort) {
+            reverseSort = true;
+          } else {
+            sortCol = null;
+            reverseSort = false;
+          }
+        } else {
+          sortCol = col;
+          reverseSort = false;
+        }
+        selection = 0;
+        renderDropdown();
+      });
+    });
+
+    inputEl.addEventListener('focus', openPicker);
+    inputEl.addEventListener('click', openPicker);
+    inputEl.addEventListener('input', function () {
+      chipSelectedForBackspace = false;
+      renderFilterChips();
+      selection = 0;
+      openPicker();
+    });
+
+    inputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Backspace' && inputEl.value === '' && activeFilters.length > 0) {
+        e.preventDefault();
+        if (chipSelectedForBackspace) {
+          removeFilterAt(activeFilters.length - 1);
+        } else {
+          chipSelectedForBackspace = true;
+          renderFilterChips();
+        }
+        return;
+      }
+
+      if (chipSelectedForBackspace && e.key !== 'Backspace') {
+        chipSelectedForBackspace = false;
+        renderFilterChips();
+      }
+
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (!dropdownEl.classList.contains('open')) {
+          openPicker();
+          return;
+        }
+        if (!selectableItems.length) return;
+        var step = e.key === 'ArrowDown' ? 1 : -1;
+        selection = (selection + step + selectableItems.length) % selectableItems.length;
+        highlightSelection();
+      } else if (e.key === 'Enter') {
+        if (dropdownEl.classList.contains('open') && selectableItems[selection]) {
+          e.preventDefault();
+          executeSelectable(selection);
+        }
+      } else if (e.key === 'Escape') {
+        dropdownEl.classList.remove('open');
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest('#tb-picker-host')) {
+        dropdownEl.classList.remove('open');
+      }
+    });
+
+    (function loadMainDexData() {
+      var baseUrl = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data/';
+      var sources = [
+        { file: 'pokedex-main.json', target: function (d) { pokedexMap = d || {}; } },
+        { file: 'formats-data-main.json', target: function (d) { formatsMap = d || {}; } },
+        { file: 'moves-main.json', target: function (d) { movesMap = d || {}; } },
+        { file: 'abilities-main.json', target: function (d) { abilitiesMap = d || {}; } },
+        { file: 'learnsets-main.json', target: function (d) { learnsetsMap = d || {}; } },
+        { file: 'inherited-learnsets-main.json', target: function (d) { inheritedLearnsetsMap = d || {}; } }
+      ];
+
+      Promise.all(sources.map(function (s) {
+        return fetch(baseUrl + s.file)
+          .then(function (r) { return r.ok ? r.json() : {}; })
+          .then(function (data) { s.target(data); })
+          .catch(function () {});
+      })).then(function () {
+        if (dropdownEl.classList.contains('open')) {
+          renderDropdown();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
