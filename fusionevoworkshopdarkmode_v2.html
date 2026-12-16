@@ -1342,6 +1342,14 @@ window.activeFuseAbilityCount = 1;
 
 var TB_TIER_ORDER = ['AG', 'Uber', 'OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'LC', 'NFE', 'Illegal', 'Untiered'];
 var TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+var TB_PAGE_SIZE = 80;
+
+var TB_CACHE = {
+  built: false,
+  mons: [],
+  moves: [],
+  abilities: []
+};
 
 var TB_SEARCH_STATE = {
   fuse1: {
@@ -1356,7 +1364,9 @@ var TB_SEARCH_STATE = {
     sortCol: null,
     reverseSort: false,
     selectableItems: [],
-    selection: 0
+    selection: 0,
+    visibleLimit: TB_PAGE_SIZE,
+    debounceTimer: null
   },
   fuse2: {
     inputId: 'fuse2',
@@ -1370,7 +1380,9 @@ var TB_SEARCH_STATE = {
     sortCol: null,
     reverseSort: false,
     selectableItems: [],
-    selection: 0
+    selection: 0,
+    visibleLimit: TB_PAGE_SIZE,
+    debounceTimer: null
   }
 };
 
@@ -1386,17 +1398,36 @@ function toColouredBoxSpriteSlug(monOrName) {
     .replace(/^-|-$/g, '');
 }
 
+window.handleBoxSpriteError = function (img) {
+  if (!img) return;
+  var step = Number(img.getAttribute('data-fb-step') || '0');
+  var baseUrl = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/';
+  var compactSlug = img.getAttribute('data-compact') || '';
+  var baseSlug = img.getAttribute('data-base') || '';
+
+  if (step === 0 && compactSlug && img.src.indexOf('/' + compactSlug + '.png') === -1) {
+    img.setAttribute('data-fb-step', '1');
+    img.src = baseUrl + compactSlug + '.png';
+    return;
+  }
+  if (step <= 1 && baseSlug && img.src.indexOf('/' + baseSlug + '.png') === -1) {
+    img.setAttribute('data-fb-step', '2');
+    img.src = baseUrl + baseSlug + '.png';
+    return;
+  }
+  img.onerror = null;
+  img.style.visibility = 'hidden';
+};
+
 function getPokemonIconHtml(monOrName, extraStyle) {
   var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
   var slug = toColouredBoxSpriteSlug(rec || monOrName);
   if (!slug) return '';
+  var compactSlug = toMonId((rec && rec.name) ? rec.name : monOrName);
   var baseSlug = rec && rec.baseSpecies ? toColouredBoxSpriteSlug(rec.baseSpecies) : slug;
   var baseUrl = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/';
-  var fallbackAttr = baseSlug !== slug
-    ? ' onerror="this.onerror=null;this.src=\'' + baseUrl + baseSlug + '.png\';"'
-    : '';
   var style = extraStyle || '';
-  return '<img class="picon" src="' + baseUrl + slug + '.png" alt="' + slug + '" style="' + style + '"' + fallbackAttr + '>';
+  return '<img class="picon" loading="lazy" decoding="async" src="' + baseUrl + slug + '.png" alt="' + slug + '" data-compact="' + compactSlug + '" data-base="' + baseSlug + '" style="' + style + '" onerror="handleBoxSpriteError(this)">';
 }
 
 function formatDisplayNameHtml(name) {
@@ -1420,13 +1451,17 @@ function getMonNatDexTier(id, rec) {
   return 'Untiered';
 }
 
-function tbGetAllMonEntries() {
+function buildSearchCache() {
   var dex = window.pokedexdata || {};
   var keys = Object.keys(dex);
-  var out = [];
-  keys.forEach(function (id) {
+  if (!keys.length) return;
+
+  var inhMap = window.inheritedlearnsetsdata || {};
+  var lsMap = window.learnsetsdata || {};
+
+  TB_CACHE.mons = keys.reduce(function (acc, id) {
     var rec = dex[id];
-    if (!rec || !rec.name || !rec.baseStats) return;
+    if (!rec || !rec.name || !rec.baseStats) return acc;
     var bs = rec.baseStats;
     var hp = Number(bs.hp) || 0;
     var atk = Number(bs.atk) || 0;
@@ -1439,18 +1474,48 @@ function tbGetAllMonEntries() {
     var regList = [ab[0], ab[1]].filter(Boolean);
     var hidList = ab.H ? [ab.H] : [];
     var allAbs = Object.values(ab).filter(Boolean);
+    var tier = getMonNatDexTier(id, rec);
 
-    out.push({
+    var moveSet = Object.create(null);
+    var visited = Object.create(null);
+    var queue = [id, toMonId(rec.baseSpecies || ''), toMonId(rec.changesFrom || ''), toMonId(rec.prevo || '')].filter(Boolean);
+
+    while (queue.length) {
+      var curId = queue.shift();
+      if (!curId || visited[curId]) continue;
+      visited[curId] = true;
+
+      var inh = inhMap[curId];
+      if (Array.isArray(inh)) {
+        for (var i = 0; i < inh.length; i++) moveSet[inh[i]] = true;
+      }
+      var ls = lsMap[curId];
+      var table = (ls && ls.learnset) ? ls.learnset : ls;
+      if (table && typeof table === 'object') {
+        var mKeys = Object.keys(table);
+        for (var j = 0; j < mKeys.length; j++) moveSet[mKeys[j]] = true;
+      }
+      var parentRec = dex[curId];
+      if (parentRec) {
+        if (parentRec.baseSpecies) queue.push(toMonId(parentRec.baseSpecies));
+        if (parentRec.changesFrom) queue.push(toMonId(parentRec.changesFrom));
+        if (parentRec.prevo) queue.push(toMonId(parentRec.prevo));
+      }
+    }
+
+    acc.push({
       id: id,
       name: rec.name,
+      lowerName: rec.name.toLowerCase(),
+      compactName: toMonId(rec.name),
       baseSpecies: rec.baseSpecies || rec.name,
-      changesFrom: rec.changesFrom || '',
-      prevo: rec.prevo || '',
       types: Array.isArray(rec.types) ? rec.types : [],
+      lowerTypes: (Array.isArray(rec.types) ? rec.types : []).map(function (t) { return String(t).toLowerCase(); }),
       regList: regList,
       hidList: hidList,
-      allAbilitiesList: allAbs,
+      abilityIds: allAbs.map(toMonId),
       allAbilitiesText: allAbs.join(' '),
+      moveSet: moveSet,
       hp: hp,
       atk: atk,
       def: def,
@@ -1458,68 +1523,48 @@ function tbGetAllMonEntries() {
       spd: spd,
       spe: spe,
       bst: bst,
-      tier: getMonNatDexTier(id, rec)
+      tier: tier,
+      lowerTier: String(tier).toLowerCase(),
+      tierRank: tbTierRank(tier)
     });
+    return acc;
+  }, []);
+
+  var mvMap = window.movesdata || {};
+  TB_CACHE.moves = Object.keys(mvMap).map(function (id) {
+    var mv = mvMap[id];
+    var name = (mv && mv.name) ? mv.name : id;
+    return { id: id, name: name, lowerName: name.toLowerCase() };
   });
-  return out;
+
+  var abMap = window.abilitiesdata || {};
+  TB_CACHE.abilities = Object.keys(abMap).map(function (id) {
+    var ab = abMap[id];
+    var name = (ab && ab.name) ? ab.name : id;
+    return { id: id, name: name, lowerName: name.toLowerCase() };
+  });
+
+  TB_CACHE.built = true;
 }
 
-function tbMonLearnsMove(mon, moveQueryOrId) {
-  var targetMoveId = toMonId(moveQueryOrId);
-  if (!targetMoveId) return false;
-  var dex = window.pokedexdata || {};
-  var inhMap = window.inheritedlearnsetsdata || {};
-  var lsMap = window.learnsetsdata || {};
-  var visited = {};
-  var queue = [mon.id, toMonId(mon.baseSpecies), toMonId(mon.changesFrom), toMonId(mon.prevo)].filter(Boolean);
-
-  while (queue.length) {
-    var curId = queue.shift();
-    if (!curId || visited[curId]) continue;
-    visited[curId] = true;
-
-    var inh = inhMap[curId];
-    if (Array.isArray(inh) && inh.indexOf(targetMoveId) !== -1) return true;
-
-    var ls = lsMap[curId];
-    var table = (ls && ls.learnset) ? ls.learnset : ls;
-    if (table && typeof table === 'object' && Object.prototype.hasOwnProperty.call(table, targetMoveId)) {
-      return true;
-    }
-
-    var dexRec = dex[curId];
-    if (dexRec) {
-      if (dexRec.baseSpecies) queue.push(toMonId(dexRec.baseSpecies));
-      if (dexRec.changesFrom) queue.push(toMonId(dexRec.changesFrom));
-      if (dexRec.prevo) queue.push(toMonId(dexRec.prevo));
-    }
+function tbGetAllMonEntries() {
+  if (!TB_CACHE.built && window.pokedexdata && Object.keys(window.pokedexdata).length) {
+    buildSearchCache();
   }
-  return false;
-}
-
-function tbMonHasAbility(mon, abilityNameOrId) {
-  var qId = toMonId(abilityNameOrId);
-  var qLow = String(abilityNameOrId || '').trim().toLowerCase();
-  return (mon.allAbilitiesList || []).some(function (abName) {
-    return toMonId(abName) === qId || String(abName).toLowerCase() === qLow;
-  });
+  return TB_CACHE.mons;
 }
 
 function tbMatchesAllFilters(st, mon) {
   for (var i = 0; i < st.filters.length; i++) {
     var f = st.filters[i];
     if (f.kind === 'type') {
-      var wantType = String(f.value).toLowerCase();
-      var hasType = (mon.types || []).some(function (t) {
-        return String(t).toLowerCase() === wantType;
-      });
-      if (!hasType) return false;
+      if (mon.lowerTypes.indexOf(f.lowerValue) === -1) return false;
     } else if (f.kind === 'ability') {
-      if (!tbMonHasAbility(mon, f.value)) return false;
+      if (mon.abilityIds.indexOf(f.compactValue) === -1) return false;
     } else if (f.kind === 'move') {
-      if (!tbMonLearnsMove(mon, f.value)) return false;
+      if (!mon.moveSet[f.compactValue]) return false;
     } else if (f.kind === 'tier') {
-      if (String(mon.tier).toLowerCase() !== String(f.value).toLowerCase()) return false;
+      if (mon.lowerTier !== f.lowerValue) return false;
     }
   }
   return true;
@@ -1546,15 +1591,22 @@ function tbAddFilter(slotId, kind, value) {
   var st = TB_SEARCH_STATE[slotId];
   var inp = document.getElementById(st.inputId);
   if (!value) return;
+  var compactValue = toMonId(value);
   var exists = st.filters.some(function (f) {
-    return f.kind === kind && toMonId(f.value) === toMonId(value);
+    return f.kind === kind && f.compactValue === compactValue;
   });
   if (!exists) {
-    st.filters.push({ kind: kind, value: value });
+    st.filters.push({
+      kind: kind,
+      value: value,
+      lowerValue: String(value).trim().toLowerCase(),
+      compactValue: compactValue
+    });
   }
   if (inp) inp.value = '';
   st.chipSelectedForBackspace = false;
   st.selection = 0;
+  st.visibleLimit = TB_PAGE_SIZE;
   tbRenderChips(slotId);
   tbRenderDropdown(slotId);
 }
@@ -1566,6 +1618,7 @@ function tbRemoveFilter(slotId, idx) {
   }
   st.chipSelectedForBackspace = false;
   st.selection = 0;
+  st.visibleLimit = TB_PAGE_SIZE;
   tbRenderChips(slotId);
   tbRenderDropdown(slotId);
 }
@@ -1575,26 +1628,22 @@ function tbTierRank(t) {
   return idx === -1 ? TB_TIER_ORDER.length : idx;
 }
 
-function tbPrefixRank(name, q) {
+function tbPrefixRank(mon, q, qCompact) {
   if (!q) return 0;
-  var low = name.toLowerCase();
-  if (low.indexOf(q) === 0) return 0;
-  var compactName = toMonId(name);
-  var compactQ = toMonId(q);
-  if (compactQ && compactName.indexOf(compactQ) === 0) return 1;
+  if (mon.lowerName.indexOf(q) === 0) return 0;
+  if (qCompact && mon.compactName.indexOf(qCompact) === 0) return 1;
   return 2;
 }
 
-function tbSortMonList(st, list, q) {
+function tbSortMonList(st, list, q, qCompact) {
   if (!st.sortCol) {
     list.sort(function (a, b) {
       if (q) {
-        var pa = tbPrefixRank(a.name, q);
-        var pb = tbPrefixRank(b.name, q);
+        var pa = tbPrefixRank(a, q, qCompact);
+        var pb = tbPrefixRank(b, q, qCompact);
         if (pa !== pb) return pa - pb;
       }
-      var tr = tbTierRank(a.tier) - tbTierRank(b.tier);
-      if (tr !== 0) return tr;
+      if (a.tierRank !== b.tierRank) return a.tierRank - b.tierRank;
       return a.name.localeCompare(b.name);
     });
     return list;
@@ -1620,60 +1669,54 @@ function tbSortMonList(st, list, q) {
   return list;
 }
 
-function tbFindMatchingTypes(q) {
+function tbFindMatchingTypes(q, qCompact) {
   if (!q) return [];
-  var qId = toMonId(q);
   return TB_ALL_TYPES.filter(function (t) {
-    return t.toLowerCase().indexOf(q) !== -1 || (qId && toMonId(t).indexOf(qId) !== -1);
+    return t.toLowerCase().indexOf(q) !== -1 || (qCompact && toMonId(t).indexOf(qCompact) !== -1);
   });
 }
 
-function tbFindMatchingTiers(q) {
+function tbFindMatchingTiers(q, qCompact) {
   if (!q) return [];
-  var qId = toMonId(q);
   return TB_TIER_ORDER.filter(function (t) {
-    return t !== 'Untiered' && (t.toLowerCase() === q || (q.length >= 2 && t.toLowerCase().indexOf(q) === 0) || toMonId(t) === qId);
+    return t !== 'Untiered' && (t.toLowerCase() === q || (q.length >= 2 && t.toLowerCase().indexOf(q) === 0) || toMonId(t) === qCompact);
   });
 }
 
-function tbFindMatchingMoves(q) {
+function tbFindMatchingMoves(q, qCompact) {
   if (!q || q.length < 2) return [];
-  var qId = toMonId(q);
-  var mvMap = window.movesdata || {};
+  if (!TB_CACHE.built) buildSearchCache();
   var matches = [];
-  Object.keys(mvMap).forEach(function (id) {
-    var mv = mvMap[id];
-    var name = (mv && mv.name) ? mv.name : id;
-    if (name.toLowerCase().indexOf(q) !== -1 || (qId && id.indexOf(qId) !== -1)) {
-      matches.push(name);
+  for (var i = 0; i < TB_CACHE.moves.length; i++) {
+    var mv = TB_CACHE.moves[i];
+    if (mv.lowerName.indexOf(q) !== -1 || (qCompact && mv.id.indexOf(qCompact) !== -1)) {
+      matches.push(mv);
     }
-  });
+  }
   matches.sort(function (a, b) {
-    var ap = a.toLowerCase().indexOf(q) === 0 ? 0 : 1;
-    var bp = b.toLowerCase().indexOf(q) === 0 ? 0 : 1;
-    return ap !== bp ? ap - bp : a.localeCompare(b);
+    var ap = a.lowerName.indexOf(q) === 0 ? 0 : 1;
+    var bp = b.lowerName.indexOf(q) === 0 ? 0 : 1;
+    return ap !== bp ? ap - bp : a.name.localeCompare(b.name);
   });
-  return matches.slice(0, 10);
+  return matches.slice(0, 10).map(function (m) { return m.name; });
 }
 
-function tbFindMatchingAbilities(q) {
+function tbFindMatchingAbilities(q, qCompact) {
   if (!q || q.length < 2) return [];
-  var qId = toMonId(q);
-  var abMap = window.abilitiesdata || {};
+  if (!TB_CACHE.built) buildSearchCache();
   var matches = [];
-  Object.keys(abMap).forEach(function (id) {
-    var ab = abMap[id];
-    var name = (ab && ab.name) ? ab.name : id;
-    if (name.toLowerCase().indexOf(q) !== -1 || (qId && id.indexOf(qId) !== -1)) {
-      matches.push(name);
+  for (var i = 0; i < TB_CACHE.abilities.length; i++) {
+    var ab = TB_CACHE.abilities[i];
+    if (ab.lowerName.indexOf(q) !== -1 || (qCompact && ab.id.indexOf(qCompact) !== -1)) {
+      matches.push(ab);
     }
-  });
+  }
   matches.sort(function (a, b) {
-    var ap = a.toLowerCase().indexOf(q) === 0 ? 0 : 1;
-    var bp = b.toLowerCase().indexOf(q) === 0 ? 0 : 1;
-    return ap !== bp ? ap - bp : a.localeCompare(b);
+    var ap = a.lowerName.indexOf(q) === 0 ? 0 : 1;
+    var bp = b.lowerName.indexOf(q) === 0 ? 0 : 1;
+    return ap !== bp ? ap - bp : a.name.localeCompare(b.name);
   });
-  return matches.slice(0, 10);
+  return matches.slice(0, 10).map(function (a) { return a.name; });
 }
 
 function tbBuildSortRowHtml(slotId, st) {
@@ -1717,6 +1760,14 @@ function tbToggleSort(slotId, colKey) {
     st.reverseSort = false;
   }
   st.selection = 0;
+  st.visibleLimit = TB_PAGE_SIZE;
+  tbRenderDropdown(slotId);
+}
+
+function tbShowMore(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (!st) return;
+  st.visibleLimit += TB_PAGE_SIZE;
   tbRenderDropdown(slotId);
 }
 
@@ -1735,20 +1786,17 @@ function tbRenderDropdown(slotId) {
     return;
   }
 
-  var filteredMons = allEntries.filter(function (m) {
-    return tbMatchesAllFilters(st, m);
-  });
-
-  var matchingMons = filteredMons.filter(function (m) {
+  var matchingMons = allEntries.filter(function (m) {
+    if (!tbMatchesAllFilters(st, m)) return false;
     if (!q) return true;
-    return m.name.toLowerCase().indexOf(q) !== -1 || (qCompact && toMonId(m.name).indexOf(qCompact) !== -1);
+    return m.lowerName.indexOf(q) !== -1 || (qCompact && m.compactName.indexOf(qCompact) !== -1);
   });
-  matchingMons = tbSortMonList(st, matchingMons, q);
+  matchingMons = tbSortMonList(st, matchingMons, q, qCompact);
 
-  var matchingTypes = q ? tbFindMatchingTypes(q) : [];
-  var matchingTiers = q ? tbFindMatchingTiers(q) : [];
-  var matchingMoves = q ? tbFindMatchingMoves(q) : [];
-  var matchingAbilities = q ? tbFindMatchingAbilities(q) : [];
+  var matchingTypes = q ? tbFindMatchingTypes(q, qCompact) : [];
+  var matchingTiers = q ? tbFindMatchingTiers(q, qCompact) : [];
+  var matchingMoves = q ? tbFindMatchingMoves(q, qCompact) : [];
+  var matchingAbilities = q ? tbFindMatchingAbilities(q, qCompact) : [];
 
   st.selectableItems = [];
   var listHtml = '';
@@ -1781,10 +1829,11 @@ function tbRenderDropdown(slotId) {
     var currentTier = null;
     var hasPrefixSplit = Boolean(q && !st.sortCol);
     var seenNonPrefixHeader = false;
+    var shownMons = matchingMons.slice(0, st.visibleLimit);
 
-    matchingMons.forEach(function (m) {
+    shownMons.forEach(function (m) {
       if (hasPrefixSplit) {
-        var isPrefix = tbPrefixRank(m.name, q) < 2;
+        var isPrefix = tbPrefixRank(m, q, qCompact) < 2;
         if (!isPrefix && !seenNonPrefixHeader) {
           seenNonPrefixHeader = true;
           listHtml += '<h3>Other Pokémon</h3>';
@@ -1824,6 +1873,13 @@ function tbRenderDropdown(slotId) {
         '</a>'
       );
     });
+
+    if (matchingMons.length > shownMons.length) {
+      var remaining = matchingMons.length - shownMons.length;
+      listHtml += '<a class="result-item filter-row-item" onmousedown="event.preventDefault(); tbShowMore(\'' + slotId + '\')">' +
+        '<span class="filter-row-left"><span>Show more (' + remaining + ' remaining)</span></span>' +
+        '<span class="filter-pill-btn">More</span></a>';
+    }
   }
 
   if (matchingMoves.length) {
