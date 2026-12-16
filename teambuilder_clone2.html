@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standalone Showdown Teambuilder Picker</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 12px;
+    background-color: #232a30;
+    background-image: radial-gradient(circle at top, #2c353d 0%, #1b2025 100%);
+    color: #d1d6c9;
+    font-family: Verdana, Helvetica, Arial, sans-serif;
+    font-size: 13px;
+  }
+  .tb-shell-card {
+    max-width: 920px;
+    margin: 0 auto;
+    background: rgba(20, 25, 30, 0.86);
+    border: 1px solid #3c4852;
+    border-radius: 4px;
+    padding: 12px;
+  }
+  .tb-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .tb-title {
+    margin: 0;
+    font-size: 16px;
+    color: #e6eef4;
+  }
+  .tb-status {
+    font-size: 11px;
+    color: #8cc4ab;
+  }
+  .tb-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tb-slot-card {
+    background: rgba(16, 20, 24, 0.72);
+    border: 1px solid #343f48;
+    border-radius: 4px;
+    padding: 8px;
+  }
+  .tb-slot-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    gap: 6px;
+  }
+  .tb-slot-label {
+    font-weight: bold;
+    font-size: 12px;
+    color: #b8cde0;
+  }
+  .tb-picked-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #eef4f8;
+    min-height: 24px;
+  }
+  .tb-clear-btn {
+    background: #262e35;
+    color: #d6e0e8;
+    border: 1px solid #485662;
+    border-radius: 3px;
+    padding: 2px 7px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .tb-clear-btn:hover {
+    background: #333f49;
+  }
+  .mon-search-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .tb-input-shell {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    background-color: #15191d;
+    border: 1px solid #44505a;
+    border-radius: 3px;
+    padding: 3px 6px;
+    min-height: 30px;
+  }
+  .tb-input-shell input[type="text"] {
+    flex: 1 1 120px;
+    min-width: 90px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #e4eaf0;
+    font-family: Verdana, Helvetica, Arial, sans-serif;
+    font-size: 12px;
+    padding: 2px 0;
+  }
+  .tb-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #2b3b4b;
+    color: #d8eeff;
+    border: 1px solid #4a6580;
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 11px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tb-filter-chip.selected-chip {
+    background: #6b2929;
+    border-color: #b84a4a;
+    color: #ffe6e6;
+  }
+  .utilichart-dropdown {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: calc(100% + 2px);
+    width: 42vw;
+    min-width: 540px;
+    max-width: 725px;
+    z-index: 9999;
+    background-color: #181d22;
+    border: 1px solid #4a5762;
+    border-radius: 3px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+  .utilichart-dropdown.open {
+    display: block;
+  }
+  .sortrow {
+    display: flex;
+    align-items: center;
+    background-color: rgba(18, 22, 26, 0.85);
+    border-bottom: 1px solid rgba(130, 148, 160, 0.16);
+    padding: 4px 23px 4px 6px;
+    gap: 2px;
+    user-select: none;
+  }
+  .sortcol {
+    background: transparent;
+    border: none;
+    color: #b4c0c8;
+    font-family: Verdana, Helvetica, Arial, sans-serif;
+    font-size: 11px;
+    font-weight: normal;
+    padding: 2px 3px;
+    cursor: pointer;
+    border-radius: 2px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .sortcol:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+  .sortcol.cur {
+    color: #7cc4fa;
+    font-weight: bold;
+  }
+  .utilichart-list {
+    max-height: 340px;
+    overflow-y: auto;
+  }
+  .utilichart-list h3 {
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: #9cb3c9;
+    background-color: #12161a;
+    border-bottom: 1px solid rgba(130, 148, 160, 0.14);
+  }
+  .utilichart-empty {
+    padding: 14px;
+    text-align: center;
+    color: #9aa7b2;
+    font-size: 12px;
+  }
+  .result-item {
+    display: flex;
+    align-items: center;
+    padding: 4px 6px;
+    border-bottom: 1px solid rgba(210, 218, 224, 0.06);
+    cursor: pointer;
+    gap: 2px;
+    min-height: 40px;
+    color: #d2dae0;
+    background-color: rgba(27, 32, 37, 0.45);
+    text-decoration: none;
+  }
+  .result-item:hover,
+  .result-item.active {
+    background-color: rgba(92, 138, 184, 0.25);
+  }
+  .filter-row-item {
+    justify-content: space-between;
+    min-height: 28px;
+    padding: 4px 10px;
+  }
+  .filter-row-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filter-pill-btn {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    background: #2b3c4d;
+    color: #cce7ff;
+    border: 1px solid #4c6985;
+  }
+  .col {
+    display: inline-block;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+  .numsortcol, .numcol { width: 42px; font-size: 10px; color: #9aa7b2; }
+  .icon-spacer, .iconcol { width: 40px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+  .iconcol .picon { max-width: 40px; max-height: 30px; }
+  .pnamesortcol, .pokemonnamecol { flex: 1.4; min-width: 110px; font-size: 12px; color: #e8eef2; }
+  .pokemonnamecol small { color: #9aa7b2; font-size: 10px; }
+  .typesortcol, .typecol { flex: 0.9; min-width: 70px; display: inline-flex; align-items: center; gap: 2px; }
+  .abilitysortcol { flex: 1.2; min-width: 95px; }
+  .twoabilitycol, .abilitycol { flex: 0.95; min-width: 75px; font-size: 10px; line-height: 1.25; color: #c5d0d8; }
+  .statsortcol, .statcol, .bstcol { width: 34px; text-align: right; font-size: 11px; color: #c5d0d8; }
+  .bstcol { font-weight: bold; color: #eef4f8; }
+  .statcol em, .bstcol em { display: none; }
+  .tb-details {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #b7c4ce;
+    line-height: 1.4;
+  }
+  @media (max-width: 768px) {
+    body {
+      padding: 6px;
+    }
+    .tb-slots-grid {
+      grid-template-columns: 1fr;
+    }
+    .mon-search-wrap, .tb-input-shell {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+    }
+    .utilichart-dropdown {
+      position: fixed;
+      left: 4px;
+      right: 4px;
+      top: auto;
+      width: auto;
+      min-width: 0;
+      max-width: calc(100vw - 8px);
+      overflow-x: hidden;
+      font-size: 11px;
+    }
+    .sortrow, .result-item {
+      min-width: 0;
+      width: 100%;
+      padding: 3px;
+      gap: 1px;
+    }
+    .numsortcol, .numcol { width: 22px; font-size: 9px; }
+    .icon-spacer, .iconcol { width: 24px; height: 24px; }
+    .iconcol .picon { max-width: 24px; max-height: 24px; }
+    .pnamesortcol, .pokemonnamecol { flex: 1.35; min-width: 60px; font-size: 10px; }
+    .pokemonnamecol small { font-size: 8px; }
+    .typesortcol, .typecol { flex: 0.72; min-width: 42px; gap: 1px; }
+    .typecol img.pixelated { width: 20px; height: 9px; }
+    .abilitysortcol { flex: 1.1; min-width: 52px; font-size: 9px; }
+    .twoabilitycol, .abilitycol {
+      flex: 0.55;
+      min-width: 26px;
+      font-size: 9px;
+      line-height: 1.15;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .statsortcol, .statcol, .bstcol { width: 21px; font-size: 9px; line-height: 1.05; }
+    .statcol em, .bstcol em { display: block; font-style: normal; font-size: 7.5px; color: #9aa7b2; }
+  }
+</style>
+</head>
+<body>
+<div class="tb-shell-card">
+  <div class="tb-header-row">
+    <h1 class="tb-title">Teambuilder Picker</h1>
+    <div id="tb-load-status" class="tb-status">First-time load will take a little bit of time while Pokémon, move, and ability data loads...</div>
+  </div>
+
+  <div class="tb-slots-grid">
+    <div class="tb-slot-card">
+      <div class="tb-slot-top">
+        <span class="tb-slot-label">Slot 1</span>
+        <span id="slot1-preview" class="tb-picked-preview">None selected</span>
+        <button type="button" class="tb-clear-btn" onClick="tbClearSlot('slot1')">Clear</button>
+      </div>
+      <div id="slot1-wrap" class="mon-search-wrap">
+        <div class="tb-input-shell">
+          <div id="slot1-chips" style="display:contents;"></div>
+          <input type="text" id="slot1" autocomplete="off" placeholder="Search Pokémon, type, tier, move, ability...">
+        </div>
+        <div id="slot1-menu" class="utilichart-dropdown"></div>
+      </div>
+      <div id="slot1-details" class="tb-details"></div>
+    </div>
+
+    <div class="tb-slot-card">
+      <div class="tb-slot-top">
+        <span class="tb-slot-label">Slot 2</span>
+        <span id="slot2-preview" class="tb-picked-preview">None selected</span>
+        <button type="button" class="tb-clear-btn" onClick="tbClearSlot('slot2')">Clear</button>
+      </div>
+      <div id="slot2-wrap" class="mon-search-wrap">
+        <div class="tb-input-shell">
+          <div id="slot2-chips" style="display:contents;"></div>
+          <input type="text" id="slot2" autocomplete="off" placeholder="Search Pokémon, type, tier, move, ability...">
+        </div>
+        <div id="slot2-menu" class="utilichart-dropdown"></div>
+      </div>
+      <div id="slot2-details" class="tb-details"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.pokedexdata = {};
+window.abilitiesdata = {};
+window.abilitiestextdata = {};
+window.movesdata = {};
+window.itemsdata = {};
+window.formatsdata = {};
+window.learnsetsdata = {};
+window.inheritedlearnsetsdata = {};
+window.tbDataLoaded = false;
+
+var TB_IDB_NAME = 'standalone_tb_cache_v1';
+var TB_IDB_STORE = 'datasets';
+var TB_IDB_KEY = 'vanilla_dex_v1';
+
+var TB_TIER_ORDER = ['AG', 'Uber', 'OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'LC', 'NFE', 'Illegal', 'Untiered'];
+var TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+var TB_PAGE_SIZE = 80;
+
+var TB_CACHE = {
+  built: false,
+  mons: [],
+  moves: [],
+  abilities: []
+};
+
+var TB_SEARCH_STATE = {
+  slot1: {
+    slotId: 'slot1',
+    inputId: 'slot1',
+    otherMenuId: 'slot2-menu',
+    wrapId: 'slot1-wrap',
+    chipsId: 'slot1-chips',
+    menuId: 'slot1-menu',
+    previewId: 'slot1-preview',
+    detailsId: 'slot1-details',
+    filters: [],
+    chipSelectedForBackspace: false,
+    sortCol: null,
+    reverseSort: false,
+    selectableItems: [],
+    selection: 0,
+    visibleLimit: TB_PAGE_SIZE,
+    debounceTimer: null
+  },
+  slot2: {
+    slotId: 'slot2',
+    inputId: 'slot2',
+    otherMenuId: 'slot1-menu',
+    wrapId: 'slot2-wrap',
+    chipsId: 'slot2-chips',
+    menuId: 'slot2-menu',
+    previewId: 'slot2-preview',
+    detailsId: 'slot2-details',
+    filters: [],
+    chipSelectedForBackspace: false,
+    sortCol: null,
+    reverseSort: false,
+    selectableItems: [],
+    selection: 0,
+    visibleLimit: TB_PAGE_SIZE,
+    debounceTimer: null
+  }
+};
+
+function toMonId(str) {
+  return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function resolveMonRecord(queryName) {
+  if (!queryName || !window.pokedexdata) return null;
+  var trimmed = String(queryName).trim();
+  if (!trimmed) return null;
+  var lower = trimmed.toLowerCase();
+  var id = toMonId(trimmed);
+  if (window.pokedexdata[id]) return window.pokedexdata[id];
+  return Object.values(window.pokedexdata).find(function (m) {
+    return m && typeof m.name === 'string' && m.name.trim().toLowerCase() === lower;
+  }) || null;
+}
+
+function toColouredBoxSpriteSlug(monOrName) {
+  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
+  var rawName = (rec && rec.name) ? rec.name : String(monOrName || '');
+  return rawName
+    .trim()
+    .toLowerCase()
+    .replace(/['’.]/g, '')
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+window.handleBoxSpriteError = function (img) {
+  if (!img) return;
+  var step = Number(img.getAttribute('data-fb-step') || '0');
+  var baseUrl = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/';
+  var compactSlug = img.getAttribute('data-compact') || '';
+  var baseSlug = img.getAttribute('data-base') || '';
+
+  if (step === 0 && compactSlug && img.src.indexOf('/' + compactSlug + '.png') === -1) {
+    img.setAttribute('data-fb-step', '1');
+    img.src = baseUrl + compactSlug + '.png';
+    return;
+  }
+  if (step <= 1 && baseSlug && img.src.indexOf('/' + baseSlug + '.png') === -1) {
+    img.setAttribute('data-fb-step', '2');
+    img.src = baseUrl + baseSlug + '.png';
+    return;
+  }
+  img.onerror = null;
+  img.style.visibility = 'hidden';
+};
+
+function getPokemonIconHtml(monOrName, extraStyle) {
+  var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
+  var slug = toColouredBoxSpriteSlug(rec || monOrName);
+  if (!slug) return '';
+  var compactSlug = toMonId((rec && rec.name) ? rec.name : monOrName);
+  var baseSlug = rec && rec.baseSpecies ? toColouredBoxSpriteSlug(rec.baseSpecies) : slug;
+  var baseUrl = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/';
+  var style = extraStyle || '';
+  return '<img class="picon" loading="lazy" decoding="async" src="' + baseUrl + slug + '.png" alt="' + slug + '" data-compact="' + compactSlug + '" data-base="' + baseSlug + '" style="' + style + '" onerror="handleBoxSpriteError(this)">';
+}
+
+function formatDisplayNameHtml(name) {
+  var dashIdx = name.indexOf('-');
+  if (dashIdx === -1) return name;
+  return name.slice(0, dashIdx) + '<small>' + name.slice(dashIdx) + '</small>';
+}
+
+function getMonNatDexTier(id, rec) {
+  var fmt = window.formatsdata && window.formatsdata[id];
+  if (fmt) {
+    if (fmt.natDexTier) return fmt.natDexTier;
+    if (fmt.tier) return fmt.tier;
+  }
+  if (rec) {
+    if (rec.natDexTier) return rec.natDexTier;
+    if (rec.tier) return rec.tier;
+  }
+  return 'Untiered';
+}
+
+function tbTierRank(t) {
+  var idx = TB_TIER_ORDER.indexOf(t);
+  return idx === -1 ? TB_TIER_ORDER.length : idx;
+}
+
+function buildSearchCache() {
+  var dex = window.pokedexdata || {};
+  var keys = Object.keys(dex);
+  if (!keys.length) return;
+
+  var inhMap = window.inheritedlearnsetsdata || {};
+  var lsMap = window.learnsetsdata || {};
+
+  TB_CACHE.mons = keys.reduce(function (acc, id) {
+    var rec = dex[id];
+    if (!rec || !rec.name || !rec.baseStats) return acc;
+    var bs = rec.baseStats;
+    var hp = Number(bs.hp) || 0;
+    var atk = Number(bs.atk) || 0;
+    var def = Number(bs.def) || 0;
+    var spa = Number(bs.spa) || 0;
+    var spd = Number(bs.spd) || 0;
+    var spe = Number(bs.spe) || 0;
+    var bst = hp + atk + def + spa + spd + spe;
+    var ab = rec.abilities || {};
+    var regList = [ab[0], ab[1]].filter(Boolean);
+    var hidList = ab.H ? [ab.H] : [];
+    var allAbs = Object.values(ab).filter(Boolean);
+    var tier = getMonNatDexTier(id, rec);
+
+    var moveSet = Object.create(null);
+    var visited = Object.create(null);
+    var queue = [id, toMonId(rec.baseSpecies || ''), toMonId(rec.changesFrom || ''), toMonId(rec.prevo || '')].filter(Boolean);
+
+    while (queue.length) {
+      var curId = queue.shift();
+      if (!curId || visited[curId]) continue;
+      visited[curId] = true;
+
+      var inh = inhMap[curId];
+      if (Array.isArray(inh)) {
+        for (var i = 0; i < inh.length; i++) moveSet[inh[i]] = true;
+      }
+      var ls = lsMap[curId];
+      var table = (ls && ls.learnset) ? ls.learnset : ls;
+      if (table && typeof table === 'object') {
+        var mKeys = Object.keys(table);
+        for (var j = 0; j < mKeys.length; j++) moveSet[mKeys[j]] = true;
+      }
+      var parentRec = dex[curId];
+      if (parentRec) {
+        if (parentRec.baseSpecies) queue.push(toMonId(parentRec.baseSpecies));
+        if (parentRec.changesFrom) queue.push(toMonId(parentRec.changesFrom));
+        if (parentRec.prevo) queue.push(toMonId(parentRec.prevo));
+      }
+    }
+
+    acc.push({
+      id: id,
+      name: rec.name,
+      lowerName: rec.name.toLowerCase(),
+      compactName: toMonId(rec.name),
+      baseSpecies: rec.baseSpecies || rec.name,
+      types: Array.isArray(rec.types) ? rec.types : [],
+      lowerTypes: (Array.isArray(rec.types) ? rec.types : []).map(function (t) { return String(t).toLowerCase(); }),
+      regList: regList,
+      hidList: hidList,
+      abilityIds: allAbs.map(toMonId),
+      allAbilitiesText: allAbs.join(' '),
+      moveSet: moveSet,
+      hp: hp,
+      atk: atk,
+      def: def,
+      spa: spa,
+      spd: spd,
+      spe: spe,
+      bst: bst,
+      tier: tier,
+      lowerTier: String(tier).toLowerCase(),
+      tierRank: tbTierRank(tier)
+    });
+    return acc;
+  }, []);
+
+  var mvMap = window.movesdata || {};
+  TB_CACHE.moves = Object.keys(mvMap).map(function (id) {
+    var mv = mvMap[id];
+    var name = (mv && mv.name) ? mv.name : id;
+    return { id: id, name: name, lowerName: name.toLowerCase() };
+  });
+
+  var abMap = window.abilitiesdata || {};
+  TB_CACHE.abilities = Object.keys(abMap).map(function (id) {
+    var ab = abMap[id];
+    var name = (ab && ab.name) ? ab.name : id;
+    return { id: id, name: name, lowerName: name.toLowerCase() };
+  });
+
+  TB_CACHE.built = true;
+}
+
+function tbGetAllMonEntries() {
+  if (!TB_CACHE.built && window.pokedexdata && Object.keys(window.pokedexdata).length) {
+    buildSearchCache();
+  }
+  return TB_CACHE.mons;
+}
+
+function tbMatchesAllFilters(st, mon) {
+  for (var i = 0; i < st.filters.length; i++) {
+    var f = st.filters[i];
+    if (f.kind === 'type') {
+      if (mon.lowerTypes.indexOf(f.lowerValue) === -1) return false;
+    } else if (f.kind === 'ability') {
+      if (mon.abilityIds.indexOf(f.compactValue) === -1) return false;
+    } else if (f.kind === 'move') {
+      if (!mon.moveSet[f.compactValue]) return false;
+    } else if (f.kind === 'tier') {
+      if (mon.lowerTier !== f.lowerValue) return false;
+    }
+  }
+  return true;
+}
+
+function tbRenderChips(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var chipsEl = document.getElementById(st.chipsId);
+  if (!chipsEl) return;
+  if (!st.filters.length) {
+    chipsEl.innerHTML = '';
+    st.chipSelectedForBackspace = false;
+    return;
+  }
+  chipsEl.innerHTML = st.filters.map(function (f, idx) {
+    var isLastSel = st.chipSelectedForBackspace && idx === st.filters.length - 1;
+    var cls = 'tb-filter-chip' + (isLastSel ? ' selected-chip' : '');
+    return '<span class="' + cls + '" onmousedown="event.preventDefault(); tbRemoveFilter(\'' + slotId + '\', ' + idx + ')">' +
+      '<span>' + f.value.replace(/</g, '&lt;') + '</span><span>×</span></span>';
+  }).join('');
+}
+
+function tbAddFilter(slotId, kind, value) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  if (!value) return;
+  var compactValue = toMonId(value);
+  var exists = st.filters.some(function (f) {
+    return f.kind === kind && f.compactValue === compactValue;
+  });
+  if (!exists) {
+    st.filters.push({
+      kind: kind,
+      value: value,
+      lowerValue: String(value).trim().toLowerCase(),
+      compactValue: compactValue
+    });
+  }
+  if (inp) inp.value = '';
+  st.chipSelectedForBackspace = false;
+  st.selection = 0;
+  st.visibleLimit = TB_PAGE_SIZE;
+  tbRenderChips(slotId);
+  tbRenderDropdown(slotId);
+}
+
+function tbRemoveFilter(slotId, idx) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (idx >= 0 && idx < st.filters.length) {
+    st.filters.splice(idx, 1);
+  }
+  st.chipSelectedForBackspace = false;
+  st.selection = 0;
+  st.visibleLimit = TB_PAGE_SIZE;
+  tbRenderChips(slotId);
+  tbRenderDropdown(slotId);
+}
+
+function tbPrefixRank(mon, q, qCompact) {
+  if (!q) return 0;
+  if (mon.lowerName.indexOf(q) === 0) return 0;
+  if (qCompact && mon.compactName.indexOf(qCompact) === 0) return 1;
+  return 2;
+}
+
+function tbSortMonList(st, list, q, qCompact) {
+  if (!st.sortCol) {
+    list.sort(function (a, b) {
+      if (q) {
+        var pa = tbPrefixRank(a, q, qCompact);
+        var pb = tbPrefixRank(b, q, qCompact);
+        if (pa !== pb) return pa - pb;
+      }
+      if (a.tierRank !== b.tierRank) return a.tierRank - b.tierRank;
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }
+
+  var dir = st.reverseSort ? -1 : 1;
+  var statCols = ['hp', 'atk', 'def', 'spa', 'spd', 'spe', 'bst'];
+  list.sort(function (a, b) {
+    if (statCols.indexOf(st.sortCol) !== -1) {
+      var d = (b[st.sortCol] - a[st.sortCol]) * dir;
+      return d !== 0 ? d : a.name.localeCompare(b.name);
+    }
+    if (st.sortCol === 'type') {
+      var td = a.types.join('/').localeCompare(b.types.join('/')) * dir;
+      return td !== 0 ? td : a.name.localeCompare(b.name);
+    }
+    if (st.sortCol === 'ability') {
+      var ad = a.allAbilitiesText.localeCompare(b.allAbilitiesText) * dir;
+      return ad !== 0 ? ad : a.name.localeCompare(b.name);
+    }
+    return a.name.localeCompare(b.name) * dir;
+  });
+  return list;
+}
+
+function tbFindMatchingTypes(q, qCompact) {
+  if (!q) return [];
+  return TB_ALL_TYPES.filter(function (t) {
+    return t.toLowerCase().indexOf(q) !== -1 || (qCompact && toMonId(t).indexOf(qCompact) !== -1);
+  });
+}
+
+function tbFindMatchingTiers(q, qCompact) {
+  if (!q) return [];
+  return TB_TIER_ORDER.filter(function (t) {
+    return t !== 'Untiered' && (t.toLowerCase() === q || (q.length >= 2 && t.toLowerCase().indexOf(q) === 0) || toMonId(t) === qCompact);
+  });
+}
+
+function tbFindMatchingMoves(q, qCompact) {
+  if (!q || q.length < 2) return [];
+  if (!TB_CACHE.built) buildSearchCache();
+  var matches = [];
+  for (var i = 0; i < TB_CACHE.moves.length; i++) {
+    var mv = TB_CACHE.moves[i];
+    if (mv.lowerName.indexOf(q) !== -1 || (qCompact && mv.id.indexOf(qCompact) !== -1)) {
+      matches.push(mv);
+    }
+  }
+  matches.sort(function (a, b) {
+    var ap = a.lowerName.indexOf(q) === 0 ? 0 : 1;
+    var bp = b.lowerName.indexOf(q) === 0 ? 0 : 1;
+    return ap !== bp ? ap - bp : a.name.localeCompare(b.name);
+  });
+  return matches.slice(0, 10).map(function (m) { return m.name; });
+}
+
+function tbFindMatchingAbilities(q, qCompact) {
+  if (!q || q.length < 2) return [];
+  if (!TB_CACHE.built) buildSearchCache();
+  var matches = [];
+  for (var i = 0; i < TB_CACHE.abilities.length; i++) {
+    var ab = TB_CACHE.abilities[i];
+    if (ab.lowerName.indexOf(q) !== -1 || (qCompact && ab.id.indexOf(qCompact) !== -1)) {
+      matches.push(ab);
+    }
+  }
+  matches.sort(function (a, b) {
+    var ap = a.lowerName.indexOf(q) === 0 ? 0 : 1;
+    var bp = b.lowerName.indexOf(q) === 0 ? 0 : 1;
+    return ap !== bp ? ap - bp : a.name.localeCompare(b.name);
+  });
+  return matches.slice(0, 10).map(function (a) { return a.name; });
+}
+
+function tbBuildSortRowHtml(slotId, st) {
+  var cols = [
+    { key: '', label: 'Sort: ', cls: 'numsortcol' },
+    { spacer: true },
+    { key: 'name', label: 'Name', cls: 'pnamesortcol' },
+    { key: 'type', label: 'Types', cls: 'typesortcol' },
+    { key: 'ability', label: 'Abilities', cls: 'abilitysortcol' },
+    { key: 'hp', label: 'HP', cls: 'statsortcol' },
+    { key: 'atk', label: 'Atk', cls: 'statsortcol' },
+    { key: 'def', label: 'Def', cls: 'statsortcol' },
+    { key: 'spa', label: 'SpA', cls: 'statsortcol' },
+    { key: 'spd', label: 'SpD', cls: 'statsortcol' },
+    { key: 'spe', label: 'Spe', cls: 'statsortcol' },
+    { key: 'bst', label: 'BST', cls: 'statsortcol' }
+  ];
+
+  return '<div class="sortrow">' + cols.map(function (c) {
+    if (c.spacer) return '<span class="icon-spacer"></span>';
+    var isCur = (!c.key && !st.sortCol) || (c.key && st.sortCol === c.key);
+    var arrow = (c.key && st.sortCol === c.key) ? (st.reverseSort ? ' ▼' : ' ▲') : '';
+    return '<button type="button" class="sortcol ' + c.cls + (isCur ? ' cur' : '') + '" onmousedown="event.preventDefault(); tbToggleSort(\'' + slotId + '\', \'' + c.key + '\')">' + c.label + arrow + '</button>';
+  }).join('') + '</div>';
+}
+
+function tbToggleSort(slotId, colKey) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (!colKey) {
+    st.sortCol = null;
+    st.reverseSort = false;
+  } else if (st.sortCol === colKey) {
+    if (!st.reverseSort) {
+      st.reverseSort = true;
+    } else {
+      st.sortCol = null;
+      st.reverseSort = false;
+    }
+  } else {
+    st.sortCol = colKey;
+    st.reverseSort = false;
+  }
+  st.selection = 0;
+  st.visibleLimit = TB_PAGE_SIZE;
+  tbRenderDropdown(slotId);
+}
+
+function tbShowMore(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (!st) return;
+  var menu = document.getElementById(st.menuId);
+  var oldList = menu ? menu.querySelector('.utilichart-list') : null;
+  var savedScrollTop = oldList ? oldList.scrollTop : 0;
+
+  st.visibleLimit += TB_PAGE_SIZE;
+  tbRenderDropdown(slotId, true);
+
+  var newList = menu ? menu.querySelector('.utilichart-list') : null;
+  if (newList) {
+    newList.scrollTop = savedScrollTop;
+  }
+}
+
+function tbHighlightSelection(slotId, skipScroll) {
+  var st = TB_SEARCH_STATE[slotId];
+  var menu = document.getElementById(st.menuId);
+  if (!menu) return;
+  var prev = menu.querySelector('.result-item.active');
+  if (prev) prev.classList.remove('active');
+  var activeEl = menu.querySelector('.result-item[data-sidx="' + st.selection + '"]');
+  if (activeEl) {
+    activeEl.classList.add('active');
+    if (!skipScroll && activeEl.scrollIntoView) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }
+}
+
+function tbRenderDropdown(slotId, preserveScroll) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  var menu = document.getElementById(st.menuId);
+  if (!inp || !menu) return;
+
+  var q = inp.value.trim().toLowerCase();
+  var qCompact = toMonId(q);
+  var allEntries = tbGetAllMonEntries();
+
+  if (!allEntries.length) {
+    menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list"><div class="utilichart-empty">First-time load will take a little bit of time while Pokémon data loads...</div></div>';
+    return;
+  }
+
+  var matchingMons = allEntries.filter(function (m) {
+    if (!tbMatchesAllFilters(st, m)) return false;
+    if (!q) return true;
+    return m.lowerName.indexOf(q) !== -1 || (qCompact && m.compactName.indexOf(qCompact) !== -1);
+  });
+  matchingMons = tbSortMonList(st, matchingMons, q, qCompact);
+
+  var matchingTypes = q ? tbFindMatchingTypes(q, qCompact) : [];
+  var matchingTiers = q ? tbFindMatchingTiers(q, qCompact) : [];
+  var matchingMoves = q ? tbFindMatchingMoves(q, qCompact) : [];
+  var matchingAbilities = q ? tbFindMatchingAbilities(q, qCompact) : [];
+
+  st.selectableItems = [];
+  var listHtml = '';
+
+  if (matchingTypes.length) {
+    listHtml += '<h3>Types</h3>';
+    matchingTypes.forEach(function (tName) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'type', value: tName });
+      var safeT = tName.replace(/"/g, '&quot;');
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + tName + '</span><img src="https://play.pokemonshowdown.com/sprites/types/' + safeT + '.png" alt="' + safeT + '" height="14" width="32" class="pixelated"></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (matchingTiers.length) {
+    listHtml += '<h3>Tiers</h3>';
+    matchingTiers.forEach(function (tCode) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'tier', value: tCode });
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + tCode + '</span></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (matchingMons.length) {
+    listHtml += '<h3>Pokémon</h3>';
+    var currentTier = null;
+    var hasPrefixSplit = Boolean(q && !st.sortCol);
+    var seenNonPrefixHeader = false;
+    var shownMons = matchingMons.slice(0, st.visibleLimit);
+
+    shownMons.forEach(function (m) {
+      if (hasPrefixSplit) {
+        var isPrefix = tbPrefixRank(m, q, qCompact) < 2;
+        if (!isPrefix && !seenNonPrefixHeader) {
+          seenNonPrefixHeader = true;
+          listHtml += '<h3>Other Pokémon</h3>';
+        }
+      } else if (!st.sortCol && m.tier !== currentTier) {
+        currentTier = m.tier;
+        listHtml += '<h3>' + m.tier + '</h3>';
+      }
+
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'pokemon', value: m.name });
+
+      var typeIcons = m.types.map(function (t) {
+        var safeT = String(t).replace(/"/g, '&quot;');
+        return '<img src="https://play.pokemonshowdown.com/sprites/types/' + safeT + '.png" alt="' + safeT + '" height="14" width="32" class="pixelated">';
+      }).join('');
+
+      var regText = m.regList.join('<br>');
+      var hidText = m.hidList.join('<br>');
+      var iconHtml = getPokemonIconHtml(m);
+
+      listHtml += (
+        '<a class="result-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+          '<span class="col numcol">' + m.tier + '</span>' +
+          '<span class="col iconcol">' + iconHtml + '</span>' +
+          '<span class="col pokemonnamecol">' + formatDisplayNameHtml(m.name) + '</span>' +
+          '<span class="col typecol">' + typeIcons + '</span>' +
+          '<span class="col twoabilitycol">' + regText + '</span>' +
+          '<span class="col abilitycol">' + hidText + '</span>' +
+          '<span class="col statcol"><em>HP</em>' + m.hp + '</span>' +
+          '<span class="col statcol"><em>Atk</em>' + m.atk + '</span>' +
+          '<span class="col statcol"><em>Def</em>' + m.def + '</span>' +
+          '<span class="col statcol"><em>SpA</em>' + m.spa + '</span>' +
+          '<span class="col statcol"><em>SpD</em>' + m.spd + '</span>' +
+          '<span class="col statcol"><em>Spe</em>' + m.spe + '</span>' +
+          '<span class="col bstcol"><em>BST</em>' + m.bst + '</span>' +
+        '</a>'
+      );
+    });
+
+    if (matchingMons.length > shownMons.length) {
+      var remaining = matchingMons.length - shownMons.length;
+      listHtml += '<a class="result-item filter-row-item" onmousedown="event.preventDefault(); tbShowMore(\'' + slotId + '\')">' +
+        '<span class="filter-row-left"><span>Show more (' + remaining + ' remaining)</span></span></a>';
+    }
+  }
+
+  if (matchingMoves.length) {
+    listHtml += '<h3>Moves</h3>';
+    matchingMoves.forEach(function (mvName) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'move', value: mvName });
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + mvName.replace(/</g, '&lt;') + '</span></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (matchingAbilities.length) {
+    listHtml += '<h3>Abilities</h3>';
+    matchingAbilities.forEach(function (abName) {
+      var sIdx = st.selectableItems.length;
+      st.selectableItems.push({ kind: 'ability', value: abName });
+      listHtml += '<a class="result-item filter-row-item" data-sidx="' + sIdx + '" onmousedown="event.preventDefault(); tbExecuteSelectable(\'' + slotId + '\', ' + sIdx + ')">' +
+        '<span class="filter-row-left"><span>' + abName.replace(/</g, '&lt;') + '</span></span>' +
+        '<span class="filter-pill-btn">Filter</span></a>';
+    });
+  }
+
+  if (!st.selectableItems.length) {
+    listHtml = '<div class="utilichart-empty">No matching Pokémon or filters</div>';
+  } else {
+    if (st.selection >= st.selectableItems.length) st.selection = 0;
+    if (st.selection < 0) st.selection = 0;
+  }
+
+  menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list">' + listHtml + '</div>';
+  tbHighlightSelection(slotId, preserveScroll);
+}
+
+function tbUpdateSlotSummary(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  var prevEl = document.getElementById(st.previewId);
+  var detEl = document.getElementById(st.detailsId);
+  var name = inp ? inp.value.trim() : '';
+  var rec = resolveMonRecord(name);
+
+  if (!name || !rec) {
+    if (prevEl) prevEl.innerHTML = name ? name.replace(/</g, '&lt;') : 'None selected';
+    if (detEl) detEl.innerHTML = '';
+    return;
+  }
+
+  var typeBadges = (rec.types || []).map(function (t) {
+    var safeT = String(t).replace(/"/g, '&quot;');
+    return '<img src="https://play.pokemonshowdown.com/sprites/types/' + safeT + '.png" alt="' + safeT + '" height="14" width="32" class="pixelated">';
+  }).join(' ');
+
+  if (prevEl) {
+    prevEl.innerHTML = getPokemonIconHtml(rec) + '<b>' + rec.name.replace(/</g, '&lt;') + '</b> ' + typeBadges;
+  }
+
+  var abs = Object.values(rec.abilities || {}).filter(Boolean).join(' / ');
+  var bs = rec.baseStats || {};
+  var bst = (Number(bs.hp) || 0) + (Number(bs.atk) || 0) + (Number(bs.def) || 0) +
+    (Number(bs.spa) || 0) + (Number(bs.spd) || 0) + (Number(bs.spe) || 0);
+
+  if (detEl) {
+    detEl.innerHTML = 'Abilities: ' + (abs || '—') + '<br>Stats: ' +
+      (bs.hp || 0) + ' / ' + (bs.atk || 0) + ' / ' + (bs.def || 0) + ' / ' +
+      (bs.spa || 0) + ' / ' + (bs.spd || 0) + ' / ' + (bs.spe || 0) + ' (' + bst + ' BST)';
+  }
+}
+
+function tbClearSlot(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  if (inp) inp.value = '';
+  st.filters = [];
+  st.chipSelectedForBackspace = false;
+  st.selection = 0;
+  st.visibleLimit = TB_PAGE_SIZE;
+  tbRenderChips(slotId);
+  tbUpdateSlotSummary(slotId);
+  openMonMenu(slotId);
+}
+
+function tbExecuteSelectable(slotId, sIdx) {
+  var st = TB_SEARCH_STATE[slotId];
+  var item = st.selectableItems[sIdx];
+  if (!item) return;
+  var inp = document.getElementById(st.inputId);
+  if (item.kind === 'pokemon') {
+    if (inp) inp.value = item.value;
+    st.chipSelectedForBackspace = false;
+    closeMonMenu(st.menuId);
+    tbUpdateSlotSummary(slotId);
+  } else {
+    tbAddFilter(slotId, item.kind, item.value);
+  }
+}
+
+function closeMonMenu(menuId) {
+  var menu = document.getElementById(menuId);
+  if (menu) menu.classList.remove('open');
+}
+
+function positionMobileDropdown(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (!st) return;
+  var menu = document.getElementById(st.menuId);
+  var shell = document.getElementById(st.wrapId);
+  if (!menu || !shell) return;
+  if (window.innerWidth <= 768) {
+    var rect = shell.getBoundingClientRect();
+    var topPos = Math.round(rect.bottom + 3);
+    menu.style.top = topPos + 'px';
+    var listEl = menu.querySelector('.utilichart-list');
+    if (listEl) {
+      listEl.style.maxHeight = Math.max(180, window.innerHeight - topPos - 16) + 'px';
+    }
+  } else {
+    menu.style.top = '';
+    var deskList = menu.querySelector('.utilichart-list');
+    if (deskList) deskList.style.maxHeight = '';
+  }
+}
+
+function openMonMenu(slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  if (!st) return;
+  closeMonMenu(st.otherMenuId);
+  var menu = document.getElementById(st.menuId);
+  if (menu) {
+    menu.classList.add('open');
+    tbRenderDropdown(slotId);
+    positionMobileDropdown(slotId);
+  }
+}
+
+window.refreshSearchDropdowns = function () {
+  buildSearchCache();
+  ['slot1', 'slot2'].forEach(function (slotId) {
+    tbUpdateSlotSummary(slotId);
+    var menu = document.getElementById(TB_SEARCH_STATE[slotId].menuId);
+    if (menu && menu.classList.contains('open')) {
+      tbRenderDropdown(slotId);
+      positionMobileDropdown(slotId);
+    }
+  });
+};
+
+['slot1', 'slot2'].forEach(function (slotId) {
+  var st = TB_SEARCH_STATE[slotId];
+  var inp = document.getElementById(st.inputId);
+  if (!inp) return;
+
+  inp.addEventListener('focus', function () {
+    st.visibleLimit = TB_PAGE_SIZE;
+    openMonMenu(slotId);
+  });
+
+  inp.addEventListener('click', function () {
+    openMonMenu(slotId);
+  });
+
+  inp.addEventListener('input', function () {
+    st.chipSelectedForBackspace = false;
+    tbRenderChips(slotId);
+    tbUpdateSlotSummary(slotId);
+    st.selection = 0;
+    st.visibleLimit = TB_PAGE_SIZE;
+    if (st.debounceTimer) clearTimeout(st.debounceTimer);
+    st.debounceTimer = setTimeout(function () {
+      openMonMenu(slotId);
+    }, 40);
+  });
+
+  inp.addEventListener('keydown', function (e) {
+    var menu = document.getElementById(st.menuId);
+    var isOpen = menu && menu.classList.contains('open');
+
+    if (e.key === 'Backspace' && inp.value === '' && st.filters.length > 0) {
+      e.preventDefault();
+      if (st.chipSelectedForBackspace) {
+        tbRemoveFilter(slotId, st.filters.length - 1);
+      } else {
+        st.chipSelectedForBackspace = true;
+        tbRenderChips(slotId);
+      }
+      return;
+    }
+
+    if (st.chipSelectedForBackspace && e.key !== 'Backspace') {
+      st.chipSelectedForBackspace = false;
+      tbRenderChips(slotId);
+    }
+
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!isOpen) {
+        openMonMenu(slotId);
+        return;
+      }
+      if (!st.selectableItems.length) return;
+      var step = e.key === 'ArrowDown' ? 1 : -1;
+      st.selection = (st.selection + step + st.selectableItems.length) % st.selectableItems.length;
+      tbHighlightSelection(slotId, false);
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      closeMonMenu(st.menuId);
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      if (st.debounceTimer) {
+        clearTimeout(st.debounceTimer);
+        st.debounceTimer = null;
+        tbRenderDropdown(slotId);
+      }
+      if (isOpen && st.selectableItems[st.selection]) {
+        var picked = st.selectableItems[st.selection];
+        if (picked.kind !== 'pokemon') {
+          e.preventDefault();
+          tbAddFilter(slotId, picked.kind, picked.value);
+          return;
+        }
+        inp.value = picked.value;
+        closeMonMenu(st.menuId);
+        tbUpdateSlotSummary(slotId);
+        if (e.key === 'Enter') e.preventDefault();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        closeMonMenu(st.menuId);
+        tbUpdateSlotSummary(slotId);
+      }
+    }
+  });
+});
+
+document.addEventListener('click', function (e) {
+  var target = e.target;
+  if (!target || !target.closest) return;
+  if (!target.closest('#slot1-wrap')) closeMonMenu('slot1-menu');
+  if (!target.closest('#slot2-wrap')) closeMonMenu('slot2-menu');
+});
+
+function openTbIdb() {
+  return new Promise(function (resolve, reject) {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    var req = window.indexedDB.open(TB_IDB_NAME, 1);
+    req.onupgradeneeded = function (e) {
+      var db = e.target.result;
+      if (!db.objectStoreNames.contains(TB_IDB_STORE)) {
+        db.createObjectStore(TB_IDB_STORE);
+      }
+    };
+    req.onsuccess = function (e) { resolve(e.target.result); };
+    req.onerror = function () { reject(req.error || new Error('IDB error')); };
+  });
+}
+
+function readTbBundleFromIdb() {
+  return openTbIdb().then(function (db) {
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(TB_IDB_STORE, 'readonly');
+        var req = tx.objectStore(TB_IDB_STORE).get(TB_IDB_KEY);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { resolve(null); };
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }).catch(function () { return null; });
+}
+
+function writeTbBundleToIdb(bundle) {
+  return openTbIdb().then(function (db) {
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(TB_IDB_STORE, 'readwrite');
+        var req = tx.objectStore(TB_IDB_STORE).put(bundle, TB_IDB_KEY);
+        req.onsuccess = function () { resolve(true); };
+        req.onerror = function () { resolve(false); };
+      } catch (err) {
+        resolve(false);
+      }
+    });
+  }).catch(function () { return false; });
+}
+
+function applyTbDatasets(payload) {
+  window.pokedexdata = (payload && payload.pokedexdata) || {};
+  window.abilitiesdata = (payload && payload.abilitiesdata) || {};
+  window.abilitiestextdata = (payload && payload.abilitiestextdata) || {};
+  window.movesdata = (payload && payload.movesdata) || {};
+  window.itemsdata = (payload && payload.itemsdata) || {};
+  window.formatsdata = (payload && payload.formatsdata) || {};
+  window.learnsetsdata = (payload && payload.learnsetsdata) || {};
+  window.inheritedlearnsetsdata = (payload && payload.inheritedlearnsetsdata) || {};
+}
+
+function parseShowdownTsExport(tsCode, exportName) {
+  if (!tsCode || typeof tsCode !== 'string') return {};
+  var marker = 'export const ' + exportName;
+  var startIdx = tsCode.indexOf(marker);
+  if (startIdx === -1) return {};
+  var eqIdx = tsCode.indexOf('=', startIdx);
+  if (eqIdx === -1) return {};
+  var braceStart = tsCode.indexOf('{', eqIdx);
+  if (braceStart === -1) return {};
+  var endSemi = tsCode.lastIndexOf('};');
+  if (endSemi === -1 || endSemi <= braceStart) return {};
+  var objLiteral = tsCode.slice(braceStart, endSemi + 1);
+  try {
+    return (new Function('return (' + objLiteral + ');'))();
+  } catch (e) {
+    console.error('Error parsing ' + exportName + ':', e);
+    return {};
+  }
+}
+
+function setTbStatusText(text) {
+  var el = document.getElementById('tb-load-status');
+  if (el) el.innerText = text || '';
+}
+
+function onTbDataReady() {
+  window.tbDataLoaded = true;
+  TB_CACHE.built = false;
+  TB_CACHE.mons = [];
+  TB_CACHE.moves = [];
+  TB_CACHE.abilities = [];
+  window.refreshSearchDropdowns();
+  setTbStatusText('Ready (' + TB_CACHE.mons.length + ' Pokémon)');
+}
+
+function fetchFreshTbData() {
+  setTbStatusText('First-time load will take a little bit of time while Pokémon, move, and ability data loads...');
+  var baseUrl = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data/';
+  var jsonSources = [
+    { file: 'pokedex-main.json', prop: 'pokedexdata' },
+    { file: 'abilities-main.json', prop: 'abilitiesdata' },
+    { file: 'moves-main.json', prop: 'movesdata' },
+    { file: 'items-main.json', prop: 'itemsdata' },
+    { file: 'formats-data-main.json', prop: 'formatsdata' },
+    { file: 'learnsets-main.json', prop: 'learnsetsdata' },
+    { file: 'inherited-learnsets-main.json', prop: 'inheritedlearnsetsdata' }
+  ];
+
+  var collected = {
+    pokedexdata: {},
+    abilitiesdata: {},
+    abilitiestextdata: {},
+    movesdata: {},
+    itemsdata: {},
+    formatsdata: {},
+    learnsetsdata: {},
+    inheritedlearnsetsdata: {}
+  };
+
+  var jsonPromises = jsonSources.map(function (s) {
+    return fetch(baseUrl + s.file, { cache: 'no-cache' })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for ' + s.file);
+        return resp.json();
+      })
+      .then(function (jsonData) {
+        collected[s.prop] = jsonData && typeof jsonData === 'object' ? jsonData : {};
+      })
+      .catch(function (err) {
+        console.error('Error loading ' + s.file + ':', err);
+      });
+  });
+
+  var abilityTextPromise = fetch('https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts', { cache: 'no-cache' })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for text/abilities.ts');
+      return resp.text();
+    })
+    .then(function (tsCode) {
+      collected.abilitiestextdata = parseShowdownTsExport(tsCode, 'AbilitiesText') || {};
+    })
+    .catch(function (err) {
+      console.error('Error loading text/abilities.ts:', err);
+    });
+
+  return Promise.all(jsonPromises.concat([abilityTextPromise])).then(function () {
+    applyTbDatasets(collected);
+    if (collected.pokedexdata && Object.keys(collected.pokedexdata).length) {
+      writeTbBundleToIdb(collected);
+    }
+    onTbDataReady();
+  });
+}
+
+function startStandaloneTeambuilderData() {
+  return readTbBundleFromIdb().then(function (cached) {
+    if (cached && cached.pokedexdata && Object.keys(cached.pokedexdata).length) {
+      applyTbDatasets(cached);
+      onTbDataReady();
+      return;
+    }
+    return fetchFreshTbData();
+  });
+}
+
+window.tbDataReady = new Promise(function (resolve) {
+  function runAfterPaint() {
+    var start = function () {
+      Promise.resolve(startStandaloneTeambuilderData()).then(resolve, resolve);
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        setTimeout(start, 30);
+      });
+    } else {
+      setTimeout(start, 30);
+    }
+  }
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    runAfterPaint();
+  } else {
+    document.addEventListener('DOMContentLoaded', runAfterPaint, { once: true });
+  }
+});
+</script>
+</body>
+</html>
