@@ -56,6 +56,13 @@
       border-color: #6fcf8b;
       color: #8ce3a4;
     }
+    .nav-pasted-sprites {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 1px 4px;
+    }
     .nav-cache-controls {
       margin-left: auto;
       display: inline-flex;
@@ -347,7 +354,7 @@
     .tb-mon-wrap {
       position: relative;
       display: inline-block;
-      width: 310px;
+      width: 340px;
       max-width: 100%;
     }
     .tb-input-shell {
@@ -377,7 +384,7 @@
       color: #cfe8ff;
       border: 1px solid #45617a;
       padding: 1px 5px;
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       cursor: pointer;
       user-select: none;
     }
@@ -391,7 +398,7 @@
       position: absolute;
       left: 0;
       top: calc(100% + 2px);
-      width: 580px;
+      width: 675px;
       max-width: calc(100vw - 24px);
       z-index: 950;
       background: #161a1e;
@@ -405,23 +412,28 @@
       background: #111518;
       border-bottom: 1px solid #2b333a;
       padding: 3px 6px;
-      gap: 2px;
+      gap: 3px;
     }
     .tb-sortcol {
       background: transparent !important;
       border: none !important;
       color: #aab6c0 !important;
-      font-size: 0.74rem !important;
-      padding: 2px 3px !important;
+      font-size: 0.68rem !important;
+      padding: 2px 2px !important;
       text-align: left;
       white-space: nowrap;
+      overflow: hidden;
+    }
+    .tb-sortcol.tb-col-stat,
+    .tb-sortcol.tb-col-bst {
+      text-align: right;
     }
     .tb-sortcol.cur { color: #8aff8a !important; font-weight: bold; }
     .utilichart-list { max-height: 310px; overflow-y: auto; }
     .utilichart-list h3 {
       margin: 0;
       padding: 3px 8px;
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       color: #9cb3c9;
       background: #111518;
       border-bottom: 1px solid #262d34;
@@ -433,20 +445,21 @@
       border-bottom: 1px solid #22272c;
       cursor: pointer;
       gap: 3px;
-      min-height: 34px;
-      font-size: 0.78rem;
+      min-height: 32px;
+      font-size: 0.72rem;
       color: #dce3e8;
       text-decoration: none;
     }
     .tb-res-item:hover, .tb-res-item.active { background: #22303e; }
-    .tb-filter-item { justify-content: space-between; min-height: 26px; padding: 3px 8px; }
-    .tb-col-tier { width: 42px; font-size: 0.72rem; color: #ffcf70; flex-shrink: 0; }
-    .tb-col-icon { width: 36px; height: 28px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-    .tb-col-name { flex: 1.4; min-width: 95px; color: #eef3f7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tb-col-type { flex: 0.85; min-width: 66px; display: inline-flex; align-items: center; gap: 2px; }
-    .tb-col-ab { flex: 1.1; min-width: 80px; font-size: 0.71rem; color: #b7c3cc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tb-col-stat { width: 28px; text-align: right; font-size: 0.73rem; color: #c4cfd6; flex-shrink: 0; }
-    .tb-col-bst { width: 32px; text-align: right; font-size: 0.74rem; font-weight: bold; color: #fff; flex-shrink: 0; }
+    .tb-filter-item { justify-content: space-between; min-height: 25px; padding: 3px 8px; }
+    .tb-col-tier { width: 32px; font-size: 0.65rem; color: #ffcf70; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    .tb-col-icon { width: 34px; height: 26px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .tb-col-name { flex: 1.25; min-width: 90px; font-size: 0.73rem; color: #eef3f7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tb-col-type { width: 68px; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
+    .tb-col-type img.pixelated { width: 32px; height: 14px; display: block; }
+    .tb-col-ab { flex: 1.45; min-width: 115px; font-size: 0.61rem; line-height: 1.2; color: #b7c3cc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tb-col-stat { width: 25px; text-align: right; font-size: 0.67rem; color: #c4cfd6; flex-shrink: 0; }
+    .tb-col-bst { width: 28px; text-align: right; font-size: 0.68rem; font-weight: bold; color: #fff; flex-shrink: 0; }
     .tb-col-stat em, .tb-col-bst em { display: none; }
     @media (max-width: 768px) {
       .tb-mon-wrap { width: 100%; }
@@ -457,12 +470,14 @@
         width: auto;
         max-width: calc(100vw - 12px);
       }
-      .tb-col-tier { width: 28px; font-size: 0.65rem; }
-      .tb-col-icon { width: 26px; }
-      .tb-col-ab { display: none; }
-      .tb-col-stat { width: 22px; font-size: 0.66rem; line-height: 1.05; }
-      .tb-col-bst { width: 25px; font-size: 0.66rem; line-height: 1.05; }
-      .tb-col-stat em, .tb-col-bst em { display: block; font-style: normal; font-size: 0.56rem; color: #8c9aa4; }
+      .tb-col-tier { width: 24px; font-size: 0.6rem; }
+      .tb-col-icon { width: 24px; }
+      .tb-col-type { width: 44px; gap: 1px; }
+      .tb-col-type img.pixelated { width: 20px; height: 9px; }
+      .tb-col-ab { flex: 1.1; min-width: 60px; font-size: 0.56rem; }
+      .tb-col-stat { width: 20px; font-size: 0.6rem; line-height: 1.05; }
+      .tb-col-bst { width: 23px; font-size: 0.6rem; line-height: 1.05; }
+      .tb-col-stat em, .tb-col-bst em { display: block; font-style: normal; font-size: 0.5rem; color: #8c9aa4; }
     }
 
     .form-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
@@ -823,7 +838,6 @@
     .t4-table tbody tr:hover { background: #1d1d1d; }
     .t4-col-code { width: 150px; white-space: nowrap; }
     .t4-col-type { width: 90px; white-space: nowrap; }
-    .t4-col-copy { width: 76px; white-space: nowrap; text-align: right; }
     .t4-type-tag {
       display: inline-block;
       padding: 1px 6px;
@@ -850,18 +864,33 @@
       color: #8aff8a;
       text-decoration: underline;
     }
-    .t4-effect-cell { color: #d4d4d4; line-height: 1.4; word-break: break-word; }
+    .t4-effect-cell {
+      color: #d4d4d4;
+      line-height: 1.4;
+      word-break: break-word;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .t4-effect-cell:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #ffffff;
+    }
+    .t4-effect-cell.copied-flash {
+      background: #1a2e23;
+      color: #8aff8a;
+    }
     .t4-effect-cell strong { color: #8aff8a; }
   </style>
 </head>
 <body>
 
-  <!-- Four Permanent Tool Switch Buttons + Cache Controls -->
+  <!-- Four Permanent Tool Switch Buttons + Selected Squad Minisprites + Cache Controls -->
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
     <button type="button" class="tool-switch-btn active" data-target="tool1View">Team Cheat Code Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool2View">Pokemon Cheat Code Checker</button>
-    <button type="button" class="tool-switch-btn" data-target="tool3View">Moveset Cheat Codes Finder</button>
+    <button type="button" class="tool-switch-btn" data-target="tool3View">Set Cheat Codes Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool4View">Cheat Codes Dex</button>
+    <div id="navPastedSprites" class="nav-pasted-sprites" title="Copied Team Paste Pokémon"></div>
     <div class="nav-cache-controls">
       <span id="globalCacheBadge" class="cache-badge">Cache: Checking...</span>
       <button type="button" id="globalClearCacheBtn" class="btn-small">Clear Cache</button>
@@ -1085,10 +1114,10 @@
         <div class="form-pills" id="t2_formPills"></div>
 
         <div class="t2-row" style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #2a2a2a;">
-          <label style="flex: 1;">Add Move Cheat Codes (comma-separated):
+          <label style="flex: 1;">Add Set Cheat Codes (comma-separated):
             <input type="text" id="t2_addMoveCodesInput" class="codes-add-box" placeholder="e.g. APEX, BOLT, CRYO">
           </label>
-          <button id="t2_addMoveCodesBtn" type="button">Add Move Codes</button>
+          <button id="t2_addMoveCodesBtn" type="button">Add Set Codes</button>
         </div>
 
         <div class="t2-row">
@@ -1100,10 +1129,10 @@
       </div>
 
       <details class="box-details">
-        <summary>Active Move Cheat Codes (<span id="t2_movePoolCount">0</span> codes)</summary>
+        <summary>Active Set Cheat Codes (<span id="t2_movePoolCount">0</span> codes)</summary>
         <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
           <span style="font-size: 0.83rem; color: #999;">Green badges are custom-added codes. Click × to remove any code.</span>
-          <button id="t2_resetMoveCodesBtn" type="button" class="btn-small">Reset Default Move Codes</button>
+          <button id="t2_resetMoveCodesBtn" type="button" class="btn-small">Reset Default Set Codes</button>
         </div>
         <div class="code-chip-pool" id="t2_moveCodeChipPool"></div>
       </details>
@@ -1132,22 +1161,22 @@
       <div class="status" id="t2_teamStatusText">Waiting for Pokemon data...</div>
       <div class="team-list" id="t2_teamResults" style="display:none;"></div>
 
-      <h2>Move Cheat Codes</h2>
+      <h2>Set Cheat Codes</h2>
       <div class="status" id="t2_moveStatusText">Loading Pokédex &amp; learnsets...</div>
       <div class="code-grid" id="t2_moveResults"></div>
     </div>
   </section>
 
-  <!-- ==================== TOOL 3: MOVESET CHEAT CODES FINDER ==================== -->
+  <!-- ==================== TOOL 3: SET CHEAT CODES FINDER ==================== -->
   <section id="tool3View" class="tool-view">
     <div class="t3-wrap">
-      <h1>Moveset Cheat Codes Finder</h1>
+      <h1>Set Cheat Codes Finder</h1>
 
       <div class="t3-panel">
         <div class="t3-row">
           <label>Code: <input type="text" id="t3_codeInput" class="code-box" maxlength="12" placeholder="BURN"></label>
-          <select id="t3_movePresetSelect" title="Jump to an existing Moveset Cheat Code">
-            <option value="">-- Move Code Presets --</option>
+          <select id="t3_movePresetSelect" title="Jump to an existing Set Cheat Code">
+            <option value="">-- Set Code Presets --</option>
           </select>
           <button id="t3_searchBtn" type="button">Search</button>
           <button id="t3_resetBtn" type="button">Reset Filters</button>
@@ -1260,14 +1289,14 @@
       <div class="t4-panel">
         <div class="t4-row">
           <label>Search Code/Effect:
-            <input type="text" id="t4_searchInput" class="search-box" placeholder="ABLAZE, TEAM, burn, priority, KO" autocomplete="off">
+            <input type="text" id="t4_searchInput" class="search-box" placeholder="ABLAZE, TEAM, SET, burn, priority, KO" autocomplete="off">
           </label>
 
           <label>Type:
             <select id="t4_typeFilter">
               <option value="all" selected>All (Team First)</option>
               <option value="TEAM">TEAM Only</option>
-              <option value="MOVE">MOVE Only</option>
+              <option value="SET">SET Only</option>
             </select>
           </label>
 
@@ -1285,8 +1314,7 @@
             <tr>
               <th class="t4-col-code">CODE</th>
               <th class="t4-col-type">TYPE</th>
-              <th>EFFECT</th>
-              <th class="t4-col-copy">COPY</th>
+              <th>EFFECT (Click any description to copy)</th>
             </tr>
           </thead>
           <tbody id="t4_tableBody"></tbody>
@@ -1294,7 +1322,6 @@
       </div>
     </div>
   </section>
-  
   <script>
     // ==================== TOOL SWITCHER & JUMP HELPERS ====================
     function switchToTool(targetId) {
@@ -1343,6 +1370,7 @@
     const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
     const CODES_INFO_JSON_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
     const MINISPRITE_BASE = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main';
+    const SHOWDOWN_TYPES_BASE = 'https://play.pokemonshowdown.com/sprites/types';
     const SHARED_DB_NAME = 'PokeCheatCodeFast_v5';
     const SHARED_STORE_NAME = 'compactData';
 
@@ -1423,10 +1451,18 @@
     }
 
     function bindCardMoveSelectionAndImport(cardEl, pokeName) {
-      cardEl.querySelectorAll('.selectable-move').forEach(span => {
-        span.addEventListener('click', (e) => {
-          e.stopPropagation();
-          span.classList.toggle('selected');
+      // Allow only one selected move per letter row; clicking another switches selection
+      cardEl.querySelectorAll('.letter-row, .t3-letter-row').forEach(row => {
+        const spans = Array.from(row.querySelectorAll('.selectable-move'));
+        spans.forEach(span => {
+          span.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const alreadySelected = span.classList.contains('selected');
+            spans.forEach(s => s.classList.remove('selected'));
+            if (!alreadySelected) {
+              span.classList.add('selected');
+            }
+          });
         });
       });
 
@@ -1585,6 +1621,13 @@
       const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug}.png`;
       const lazyAttr = lazy ? ' loading="lazy"' : '';
       return `<img src="${primaryUrl}" alt="${escapeHtml(info.name)}" style="${extraStyle}"${lazyAttr} onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">`;
+    }
+
+    function buildTypeIconHtml(typeName, w = 32, h = 14) {
+      const cleanType = String(typeName || '').trim();
+      if (!cleanType) return '';
+      const safe = escapeHtml(cleanType);
+      return `<img src="${SHOWDOWN_TYPES_BASE}/${safe}.png" alt="${safe}" width="${w}" height="${h}" class="pixelated">`;
     }
 
     function computeMoveRank(id, m) {
@@ -1939,6 +1982,20 @@
         return list;
       }
 
+      function getSelectedSquadFlatList() {
+        const out = [];
+        const seen = new Set();
+        SELECTED_SLOTS.forEach(arr => {
+          (arr || []).forEach(p => {
+            if (!seen.has(p.pokeId)) {
+              seen.add(p.pokeId);
+              out.push(p);
+            }
+          });
+        });
+        return out;
+      }
+
       function getSquadBBCode() {
         const codeLabel = CURRENT_CODE || document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
         const effectStr = EFFECT_TEXT.trim();
@@ -1986,18 +2043,33 @@
         return out.join('\n');
       }
 
+      // If more than 6 mons are selected, append overflow below as additional mon blocks
       function getSquadTeamPokepaste() {
+        const allMons = getSelectedSquadFlatList();
+        if (!allMons.length) return '';
+
+        const mainSix = allMons.slice(0, 6);
+        const extraMons = allMons.slice(6);
         const blocks = [];
-        CURRENT_LETTERS.forEach((_, idx) => {
-          const picked = SELECTED_SLOTS[idx] || [];
-          if (picked.length > 0) {
-            const names = picked.map(p => p.name).join(' / ');
-            blocks.push(`${names}\n- `);
-          }
-        });
+
+        if (mainSix.length > 0) {
+          blocks.push(mainSix.map(p => `${p.name}\n- `).join('\n\n'));
+        }
+
+        if (extraMons.length > 0) {
+          blocks.push('Additional Mon:\n' + extraMons.map(p => `${p.name}\n- `).join('\n\n'));
+        }
+
         return blocks.join('\n\n');
       }
 
+      function renderNavPastedSprites(mons) {
+        const navStrip = document.getElementById('navPastedSprites');
+        if (!navStrip) return;
+        navStrip.innerHTML = (mons || []).map(p =>
+          `<span title="${escapeHtml(p.name)}">${buildSpriteImgHtml(p, 'display:inline-block;vertical-align:middle;max-height:24px;', false)}</span>`
+        ).join('');
+      }
       function renderSquadOptions() {
         const boxes = [
           document.getElementById('t1_squadBoxTop'),
@@ -2493,7 +2565,9 @@
       }
 
       function copySquadTeamPaste() {
+        const squadMons = getSelectedSquadFlatList();
         const text = getSquadTeamPokepaste();
+        renderNavPastedSprites(squadMons);
         if (!text) return;
         navigator.clipboard.writeText(text);
         document.querySelectorAll('#tool1View [data-role="copyPasteBtn"]').forEach(btn => {
@@ -2508,6 +2582,7 @@
         JUSTIFICATION_TEXT = '';
         effectInputs.forEach(el => { el.value = ''; });
         justInputs.forEach(el => { el.value = ''; });
+        renderNavPastedSprites([]);
         renderSquadOptions();
         updateSelectButtonStates();
       }
@@ -2558,7 +2633,8 @@
 
       loadPokedexData();
     })();
-        // ==================== TOOL 2 SCRIPT ====================
+
+    // ==================== TOOL 2 SCRIPT ====================
     (function initTool2() {
       const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v7';
       const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v7';
@@ -2797,7 +2873,6 @@
         }));
       }
 
-      // Showdown Dropdown Functions for Tool 2
       function tbRenderChips() {
         const chipsEl = document.getElementById('t2_monChips');
         if (!chipsEl) return;
@@ -2890,7 +2965,7 @@
 
       function tbBuildSortRow() {
         const cols = [
-          { key: '', label: 'Sort:', cls: 'tb-col-tier' },
+          { key: '', label: 'Tier', cls: 'tb-col-tier' },
           { spacer: true },
           { key: 'name', label: 'Name', cls: 'tb-col-name' },
           { key: 'type', label: 'Types', cls: 'tb-col-type' },
@@ -2954,7 +3029,7 @@
           matchedTypes.forEach(tName => {
             const sIdx = TB_STATE.selectableItems.length;
             TB_STATE.selectableItems.push({ kind: 'type', value: tName });
-            html += `<a class="tb-res-item tb-filter-item" data-sidx="${sIdx}"><span>${escapeHtml(tName)}</span><span class="tag">Type Filter</span></a>`;
+            html += `<a class="tb-res-item tb-filter-item" data-sidx="${sIdx}"><span>${escapeHtml(tName)} ${buildTypeIconHtml(tName)}</span><span class="tag">Type Filter</span></a>`;
           });
         }
         if (matchedTiers.length) {
@@ -2966,18 +3041,17 @@
           });
         }
         if (matchedMons.length) {
-          html += '<h3>Pokémon</h3>';
           const shown = matchedMons.slice(0, TB_STATE.visibleLimit);
           shown.forEach(m => {
             const sIdx = TB_STATE.selectableItems.length;
             TB_STATE.selectableItems.push({ kind: 'pokemon', value: m.name, pokeId: m.pokeId });
-            const typeTags = m.types.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+            const typeIcons = m.types.map(t => buildTypeIconHtml(t)).join('');
             html += `
               <a class="tb-res-item" data-sidx="${sIdx}">
                 <span class="tb-col-tier">${escapeHtml(m.natDexTier.replace(/\s*\(.*\)/, ''))}</span>
                 <span class="tb-col-icon">${buildSpriteImgHtml(m, 'max-width:34px;max-height:26px;', true)}</span>
                 <span class="tb-col-name">${escapeHtml(m.name)}</span>
-                <span class="tb-col-type">${typeTags}</span>
+                <span class="tb-col-type">${typeIcons}</span>
                 <span class="tb-col-ab">${escapeHtml(m.abilitiesText)}</span>
                 <span class="tb-col-stat"><em>HP</em>${m.hp}</span>
                 <span class="tb-col-stat"><em>Atk</em>${m.atk}</span>
@@ -3108,7 +3182,6 @@
         return backtrack(0);
       }
 
-      // Auto-select one best distinct move per letter slot in order
       function getAutoPickedMoveSet(letters, byLetter) {
         const used = new Set();
         function backtrack(idx) {
@@ -3144,7 +3217,7 @@
           document.getElementById('t2_teamResults').innerHTML = '';
           document.getElementById('t2_moveResults').innerHTML = '';
           document.getElementById('t2_teamStatusText').textContent = ALL_POKE_LIST.length ? 'Type or pick a Pokemon above to check qualifying Team Cheat Codes.' : 'Waiting for Pokemon data...';
-          document.getElementById('t2_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Type or pick a Pokemon above to check Move Cheat Codes.' : 'Loading Pokédex & learnsets...';
+          document.getElementById('t2_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Type or pick a Pokemon above to check Set Cheat Codes.' : 'Loading Pokédex & learnsets...';
           return;
         }
 
@@ -3234,7 +3307,6 @@
           byLetter[ch].push(mId);
         }
 
-        // Order best moves (rank 1) -> viable moves (rank 2) -> rest (rank 3+)
         for (const ch of Object.keys(byLetter)) {
           byLetter[ch].sort((mA, mB) => {
             const rankA = getMoveRank(mA);
@@ -3313,7 +3385,7 @@
           </div>
           <div class="banner-summary">
             <strong>${matchedTeamCodes.length}</strong> / ${ACTIVE_TEAM_CODES.length} Team Codes ·
-            <strong>${matchedMoveCodes.length}</strong> / ${ACTIVE_MOVE_CODES.length} Move Codes
+            <strong>${matchedMoveCodes.length}</strong> / ${ACTIVE_MOVE_CODES.length} Set Codes
           </div>
         `;
 
@@ -3342,9 +3414,9 @@
         }
 
         if (matchedMoveCodes.length === 0) {
-          moveStatusText.textContent = `No Move Cheat Codes matched for ${poke.name}.`;
+          moveStatusText.textContent = `No Set Cheat Codes matched for ${poke.name}.`;
         } else {
-          moveStatusText.textContent = `Showing ${matchedMoveCodes.length} available Move Cheat Codes for ${poke.name}:`;
+          moveStatusText.textContent = `Showing ${matchedMoveCodes.length} available Set Cheat Codes for ${poke.name}:`;
           const moveFrag = document.createDocumentFragment();
           matchedMoveCodes.forEach(({ code, letters, effect, isCustom }) => {
             const autoPicked = getAutoPickedMoveSet(letters, byLetter);
@@ -3354,7 +3426,7 @@
               <div>
                 <div class="code-card-header">
                   <div>
-                    <span class="code-badge jump-code-link" title="Open ${code} in Moveset Cheat Codes Finder" onClick="jumpToCode('${code}', 'move')">${code}</span>
+                    <span class="code-badge jump-code-link" title="Open ${code} in Set Cheat Codes Finder" onClick="jumpToCode('${code}', 'move')">${code}</span>
                     ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                   </div>
                   <button type="button" class="import-card-btn">Import</button>
@@ -3631,7 +3703,7 @@
         if (presetSel) {
           const curVal = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
           const codes = Object.keys(map).sort((a, b) => a.localeCompare(b));
-          presetSel.innerHTML = '<option value="">-- Move Code Presets (' + codes.length + ') --</option>' +
+          presetSel.innerHTML = '<option value="">-- Set Code Presets (' + codes.length + ') --</option>' +
             codes.map(c => `<option value="${c}"${c === curVal ? ' selected' : ''}>${c}</option>`).join('');
         }
       }
@@ -3756,7 +3828,7 @@
         }
 
         if (!rawCode) {
-          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box or select a Move Code Preset.';
+          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box or select a Set Code Preset.';
           return;
         }
 
@@ -4079,7 +4151,7 @@
             if (!code) continue;
 
             const rawType = String(entry.type || '').toLowerCase().trim();
-            const type = rawType === 'team' ? 'TEAM' : 'MOVE';
+            const type = rawType === 'team' ? 'TEAM' : 'SET';
             const effect = String(entry.desc || '').trim();
 
             list.push({
@@ -4139,11 +4211,11 @@
         LAST_FILTERED_LIST = filtered;
 
         const teamCount = filtered.filter(x => x.type === 'TEAM').length;
-        const moveCount = filtered.filter(x => x.type === 'MOVE').length;
-        statusText.innerHTML = `Showing <strong>${filtered.length}</strong> of ${ALL_CODES_DEX.length} Cheat Codes (<strong>${teamCount}</strong> TEAM · <strong>${moveCount}</strong> MOVE)`;
+        const setCount = filtered.filter(x => x.type === 'SET').length;
+        statusText.innerHTML = `Showing <strong>${filtered.length}</strong> of ${ALL_CODES_DEX.length} Cheat Codes (<strong>${teamCount}</strong> TEAM · <strong>${setCount}</strong> SET)`;
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="4" style="color:#777; text-align:center; padding:14px;">No cheat codes match "${escapeHtml(queryRaw)}".</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="3" style="color:#777; text-align:center; padding:14px;">No cheat codes match "${escapeHtml(queryRaw)}".</td></tr>`;
           return;
         }
 
@@ -4156,21 +4228,20 @@
 
           return `
             <tr>
-              <td class="t4-col-code"><span class="t4-code-jump" title="Open ${item.code} in ${item.type === 'TEAM' ? 'Team Cheat Code Finder' : 'Moveset Cheat Codes Finder'}" onClick="jumpToCode('${item.code}', '${jumpKind}')">${highlightMatch(item.code, queryRaw)}</span></td>
+              <td class="t4-col-code"><span class="t4-code-jump" title="Open ${item.code} in ${item.type === 'TEAM' ? 'Team Cheat Code Finder' : 'Set Cheat Codes Finder'}" onClick="jumpToCode('${item.code}', '${jumpKind}')">${highlightMatch(item.code, queryRaw)}</span></td>
               <td class="t4-col-type"><span class="${typeClass}">${item.type}</span></td>
-              <td class="t4-effect-cell">${effectDisplay}</td>
-              <td class="t4-col-copy"><button type="button" class="btn-small t4-copy-row-btn" data-fidx="${idx}">Copy</button></td>
+              <td class="t4-effect-cell" data-fidx="${idx}" title="Click to copy: ${escapeHtml(formatDexLine(item))}">${effectDisplay}</td>
             </tr>
           `;
         }).join('');
 
-        tbody.querySelectorAll('.t4-copy-row-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const item = LAST_FILTERED_LIST[Number(btn.dataset.fidx)];
+        tbody.querySelectorAll('.t4-effect-cell[data-fidx]').forEach(cell => {
+          cell.addEventListener('click', () => {
+            const item = LAST_FILTERED_LIST[Number(cell.dataset.fidx)];
             if (!item) return;
             navigator.clipboard.writeText(formatDexLine(item));
-            btn.textContent = 'Copied!';
-            setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+            cell.classList.add('copied-flash');
+            setTimeout(() => { cell.classList.remove('copied-flash'); }, 900);
           });
         });
       }
@@ -4224,4 +4295,3 @@
   </script>
 </body>
 </html>
-
