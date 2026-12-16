@@ -668,9 +668,10 @@ input, select {
   align-items: center;
   background-color: rgba(18, 22, 26, 0.75);
   border-bottom: 1px solid rgba(130, 148, 160, 0.16);
-  padding: 4px 6px;
+  padding: 4px 23px 4px 6px;
   gap: 2px;
   user-select: none;
+  box-sizing: border-box;
 }
 .sortcol {
   background: transparent;
@@ -684,6 +685,7 @@ input, select {
   border-radius: 2px;
   text-align: left;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 .sortcol:hover {
   background-color: rgba(255, 255, 255, 0.08);
@@ -754,6 +756,7 @@ input, select {
   color: #d2dae0;
   background-color: rgba(27, 32, 37, 0.45);
   text-decoration: none;
+  box-sizing: border-box;
 }
 .result-item:nth-child(even) {
   background-color: rgba(22, 26, 30, 0.45);
@@ -787,6 +790,7 @@ input, select {
   display: inline-block;
   vertical-align: middle;
   overflow: hidden;
+  box-sizing: border-box;
 }
 .numcol {
   width: 38px;
