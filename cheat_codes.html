@@ -490,7 +490,6 @@
     .selectable-move.selected {
       background: #1f3b2c;
       color: #8aff8a;
-      text-decoration: underline;
     }
     .import-card-btn {
       background: #242b33 !important;
@@ -970,7 +969,9 @@
           <label>Code: <input type="text" id="t3_codeInput" class="code-box" maxlength="12" placeholder="BURN"></label>
           <button id="t3_searchBtn" type="button">Search</button>
           <button id="t3_resetBtn" type="button">Reset Filters</button>
+          <div id="t3_codeMatchInfo" class="t1-code-match-info"></div>
         </div>
+
 
         <div class="t3-row">
           <label>Pokemon/Move: <input type="text" id="t3_searchFilter" class="search-box" placeholder="Charizard, Quick Attack"></label>
@@ -2849,6 +2850,44 @@
       let POKEDEX = {};
       let FORMATS = {};
       let MOVES_META = {};
+      let MOVE_CODE_LOOKUP = {};
+
+      function rebuildMoveCodeLookup(codesJson) {
+        const map = {};
+        const merged = withManualCodes(codesJson || {});
+        for (const [rawKey, entry] of Object.entries(merged)) {
+          if (!entry || typeof entry !== 'object') continue;
+          const kind = String(entry.type || '').toLowerCase().trim();
+          if (kind === 'team') continue;
+          const codeKey = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
+          if (!codeKey) continue;
+          map[codeKey] = {
+            name: codeKey,
+            desc: String(entry.desc || '').trim()
+          };
+        }
+        MOVE_CODE_LOOKUP = map;
+      }
+
+      function updateMoveCodeMatchInfo(cleanCode) {
+        const box = document.getElementById('t3_codeMatchInfo');
+        if (!box) return;
+        const normalized = String(cleanCode || '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (!normalized) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+          return;
+        }
+        const entry = MOVE_CODE_LOOKUP[normalized];
+        if (!entry) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+          return;
+        }
+        box.style.display = 'inline-flex';
+        const descHtml = entry.desc ? escapeHtml(entry.desc) : '<em>No description listed.</em>';
+        box.innerHTML = `<strong>${escapeHtml(entry.name)}</strong><span>— ${descHtml}</span>`;
+      }
 
       function formatMoveName(moveId) {
         return MOVES_META[moveId]?.name || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
@@ -2901,8 +2940,10 @@
         return backtrack(0);
       }
 
-      function runSearch() {
+         function runSearch() {
         const rawCode = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        updateMoveCodeMatchInfo(rawCode);
+
         const searchQuery = document.getElementById('t3_searchFilter').value.trim().toLowerCase();
         const searchSlug = searchQuery.replace(/[^a-z0-9]/g, '');
 
@@ -3120,11 +3161,19 @@
         if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
       }
 
-      async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
+            async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
         const dbStatus = document.getElementById('t3_dbStatus');
         const statusText = document.getElementById('t3_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
         const cacheKey = `compact_v5_${base}`;
+
+        fetchSharedCodesInfo(forceRefresh)
+          .then(json => {
+            rebuildMoveCodeLookup(json);
+            updateMoveCodeMatchInfo(document.getElementById('t3_codeInput').value);
+          })
+          .catch(() => {});
+
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
@@ -3168,10 +3217,14 @@
         }
       }
 
-      document.getElementById('t3_searchBtn').addEventListener('click', runSearch);
+          document.getElementById('t3_searchBtn').addEventListener('click', runSearch);
+      document.getElementById('t3_codeInput').addEventListener('input', () => {
+        updateMoveCodeMatchInfo(document.getElementById('t3_codeInput').value);
+      });
       document.getElementById('t3_codeInput').addEventListener('keyup', (e) => {
         if (e.key === 'Enter') runSearch();
       });
+
       document.getElementById('t3_searchFilter').addEventListener('input', runSearch);
       document.getElementById('t3_statValue').addEventListener('input', runSearch);
 
