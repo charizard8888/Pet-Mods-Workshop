@@ -6,12 +6,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cheat Codes</title>
   <style>
-- { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       font-family: monospace;
       width: 100%;
       margin: 0;
-      padding: 16px 20px 36px 20px;
+      padding: 10px 12px 28px 12px;
       background: #121212;
       color: #e0e0e0;
     }
@@ -24,11 +28,11 @@
       width: 100%;
       background: #161616;
       border: 1px solid #383838;
-      padding: 10px 12px;
-      margin-bottom: 16px;
+      padding: 8px 10px;
+      margin-bottom: 12px;
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
     }
@@ -36,9 +40,9 @@
       background: #242424;
       color: #ddd;
       border: 1px solid #4a4a4a;
-      padding: 7px 14px;
+      padding: 6px 11px;
       font-family: monospace;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: bold;
       cursor: pointer;
     }
@@ -56,100 +60,121 @@
     .tool-view {
       display: none;
       width: 100%;
+      min-width: 0;
     }
     .tool-view.active {
       display: block;
     }
 
     /* ==================== TOOL 1 STYLES ==================== */
-    .t1-wrap { width: 100%; max-width: none; margin: 0; }
-    .t1-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
+    .t1-wrap { width: 100%; max-width: 100%; margin: 0; }
+    .t1-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
     .t1-panel {
       background: #181818;
       border: 1px solid #333;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
     }
     .t1-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
     .t1-row:last-child { margin-bottom: 0; }
-    .t1-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; }
+    .t1-wrap label { font-size: 0.88rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
     .t1-wrap input[type="text"], .t1-wrap input[type="number"], .t1-wrap select, .t1-wrap textarea {
       background: #1e1e1e;
       color: #fff;
       border: 1px solid #444;
-      padding: 5px 8px;
+      padding: 4px 7px;
       font-family: monospace;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+      max-width: 100%;
     }
-    .t1-wrap input[type="text"].code-box { text-transform: uppercase; width: 150px; letter-spacing: 3px; font-weight: bold; }
-    .t1-wrap input[type="text"].search-box { width: 320px; max-width: 100%; }
-    .t1-wrap input[type="number"].stat-val { width: 75px; }
+    .t1-wrap input[type="text"].code-box { text-transform: uppercase; width: 140px; letter-spacing: 3px; font-weight: bold; }
+    .t1-wrap input[type="text"].search-box { width: 300px; max-width: 100%; }
+    .t1-wrap input[type="number"].stat-val { width: 70px; }
     .t1-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
     .t1-wrap button {
       background: #2c2c2c;
       color: #fff;
       border: 1px solid #555;
-      padding: 5px 12px;
+      padding: 4px 10px;
       font-family: monospace;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       cursor: pointer;
     }
     .t1-wrap button:hover { background: #3c3c3c; }
     .t1-wrap button.btn-small { padding: 3px 8px; font-size: 0.8rem; }
 
-    .t1-wrap details.source-box { margin-bottom: 12px; border: 1px solid #333; padding: 8px 10px; background: #161616; }
-    .t1-wrap details.source-box summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; }
+    .t1-code-match-info {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #141a22;
+      border: 1px solid #35506e;
+      padding: 4px 9px;
+      font-size: 0.84rem;
+      color: #d6e4f2;
+      line-height: 1.35;
+      max-width: 100%;
+      word-break: break-word;
+    }
+    .t1-code-match-info strong {
+      color: #90caf9;
+      letter-spacing: 1.5px;
+    }
+
+    .t1-wrap details.source-box { margin-bottom: 10px; border: 1px solid #333; padding: 7px 9px; background: #161616; }
+    .t1-wrap details.source-box summary { cursor: pointer; font-weight: bold; font-size: 0.88rem; }
 
     .squad-box {
       width: 100%;
       background: #181818;
       border: 1px solid #333;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
     }
-    .squad-box.bottom-squad { margin-top: 14px; }
+    .squad-box.bottom-squad { margin-top: 12px; }
     .squad-header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: #ccc;
     }
-    .squad-empty { color: #777; font-size: 0.85rem; }
+    .squad-empty { color: #777; font-size: 0.84rem; }
     .squad-meta-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 8px;
+      gap: 8px;
+      margin-top: 7px;
     }
     @media (max-width: 680px) { .squad-meta-grid { grid-template-columns: 1fr; } }
     .squad-field { display: flex; flex-direction: column; gap: 4px; }
-    .squad-field-label { font-size: 0.84rem; color: #bbb; font-weight: bold; }
+    .squad-field-label { font-size: 0.83rem; color: #bbb; font-weight: bold; }
     .squad-textarea {
       width: 100%;
-      min-height: 76px;
+      min-height: 68px;
       resize: vertical;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       line-height: 1.4;
     }
     .squad-rows {
-      margin-top: 8px;
-      padding-top: 8px;
+      margin-top: 7px;
+      padding-top: 7px;
       border-top: 1px solid #2a2a2a;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
     }
-    .squad-letter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.86rem; }
-    .squad-letter-tag { color: #ffcc66; font-weight: bold; min-width: 22px; }
+    .squad-letter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.85rem; }
+    .squad-letter-tag { color: #ffcc66; font-weight: bold; min-width: 20px; }
     .squad-chip {
       display: inline-flex;
       align-items: center;
@@ -157,65 +182,65 @@
       background: #202020;
       border: 1px solid #383838;
       padding: 1px 6px 1px 2px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: #e0e0e0;
     }
     .squad-chip-remove { color: #888; cursor: pointer; margin-left: 2px; font-weight: bold; }
     .squad-chip-remove:hover { color: #ff7777; }
     .bbcode-preview {
-      margin-top: 8px;
+      margin-top: 7px;
       background: #121212;
       border: 1px solid #2e2e2e;
-      padding: 8px 10px;
-      font-size: 0.83rem;
+      padding: 7px 9px;
+      font-size: 0.82rem;
       color: #bbb;
       white-space: pre-wrap;
       word-break: break-word;
       cursor: pointer;
-      line-height: 1.45;
+      line-height: 1.4;
     }
     .bbcode-preview:hover { border-color: #555; }
 
-    .t1-wrap .status { margin-bottom: 10px; color: #aaa; font-size: 0.92rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .letter-section { width: 100%; border: 1px solid #333; background: #181818; margin-bottom: 12px; }
+    .t1-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .letter-section { width: 100%; border: 1px solid #333; background: #181818; margin-bottom: 10px; }
     .letter-header {
       display: flex;
       flex-wrap: nowrap;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 12px;
+      padding: 7px 10px;
       background: #1f1f1f;
       border-bottom: 1px solid #2e2e2e;
       cursor: pointer;
       user-select: none;
-      gap: 4ch;
+      gap: 12px;
     }
     .letter-header:hover { background: #252525; }
-    .letter-header-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; overflow: hidden; }
+    .letter-header-left { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; }
     .letter-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       flex-shrink: 0;
       background: #2b2416;
       border: 1px solid #665229;
       color: #ffcc66;
       font-weight: bold;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
     }
-    .letter-count { color: #aaa; font-size: 0.9rem; white-space: nowrap; flex-shrink: 0; }
+    .letter-count { color: #aaa; font-size: 0.88rem; white-space: nowrap; flex-shrink: 0; }
     .sprite-strip { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; overflow: hidden; }
     .strip-sprite-item { width: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-    .toggle-indicator { font-size: 0.85rem; color: #888; white-space: nowrap; flex-shrink: 0; }
-    .letter-body { padding: 10px 12px; }
+    .toggle-indicator { font-size: 0.83rem; color: #888; white-space: nowrap; flex-shrink: 0; }
+    .letter-body { padding: 8px 10px; }
     .letter-body.collapsed { display: none; }
 
     .poke-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 8px;
+      gap: 6px;
     }
     @media (max-width: 1400px) { .poke-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (max-width: 900px) { .poke-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -224,7 +249,7 @@
     .poke-card {
       background: #141414;
       border: 1px solid #2c2c2c;
-      padding: 7px 8px;
+      padding: 6px 7px;
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -238,75 +263,76 @@
       background: #1a2e23;
       border-color: #4caf50;
     }
-    .poke-card-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-width: 0; }
-    .t1-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; }
+    .poke-card-row { display: flex; justify-content: space-between; align-items: center; gap: 5px; min-width: 0; }
+    .t1-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
     .t1-wrap .sprite-slot { width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-    .t1-wrap .poke-title { font-weight: normal; font-size: 0.88rem; color: #e0e0e0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
+    .t1-wrap .poke-title { font-weight: normal; font-size: 0.86rem; color: #e0e0e0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px; }
     .poke-card.selected .poke-title { color: #8aff8a; font-weight: bold; }
     .t1-wrap .tag {
       display: inline-block;
       background: #222;
       border: 1px solid #383838;
       padding: 1px 4px;
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       color: #ddd;
     }
     .t1-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
-    .matched-move-line { font-size: 0.76rem; color: #8aff8a; padding-left: 37px; word-break: break-word; }
-    .expand-footer { margin-top: 8px; text-align: center; }
+    .matched-move-line { font-size: 0.75rem; color: #8aff8a; padding-left: 36px; word-break: break-word; }
+    .expand-footer { margin-top: 7px; text-align: center; }
 
     /* ==================== TOOL 2 STYLES ==================== */
-    .t2-wrap { width: 100%; max-width: none; margin: 0; }
-    .t2-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
-    .t2-wrap h2 { font-size: 1.08rem; color: #e0e0e0; margin: 16px 0 8px 0; padding-bottom: 5px; border-bottom: 1px solid #2c2c2c; }
+    .t2-wrap { width: 100%; max-width: 100%; margin: 0; }
+    .t2-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
+    .t2-wrap h2 { font-size: 1.05rem; color: #e0e0e0; margin: 14px 0 7px 0; padding-bottom: 4px; border-bottom: 1px solid #2c2c2c; }
     .t2-panel {
       background: #181818;
       border: 1px solid #333;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
     }
     .t2-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
     .t2-row:last-child { margin-bottom: 0; }
-    .t2-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 6px; }
+    .t2-wrap label { font-size: 0.88rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
     .t2-wrap input[type="text"], .t2-wrap select {
       background: #1e1e1e;
       color: #fff;
       border: 1px solid #444;
-      padding: 5px 8px;
+      padding: 4px 7px;
       font-family: monospace;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+      max-width: 100%;
     }
-    .t2-wrap input[type="text"].poke-box { width: 240px; font-weight: bold; }
-    .t2-wrap input[type="text"].codes-add-box { flex: 1; min-width: 240px; text-transform: uppercase; }
-    .t2-wrap input[type="text"].filter-box { width: 240px; }
+    .t2-wrap input[type="text"].poke-box { width: 220px; font-weight: bold; }
+    .t2-wrap input[type="text"].codes-add-box { flex: 1; min-width: 180px; text-transform: uppercase; }
+    .t2-wrap input[type="text"].filter-box { width: 220px; }
     .t2-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
     .t2-wrap button {
       background: #2c2c2c;
       color: #fff;
       border: 1px solid #555;
-      padding: 5px 12px;
+      padding: 4px 10px;
       font-family: monospace;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       cursor: pointer;
     }
     .t2-wrap button:hover { background: #3c3c3c; }
-    .t2-wrap button.btn-small { padding: 3px 8px; font-size: 0.8rem; }
+    .t2-wrap button.btn-small { padding: 2px 7px; font-size: 0.78rem; }
 
-    .form-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .form-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .form-pill {
       display: inline-flex;
       align-items: center;
       gap: 4px;
       background: #1f1f1f;
       border: 1px solid #3a3a3a;
-      padding: 2px 8px 2px 4px;
-      font-size: 0.84rem;
+      padding: 2px 7px 2px 4px;
+      font-size: 0.82rem;
       color: #ccc;
       cursor: pointer;
     }
@@ -314,18 +340,18 @@
     .form-pill.active { background: #262217; border-color: #ffcc66; color: #ffcf70; }
 
     .t2-wrap details.box-details {
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       border: 1px solid #333;
-      padding: 8px 10px;
+      padding: 7px 9px;
       background: #161616;
     }
-    .t2-wrap details.box-details summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; color: #ccc; }
+    .t2-wrap details.box-details summary { cursor: pointer; font-weight: bold; font-size: 0.88rem; color: #ccc; }
     .code-chip-pool {
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
-      margin-top: 8px;
-      max-height: 150px;
+      margin-top: 7px;
+      max-height: 140px;
       overflow-y: auto;
       padding: 4px 0;
     }
@@ -336,7 +362,7 @@
       background: #202020;
       border: 1px solid #383838;
       padding: 2px 6px;
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       color: #ddd;
     }
     .code-pool-chip.custom { border-color: #4caf50; color: #8aff8a; }
@@ -346,36 +372,36 @@
     .poke-banner {
       background: #181818;
       border: 1px solid #333;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
-    .t2-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .t2-wrap .sprite-slot { width: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-    .t2-wrap .poke-title { font-weight: normal; font-size: 1.08rem; color: #e0e0e0; }
+    .t2-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .t2-wrap .sprite-slot { width: 42px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .t2-wrap .poke-title { font-weight: normal; font-size: 1.04rem; color: #e0e0e0; }
     .t2-wrap .tag {
       display: inline-block;
       background: #222;
       border: 1px solid #383838;
       padding: 1px 6px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: #ddd;
     }
     .t2-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
-    .banner-summary { font-size: 0.9rem; color: #aaa; }
+    .banner-summary { font-size: 0.88rem; color: #aaa; }
     .banner-summary strong { color: #8aff8a; }
 
-    .t2-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
-    .team-list { border: 1px solid #333; background: #181818; margin-bottom: 14px; }
-    .team-item { padding: 7px 10px; border-bottom: 1px solid #262626; font-size: 0.85rem; line-height: 1.4; }
+    .t2-wrap .status { margin-bottom: 7px; color: #aaa; font-size: 0.88rem; }
+    .team-list { border: 1px solid #333; background: #181818; margin-bottom: 12px; }
+    .team-item { padding: 6px 9px; border-bottom: 1px solid #262626; font-size: 0.84rem; line-height: 1.4; }
     .team-item:last-child { border-bottom: none; }
     .team-item:hover { background: #1d1d1d; }
     .team-item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .team-effect-line { margin-top: 3px; color: #ccc; line-height: 1.4; }
+    .team-effect-line { margin-top: 3px; color: #ccc; line-height: 1.4; word-break: break-word; }
 
     .code-badge {
       display: inline-block;
@@ -383,7 +409,7 @@
       border: 1px solid #665229;
       color: #ffcc66;
       font-weight: bold;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       letter-spacing: 2px;
       padding: 1px 7px;
       flex-shrink: 0;
@@ -392,7 +418,7 @@
       background: #1a2634;
       border-color: #365270;
       color: #90caf9;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       letter-spacing: 1.5px;
       padding: 1px 6px;
     }
@@ -400,7 +426,7 @@
     .code-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
     }
     @media (max-width: 1100px) { .code-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 600px) { .code-grid { grid-template-columns: 1fr; } }
@@ -408,7 +434,7 @@
     .code-card {
       border: 1px solid #333;
       background: #181818;
-      padding: 10px 12px;
+      padding: 8px 10px;
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -421,16 +447,15 @@
       justify-content: space-between;
       align-items: center;
       border-bottom: 1px solid #2a2a2a;
-      padding-bottom: 6px;
+      padding-bottom: 5px;
       gap: 6px;
     }
-    .code-meta { font-size: 0.78rem; color: #888; }
     .custom-tag {
       display: inline-block;
       background: #1f3b2c;
       border: 1px solid #4caf50;
       color: #8aff8a;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       padding: 0 5px;
       margin-left: 5px;
       letter-spacing: 0;
@@ -439,64 +464,97 @@
     .code-effect-box {
       background: #141414;
       border-left: 2px solid #555;
-      padding: 6px 8px;
-      font-size: 0.82rem;
+      padding: 5px 7px;
+      font-size: 0.81rem;
       color: #ccc;
-      line-height: 1.4;
+      line-height: 1.38;
+      word-break: break-word;
     }
     .code-effect-box strong { color: #e0e0e0; }
-    .letter-row { margin: 3px 0; line-height: 1.45; font-size: 0.85rem; word-break: break-word; }
+    .letter-row { margin: 3px 0; line-height: 1.45; font-size: 0.84rem; word-break: break-word; }
     .letter-char { display: inline-block; width: 20px; font-weight: bold; color: #ffcc66; }
     .move-list { color: #d4d4d4; }
     .move-list strong { color: #8aff8a; }
 
+    /* Selectable moves & Import button */
+    .selectable-move {
+      cursor: pointer;
+      border-radius: 2px;
+      padding: 0 2px;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .selectable-move:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+    .selectable-move.selected {
+      background: #1f3b2c;
+      color: #8aff8a;
+      text-decoration: underline;
+    }
+    .import-card-btn {
+      background: #242b33 !important;
+      border: 1px solid #475a6e !important;
+      color: #cde3f7 !important;
+      padding: 2px 7px !important;
+      font-size: 0.76rem !important;
+      font-family: monospace;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .import-card-btn:hover {
+      background: #2f3b47 !important;
+      border-color: #6d89a6 !important;
+      color: #ffffff !important;
+    }
     /* ==================== TOOL 3 STYLES ==================== */
-    .t3-wrap { width: 100%; max-width: none; margin: 0; }
-    .t3-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
+    .t3-wrap { width: 100%; max-width: 100%; margin: 0; }
+    .t3-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
     .t3-panel {
       background: #181818;
       border: 1px solid #333;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
     }
     .t3-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
     .t3-row:last-child { margin-bottom: 0; }
-    .t3-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; }
+    .t3-wrap label { font-size: 0.88rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
     .t3-wrap input[type="text"], .t3-wrap input[type="number"], .t3-wrap select {
       background: #1e1e1e;
       color: #fff;
       border: 1px solid #444;
-      padding: 5px 8px;
+      padding: 4px 7px;
       font-family: monospace;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+      max-width: 100%;
     }
     .t3-wrap input[type="text"].code-box { text-transform: uppercase; width: 130px; letter-spacing: 2px; font-weight: bold; }
-    .t3-wrap input[type="text"].search-box { width: 320px; max-width: 100%; }
-    .t3-wrap input[type="number"].stat-val { width: 75px; }
+    .t3-wrap input[type="text"].search-box { width: 300px; max-width: 100%; }
+    .t3-wrap input[type="number"].stat-val { width: 70px; }
     .t3-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
     .t3-wrap button {
       background: #2c2c2c;
       color: #fff;
       border: 1px solid #555;
-      padding: 5px 12px;
+      padding: 4px 10px;
       font-family: monospace;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       cursor: pointer;
     }
     .t3-wrap button:hover { background: #3c3c3c; }
-    .t3-wrap details { margin-bottom: 12px; border: 1px solid #333; padding: 8px 10px; background: #161616; }
-    .t3-wrap summary { cursor: pointer; font-weight: bold; font-size: 0.9rem; }
-    .t3-wrap .status { margin-bottom: 10px; color: #aaa; font-size: 0.92rem; }
+    .t3-wrap details { margin-bottom: 10px; border: 1px solid #333; padding: 7px 9px; background: #161616; }
+    .t3-wrap summary { cursor: pointer; font-weight: bold; font-size: 0.88rem; }
+    .t3-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
     .t3-results-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
+      gap: 10px;
       align-items: stretch;
     }
     @media (max-width: 900px) { .t3-results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -504,8 +562,8 @@
     .t3-card {
       border: 1px solid #333;
       background: #181818;
-      padding: 12px 14px;
-      min-height: 220px;
+      padding: 9px 11px;
+      min-height: 200px;
       min-width: 0;
       display: flex;
       flex-direction: column;
@@ -514,30 +572,31 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      padding-bottom: 8px;
-      margin-bottom: 8px;
-      gap: 6px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      gap: 5px;
       line-height: 1.3;
     }
-    .t3-wrap .sprite-slot { width: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-    .t3-wrap .poke-title { font-weight: normal; font-size: 0.96rem; color: #e0e0e0; }
+    .t3-wrap .sprite-slot { width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .t3-wrap .poke-title { font-weight: normal; font-size: 0.94rem; color: #e0e0e0; }
     .t3-wrap .tag {
       display: inline-block;
       background: #252525;
       border: 1px solid #3d3d3d;
       padding: 0 5px;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: #ddd;
     }
     .t3-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
-    .t3-header-stats { font-size: 0.72rem; color: #bbb; margin-left: auto; text-align: right; }
-    .t3-moves-block { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+    .t3-header-stats { font-size: 0.7rem; color: #bbb; margin-left: auto; text-align: right; }
+    .t3-moves-block { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
     .t3-letter-row {
       position: relative;
-      padding-left: 26px;
-      margin: 3px 0;
-      line-height: 1.55;
-      font-size: 0.86rem;
+      padding-left: 24px;
+      margin: 2px 0;
+      line-height: 1.5;
+      font-size: 0.85rem;
+      word-break: break-word;
     }
     .t3-letter-badge {
       position: absolute;
@@ -551,41 +610,42 @@
     .t3-move-list strong { color: #8aff8a; }
 
     /* ==================== TOOL 4 STYLES (CHEAT CODES DEX) ==================== */
-    .t4-wrap { width: 100%; max-width: none; margin: 0; }
-    .t4-wrap h1 { font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin: 0 0 12px 0; }
+    .t4-wrap { width: 100%; max-width: 100%; margin: 0; }
+    .t4-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
     .t4-panel {
       background: #181818;
       border: 1px solid #333;
-      padding: 10px 12px;
-      margin-bottom: 12px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
     }
     .t4-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
     }
-    .t4-wrap label { font-size: 0.9rem; color: #ccc; display: inline-flex; align-items: center; gap: 6px; }
+    .t4-wrap label { font-size: 0.88rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
     .t4-wrap input[type="text"], .t4-wrap select {
       background: #1e1e1e;
       color: #fff;
       border: 1px solid #444;
-      padding: 5px 8px;
+      padding: 4px 7px;
       font-family: monospace;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
+      max-width: 100%;
     }
-    .t4-wrap input[type="text"].search-box { width: 340px; max-width: 100%; }
+    .t4-wrap input[type="text"].search-box { width: 320px; max-width: 100%; }
     .t4-wrap button {
       background: #2c2c2c;
       color: #fff;
       border: 1px solid #555;
-      padding: 5px 12px;
+      padding: 4px 10px;
       font-family: monospace;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       cursor: pointer;
     }
     .t4-wrap button:hover { background: #3c3c3c; }
-    .t4-wrap .status { margin-bottom: 10px; color: #aaa; font-size: 0.92rem; }
+    .t4-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
     .t4-table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -595,11 +655,11 @@
     .t4-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       text-align: left;
     }
     .t4-table th, .t4-table td {
-      padding: 8px 12px;
+      padding: 6px 9px;
       border-bottom: 1px solid #282828;
       vertical-align: top;
     }
@@ -612,12 +672,12 @@
     }
     .t4-table tr:last-child td { border-bottom: none; }
     .t4-table tbody tr:hover { background: #1d1d1d; }
-    .t4-col-code { width: 160px; white-space: nowrap; }
-    .t4-col-type { width: 100px; white-space: nowrap; }
+    .t4-col-code { width: 150px; white-space: nowrap; }
+    .t4-col-type { width: 90px; white-space: nowrap; }
     .t4-type-tag {
       display: inline-block;
       padding: 1px 6px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: bold;
       border: 1px solid #444;
     }
@@ -631,7 +691,7 @@
       border-color: #665229;
       color: #ffcc66;
     }
-    .t4-effect-cell { color: #d4d4d4; line-height: 1.45; }
+    .t4-effect-cell { color: #d4d4d4; line-height: 1.4; word-break: break-word; }
     .t4-effect-cell strong { color: #8aff8a; }
   </style>
 </head>
@@ -655,8 +715,7 @@
           <label>Code: <input type="text" id="t1_codeInput" class="code-box" maxlength="12" placeholder="SPOOKY"></label>
           <button id="t1_searchBtn" type="button">Search</button>
           <button id="t1_resetBtn" type="button">Reset Filters</button>
-          <button id="t1_expandAllBtn" type="button" class="btn-small">Expand All Sections</button>
-          <button id="t1_collapseAllBtn" type="button" class="btn-small">Collapse All</button>
+          <div id="t1_codeMatchInfo" class="t1-code-match-info"></div>
         </div>
 
         <div class="t1-row">
@@ -820,7 +879,6 @@
       </div>
     </div>
   </section>
-
   <!-- ==================== TOOL 2: POKemon CHEAT CODE CHECKER ==================== -->
   <section id="tool2View" class="tool-view">
     <div class="t2-wrap">
@@ -1119,6 +1177,37 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function formatCardPokepaste(pokeName, cardEl) {
+      const selectedMoves = Array.from(cardEl.querySelectorAll('.selectable-move.selected'))
+        .map(el => el.dataset.moveName)
+        .filter(Boolean);
+      const lines = [pokeName];
+      selectedMoves.forEach(mv => {
+        lines.push(`- ${mv}`);
+      });
+      return lines.join('\n');
+    }
+
+    function bindCardMoveSelectionAndImport(cardEl, pokeName) {
+      cardEl.querySelectorAll('.selectable-move').forEach(span => {
+        span.addEventListener('click', (e) => {
+          e.stopPropagation();
+          span.classList.toggle('selected');
+        });
+      });
+
+      const importBtn = cardEl.querySelector('.import-card-btn');
+      if (importBtn) {
+        importBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const formatted = formatCardPokepaste(pokeName, cardEl);
+          navigator.clipboard.writeText(formatted);
+          importBtn.textContent = 'Copied!';
+          setTimeout(() => { importBtn.textContent = 'Import'; }, 1200);
+        });
+      }
     }
 
     function openSharedCacheDB() {
@@ -1461,17 +1550,54 @@
       }
       return compact;
     }
-
     // ==================== TOOL 1 SCRIPT ====================
     (function initTool1() {
       const PREVIEW_LIMIT = 21;
       let ALL_POKEMON = [];
       let MOVE_NAMES = {};
+      let TEAM_CODE_LOOKUP = {};
       let SELECTED_SLOTS = [];
       let CURRENT_LETTERS = [];
       let CURRENT_CODE = '';
       let EFFECT_TEXT = '';
       let JUSTIFICATION_TEXT = '';
+
+      function rebuildTeamCodeLookup(codesJson) {
+        const map = {};
+        const merged = withManualCodes(codesJson || {});
+        for (const [rawKey, entry] of Object.entries(merged)) {
+          if (!entry || typeof entry !== 'object') continue;
+          const kind = String(entry.type || '').toLowerCase().trim();
+          if (kind !== 'team') continue;
+          const codeKey = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
+          if (!codeKey) continue;
+          map[codeKey] = {
+            name: codeKey,
+            desc: String(entry.desc || '').trim()
+          };
+        }
+        TEAM_CODE_LOOKUP = map;
+      }
+
+      function updateTeamCodeMatchInfo(cleanCode) {
+        const box = document.getElementById('t1_codeMatchInfo');
+        if (!box) return;
+        const normalized = String(cleanCode || '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (!normalized) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+          return;
+        }
+        const entry = TEAM_CODE_LOOKUP[normalized];
+        if (!entry) {
+          box.style.display = 'none';
+          box.innerHTML = '';
+          return;
+        }
+        box.style.display = 'inline-flex';
+        const descHtml = entry.desc ? escapeHtml(entry.desc) : '<em>No description listed.</em>';
+        box.innerHTML = `<strong>${escapeHtml(entry.name)}</strong><span>— ${descHtml}</span>`;
+      }
 
       function parseMovesTsNamesFast(rawMovesTs) {
         const map = {};
@@ -1732,6 +1858,8 @@
 
       function runSearch() {
         const rawCode = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        updateTeamCodeMatchInfo(rawCode);
+
         const searchQuery = document.getElementById('t1_searchFilter').value.trim().toLowerCase();
         const searchSlug = searchQuery.replace(/[^a-z0-9]/g, '');
 
@@ -1996,6 +2124,13 @@
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
         const cacheKey = `dex_bundle_v5_${base}`;
 
+        fetchSharedCodesInfo(forceRefresh)
+          .then(json => {
+            rebuildTeamCodeLookup(json);
+            updateTeamCodeMatchInfo(document.getElementById('t1_codeInput').value);
+          })
+          .catch(() => {});
+
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
           if (cached && Array.isArray(cached.pokeList) && cached.pokeList.length > 0) {
@@ -2086,16 +2221,10 @@
       document.querySelectorAll('#tool1View [data-role="preview"]').forEach(el => el.addEventListener('click', copySquadBBCode));
       document.querySelectorAll('#tool1View [data-role="clearBtn"]').forEach(btn => btn.addEventListener('click', clearSquadOptions));
 
-      document.getElementById('t1_expandAllBtn').addEventListener('click', () => {
-        document.querySelectorAll('#t1_results .letter-body').forEach(b => b.classList.remove('collapsed'));
-        document.querySelectorAll('#t1_results .toggle-indicator').forEach(t => t.textContent = '[Collapse]');
-      });
-      document.getElementById('t1_collapseAllBtn').addEventListener('click', () => {
-        document.querySelectorAll('#t1_results .letter-body').forEach(b => b.classList.add('collapsed'));
-        document.querySelectorAll('#t1_results .toggle-indicator').forEach(t => t.textContent = '[Expand]');
-      });
-
       document.getElementById('t1_searchBtn').addEventListener('click', runSearch);
+      document.getElementById('t1_codeInput').addEventListener('input', () => {
+        updateTeamCodeMatchInfo(document.getElementById('t1_codeInput').value);
+      });
       document.getElementById('t1_codeInput').addEventListener('keyup', (e) => {
         if (e.key === 'Enter') runSearch();
       });
@@ -2549,7 +2678,7 @@
                     <span class="code-badge">${code}</span>
                     ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                   </div>
-                  <span class="code-meta">${letters.length} ${letters.length === 1 ? 'letter' : 'letters'}</span>
+                  <button type="button" class="import-card-btn">Import</button>
                 </div>
                 <div class="code-effect-box">
                   <div><strong>Effect:</strong> ${escapeHtml(effect) || '<em>Not listed</em>'}</div>
@@ -2564,16 +2693,16 @@
 
               const formattedMoves = byLetter[ch].map(mId => {
                 const label = formatMoveName(mId);
-                if (subFilter && (label.toLowerCase().includes(subFilter) || (subSlug.length > 0 && mId.includes(subSlug)))) {
-                  return `<strong>${label}</strong>`;
-                }
-                return label;
+                const isHighlighted = subFilter && (label.toLowerCase().includes(subFilter) || (subSlug.length > 0 && mId.includes(subSlug)));
+                const inner = isHighlighted ? `<strong>${escapeHtml(label)}</strong>` : escapeHtml(label);
+                return `<span class="selectable-move" data-move-name="${escapeHtml(label)}">${inner}</span>`;
               }).join(', ');
 
               row.innerHTML = `<span class="letter-char">${ch}:</span> <span class="move-list">${formattedMoves}</span>`;
               movesContainer.appendChild(row);
             });
             card.appendChild(movesContainer);
+            bindCardMoveSelectionAndImport(card, poke.name);
             moveFrag.appendChild(card);
           });
           moveResultsDiv.appendChild(moveFrag);
@@ -2912,6 +3041,7 @@
             <span class="poke-title">${info.name}</span>
             ${tierHtml}
             <span class="t3-header-stats">${statsText}</span>
+            <button type="button" class="import-card-btn">Import</button>
           `;
           card.appendChild(header);
 
@@ -2932,7 +3062,8 @@
             const formattedMoves = sortedMoves.map(mId => {
               const label = formatMoveName(mId);
               const isHighlighted = searchQuery && (label.toLowerCase().includes(searchQuery) || (searchSlug.length > 0 && mId.includes(searchSlug)));
-              return isHighlighted ? `<strong>${label}</strong>` : label;
+              const inner = isHighlighted ? `<strong>${escapeHtml(label)}</strong>` : escapeHtml(label);
+              return `<span class="selectable-move" data-move-name="${escapeHtml(label)}">${inner}</span>`;
             }).join(', ');
 
             row.innerHTML = `<span class="t3-letter-badge">${ch}:</span> <span class="t3-move-list">${formattedMoves}</span>`;
@@ -2940,6 +3071,7 @@
           });
 
           card.appendChild(movesBlock);
+          bindCardMoveSelectionAndImport(card, info.name);
           fragment.appendChild(card);
         });
 
@@ -3093,7 +3225,6 @@
           }
         }
 
-        // TEAM codes at top (alphabetical), followed by MOVE codes (alphabetical)
         list.sort((a, b) => {
           if (a.type !== b.type) {
             return a.type === 'TEAM' ? -1 : 1;
