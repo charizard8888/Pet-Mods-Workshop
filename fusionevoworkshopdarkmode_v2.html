@@ -1,1420 +1,734 @@
+<!DOCTYPE html>
 <html>
 <head>
-<link rel="icon" href="https://i.imgur.com/RSLbyHs.png" type="image/png" sizes="64x64">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="shortcut icon" type="image/x-icon" href="https://play.pokemonshowdown.com/sprites/gen5/smeargle.png">
 <title>Fusion Evolution Workshop</title>
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
-<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js"></script>
-
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-
-  <script src="https://code.jquery.com/jquery-3.6.0.js"></script>
-  <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.js"></script>
-
-  <script>
-  window.allmons = [];
-  window.pokedexdata = {};
-  window.abilitiesdata = {};
-  window.abilitiestextdata = {};
-  window.movesdata = {};
-  window.itemsdata = {};
-  window.formatsdata = {};
-  window.learnsetsdata = {};
-  window.inheritedlearnsetsdata = {};
-
-  function stripCommentsOutsideStrings(src) {
-    var out = '';
-    var inStr = false;
-    var quote = '';
-    var escaped = false;
-    for (var i = 0; i < src.length; i++) {
-      var ch = src[i];
-      var next = src[i + 1];
-      if (inStr) {
-        out += ch;
-        if (escaped) {
-          escaped = false;
-        } else if (ch === '\\') {
-          escaped = true;
-        } else if (ch === quote) {
-          inStr = false;
-        }
-      } else {
-        if (ch === '"' || ch === "'" || ch === '`') {
-          inStr = true;
-          quote = ch;
-          out += ch;
-        } else if (ch === '/' && next === '/') {
-          while (i < src.length && src[i] !== '\n') i++;
-          out += '\n';
-        } else if (ch === '/' && next === '*') {
-          i += 2;
-          while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++;
-          i++;
-        } else {
-          out += ch;
-        }
-      }
-    }
-    return out;
-  }
-
-  function extractBalancedObject(src, startBraceIdx) {
-    var depth = 0;
-    var inStr = false;
-    var quote = '';
-    var escaped = false;
-    for (var i = startBraceIdx; i < src.length; i++) {
-      var ch = src[i];
-      if (inStr) {
-        if (escaped) {
-          escaped = false;
-        } else if (ch === '\\') {
-          escaped = true;
-        } else if (ch === quote) {
-          inStr = false;
-        }
-      } else {
-        if (ch === '"' || ch === "'" || ch === '`') {
-          inStr = true;
-          quote = ch;
-        } else if (ch === '{') {
-          depth++;
-        } else if (ch === '}') {
-          depth--;
-          if (depth === 0) {
-            return src.slice(startBraceIdx, i + 1);
-          }
-        }
-      }
-    }
-    return null;
-  }
-
-  function parseShowdownTsExport(tsCode, exportName) {
-    if (!tsCode) return {};
-    var cleaned = stripCommentsOutsideStrings(tsCode);
-    var re = new RegExp('export\\s+(?:const|let|var)\\s+' + exportName + '\\b');
-    var match = re.exec(cleaned);
-    if (!match) return {};
-    var eqIdx = cleaned.indexOf('=', match.index + match[0].length);
-    if (eqIdx === -1) return {};
-    var braceIdx = cleaned.indexOf('{', eqIdx);
-    if (braceIdx === -1) return {};
-    var literal = extractBalancedObject(cleaned, braceIdx);
-    if (!literal) return {};
-    try {
-      return (new Function('return (' + literal + ');'))();
-    } catch (e) {
-      console.error('Failed to evaluate ' + exportName, e);
-      return {};
-    }
-  }
-
-  function populateDataControls() {
-    var mons = Object.values(window.pokedexdata || {})
-      .filter(function (m) { return m && typeof m.name === 'string' && m.name.trim().length > 0; })
-      .map(function (m) { return m.name; });
-
-    window.allmons = Array.from(new Set(mons));
-
-    if (typeof window.refreshSearchDropdowns === 'function') {
-      window.refreshSearchDropdowns();
-    }
-    if (typeof window.post === 'function') {
-      window.post();
-    }
-  }
-
-  window.psDataReady = (function loadVanillaDataFiles() {
-    var baseUrl = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data/';
-    var jsonSources = [
-      { file: 'pokedex-main.json', prop: 'pokedexdata' },
-      { file: 'abilities-main.json', prop: 'abilitiesdata' },
-      { file: 'moves-main.json', prop: 'movesdata' },
-      { file: 'items-main.json', prop: 'itemsdata' },
-      { file: 'formats-data-main.json', prop: 'formatsdata' },
-      { file: 'learnsets-main.json', prop: 'learnsetsdata' },
-      { file: 'inherited-learnsets-main.json', prop: 'inheritedlearnsetsdata' }
-    ];
-
-    var jsonPromises = jsonSources.map(function (s) {
-      return fetch(baseUrl + s.file)
-        .then(function (resp) {
-          if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for ' + s.file);
-          return resp.json();
-        })
-        .then(function (jsonData) {
-          window[s.prop] = jsonData && typeof jsonData === 'object' ? jsonData : {};
-        })
-        .catch(function (err) {
-          console.error('Error loading ' + s.file + ':', err);
-        });
-    });
-
-    var abilityTextPromise = fetch('https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts')
-      .then(function (resp) {
-        if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for text/abilities.ts');
-        return resp.text();
-      })
-      .then(function (tsCode) {
-        window.abilitiestextdata = parseShowdownTsExport(tsCode, 'AbilitiesText') || {};
-      })
-      .catch(function (err) {
-        console.error('Error loading text/abilities.ts:', err);
-      });
-
-    return Promise.all(jsonPromises.concat([abilityTextPromise])).then(function () {
-      populateDataControls();
-    });
-  })();
-  </script>
-
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
 <style>
-a {
-  color: green;
-  text-decoration: none;
-}
-body, table {
-  font-size: 110%;
-  background-color: #232a30;
-  color: #d1d6c9;
-}
-
-.button2 {
-  position: relative;
-  background-color: black;
-  border: solid 2px #d1d6c9;
-  font-size: 70%;
-  color: #d1d6c9;
-  text-align: center;
-  transition-duration: 0.3s;
-  text-decoration: none;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-button {
-  position: relative;
-  background-color: black;
-  border: solid 2px #d1d6c9;
-  font-size: 150%;
-  color: #d1d6c9;
-  text-align: center;
-  transition-duration: 0.1s;
-  text-decoration: none;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-button:hover {
-  box-shadow: 0px 2px 10px 5px #1abc9c;
-}
-
-button:after {
-  content: "";
-  background: #1abc9c;
-  box-shadow: 0px 2px 10px 5px #1abc9c;
-  border: 5px solid #1abc9c;
-  display: block;
-  position: absolute;
-  padding-top: 300%;
-  padding-left: 350%;
-  margin-left: -20px !important;
-  margin-top: -120%;
-  opacity: 0;
-  transition: all 0.1s;
-}
-
-button:active:after {
-  padding: 0;
-  margin: 0;
-  opacity: 1;
-  box-shadow: 0px 2px 10px 5px #1abc9c;
-  border: 5px solid #1abc9c;
-  transition: 0s;
-}
-
-textarea {
-  height: 21px;
-  width: 173px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #767676;
-}
-textarea:disabled {
-  background: none;
-}
-input, select {
-  height: 20px;
-  width: 173px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: solid 1px #767676;
-}
-.basestat {
-  text-align: right;
-}
-.textarea2 {
-  display: block;
-  width: 550px;
-  overflow: hidden;
-  resize: both;
-  min-height: 40px;
-  line-height: 20px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #767676;
-  padding: 2px 4px;
-  box-sizing: border-box;
-  font-size: 15px;
-}
-.textarea2[contenteditable]:empty::before {
-  color: gray;
-}
-.textarea3 {
-  display: block;
-  width: 250px;
-  overflow: hidden;
-  resize: both;
-  min-height: 40px;
-  line-height: 20px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #767676;
-  padding: 2px 4px;
-  box-sizing: border-box;
-  font-size: 15px;
-}
-.textarea3[contenteditable]:empty::before {
-  content: "";
-  color: gray;
-}
-.textarea4 {
-  display: block;
-  width: 250px;
-  overflow: hidden;
-  resize: both;
-  min-height: 40px;
-  line-height: 20px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #767676;
-  padding: 2px 4px;
-  box-sizing: border-box;
-  font-size: 15px;
-}
-.textarea4[contenteditable]:empty::before {
-  content: "Combined effect of both the abilities.";
-  color: gray;
-}
-.xd {
-  width: 4px;
-  height: 4px;
-  border: none;
-}
-
-.abearea {
-  cursor: pointer;
-}
-
-#type1area1, #type2area1, #type1area2, #type2area2 {
-  cursor: pointer;
-}
-
-#fusionstats {
-  cursor: help;
-}
-/* Fusion Abilities Styling Matched to Standard Theme */
-.fuse-ability-zone {
-  background-color: #232a30;
-  border: 1px solid #767676;
-  border-radius: 3px;
-  padding: 6px 8px;
-  max-width: 750px;
-}
-
-.fuse-ability-row {
-  background-color: #232a30;
-  border: 1px solid #767676;
-  border-radius: 3px;
-  padding: 6px;
-  margin-bottom: 6px;
-}
-
-.fuse-ability-row:last-of-type {
-  margin-bottom: 4px;
-}
-
-.fuse-ab-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-
-.ab-parent-select {
-  width: 145px;
-  height: 22px;
-  font-size: 12px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #767676;
-}
-
-.ab-name-input {
-  width: 160px;
-  height: 22px;
-  font-size: 12px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #767676;
-}
-
-.ab-desc-space {
-  margin-top: 5px;
-  width: 700px;
-  font-size: 14px;
-  line-height: 1.35;
-  color: #d1d6c9;
-  background-color: #1c2227;
-  border: 1px solid #767676;
-  padding: 4px 6px;
-}
-.ab-new-desc-textarea {
-  display: block;
-  margin-top: 5px;
-  width: 730px;
-  min-height: 35px;
-  line-height: 20px;
-  box-sizing: border-box;
-  font-size: 14px;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #767676;
-  padding: 4px 6px;
-  overflow: hidden;
-  resize: both;
-}
-.ab-new-desc-textarea[contenteditable]:empty::before {
-  content: "";
-  color: gray;
-}
-
-.add-ab-btn {
-  background-color: black;
-  color: #d1d6c9;
-  border: 1px solid #d1d6c9;
-  border-radius: 3px;
-  font-size: 12px;
-  padding: 2px 8px;
-  cursor: pointer;
-}
-
-.add-ab-btn:hover {
-  box-shadow: 0px 2px 10px 5px #1abc9c;
-}
-
-/* Subtle Dark Mode Draft Bar & Inline JSON Box */
-.draft-controls-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: nowrap;
-}
-
-.draft-select {
-  height: 20px;
-  width: 90px;
-  background-color: #181e22;
-  color: #c2cbc2;
-  border: 1px solid #435059;
-  border-radius: 3px;
-  font-size: 12px;
-  padding: 0 4px;
-}
-
-.draft-btn {
-  background-color: #181e22;
-  color: #c2cbc2;
-  border: 1px solid #435059;
-  border-radius: 3px;
-  font-size: 11px;
-  height: 20px;
-  padding: 0 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.2s, border-color 0.2s;
-}
-
-.draft-btn:hover {
-  background-color: #21332c;
-  border-color: #557a6b;
-  color: #e2ebe5;
-  box-shadow: none;
-}
-
-.draft-btn.delete-btn:hover {
-  background-color: #332222;
-  border-color: #7a5555;
-  color: #ebdada;
-  box-shadow: none;
-}
-
-.draft-status-text {
-  font-size: 11px;
-  color: #88a497;
-  margin-left: 4px;
-}
-
-.draft-json-panel {
-  display: none;
-  margin-top: 5px;
-  max-width: 520px;
-  background-color: #161c20;
-  border: 1px solid #435059;
-  border-radius: 3px;
-  padding: 5px;
-}
-
-.draft-json-panel.open {
-  display: block;
-}
-
-.draft-json-textarea {
-  display: block;
-  width: 100%;
-  height: 82px;
-  box-sizing: border-box;
-  background-color: #111619;
-  color: #d1d6c9;
-  border: 1px solid #435059;
-  font-family: monospace;
-  font-size: 11px;
-  padding: 4px;
-  resize: vertical;
-}
-
-.draft-json-actions {
-  margin-top: 4px;
-  display: flex;
-  gap: 5px;
-  align-items: center;
-}
-
-.weight-bp-label {
-  font-size: 13px;
-  color: #a9c7b8;
-  margin-left: 4px;
-  white-space: nowrap;
-}
-
-.mobile-step-btn {
-  display: none;
-  background-color: #181e22;
-  color: #c2cbc2;
-  border: 1px solid #435059;
-  border-radius: 3px;
-  font-size: 12px;
-  padding: 1px 6px;
-  margin-left: 3px;
-  cursor: pointer;
-}
-
-.mobile-step-btn:hover {
-  background-color: #21332c;
-  box-shadow: none;
-}
-
-/* Hover Tooltip */
-#fe-tooltip {
-  display: none;
-  position: fixed;
-  max-width: 340px;
-  padding: 7px 10px;
-  background-color: #101518;
-  color: #e6ece0;
-  border: 1px solid #355e4e;
-  border-radius: 4px;
-  font-size: 12px;
-  line-height: 1.4;
-  z-index: 10000;
-  pointer-events: none;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
-}
-#fe-tooltip .fe-tt-title {
-  font-weight: bold;
-  color: #8cc4ab;
-  margin-bottom: 3px;
-}
-#fe-tooltip .infobox {
-  line-height: 1.4;
-}
-#fe-tooltip .message-effect-weak {
-  color: #e06c75;
-  font-weight: bold;
-}
-#fe-tooltip .message-effect-resist {
-  color: #7ec699;
-  font-weight: bold;
-}
-#fe-tooltip .message-effect-immune {
-  color: #98c379;
-  font-weight: bold;
-}
-#fe-tooltip .extreme-mult {
-  font-weight: bold;
-  font-style: italic;
-  color: #ff6b6b;
-}
-
-/* Coloured Box Sprite Icon */
-.picon {
-  display: inline-block;
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  vertical-align: middle;
-}
-
-/* Teambuilder Dropdown Search (40% width, ~10% wider than PS builder, separate scroll) */
-.mon-search-wrap {
-  position: relative;
-  display: inline-block;
-  width: 134px;
-}
-.tb-input-shell {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px;
-  min-width: 134px;
-  max-width: 360px;
-  min-height: 22px;
-  padding: 2px 4px;
-  background-color: rgba(20, 25, 29, 0.88);
-  border: 1px solid rgba(135, 155, 168, 0.35);
-  border-radius: 2px;
-  box-sizing: border-box;
-}
-.tb-input-shell:focus-within {
-  border-color: rgba(162, 184, 196, 0.6);
-}
-.tb-filter-chips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px;
-}
-.tb-filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 5px;
-  background-color: rgba(255, 255, 255, 0.11);
-  border: 1px solid rgba(162, 184, 196, 0.35);
-  border-radius: 2px;
-  font-family: Verdana, Helvetica, Arial, sans-serif;
-  font-size: 10px;
-  font-weight: normal;
-  color: #e8eff3;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.tb-filter-chip.selected-chip {
-  background-color: rgba(162, 184, 196, 0.28);
-  border-color: rgba(210, 224, 232, 0.65);
-}
-.mon-search-wrap input.tb-search-input {
-  width: 124px;
-  height: 18px;
-  padding: 0 3px;
-  background-color: transparent;
-  color: #e2e8ec;
-  border: none;
-  font-family: Verdana, Helvetica, Arial, sans-serif;
-  font-size: 12px;
-  font-weight: normal;
-  box-sizing: border-box;
-}
-.mon-search-wrap input.tb-search-input:focus {
-  outline: none;
-}
-.utilichart-dropdown {
-  display: none;
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  width: 40vw;
-  min-width: 725px;
-  max-width: calc(100vw - 24px);
-  background-color: rgba(27, 32, 37, 0.9);
-  backdrop-filter: blur(4px);
-  border: 1px solid rgba(130, 148, 160, 0.26);
-  border-radius: 3px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  z-index: 9999;
-  font-family: Verdana, Helvetica, Arial, sans-serif;
-  font-size: 12px;
-  font-weight: normal;
-  color: #d2dae0;
-}
-.utilichart-dropdown.open {
-  display: block;
-}
-.sortrow {
-  display: flex;
-  align-items: center;
-  background-color: rgba(18, 22, 26, 0.75);
-  border-bottom: 1px solid rgba(130, 148, 160, 0.16);
-  padding: 4px 23px 4px 6px;
-  gap: 2px;
-  user-select: none;
-  box-sizing: border-box;
-}
-.sortcol {
-  background: transparent;
-  border: none;
-  color: #b4c0c8;
-  font-family: Verdana, Helvetica, Arial, sans-serif;
-  font-size: 11px;
-  font-weight: normal;
-  padding: 2px 3px;
-  cursor: pointer;
-  border-radius: 2px;
-  text-align: left;
-  white-space: nowrap;
-  box-sizing: border-box;
-}
-.sortcol:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  color: #ecf1f4;
-  box-shadow: none;
-}
-.sortcol.cur {
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #eef3f6;
-}
-.numsortcol {
-  width: 38px;
-  flex-shrink: 0;
-  text-align: left;
-}
-.numsortcol.cur {
-  cursor: default;
-}
-.icon-spacer {
-  width: 34px;
-  flex-shrink: 0;
-}
-.pnamesortcol {
-  flex: 1.45;
-  min-width: 118px;
-}
-.typesortcol {
-  flex: 1.0;
-  min-width: 74px;
-}
-.abilitysortcol {
-  flex: 1.75;
-  min-width: 148px;
-}
-.statsortcol {
-  width: 28px;
-  flex-shrink: 0;
-  text-align: center;
-  padding: 2px 0;
-  font-size: 10px;
-}
-.utilichart-list {
-  max-height: 390px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  overscroll-behavior: contain;
-}
-.utilichart-list h3 {
-  margin: 0;
-  padding: 4px 10px;
-  background-color: rgba(34, 40, 46, 0.72);
-  border-top: 1px solid rgba(130, 148, 160, 0.14);
-  border-bottom: 1px solid rgba(130, 148, 160, 0.14);
-  color: #bcc7cf;
-  font-family: Verdana, Helvetica, Arial, sans-serif;
-  font-size: 12px;
-  font-weight: normal;
-  letter-spacing: 0.3px;
-}
-.result-item {
-  display: flex;
-  align-items: center;
-  padding: 4px 6px;
-  border-bottom: 1px solid rgba(210, 218, 224, 0.06);
-  cursor: pointer;
-  gap: 2px;
-  min-height: 40px;
-  color: #d2dae0;
-  background-color: rgba(27, 32, 37, 0.45);
-  text-decoration: none;
-  box-sizing: border-box;
-}
-.result-item:nth-child(even) {
-  background-color: rgba(22, 26, 30, 0.45);
-}
-.result-item:hover,
-.result-item.active {
-  background-color: rgba(145, 160, 172, 0.24);
-  color: #f2f6f8;
-}
-.filter-row-item {
-  justify-content: space-between;
-  padding: 5px 10px;
-  min-height: 30px;
-}
-.filter-row-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.filter-pill-btn {
-  font-family: Verdana, Helvetica, Arial, sans-serif;
-  font-size: 10px;
-  font-weight: normal;
-  color: #d8e2e8;
-  background-color: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(162, 184, 196, 0.35);
-  border-radius: 2px;
-  padding: 1px 6px;
-}
-.col {
-  display: inline-block;
-  vertical-align: middle;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-.numcol {
-  width: 38px;
-  flex-shrink: 0;
-  font-size: 11px;
-  color: #9aa7b2;
-}
-.iconcol {
-  width: 34px;
-  height: 32px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.iconcol .picon {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 34px;
-  max-height: 32px;
-  image-rendering: pixelated;
-}
-.pokemonnamecol {
-  flex: 1.45;
-  min-width: 118px;
-  font-size: 12px;
-  color: #e0e6ea;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pokemonnamecol small {
-  font-size: 11px;
-  color: #9aa7b2;
-}
-.typecol {
-  flex: 1.0;
-  min-width: 74px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.typecol img.pixelated {
-  display: inline-block;
-  width: 32px;
-  height: 14px;
-  image-rendering: pixelated;
-}
-.twoabilitycol {
-  flex: 0.95;
-  min-width: 78px;
-  font-size: 11px;
-  line-height: 1.25;
-  color: #cdd5db;
-}
-.abilitycol {
-  flex: 0.8;
-  min-width: 70px;
-  font-size: 11px;
-  line-height: 1.25;
-  color: #b2bec7;
-}
-.statcol,
-.bstcol {
-  width: 28px;
-  flex-shrink: 0;
-  font-size: 11px;
-  line-height: 1.2;
-  text-align: center;
-  color: #dae1e6;
-  white-space: nowrap;
-}
-.bstcol {
-  color: #ebf0f3;
-}
-  .statcol em, .bstcol em { display: none; }
-.utilichart-empty {
-  padding: 14px;
-  text-align: center;
-  color: #9aa7b2;
-  font-size: 12px;
-}
-/* Compact Inline Collapsible Move Selectors Next to Move Boxes */
-.moves-inline-host {
-  position: relative;
-  display: inline-block;
-  vertical-align: top;
-  margin-left: 6px;
-}
-.moves-collapse-box {
-  display: inline-block;
-  background: #171c20;
-  border: 1px solid rgba(209, 214, 201, 0.3);
-  border-radius: 3px;
-  padding: 2px 6px;
-}
-.moves-collapse-box summary {
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: bold;
-  color: #8cc4ab;
-  user-select: none;
-  white-space: nowrap;
-}
-.moves-picker-panel {
-  position: relative;
-  width: 750px;
-  box-sizing: border-box;
-  margin-top: 4px;
-  background: #14191d;
-  border: 1px solid #355e4e;
-  border-radius: 3px;
-  padding: 5px 6px;
-  z-index: 500;
-}
-.moves-filter-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 4px;
-}
-.moves-filter-input {
-  width: 170px;
-  height: 20px;
-  font-size: 12px;
-  padding: 1px 5px;
-}
-.vgc-filter-label {
-  font-size: 11px;
-  color: #a9c7b8;
-  cursor: pointer;
-  user-select: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.vgc-filter-label input {
-  width: 12px;
-  height: 12px;
-}
-.moves-picker-box {
-  max-height: 140px;
-  overflow-y: auto;
-  font-size: 13px;
-  line-height: 1.45;
-}
-.moves-mon-group {
-  margin-bottom: 5px;
-}
-.moves-mon-group:last-child {
-  margin-bottom: 0;
-}
-.moves-mon-label {
-  font-weight: bold;
-  color: #8cc4ab;
-  margin-right: 4px;
-}
-.move-chip {
-  display: inline-block;
-  background: #232a30;
-  color: #d1d6c9;
-  border: 1px solid rgba(209, 214, 201, 0.35);
-  border-radius: 3px;
-  padding: 1px 6px;
-  margin: 2px 2px;
-  cursor: pointer;
-  font-size: 13px;
-  user-select: none;
-}
-.move-chip.stab-move {
-  background: #2d291d;
-  color: #e6d7a8;
-  border-color: #7c6d40;
-}
-.move-chip:hover {
-  background: #244236;
-  color: #e3eee8;
-  border-color: #4a7c67;
-}
-.move-chip.selected-move {
-  background: #214536;
-  color: #c9eedc;
-  border-color: #559479;
-}
-
-.mega-choice-box {
-  display: inline-block;
-  margin-top: 3px;
-  background: #14191d;
-  border: 1px solid #355e4e;
-  padding: 2px 4px;
-}
-.mega-choice-btn {
-  background: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #d1d6c9;
-  font-size: 11px;
-  padding: 2px 6px;
-  margin: 1px;
-  cursor: pointer;
-}
-.mega-choice-btn:hover {
-  background: #244236;
-  color: #e3eee8;
-  box-shadow: none;
-}
-
-/* Switch Button */
-.theme-checkbox {
-  --toggle-size: 6px;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  width: 6.25em;
-  height: 3.125em;
-  background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
-  background-size: 205%;
-  background-position: 0;
-  transition: 0.4s;
-  border-radius: 99em;
-  position: relative;
-  cursor: pointer;
-  font-size: var(--toggle-size);
-}
-.theme-checkbox::before {
-  content: "";
-  width: 2.25em;
-  height: 2.25em;
-  position: absolute;
-  top: 0.438em;
-  left: 0.438em;
-  background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
-  background-size: 205%;
-  background-position: 100%;
-  border-radius: 50%;
-  transition: 0.4s;
-}
-.theme-checkbox:checked::before {
-  left: calc(100% - 2.25em - 0.438em);
-  background-position: 0;
-}
-.theme-checkbox:checked {
-  background-position: 100%;
-}
-
-@media (max-width: 768px) {
-  .mobile-step-btn {
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    padding: 8px;
+    background-color: #232a30;
+    background-image: radial-gradient(circle at top, #2c353d 0%, #1b2025 100%);
+    color: #d1d6c9;
+    font-family: Verdana, Helvetica, Arial, sans-serif;
+    font-size: 13px;
+  }
+  a {
+    color: #7cc4fa;
+  }
+  input[type="text"],
+  select,
+  textarea {
+    background-color: #15191d;
+    color: #e4eaf0;
+    border: 1px solid #44505a;
+    border-radius: 3px;
+    font-family: Verdana, Helvetica, Arial, sans-serif;
+    font-size: 12px;
+  }
+  button {
+    background-color: #262e35;
+    color: #e4eaf0;
+    border: 1px solid #4c5964;
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: Verdana, Helvetica, Arial, sans-serif;
+  }
+  button:hover {
+    background-color: #323d47;
+  }
+  .mon-search-wrap {
+    position: relative;
     display: inline-block;
+    width: 42vw;
+    min-width: 320px;
+    max-width: 725px;
+    vertical-align: middle;
   }
-  .moves-picker-panel {
-    width: 92vw;
-    max-width: 750px;
-  }
-  .textarea2 {
-    width: 92vw;
-    max-width: 550px;
-  }
-.mon-search-wrap,
   .tb-input-shell {
-    width: 100%;
-    max-width: 92vw;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    background-color: #15191d;
+    border: 1px solid #44505a;
+    border-radius: 3px;
+    padding: 3px 6px;
+    min-height: 28px;
+  }
+  .tb-input-shell input[type="text"] {
+    flex: 1 1 120px;
+    min-width: 90px;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #e4eaf0;
+    font-size: 12px;
+    padding: 2px 0;
+  }
+  .tb-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #2b3b4b;
+    color: #d8eeff;
+    border: 1px solid #4a6580;
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-size: 11px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tb-filter-chip.selected-chip {
+    background: #6b2929;
+    border-color: #b84a4a;
+    color: #ffe6e6;
   }
   .utilichart-dropdown {
-    position: fixed;
-    left: 4px;
-    right: 4px;
-    top: auto;
-    width: auto;
-    min-width: 0;
-    max-width: calc(100vw - 8px);
-    overflow-x: hidden;
-    font-size: 11px;
+    display: none;
+    position: absolute;
+    left: 0;
+    top: calc(100% + 2px);
+    width: 42vw;
+    min-width: 540px;
+    max-width: 725px;
+    z-index: 9999;
+    background-color: #181d22;
+    border: 1px solid #4a5762;
+    border-radius: 3px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
   }
-  .sortrow,
-  .result-item {
-    min-width: 0;
-    width: 100%;
-    box-sizing: border-box;
-    padding: 3px 3px;
-    gap: 1px;
-  }
-  .numsortcol,
-  .numcol {
-    width: 22px;
-    font-size: 9px;
-  }
-  .icon-spacer,
-  .iconcol {
-    width: 24px;
-    height: 24px;
-  }
-  .iconcol .picon {
-    max-width: 24px;
-    max-height: 24px;
-  }
-  .pnamesortcol,
-  .pokemonnamecol {
-    flex: 1.35;
-    min-width: 62px;
-    font-size: 10px;
-  }
-  .pokemonnamecol small {
-    font-size: 9px;
-  }
-  .typesortcol,
-  .typecol {
-    flex: 0.72;
-    min-width: 44px;
-    gap: 1px;
-  }
-  .typecol img.pixelated {
-    width: 21px;
-    height: 9px;
-  }
-  .abilitysortcol {
-    flex: 1.15;
-    min-width: 58px;
-    font-size: 9px;
-  }
-  .twoabilitycol,
-  .abilitycol {
-    flex: 0.58;
-    min-width: 28px;
-    font-size: 9px;
-    line-height: 1.15;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .statsortcol,
-  .statcol,
-  .bstcol {
-    width: 21px;
-    font-size: 9px;
-    line-height: 1.05;
-  }
-  .statcol em,
-  .bstcol em {
+  .utilichart-dropdown.open {
     display: block;
-    font-style: normal;
-    font-size: 7.5px;
-    color: #9aa7b2;
   }
-}
+  .sortrow {
+    display: flex;
+    align-items: center;
+    background-color: rgba(18, 22, 26, 0.85);
+    border-bottom: 1px solid rgba(130, 148, 160, 0.16);
+    padding: 4px 22px 4px 6px;
+    gap: 2px;
+    user-select: none;
+  }
+  .sortcol {
+    background: transparent;
+    border: none;
+    color: #b4c0c8;
+    font-size: 11px;
+    padding: 2px 3px;
+    border-radius: 2px;
+    text-align: left;
+    white-space: nowrap;
+  }
+  .sortcol:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+  .sortcol.cur {
+    color: #7cc4fa;
+    font-weight: bold;
+  }
+  .utilichart-list {
+    max-height: 340px;
+    overflow-y: auto;
+  }
+  .utilichart-list h3 {
+    margin: 0;
+    padding: 4px 8px;
+    font-size: 11px;
+    color: #9cb3c9;
+    background-color: #12161a;
+    border-bottom: 1px solid rgba(130, 148, 160, 0.14);
+  }
+  .utilichart-empty {
+    padding: 14px;
+    text-align: center;
+    color: #9aa7b2;
+    font-size: 12px;
+  }
+  .result-item {
+    display: flex;
+    align-items: center;
+    padding: 4px 6px;
+    border-bottom: 1px solid rgba(210, 218, 224, 0.06);
+    cursor: pointer;
+    gap: 2px;
+    min-height: 40px;
+    color: #d2dae0;
+    background-color: rgba(27, 32, 37, 0.45);
+    text-decoration: none;
+  }
+  .result-item:hover,
+  .result-item.active {
+    background-color: rgba(92, 138, 184, 0.25);
+  }
+  .filter-row-item {
+    justify-content: space-between;
+    min-height: 28px;
+    padding: 4px 10px;
+  }
+  .filter-row-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .filter-pill-btn {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    background: #2b3c4d;
+    color: #cce7ff;
+    border: 1px solid #4c6985;
+  }
+  .col {
+    display: inline-block;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+  .numsortcol, .numcol { width: 42px; font-size: 10px; color: #9aa7b2; }
+  .icon-spacer, .iconcol { width: 40px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+  .iconcol .picon { max-width: 40px; max-height: 30px; }
+  .pnamesortcol, .pokemonnamecol { flex: 1.4; min-width: 110px; font-size: 12px; color: #e8eef2; }
+  .pokemonnamecol small { color: #9aa7b2; font-size: 10px; }
+  .typesortcol, .typecol { flex: 0.9; min-width: 70px; display: inline-flex; align-items: center; gap: 2px; }
+  .abilitysortcol { flex: 1.2; min-width: 95px; }
+  .twoabilitycol, .abilitycol { flex: 0.95; min-width: 75px; font-size: 10px; line-height: 1.25; color: #c5d0d8; }
+  .statsortcol, .statcol, .bstcol { width: 34px; text-align: right; font-size: 11px; color: #c5d0d8; }
+  .bstcol { font-weight: bold; color: #eef4f8; }
+  .statcol em, .bstcol em { display: none; }
+  .base-stat-input { width: 52px; text-align: center; }
+  .xd { display: none; }
+  #fe-tooltip {
+    display: none;
+    position: fixed;
+    z-index: 10000;
+    background: #14191e;
+    color: #dce4ec;
+    border: 1px solid #4f5e6c;
+    border-radius: 3px;
+    padding: 6px 8px;
+    font-size: 11px;
+    max-width: 340px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+  .message-effect-weak { color: #ff8a80; font-weight: bold; }
+  .message-effect-resist { color: #80cbc4; font-weight: bold; }
+  .message-effect-immune { color: #b0bec5; font-weight: bold; }
+  .extreme-mult { text-decoration: underline; font-weight: bold; }
+  .moves-inline-host { margin-left: 6px; display: inline-block; }
+  .moves-picker-panel {
+    margin-top: 4px;
+    padding: 6px;
+    background: #14181c;
+    border: 1px solid #3c4750;
+    border-radius: 3px;
+    max-width: 560px;
+  }
+  .moves-filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .moves-picker-box { max-height: 160px; overflow-y: auto; }
+  .moves-mon-group { margin-bottom: 4px; }
+  .moves-mon-label { font-weight: bold; margin-right: 6px; color: #9bc4e2; }
+  .move-chip {
+    display: inline-block;
+    margin: 2px;
+    padding: 2px 6px;
+    font-size: 11px;
+    border-radius: 3px;
+    background: #232b32;
+    border: 1px solid #3f4b56;
+    cursor: pointer;
+  }
+  .move-chip.stab-move { border-color: #5a8fc7; color: #b8dcff; }
+  .move-chip.selected-move { background: #2c5e3b; border-color: #59a870; color: #e6fff0; }
+  .mega-choice-box { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .mega-choice-btn { display: inline-flex; align-items: center; padding: 2px 6px; font-size: 11px; }
+  #draft-json-panel { display: none; margin-top: 6px; }
+  #draft-json-panel.open { display: block; }
+  @media (max-width: 768px) {
+    .mon-search-wrap, .tb-input-shell { width: 100%; max-width: 95vw; min-width: 0; }
+    .utilichart-dropdown {
+      position: fixed;
+      left: 4px;
+      right: 4px;
+      top: auto;
+      width: auto;
+      min-width: 0;
+      max-width: calc(100vw - 8px);
+      overflow-x: hidden;
+      font-size: 11px;
+    }
+    .sortrow, .result-item { min-width: 0; width: 100%; padding: 3px; gap: 1px; }
+    .numsortcol, .numcol { width: 22px; font-size: 9px; }
+    .icon-spacer, .iconcol { width: 24px; height: 24px; }
+    .iconcol .picon { max-width: 24px; max-height: 24px; }
+    .pnamesortcol, .pokemonnamecol { flex: 1.35; min-width: 60px; font-size: 10px; }
+    .pokemonnamecol small { font-size: 8px; }
+    .typesortcol, .typecol { flex: 0.72; min-width: 42px; gap: 1px; }
+    .typecol img.pixelated { width: 20px; height: 9px; }
+    .abilitysortcol { flex: 1.1; min-width: 52px; font-size: 9px; }
+    .twoabilitycol, .abilitycol {
+      flex: 0.55;
+      min-width: 26px;
+      font-size: 9px;
+      line-height: 1.15;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .statsortcol, .statcol, .bstcol { width: 21px; font-size: 9px; line-height: 1.05; }
+    .statcol em, .bstcol em { display: block; font-style: normal; font-size: 7.5px; color: #9aa7b2; }
+  }
 </style>
 </head>
-<body> <! –– HTML Start ––>
+<body>
 <div id="fe-tooltip"></div>
-<center><a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/" target="_blank"><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/></a><br>
-Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_blank">imas</a> <br>Playable in <a href="http://petmodsdh.com/" target="_blank" style="color:green;">Dragon Heaven</a></center><br><br>
 
+<center>
+  <h2 style="margin:4px 0;">Fusion Evolution Workshop</h2>
+  Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_blank">imas</a><br>
+  Playable in <a href="http://petmodsdh.com/" target="_blank" style="color:green;">Dragon Heaven</a>
+  <div id="fe-first-load-banner" style="margin-top:8px;display:inline-block;padding:4px 10px;background:rgba(20,25,29,0.88);border:1px solid #355e4e;border-radius:3px;font-size:12px;color:#8cc4ab;">First-time load will take a little bit of time while Pokémon, move, and ability data loads...</div>
+</center>
+<br>
 
-  <table>
-      <tr>
-  <td colspan="7"><div class="draft-controls-bar"><select id="draftselect" class="draft-select" onChange="loadSelectedDraft()"><option value="">Drafts</option></select><button type="button" onClick="saveDraftNow()" class="draft-btn">Save Draft</button><button type="button" onClick="deleteSelectedDraft()" class="draft-btn delete-btn">Delete Draft</button><button type="button" onClick="openDraftJsonBox('import')" class="draft-btn">Import Drafts</button><button type="button" onClick="openDraftJsonBox('export')" class="draft-btn">Export Drafts</button><span id="draftstatus" class="draft-status-text"></span></div><div id="draft-json-panel" class="draft-json-panel"><textarea id="draft-json-textarea" class="draft-json-textarea" placeholder="Paste drafts JSON here to import..."></textarea><div class="draft-json-actions"><button type="button" id="draft-json-apply-btn" onClick="applyDraftJsonAction()" class="draft-btn">Import Now</button><button type="button" onClick="closeDraftJsonBox()" class="draft-btn delete-btn">Close</button></div></div></td>
-</tr>
-  </table>
-  <br>
-<table style="max-width:100%;">
-
-
+<table style="max-width:100%;margin-bottom:8px;">
   <tr>
-<td style="font-size:17px;">Pkmn 1</td>
-<td><div class="mon-search-wrap" id="fuse1-wrap"><div class="tb-input-shell" id="fuse1-shell"><span id="fuse1-chips" class="tb-filter-chips"></span><input tabIndex="1" placeholder="Click to select →" type="text" id="fuse1" name="fuse1" class="tb-search-input" autocomplete="off" autofocus></input></div><div id="fuse1-menu" class="utilichart-dropdown"></div></div></td>
-<td><span id="type1area1" onClick='selectTypeFromParent(1, pk1t1)'></span><span id="type2area1" onClick='selectTypeFromParent(1, pk1t2)'></span></td>
-<td><button onClick="mega()" class="button2">Mega</button><div id="mega1-picker"></div></td>
-<td><button id="randomize" onClick="randomize()" class="button2">Random</button></td>
-<td>Pokedex</td>
-<td><input id="showpokedex" type="checkbox" class="theme-checkbox" onClick="pokedex()"></td>
-
-</tr>
-<tr>
-<td style="font-size:17px;">Pkmn 2</td>
-<td><div class="mon-search-wrap" id="fuse2-wrap"><div class="tb-input-shell" id="fuse2-shell"><span id="fuse2-chips" class="tb-filter-chips"></span><input tabIndex="2" placeholder="Click to select →" type="text" id="fuse2" class="tb-search-input" autocomplete="off"></input></div><div id="fuse2-menu" class="utilichart-dropdown"></div></div></td>
-<td><span id="type1area2" onClick='selectTypeFromParent(2, pk2t1)'></span><span id="type2area2" onClick='selectTypeFromParent(2, pk2t2)'></span></td>
-<td colspan=2><button onClick="mega2()" class="button2">Mega</button><div id="mega2-picker"></div></td>
-
-<td>Sheet</td>
-<td><input id="showspreadsheet" type="checkbox" class="theme-checkbox" onClick="spreadsheet()"></td>
-<td colspan="3"><select id="sheetformat" onChange="spreadsheet(); updateSheetOpenLink();" style="width:140px;font-size:12px;" title="Choose FE format sheet">
-  <option value="fe_main">FE Main</option>
-  <option value="fe_restrictions">FE Restrictions</option>
-  <option value="fe_vgc">FE VGC</option>
-  <option value="fe_alpha">FE Alpha</option>
-  <option value="fe_ru">FE RU</option>
-  <option value="fe_nu">FE NU</option>
-  <option value="fe_lc">FE LC</option>
-  <option value="fe_dondozo">FE Dondozo</option>
-</select> <a id="opensheetlink" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false" target="_blank" style="font-size:12px;color:#8cc4ab;">Open Sheet ↗</a></td>
-
-</tr>
-
-<tr>
-<td>Fusion</td>
-<td><textarea tabIndex="3" type="text" id="fusion" onInput="post()" onfocusout="post()" onfocusin="post()" onfocus="post()" style="width:134px;"></textarea></td>
-<td><span id="ft1"></span><span id="ft2"></span></td>
-<td></td>
-<td><button onClick="clearallz()" class="button2">Reset</button></td>
-
-<td>FE Calc</td>
-<td><input id="showdamagecalc" type="checkbox" class="theme-checkbox" onClick="damagecalc()"></td>
-
-<td><span id="test"></span></td>
-</tr>
-<tr>
-<td>Types</td>
-<td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
-</tr>
-<tr>
-<td style="font-size:14px;">Set / Rules</td>
-<td colspan="2"><input type="text" id="feset" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input></td>
-</tr></tr><table>
-<tr style="height:40px;">
-<td><button onClick="load()" class="button2">Load</button></td>
-<td><span id="fusionstats"></span></td>
-<td style="text-align:center;">Diff</td>
-<td style="text-align:center;">Bulk</td>
-<td><span id="mon1stats"></span></td>
-<td><span id="mon2stats" style="text-align:center;"></span></td>
-<td style="text-align:center;">Avg</td>
-<td id="mega1" style="text-align:center;">Mega 1</td>
-<td id="mega2" style="text-align:center;">Mega 2</td>
-
-
-<td id="framez" rowspan=500 colspan=500></td>
-</tr>
-<tr>
-<td class="basestat">HP<button type="button" class="mobile-step-btn" onClick="stepStat('hp', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('hp', 1)">+</button></td>
-<td><textarea tabIndex="6" inputmode="numeric" type="text" id="hp" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
-<td><textarea id="modhp" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mixbulk" style="width:64px;" placeholder="Mixed" disabled></textarea></td>
-<td><textarea id="oldhp1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="oldhp" style="width:64px;" disabled></textarea></td>
-<td><textarea id="avghp" style="width:64px;" disabled></textarea></td>
-</tr>
-<tr>
-<td class="basestat">Atk<button type="button" class="mobile-step-btn" onClick="stepStat('atk', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('atk', 1)">+</button></td>
-<td><textarea tabIndex="7" inputmode="numeric" type="text" id="atk" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
-<td><textarea id="modatk" style="width:64px;" disabled></textarea></td>
-<td></td>
-<td><textarea id="oldatk1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="oldatk" style="width:64px;" disabled></textarea></td>
-<td><textarea id="avgatk" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega1atk" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega2atk" style="width:64px;" disabled></textarea></td>
-
-</tr>
-<tr>
-<td class="basestat">Def<button type="button" class="mobile-step-btn" onClick="stepStat('def', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('def', 1)">+</button></td>
-<td><textarea tabIndex="8" inputmode="numeric" type="text" id="def" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
-<td><textarea id="moddef" style="width:64px;" disabled></textarea></td>
-<td><textarea id="phybulk" style="width:64px;" placeholder="Phy" disabled></textarea></td>
-<td><textarea id="olddef1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="olddef" style="width:64px;" disabled></textarea></td>
-<td><textarea id="avgdef" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega1def" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega2def" style="width:64px;" disabled></textarea></td>
-</tr>
-<tr>
-<td class="basestat">SpA<button type="button" class="mobile-step-btn" onClick="stepStat('spa', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('spa', 1)">+</button></td>
-<td><textarea tabIndex="9" inputmode="numeric" type="text" id="spa" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
-<td><textarea id="modspa" style="width:64px;" disabled></textarea></td>
-<td></td>
-<td><textarea id="oldspa1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="oldspa" style="width:64px;" disabled></textarea></td>
-<td><textarea id="avgspa" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega1spa" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega2spa" style="width:64px;" disabled></textarea></td>
-</tr>
-<tr>
-<td class="basestat">SpD<button type="button" class="mobile-step-btn" onClick="stepStat('spd', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('spd', 1)">+</button></td>
-<td><textarea tabIndex="10" inputmode="numeric" type="text" id="spd" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
-<td><textarea id="modspd" style="width:64px;" disabled></textarea></td>
-<td><textarea id="specialbulk" style="width:64px;" placeholder="Special" disabled></textarea></td>
-<td><textarea id="oldspd1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="oldspd" style="width:64px;" disabled></textarea></td>
-<td><textarea id="avgspd" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega1spd" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega2spd" style="width:64px;" disabled></textarea></td>
-</tr>
-<tr>
-<td class="basestat">Spe<button type="button" class="mobile-step-btn" onClick="stepStat('spe', -1)">-</button><button type="button" class="mobile-step-btn" onClick="stepStat('spe', 1)">+</button></td>
-<td><textarea tabIndex="11" inputmode="numeric" type="text" id="spe" onInput="post()" style="width:134px;overscroll-behavior: contain;" class="base-stat-input"></textarea></td>
-<td><textarea id="modspe" style="width:64px;" disabled></textarea></td>
-<td></td>
-<td><textarea id="oldspe1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="oldspe" style="width:64px;" disabled></textarea></td>
-<td><textarea id="avgspe" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega1spe" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega2spe" style="width:64px;" disabled></textarea></td>
-</tr>
-<tr>
-<td class="basestat">BST</td>
-<td><textarea type="text" id="bst" onInput="post()" style="width:134px;" disabled></textarea></td>
-<td><textarea id="modbst" style="width:64px;" disabled></textarea></td>
-<td></td>
-<td><textarea id="oldbst1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="oldbst" style="width:64px;" disabled></textarea></td>
-<td><textarea id="avgbst" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega1bst" style="width:64px;" disabled></textarea></td>
-<td><textarea id="mega2bst" style="width:64px;" disabled></textarea></td>
-</tr>
-<tr>
-<td class="basestat">Weight</td>
-<td><textarea type="text" id="wt" style="width:134px;" disabled></textarea></td>
-<td colspan="2"><span id="weight-bp" class="weight-bp-label"></span></td>
-<td><textarea id="oldwt1" style="width:64px;" disabled></textarea></td>
-<td><textarea id="oldwt" style="width:64px;" disabled></textarea></td>
-</tr>
+    <td><b>Drafts</b></td>
+    <td>
+      <select id="draftselect" style="min-width:170px;" onChange="loadSelectedDraft()"></select>
+      <input type="text" id="draftname" placeholder="Draft name" style="width:140px;">
+      <button type="button" onClick="saveCurrentDraft()">Save</button>
+      <button type="button" onClick="deleteSelectedDraft()">Delete</button>
+      <button type="button" onClick="toggleDraftJsonPanel()">Import / Export</button>
+      <span id="draftstatus" style="margin-left:6px;font-size:11px;color:#8cc4ab;"></span>
+      <div id="draft-json-panel">
+        <textarea id="draftjsonbox" style="width:420px;height:68px;" placeholder="Paste draft JSON here or click Export to copy..."></textarea><br>
+        <button type="button" onClick="exportCurrentDraftJson()">Export Current</button>
+        <button type="button" onClick="importDraftJson()">Import JSON</button>
+      </div>
+    </td>
+  </tr>
+  <tr>
+    <td><b>Sheets</b></td>
+    <td>
+      <select id="sheetselect" onChange="updateSheetOpenLink()">
+        <option value="fe_main">FE Main Sheet</option>
+        <option value="fe_restrictions">Restrictions Sheet</option>
+        <option value="fe_vgc">FE VGC Sheet</option>
+        <option value="fe_alpha">FE Alpha Sheet</option>
+        <option value="fe_ru">FE RU Sheet</option>
+        <option value="fe_nu">FE NU Sheet</option>
+        <option value="fe_lc">FE LC Sheet</option>
+        <option value="fe_dondozo">Dondozo Sheet</option>
+      </select>
+      <a id="sheetopenlink" href="https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false" target="_blank" style="margin-left:6px;">Open Sheet ↗</a>
+    </td>
+  </tr>
 </table>
-<br>
+
 <table style="max-width:100%;">
-<tr>
-<td>
-  <div data-ab-index="1">
-    <div class="fuse-ab-header">Fusion Ability 1</div>
-    <div class="fuse-ab-controls">
-      <select id="fab1_p1" class="ab-parent-select" onChange="post()"></select>
-      <select id="fab1_p2" class="ab-parent-select" onChange="post()"></select>
-      <input type="text" id="fab1_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()"></input>
-    </div>
-    <div id="fab1_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
-    <textarea id="fab1_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." contenteditable onInput="post()"></textarea>
-  </div>
-
-  <div id="fuse-ab-row-2" class="fuse-ability-row" data-ab-index="2" style="display:none;">
-    <div class="fuse-ab-header">Fusion Ability 2</div>
-    <div class="fuse-ab-controls">
-      <select id="fab2_p1" class="ab-parent-select" onChange="post()"></select>
-      <select id="fab2_p2" class="ab-parent-select" onChange="post()"></select>
-      <input type="text" id="fab2_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()"></input>
-    </div>
-    <div id="fab2_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
-    <textarea id="fab2_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." onInput="post()" contenteditable></textarea>
-  </div>
-
-  <div id="fuse-ab-row-3" class="fuse-ability-row" data-ab-index="3" style="display:none;">
-    <div class="fuse-ab-header">Fusion Ability 3</div>
-    <div class="fuse-ab-controls">
-      <select id="fab3_p1" class="ab-parent-select" onChange="post()"></select>
-      <select id="fab3_p2" class="ab-parent-select" onChange="post()"></select>
-      <input type="text" id="fab3_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()" contenteditable></input>
-    </div>
-    <div id="fab3_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
-    <textarea id="fab3_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." onInput="post()"></textarea>
-  </div>
-
-  <div>
-    <button type="button" id="add-fuse-ab-btn" class="add-ab-btn" onClick="addFusionAbilitySlot()">Add Fusion Ability</button>
-    <span id="mega1abe" style="margin-left:8px;" class="abearea" onClick='setPrimaryAbilityValue(this.innerText)'></span>
-    <span id="mega2abe" style="margin-left:8px;" class="abearea" onClick='setPrimaryAbilityValue(this.innerText)'></span>
-  </div>
-</td>
-</tr>
+  <tr>
+    <td>Pkmn 1</td>
+    <td>
+      <div id="fuse1-wrap" class="mon-search-wrap">
+        <div class="tb-input-shell">
+          <div id="fuse1-chips" style="display:contents;"></div>
+          <input type="text" id="fuse1" tabIndex="1" autocomplete="off" placeholder="Click to select →">
+        </div>
+        <div id="fuse1-menu" class="utilichart-dropdown"></div>
+      </div>
+      <button type="button" id="mega1btn" onClick="toggleMega1()">Mega</button>
+      <button type="button" onClick="randomMon(1)">Random</button>
+      <div id="mega1choices" class="mega-choice-box"></div>
+    </td>
+  </tr>
+  <tr>
+    <td>Pkmn 2</td>
+    <td>
+      <div id="fuse2-wrap" class="mon-search-wrap">
+        <div class="tb-input-shell">
+          <div id="fuse2-chips" style="display:contents;"></div>
+          <input type="text" id="fuse2" tabIndex="2" autocomplete="off" placeholder="Click to select →">
+        </div>
+        <div id="fuse2-menu" class="utilichart-dropdown"></div>
+      </div>
+      <button type="button" id="mega2btn" onClick="toggleMega2()">Mega</button>
+      <button type="button" onClick="randomMon(2)">Random</button>
+      <div id="mega2choices" class="mega-choice-box"></div>
+    </td>
+  </tr>
+  <tr>
+    <td>Fusion</td>
+    <td><input type="text" id="fusion" tabIndex="3" onInput="post()" style="width:220px;" placeholder="Fusion Name"></td>
+  </tr>
+  <tr>
+    <td>Types</td>
+    <td>
+      <input type="text" id="type" list="types" tabIndex="4" onInput="post()" style="width:105px;" placeholder="Type 1">
+      <input type="text" id="type2" list="types" tabIndex="5" onInput="post()" style="width:105px;" placeholder="Type 2">
+      <span id="pk1types" style="margin-left:8px;"></span>
+      <span id="pk2types" style="margin-left:8px;"></span>
+    </td>
+  </tr>
 </table>
 <br>
+
 <table style="max-width:100%;">
-<tr>
-<td>Phy<br> Moves</td>
-<td tabIndex="16" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Phy Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="phymoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="phymoves-vgc" onChange="post()">VGC</label></div><div id="phymoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
-</tr>
-<tr>
-<td>Special<br> Moves</td>
-<td tabIndex="17" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Special Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="specialmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="specialmoves-vgc" onChange="post()">VGC</label></div><div id="specialmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
-
-</tr>
-<tr>
-<td>Status<br> Moves</td>
-<td tabIndex="18" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Status Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="statusmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="statusmoves-vgc" onChange="post()">VGC</label></div><div id="statusmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
-
-</tr>
-<tr>
-<td style="font-size:18px;">Intended<br> Role</td>
-<td tabIndex="19" colspan="10"><span class="textarea3" role="textbox" id="intendedrole" contenteditable onInput="post()"></span></td>
-
-</tr>
-
-<tr>
-<td>Role&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<br> Justify</td>
-<td tabIndex="20" colspan="10"><span class="textarea2" role="textbox" id="rolejustification" contenteditable onInput="post()"></span></td>
-</tr>
-
-<td tabIndex="21" style="font-size:18px;">Battlecry&nbsp;</td>
-<td colspan="10"><textarea type="text" id="cooltext" onInput="post()" style="width:552px;height:34px;" placeholder="Cool italics text below the fusion"></textarea>
-<div class="xd"><textarea id="xd" class="xd"> </textarea><textarea id="xd2" class="xd"> </textarea><textarea id="xd3" class="xd"></textarea></div>
-</td>
-</tr>
+  <tr>
+    <th>Stat</th>
+    <th>Pkmn 1</th>
+    <th>Pkmn 2</th>
+    <th>Avg</th>
+    <th>Bonus</th>
+    <th>Fusion</th>
+  </tr>
+  <tr>
+    <td>HP</td>
+    <td><span id="hp1">0</span></td>
+    <td><span id="hp2">0</span></td>
+    <td><span id="hpavg">0</span></td>
+    <td>
+      <button type="button" onClick="stepStat('hpbonus', -5)">-</button>
+      <input type="text" id="hpbonus" class="base-stat-input" tabIndex="6" value="0" onInput="post()">
+      <button type="button" onClick="stepStat('hpbonus', 5)">+</button>
+    </td>
+    <td><b id="hpfusion">0</b></td>
+  </tr>
+  <tr>
+    <td>Atk</td>
+    <td><span id="atk1">0</span></td>
+    <td><span id="atk2">0</span></td>
+    <td><span id="atkavg">0</span></td>
+    <td>
+      <button type="button" onClick="stepStat('atkbonus', -5)">-</button>
+      <input type="text" id="atkbonus" class="base-stat-input" tabIndex="7" value="0" onInput="post()">
+      <button type="button" onClick="stepStat('atkbonus', 5)">+</button>
+    </td>
+    <td><b id="atkfusion">0</b></td>
+  </tr>
+  <tr>
+    <td>Def</td>
+    <td><span id="def1">0</span></td>
+    <td><span id="def2">0</span></td>
+    <td><span id="defavg">0</span></td>
+    <td>
+      <button type="button" onClick="stepStat('defbonus', -5)">-</button>
+      <input type="text" id="defbonus" class="base-stat-input" tabIndex="8" value="0" onInput="post()">
+      <button type="button" onClick="stepStat('defbonus', 5)">+</button>
+    </td>
+    <td><b id="deffusion">0</b></td>
+  </tr>
+  <tr>
+    <td>SpA</td>
+    <td><span id="spa1">0</span></td>
+    <td><span id="spa2">0</span></td>
+    <td><span id="spaavg">0</span></td>
+    <td>
+      <button type="button" onClick="stepStat('spabonus', -5)">-</button>
+      <input type="text" id="spabonus" class="base-stat-input" tabIndex="9" value="0" onInput="post()">
+      <button type="button" onClick="stepStat('spabonus', 5)">+</button>
+    </td>
+    <td><b id="spafusion">0</b></td>
+  </tr>
+  <tr>
+    <td>SpD</td>
+    <td><span id="spd1">0</span></td>
+    <td><span id="spd2">0</span></td>
+    <td><span id="spdavg">0</span></td>
+    <td>
+      <button type="button" onClick="stepStat('spdbonus', -5)">-</button>
+      <input type="text" id="spdbonus" class="base-stat-input" tabIndex="10" value="0" onInput="post()">
+      <button type="button" onClick="stepStat('spdbonus', 5)">+</button>
+    </td>
+    <td><b id="spdfusion">0</b></td>
+  </tr>
+  <tr>
+    <td>Spe</td>
+    <td><span id="spe1">0</span></td>
+    <td><span id="spe2">0</span></td>
+    <td><span id="speavg">0</span></td>
+    <td>
+      <button type="button" onClick="stepStat('spebonus', -5)">-</button>
+      <input type="text" id="spebonus" class="base-stat-input" tabIndex="11" value="0" onInput="post()">
+      <button type="button" onClick="stepStat('spebonus', 5)">+</button>
+    </td>
+    <td><b id="spefusion">0</b></td>
+  </tr>
+  <tr>
+    <td><b>BST</b></td>
+    <td><span id="bst1">0</span></td>
+    <td><span id="bst2">0</span></td>
+    <td><span id="bstavg">0</span></td>
+    <td><span id="bonusleft">40</span> left</td>
+    <td><b id="fusionstats" style="cursor:help;text-decoration:underline dotted;">0</b></td>
+  </tr>
 </table>
 <br>
+
+<table style="max-width:100%;">
+  <tr>
+    <td>
+      <div data-ab-index="1">
+        <div class="fuse-ab-header">Fusion Ability 1</div>
+        <div class="fuse-ab-controls">
+          <select id="fab1_p1" class="ab-parent-select" onChange="post()"></select>
+          <select id="fab1_p2" class="ab-parent-select" onChange="post()"></select>
+          <input type="text" id="fab1_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()">
+        </div>
+        <div id="fab1_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
+        <textarea id="fab1_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." onInput="post()"></textarea>
+      </div>
+
+      <div id="fuse-ab-row-2" class="fuse-ability-row" data-ab-index="2" style="display:none;">
+        <div class="fuse-ab-header">Fusion Ability 2</div>
+        <div class="fuse-ab-controls">
+          <select id="fab2_p1" class="ab-parent-select" onChange="post()"></select>
+          <select id="fab2_p2" class="ab-parent-select" onChange="post()"></select>
+          <input type="text" id="fab2_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()">
+        </div>
+        <div id="fab2_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
+        <textarea id="fab2_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." onInput="post()"></textarea>
+      </div>
+
+      <div id="fuse-ab-row-3" class="fuse-ability-row" data-ab-index="3" style="display:none;">
+        <div class="fuse-ab-header">Fusion Ability 3</div>
+        <div class="fuse-ab-controls">
+          <select id="fab3_p1" class="ab-parent-select" onChange="post()"></select>
+          <select id="fab3_p2" class="ab-parent-select" onChange="post()"></select>
+          <input type="text" id="fab3_name" class="ab-name-input" placeholder="Fused ability name" onInput="post()">
+        </div>
+        <div id="fab3_ref" class="ab-desc-space">Select abilities from Pkmn 1 and Pkmn 2 to view their descriptions.</div>
+        <textarea id="fab3_desc" class="ab-new-desc-textarea" placeholder="Combined effect of both the abilities." onInput="post()"></textarea>
+      </div>
+
+      <div>
+        <button type="button" id="add-fuse-ab-btn" class="add-ab-btn" onClick="addFusionAbilitySlot()">Add Fusion Ability</button>
+        <span id="mega1abe" style="margin-left:8px;" class="abearea" onClick="setPrimaryAbilityValue(this.innerText)"></span>
+        <span id="mega2abe" style="margin-left:8px;" class="abearea" onClick="setPrimaryAbilityValue(this.innerText)"></span>
+      </div>
+    </td>
+  </tr>
+</table>
+<br>
+
+<table style="max-width:100%;">
+  <tr>
+    <td>Phy<br>Moves</td>
+    <td tabIndex="16" colspan="8">
+      <span style="display:inline-flex;align-items:flex-start;">
+        <span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span>
+        <span class="moves-inline-host">
+          <details class="moves-collapse-box">
+            <summary>Phy Moves</summary>
+            <div class="moves-picker-panel">
+              <div class="moves-filter-row">
+                <input type="text" id="phymoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()">
+                <label class="vgc-filter-label"><input type="checkbox" id="phymoves-vgc" onChange="post()">VGC</label>
+              </div>
+              <div id="phymoves-picker" class="moves-picker-box"></div>
+            </div>
+          </details>
+        </span>
+      </span>
+    </td>
+  </tr>
+  <tr>
+    <td>Special<br>Moves</td>
+    <td tabIndex="17" colspan="8">
+      <span style="display:inline-flex;align-items:flex-start;">
+        <span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span>
+        <span class="moves-inline-host">
+          <details class="moves-collapse-box">
+            <summary>Special Moves</summary>
+            <div class="moves-picker-panel">
+              <div class="moves-filter-row">
+                <input type="text" id="specialmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()">
+                <label class="vgc-filter-label"><input type="checkbox" id="specialmoves-vgc" onChange="post()">VGC</label>
+              </div>
+              <div id="specialmoves-picker" class="moves-picker-box"></div>
+            </div>
+          </details>
+        </span>
+      </span>
+    </td>
+  </tr>
+  <tr>
+    <td>Status<br>Moves</td>
+    <td tabIndex="18" colspan="8">
+      <span style="display:inline-flex;align-items:flex-start;">
+        <span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span>
+        <span class="moves-inline-host">
+          <details class="moves-collapse-box">
+            <summary>Status Moves</summary>
+            <div class="moves-picker-panel">
+              <div class="moves-filter-row">
+                <input type="text" id="statusmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()">
+                <label class="vgc-filter-label"><input type="checkbox" id="statusmoves-vgc" onChange="post()">VGC</label>
+              </div>
+              <div id="statusmoves-picker" class="moves-picker-box"></div>
+            </div>
+          </details>
+        </span>
+      </span>
+    </td>
+  </tr>
+  <tr>
+    <td style="font-size:18px;">Intended<br>Role</td>
+    <td tabIndex="19" colspan="10"><span class="textarea3" role="textbox" id="intendedrole" contenteditable onInput="post()"></span></td>
+  </tr>
+  <tr>
+    <td>Role<br>Justify</td>
+    <td tabIndex="20" colspan="10"><span class="textarea2" role="textbox" id="rolejustification" contenteditable onInput="post()"></span></td>
+  </tr>
+  <tr>
+    <td tabIndex="21" style="font-size:18px;">Battlecry</td>
+    <td colspan="10">
+      <textarea id="cooltext" onInput="post()" style="width:552px;height:34px;" placeholder="Cool italics text below the fusion"></textarea>
+      <div class="xd"><textarea id="xd" class="xd"> </textarea><textarea id="xd2" class="xd"> </textarea><textarea id="xd3" class="xd"></textarea></div>
+    </td>
+  </tr>
+</table>
+<br>
+
 <center><img src="https://play.pokemonshowdown.com/sprites/ani/gallade-mega.gif" width="64" height="99"><img src="https://play.pokemonshowdown.com/sprites/ani-shiny/serperior.gif" width="90" height="108"></center>
 <br>
-<div id="copybutton1"><button id="smogsub" tabIndex="22" onClick="smogsub();post();copy();document.getElementById('zzz').focus();">Copy Submission</button><br>For posting on Smogon<span id="zzz"></span><br><br></div> 
+
+<div id="copybutton1"><button id="smogsub" tabIndex="22" onClick="smogsub();post();copy();document.getElementById('zzz').focus();">Copy Submission</button><br>For posting on Smogon<span id="zzz"></span><br><br></div>
 <button id="discordshare" tabIndex="23" onClick="discordshare();post();copy2()">Copy Fusion Idea</button><br>For sharing on <a href="https://discord.gg/Mcx6BdKbzq" target="_blank" style="text-decoration:none;">Discord</a><br><br>
-<button id="devcopy" tabIndex="24" onClick="devcopy();post();copy3();" style="font-size:25px;">Copy Fusion Code</button><br>For Developers&nbsp;&nbsp;&nbsp;&nbsp;<br><br>
+<button id="devcopy" tabIndex="24" onClick="devcopy();post();copy3();" style="font-size:25px;">Copy Fusion Code</button><br>For Developers<br><br>
+
 <datalist id="types">
-<option value="Fire"><option value="Water"><option value="Grass"><option value="Electric"><option value="Ground"><option value="Bug"><option value="Poison"><option value="Fighting"><option value="Steel"><option value="Dark"><option value="Flying"><option value="Dragon"><option value="Ice"><option value="Rock"><option value="Ghost"><option value="Psychic"><option value="Normal"><option value="Fairy">
+  <option value="Fire"><option value="Water"><option value="Grass"><option value="Electric"><option value="Ground"><option value="Bug"><option value="Poison"><option value="Fighting"><option value="Steel"><option value="Dark"><option value="Flying"><option value="Dragon"><option value="Ice"><option value="Rock"><option value="Ghost"><option value="Psychic"><option value="Normal"><option value="Fairy">
 </datalist>
+
 <table>
-<tr>
-<td>252+ Atk <span id="fname1"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ Def Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="phycalc" onInput="post()"></span></td>
-</tr>
-<tr>
-<td>252+ SpA <span id="fname2"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ SpD Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="specialcalc" onInput="post()"></span></td>
-</tr>
-
-<tr>
-<td>252+ Atk (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ Def <span id="fname3"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="defcalc" onInput="post()"></span></td>
-</tr>
-
-<tr>
-<td>252+ SpA (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ SpD <span id="fname4"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-<td><span id="spdcalc" onInput="post()"></span></td>
-</tr>
+  <tr>
+    <td>252+ Atk <span id="fname1"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ Def Metagon</td>
+    <td><span id="phycalc"></span></td>
+  </tr>
+  <tr>
+    <td>252+ SpA <span id="fname2"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ SpD Metagon</td>
+    <td><span id="specialcalc"></span></td>
+  </tr>
+  <tr>
+    <td>252+ Atk (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ Def <span id="fname3"></span></td>
+    <td><span id="defcalc"></span></td>
+  </tr>
+  <tr>
+    <td>252+ SpA (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ SpD <span id="fname4"></span></td>
+    <td><span id="spdcalc"></span></td>
+  </tr>
 </table>
 <br><br>
-</body>
-<script> // SCRIPT START JS START JAVASCRIPT START
+<script>
+window.pokedexdata = {};
+window.abilitiesdata = {};
+window.abilitiestextdata = {};
+window.movesdata = {};
+window.itemsdata = {};
+window.formatsdata = {};
+window.learnsetsdata = {};
+window.inheritedlearnsetsdata = {};
+window.allmons = [];
+window.feDataLoaded = false;
+
 window._draftJsonMode = 'import';
 window._scrollStepAccum = {};
 window.activeFuseAbilityCount = 1;
+
+window.mega1boosted = false;
+window.mega2boosted = false;
+window.ismega1 = false;
+window.base1atk = 0;
+window.base1def = 0;
+window.base1spa = 0;
+window.base1spd = 0;
+window.base1spe = 0;
+window.mega1atk = 0;
+window.mega1def = 0;
+window.mega1spa = 0;
+window.mega1spd = 0;
+window.mega1spe = 0;
+window.mega1abe = '';
+window.mega1FormeApplied = '';
+window.mega1SecondaryType = '';
+window.ismega2 = false;
+window.base2atk = 0;
+window.base2def = 0;
+window.base2spa = 0;
+window.base2spd = 0;
+window.base2spe = 0;
+window.mega2atk = 0;
+window.mega2def = 0;
+window.mega2spa = 0;
+window.mega2spd = 0;
+window.mega2spe = 0;
+window.mega2abe = '';
+window.mega2FormeApplied = '';
+window.mega2SecondaryType = '';
+window.pk1t1 = '';
+window.pk1t2 = '';
+window.pk2t1 = '';
+window.pk2t2 = '';
+window._lastMon1 = '';
+window._lastMon2 = '';
+
+var FE_DRAFTS_STORAGE_KEY = 'fe_workshop_named_drafts_v1';
+var FE_IDB_NAME = 'fe_workshop_data_db_v1';
+var FE_IDB_STORE = 'datasets';
+var FE_IDB_RECORD_KEY = 'vanilla_bundle_v1';
+
+var FE_SHEET_URLS = {
+  fe_main: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&headers=false',
+  fe_restrictions: 'https://docs.google.com/spreadsheets/d/12uIqDAAAv-isza6fP_2TfFeF7be6Iyfioi4tB3rEIug/edit?gid=0#gid=0',
+  fe_vgc: 'https://docs.google.com/spreadsheets/d/1DoV2Vk9B2mYxwVQt9ebA2CvygBLk29az3iszycMAh2k/edit?gid=0#gid=0',
+  fe_alpha: 'https://docs.google.com/spreadsheets/u/1/d/1VnRGTaWn24bB_P071Zy-ZIC15J1CA432YQDfNco3Cnk/edit',
+  fe_ru: 'https://docs.google.com/spreadsheets/d/1oelJdiPECm0guZWA9lIHG0w8xQV2nReGZu5lh2d0qcI/edit#gid=0',
+  fe_nu: 'https://docs.google.com/spreadsheets/d/1PGYIFPSfjMtA0cGQgjyxnngJ2WODLWIH9v46_upPSOA/edit?gid=0#gid=0',
+  fe_lc: 'https://docs.google.com/spreadsheets/d/1kMsbcskEBV3cl_Hri6ZWJzPHIFWpEZEzhqJdNg9CW2E/edit?gid=0#gid=0',
+  fe_dondozo: 'https://docs.google.com/spreadsheets/d/1Xj5AL9jm8t6kj2hhx2Le_MPzkiT8NHIy_m2XW9WMa9g/edit#gid=0'
+};
+
+var VGC_STAPLE_MOVES = {
+  protect: true, detect: true, fakeout: true, tailwind: true, trickroom: true,
+  wideguard: true, quickguard: true, followme: true, ragepowder: true, helpinghand: true,
+  icywind: true, electroweb: true, snarl: true, bulldoze: true, rockslide: true,
+  heatwave: true, blizzard: true, muddychwater: true, dazzlinggleam: true, makeitrain: true,
+  coaching: true, afteryou: true, allyswitch: true, batonpass: true, uturn: true,
+  voltswitch: true, flipturn: true, taunt: true, encore: true, spore: true,
+  willowisp: true, thunderwave: true, haze: true, clearsmog: true
+};
+
+var TYPE_CHART_DEFENSE = {
+  Normal: { Fighting: 2, Ghost: 0 },
+  Fire: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5, Grass: 0.5, Ice: 0.5, Bug: 0.5, Steel: 0.5, Fairy: 0.5 },
+  Water: { Electric: 2, Grass: 2, Fire: 0.5, Water: 0.5, Ice: 0.5, Steel: 0.5 },
+  Electric: { Ground: 2, Electric: 0.5, Flying: 0.5, Steel: 0.5 },
+  Grass: { Fire: 2, Ice: 2, Poison: 2, Flying: 2, Bug: 2, Water: 0.5, Electric: 0.5, Grass: 0.5, Ground: 0.5 },
+  Ice: { Fire: 2, Fighting: 2, Rock: 2, Steel: 2, Ice: 0.5 },
+  Fighting: { Flying: 2, Psychic: 2, Fairy: 2, Bug: 0.5, Rock: 0.5, Dark: 0.5 },
+  Poison: { Ground: 2, Psychic: 2, Grass: 0.5, Fighting: 0.5, Poison: 0.5, Bug: 0.5, Fairy: 0.5 },
+  Ground: { Water: 2, Grass: 2, Ice: 2, Poison: 0.5, Rock: 0.5, Electric: 0 },
+  Flying: { Electric: 2, Ice: 2, Rock: 2, Grass: 0.5, Fighting: 0.5, Bug: 0.5, Ground: 0 },
+  Psychic: { Bug: 2, Ghost: 2, Dark: 2, Fighting: 0.5, Psychic: 0.5 },
+  Bug: { Fire: 2, Flying: 2, Rock: 2, Grass: 0.5, Fighting: 0.5, Ground: 0.5 },
+  Rock: { Water: 2, Grass: 2, Fighting: 2, Ground: 2, Steel: 2, Normal: 0.5, Fire: 0.5, Poison: 0.5, Flying: 0.5 },
+  Ghost: { Ghost: 2, Dark: 2, Poison: 0.5, Bug: 0.5, Normal: 0, Fighting: 0 },
+  Dragon: { Ice: 2, Dragon: 2, Fairy: 2, Fire: 0.5, Water: 0.5, Electric: 0.5, Grass: 0.5 },
+  Dark: { Fighting: 2, Bug: 2, Fairy: 2, Ghost: 0.5, Dark: 0.5, Psychic: 0 },
+  Steel: { Fire: 2, Fighting: 2, Ground: 2, Normal: 0.5, Grass: 0.5, Ice: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 0.5, Dragon: 0.5, Steel: 0.5, Fairy: 0.5, Poison: 0 },
+  Fairy: { Poison: 2, Steel: 2, Fighting: 0.5, Bug: 0.5, Dark: 0.5, Dragon: 0 }
+};
+
+var ALL_ATTACK_TYPES = [
+  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
+  'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
+  'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
+];
 
 var TB_TIER_ORDER = ['AG', 'Uber', 'OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'LC', 'NFE', 'Illegal', 'Untiered'];
 var TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
@@ -1461,6 +775,255 @@ var TB_SEARCH_STATE = {
     debounceTimer: null
   }
 };
+
+function updateGlobalLoadNotices(isDone) {
+  var banner = document.getElementById('fe-first-load-banner');
+  var draftStatus = document.getElementById('draftstatus');
+  if (isDone) {
+    if (banner) banner.style.display = 'none';
+    if (draftStatus && draftStatus.getAttribute('data-loading') === '1') {
+      draftStatus.removeAttribute('data-loading');
+      draftStatus.innerText = 'Dex data ready';
+      setTimeout(function () {
+        if (draftStatus.innerText === 'Dex data ready') {
+          draftStatus.innerText = '';
+        }
+      }, 2500);
+    }
+  } else {
+    if (banner) {
+      banner.style.display = 'inline-block';
+      banner.innerText = 'First-time load will take a little bit of time while Pokémon, move, and ability data loads...';
+    }
+    if (draftStatus && !draftStatus.innerText) {
+      draftStatus.setAttribute('data-loading', '1');
+      draftStatus.innerText = 'First-time load will take a little time...';
+    }
+  }
+}
+
+function openFeIdb() {
+  return new Promise(function (resolve, reject) {
+    if (!window.indexedDB) {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    var req = window.indexedDB.open(FE_IDB_NAME, 1);
+    req.onupgradeneeded = function (e) {
+      var db = e.target.result;
+      if (!db.objectStoreNames.contains(FE_IDB_STORE)) {
+        db.createObjectStore(FE_IDB_STORE);
+      }
+    };
+    req.onsuccess = function (e) {
+      resolve(e.target.result);
+    };
+    req.onerror = function () {
+      reject(req.error || new Error('IndexedDB open failed'));
+    };
+  });
+}
+
+function readCachedBundleFromIdb() {
+  return openFeIdb().then(function (db) {
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(FE_IDB_STORE, 'readonly');
+        var store = tx.objectStore(FE_IDB_STORE);
+        var req = store.get(FE_IDB_RECORD_KEY);
+        req.onsuccess = function () {
+          resolve(req.result || null);
+        };
+        req.onerror = function () {
+          resolve(null);
+        };
+      } catch (err) {
+        resolve(null);
+      }
+    });
+  }).catch(function () {
+    return null;
+  });
+}
+
+function writeCachedBundleToIdb(bundle) {
+  return openFeIdb().then(function (db) {
+    return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(FE_IDB_STORE, 'readwrite');
+        var store = tx.objectStore(FE_IDB_STORE);
+        var req = store.put(bundle, FE_IDB_RECORD_KEY);
+        req.onsuccess = function () { resolve(true); };
+        req.onerror = function () { resolve(false); };
+      } catch (err) {
+        resolve(false);
+      }
+    });
+  }).catch(function () {
+    return false;
+  });
+}
+
+function applyLoadedDatasets(payload) {
+  window.pokedexdata = (payload && payload.pokedexdata) || {};
+  window.abilitiesdata = (payload && payload.abilitiesdata) || {};
+  window.abilitiestextdata = (payload && payload.abilitiestextdata) || {};
+  window.movesdata = (payload && payload.movesdata) || {};
+  window.itemsdata = (payload && payload.itemsdata) || {};
+  window.formatsdata = (payload && payload.formatsdata) || {};
+  window.learnsetsdata = (payload && payload.learnsetsdata) || {};
+  window.inheritedlearnsetsdata = (payload && payload.inheritedlearnsetsdata) || {};
+}
+
+function parseShowdownTsExport(tsCode, exportName) {
+  if (!tsCode || typeof tsCode !== 'string') return {};
+  var marker = 'export const ' + exportName;
+  var startIdx = tsCode.indexOf(marker);
+  if (startIdx === -1) return {};
+  var eqIdx = tsCode.indexOf('=', startIdx);
+  if (eqIdx === -1) return {};
+  var braceStart = tsCode.indexOf('{', eqIdx);
+  if (braceStart === -1) return {};
+  var endSemi = tsCode.lastIndexOf('};');
+  if (endSemi === -1 || endSemi <= braceStart) return {};
+  var objLiteral = tsCode.slice(braceStart, endSemi + 1);
+  try {
+    return (new Function('return (' + objLiteral + ');'))();
+  } catch (e) {
+    console.error('Error parsing ' + exportName + ':', e);
+    return {};
+  }
+}
+
+function populateDataControls() {
+  window.feDataLoaded = true;
+  var mons = Object.values(window.pokedexdata || {})
+    .filter(function (m) { return m && typeof m.name === 'string' && m.name.trim().length > 0; })
+    .map(function (m) { return m.name; });
+
+  window.allmons = Array.from(new Set(mons));
+
+  TB_CACHE.built = false;
+  TB_CACHE.mons = [];
+  TB_CACHE.moves = [];
+  TB_CACHE.abilities = [];
+
+  updateGlobalLoadNotices(true);
+
+  if (typeof window.refreshSearchDropdowns === 'function') {
+    window.refreshSearchDropdowns();
+  }
+  if (typeof window.post === 'function') {
+    window.post();
+  }
+}
+
+function fetchFreshVanillaData() {
+  var baseUrl = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data/';
+  var jsonSources = [
+    { file: 'pokedex-main.json', prop: 'pokedexdata' },
+    { file: 'abilities-main.json', prop: 'abilitiesdata' },
+    { file: 'moves-main.json', prop: 'movesdata' },
+    { file: 'items-main.json', prop: 'itemsdata' },
+    { file: 'formats-data-main.json', prop: 'formatsdata' },
+    { file: 'learnsets-main.json', prop: 'learnsetsdata' },
+    { file: 'inherited-learnsets-main.json', prop: 'inheritedlearnsetsdata' }
+  ];
+
+  var collected = {
+    pokedexdata: {},
+    abilitiesdata: {},
+    abilitiestextdata: {},
+    movesdata: {},
+    itemsdata: {},
+    formatsdata: {},
+    learnsetsdata: {},
+    inheritedlearnsetsdata: {}
+  };
+
+  var jsonPromises = jsonSources.map(function (s) {
+    return fetch(baseUrl + s.file, { cache: 'no-cache' })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for ' + s.file);
+        return resp.json();
+      })
+      .then(function (jsonData) {
+        collected[s.prop] = jsonData && typeof jsonData === 'object' ? jsonData : {};
+      })
+      .catch(function (err) {
+        console.error('Error loading ' + s.file + ':', err);
+      });
+  });
+
+  var abilityTextPromise = fetch('https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text/abilities.ts', { cache: 'no-cache' })
+    .then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status + ' for text/abilities.ts');
+      return resp.text();
+    })
+    .then(function (tsCode) {
+      collected.abilitiestextdata = parseShowdownTsExport(tsCode, 'AbilitiesText') || {};
+    })
+    .catch(function (err) {
+      console.error('Error loading text/abilities.ts:', err);
+    });
+
+  return Promise.all(jsonPromises.concat([abilityTextPromise])).then(function () {
+    applyLoadedDatasets(collected);
+    if (collected.pokedexdata && Object.keys(collected.pokedexdata).length) {
+      writeCachedBundleToIdb(collected);
+    }
+    populateDataControls();
+  });
+}
+
+function startVanillaDataFetch() {
+  return readCachedBundleFromIdb().then(function (cached) {
+    if (cached && cached.pokedexdata && Object.keys(cached.pokedexdata).length) {
+      applyLoadedDatasets(cached);
+      populateDataControls();
+      return;
+    }
+    updateGlobalLoadNotices(false);
+    return fetchFreshVanillaData();
+  });
+}
+
+window.psDataReady = new Promise(function (resolve) {
+  function runAfterPaint() {
+    var start = function () {
+      Promise.resolve(startVanillaDataFetch()).then(resolve, resolve);
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        setTimeout(start, 30);
+      });
+    } else {
+      setTimeout(start, 30);
+    }
+  }
+
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    runAfterPaint();
+  } else {
+    document.addEventListener('DOMContentLoaded', runAfterPaint, { once: true });
+  }
+});
+
+function toMonId(str) {
+  return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function resolveMonRecord(queryName) {
+  if (!queryName || !window.pokedexdata) return null;
+  var trimmed = String(queryName).trim();
+  if (!trimmed) return null;
+  var lower = trimmed.toLowerCase();
+  var id = toMonId(trimmed);
+  if (window.pokedexdata[id]) return window.pokedexdata[id];
+  return Object.values(window.pokedexdata).find(function (m) {
+    return m && typeof m.name === 'string' && m.name.trim().toLowerCase() === lower;
+  }) || null;
+}
 
 function toColouredBoxSpriteSlug(monOrName) {
   var rec = typeof monOrName === 'object' && monOrName !== null ? monOrName : resolveMonRecord(monOrName);
@@ -1509,9 +1072,7 @@ function getPokemonIconHtml(monOrName, extraStyle) {
 function formatDisplayNameHtml(name) {
   var dashIdx = name.indexOf('-');
   if (dashIdx === -1) return name;
-  var base = name.slice(0, dashIdx);
-  var suffix = name.slice(dashIdx);
-  return base + '<small>' + suffix + '</small>';
+  return name.slice(0, dashIdx) + '<small>' + name.slice(dashIdx) + '</small>';
 }
 
 function getMonNatDexTier(id, rec) {
@@ -1525,6 +1086,11 @@ function getMonNatDexTier(id, rec) {
     if (rec.tier) return rec.tier;
   }
   return 'Untiered';
+}
+
+function tbTierRank(t) {
+  var idx = TB_TIER_ORDER.indexOf(t);
+  return idx === -1 ? TB_TIER_ORDER.length : idx;
 }
 
 function buildSearchCache() {
@@ -1699,11 +1265,6 @@ function tbRemoveFilter(slotId, idx) {
   tbRenderDropdown(slotId);
 }
 
-function tbTierRank(t) {
-  var idx = TB_TIER_ORDER.indexOf(t);
-  return idx === -1 ? TB_TIER_ORDER.length : idx;
-}
-
 function tbPrefixRank(mon, q, qCompact) {
   if (!q) return 0;
   if (mon.lowerName.indexOf(q) === 0) return 0;
@@ -1856,6 +1417,21 @@ function tbShowMore(slotId) {
   }
 }
 
+function tbHighlightSelection(slotId, skipScroll) {
+  var st = TB_SEARCH_STATE[slotId];
+  var menu = document.getElementById(st.menuId);
+  if (!menu) return;
+  var prev = menu.querySelector('.result-item.active');
+  if (prev) prev.classList.remove('active');
+  var activeEl = menu.querySelector('.result-item[data-sidx="' + st.selection + '"]');
+  if (activeEl) {
+    activeEl.classList.add('active');
+    if (!skipScroll && activeEl.scrollIntoView) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
+  }
+}
+
 function tbRenderDropdown(slotId, preserveScroll) {
   var st = TB_SEARCH_STATE[slotId];
   var inp = document.getElementById(st.inputId);
@@ -1867,7 +1443,7 @@ function tbRenderDropdown(slotId, preserveScroll) {
   var allEntries = tbGetAllMonEntries();
 
   if (!allEntries.length) {
-    menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list"><div class="utilichart-empty">Only first ever loading takes time, after 10 secs click outside then click in Pkmn1 search again</div></div>';
+    menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list"><div class="utilichart-empty">First-time load will take a little bit of time while Pokémon data loads...</div></div>';
     return;
   }
 
@@ -1948,7 +1524,7 @@ function tbRenderDropdown(slotId, preserveScroll) {
           '<span class="col typecol">' + typeIcons + '</span>' +
           '<span class="col twoabilitycol">' + regText + '</span>' +
           '<span class="col abilitycol">' + hidText + '</span>' +
-         '<span class="col statcol"><em>HP</em>' + m.hp + '</span>' +
+          '<span class="col statcol"><em>HP</em>' + m.hp + '</span>' +
           '<span class="col statcol"><em>Atk</em>' + m.atk + '</span>' +
           '<span class="col statcol"><em>Def</em>' + m.def + '</span>' +
           '<span class="col statcol"><em>SpA</em>' + m.spa + '</span>' +
@@ -1962,7 +1538,7 @@ function tbRenderDropdown(slotId, preserveScroll) {
     if (matchingMons.length > shownMons.length) {
       var remaining = matchingMons.length - shownMons.length;
       listHtml += '<a class="result-item filter-row-item" onmousedown="event.preventDefault(); tbShowMore(\'' + slotId + '\')">' +
-        '<span class="filter-row-left"><span>Show more (' + remaining + ' remaining)</span></span>';
+        '<span class="filter-row-left"><span>Show more (' + remaining + ' remaining)</span></span></a>';
     }
   }
 
@@ -1995,23 +1571,10 @@ function tbRenderDropdown(slotId, preserveScroll) {
     if (st.selection < 0) st.selection = 0;
   }
 
- menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list">' + listHtml + '</div>';
+  menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list">' + listHtml + '</div>';
   tbHighlightSelection(slotId, preserveScroll);
 }
-function tbHighlightSelection(slotId, skipScroll) {
-  var st = TB_SEARCH_STATE[slotId];
-  var menu = document.getElementById(st.menuId);
-  if (!menu) return;
-  var prev = menu.querySelector('.result-item.active');
-  if (prev) prev.classList.remove('active');
-  var activeEl = menu.querySelector('.result-item[data-sidx="' + st.selection + '"]');
-  if (activeEl) {
-    activeEl.classList.add('active');
-    if (!skipScroll && activeEl.scrollIntoView) {
-      activeEl.scrollIntoView({ block: 'nearest' });
-    }
-  }
-}
+
 function tbExecuteSelectable(slotId, sIdx) {
   var st = TB_SEARCH_STATE[slotId];
   var item = st.selectableItems[sIdx];
@@ -2066,11 +1629,14 @@ function openMonMenu(slotId) {
 }
 
 window.refreshSearchDropdowns = function () {
+  buildSearchCache();
   if (document.getElementById('fuse1-menu') && document.getElementById('fuse1-menu').classList.contains('open')) {
     tbRenderDropdown('fuse1');
+    positionMobileDropdown('fuse1');
   }
   if (document.getElementById('fuse2-menu') && document.getElementById('fuse2-menu').classList.contains('open')) {
     tbRenderDropdown('fuse2');
+    positionMobileDropdown('fuse2');
   }
 };
 
@@ -2080,6 +1646,7 @@ window.refreshSearchDropdowns = function () {
   if (!inp) return;
 
   inp.addEventListener('focus', function () {
+    st.visibleLimit = TB_PAGE_SIZE;
     openMonMenu(slotId);
   });
 
@@ -2091,8 +1658,12 @@ window.refreshSearchDropdowns = function () {
     st.chipSelectedForBackspace = false;
     tbRenderChips(slotId);
     st.selection = 0;
-    openMonMenu(slotId);
-    post();
+    st.visibleLimit = TB_PAGE_SIZE;
+    if (st.debounceTimer) clearTimeout(st.debounceTimer);
+    st.debounceTimer = setTimeout(function () {
+      openMonMenu(slotId);
+      post();
+    }, 40);
   });
 
   inp.addEventListener('keydown', function (e) {
@@ -2124,7 +1695,7 @@ window.refreshSearchDropdowns = function () {
       if (!st.selectableItems.length) return;
       var step = e.key === 'ArrowDown' ? 1 : -1;
       st.selection = (st.selection + step + st.selectableItems.length) % st.selectableItems.length;
-      tbHighlightSelection(slotId);
+      tbHighlightSelection(slotId, false);
       return;
     }
 
@@ -2134,6 +1705,11 @@ window.refreshSearchDropdowns = function () {
     }
 
     if (e.key === 'Enter' || e.key === 'Tab') {
+      if (st.debounceTimer) {
+        clearTimeout(st.debounceTimer);
+        st.debounceTimer = null;
+        tbRenderDropdown(slotId);
+      }
       if (isOpen && st.selectableItems[st.selection]) {
         var picked = st.selectableItems[st.selection];
         if (picked.kind !== 'pokemon') {
@@ -2179,93 +1755,6 @@ document.addEventListener('click', function (e) {
   if (!target.closest('#fuse1-wrap')) closeMonMenu('fuse1-menu');
   if (!target.closest('#fuse2-wrap')) closeMonMenu('fuse2-menu');
 });
-
-window.mega1boosted = false;
-window.mega2boosted = false;
-window.ismega1 = false;
-window.base1atk = 0;
-window.base1def = 0;
-window.base1spa = 0;
-window.base1spd = 0;
-window.base1spe = 0;
-window.mega1atk = 0;
-window.mega1def = 0;
-window.mega1spa = 0;
-window.mega1spd = 0;
-window.mega1spe = 0;
-window.mega1abe = '';
-window.mega1FormeApplied = '';
-window.mega1SecondaryType = '';
-window.ismega2 = false;
-window.base2atk = 0;
-window.base2def = 0;
-window.base2spa = 0;
-window.base2spd = 0;
-window.base2spe = 0;
-window.mega2atk = 0;
-window.mega2def = 0;
-window.mega2spa = 0;
-window.mega2spd = 0;
-window.mega2spe = 0;
-window.mega2abe = '';
-window.mega2FormeApplied = '';
-window.mega2SecondaryType = '';
-window.pk1t1 = '';
-window.pk1t2 = '';
-window.pk2t1 = '';
-window.pk2t2 = '';
-window._lastMon1 = '';
-window._lastMon2 = '';
-
-var FE_DRAFTS_STORAGE_KEY = 'fe_workshop_named_drafts_v1';
-
-var FE_SHEET_URLS = {
-  fe_main: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTQv4TazX0mp1G-zm3lOFmbZYsjVwBNSuv26D6OFiyR_nr_YcFRAib7N-EU_AAF7JgzfSSKDrlfV9Rb/pubhtml?widget=true&amp;headers=false',
-  fe_restrictions: 'https://docs.google.com/spreadsheets/d/12uIqDAAAv-isza6fP_2TfFeF7be6Iyfioi4tB3rEIug/edit?gid=0#gid=0',
-  fe_vgc: 'https://docs.google.com/spreadsheets/d/1DoV2Vk9B2mYxwVQt9ebA2CvygBLk29az3iszycMAh2k/edit?gid=0#gid=0',
-  fe_alpha: 'https://docs.google.com/spreadsheets/u/1/d/1VnRGTaWn24bB_P071Zy-ZIC15J1CA432YQDfNco3Cnk/edit',
-  fe_ru: 'https://docs.google.com/spreadsheets/d/1oelJdiPECm0guZWA9lIHG0w8xQV2nReGZu5lh2d0qcI/edit#gid=0',
-  fe_nu: 'https://docs.google.com/spreadsheets/d/1PGYIFPSfjMtA0cGQgjyxnngJ2WODLWIH9v46_upPSOA/edit?gid=0#gid=0',
-  fe_lc: 'https://docs.google.com/spreadsheets/d/1kMsbcskEBV3cl_Hri6ZWJzPHIFWpEZEzhqJdNg9CW2E/edit#gid=0',
-  fe_dondozo: 'https://docs.google.com/spreadsheets/d/1Xj5AL9jm8t6kj2hhx2Le_MPzkiT8NHIy_m2XW9WMa9g/edit#gid=0'
-};
-
-var VGC_STAPLE_MOVES = {
-  protect: true, detect: true, fakeout: true, tailwind: true, trickroom: true,
-  wideguard: true, quickguard: true, followme: true, ragepowder: true, helpinghand: true,
-  icywind: true, electroweb: true, snarl: true, bulldoze: true, rockslide: true,
-  heatwave: true, blizzard: true, muddychwater: true, dazzlinggleam: true, makeitrain: true,
-  coaching: true, afteryou: true, allyswitch: true, batonpass: true, uturn: true,
-  voltswitch: true, flipturn: true, taunt: true, encore: true, spore: true,
-  willowisp: true, thunderwave: true, haze: true, clearsmog: true
-};
-
-var TYPE_CHART_DEFENSE = {
-  Normal: { Fighting: 2, Ghost: 0 },
-  Fire: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5, Grass: 0.5, Ice: 0.5, Bug: 0.5, Steel: 0.5, Fairy: 0.5 },
-  Water: { Electric: 2, Grass: 2, Fire: 0.5, Water: 0.5, Ice: 0.5, Steel: 0.5 },
-  Electric: { Ground: 2, Electric: 0.5, Flying: 0.5, Steel: 0.5 },
-  Grass: { Fire: 2, Ice: 2, Poison: 2, Flying: 2, Bug: 2, Water: 0.5, Electric: 0.5, Grass: 0.5, Ground: 0.5 },
-  Ice: { Fire: 2, Fighting: 2, Rock: 2, Steel: 2, Ice: 0.5 },
-  Fighting: { Flying: 2, Psychic: 2, Fairy: 2, Bug: 0.5, Rock: 0.5, Dark: 0.5 },
-  Poison: { Ground: 2, Psychic: 2, Grass: 0.5, Fighting: 0.5, Poison: 0.5, Bug: 0.5, Fairy: 0.5 },
-  Ground: { Water: 2, Grass: 2, Ice: 2, Poison: 0.5, Rock: 0.5, Electric: 0 },
-  Flying: { Electric: 2, Ice: 2, Rock: 2, Grass: 0.5, Fighting: 0.5, Bug: 0.5, Ground: 0 },
-  Psychic: { Bug: 2, Ghost: 2, Dark: 2, Fighting: 0.5, Psychic: 0.5 },
-  Bug: { Fire: 2, Flying: 2, Rock: 2, Grass: 0.5, Fighting: 0.5, Ground: 0.5 },
-  Rock: { Water: 2, Grass: 2, Fighting: 2, Ground: 2, Steel: 2, Normal: 0.5, Fire: 0.5, Poison: 0.5, Flying: 0.5 },
-  Ghost: { Ghost: 2, Dark: 2, Poison: 0.5, Bug: 0.5, Normal: 0, Fighting: 0 },
-  Dragon: { Ice: 2, Dragon: 2, Fairy: 2, Fire: 0.5, Water: 0.5, Electric: 0.5, Grass: 0.5 },
-  Dark: { Fighting: 2, Bug: 2, Fairy: 2, Ghost: 0.5, Dark: 0.5, Psychic: 0 },
-  Steel: { Fire: 2, Fighting: 2, Ground: 2, Normal: 0.5, Grass: 0.5, Ice: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 0.5, Dragon: 0.5, Steel: 0.5, Fairy: 0.5, Poison: 0 },
-  Fairy: { Poison: 2, Steel: 2, Fighting: 0.5, Bug: 0.5, Dark: 0.5, Dragon: 0 }
-};
-
-var ALL_ATTACK_TYPES = [
-  'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
-  'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
-  'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
-];
 
 function computeFusionMatchupsHtml(t1Raw, t2Raw, fusionLabel) {
   var types = [];
@@ -2336,12 +1825,11 @@ function syncParentOnlyDropdown(selectEl, parentAbilitiesList, desiredValue) {
     }
   });
 
-  var html = '<option value="">-- Select --</option>' + uniquePool.map(function (n) {
+  selectEl.innerHTML = '<option value="">-- Select --</option>' + uniquePool.map(function (n) {
     var safe = n.replace(/"/g, '&quot;');
     var sel = (curVal && n.toLowerCase() === curVal.trim().toLowerCase()) ? ' selected' : '';
     return '<option value="' + safe + '"' + sel + '>' + n.replace(/</g, '&lt;') + '</option>';
   }).join('');
-  selectEl.innerHTML = html;
 
   if (curVal) {
     var matched = Array.from(selectEl.options).find(function (o) {
@@ -2439,28 +1927,11 @@ $(document).on('mouseenter', '#fusionstats', function () {
   showTooltipHtml(this, computeFusionMatchupsHtml(t1, t2, fname));
 });
 $(document).on('mousemove', '#fusionstats', function () {
-  var tt = document.getElementById('fe-tooltip');
-  positionTooltip(this, tt);
+  positionTooltip(this, document.getElementById('fe-tooltip'));
 });
 $(document).on('mouseleave', '#fusionstats', function () {
   hideAbilityTooltip();
 });
-
-function toMonId(str) {
-  return String(str || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function resolveMonRecord(queryName) {
-  if (!queryName || !window.pokedexdata) return null;
-  var trimmed = String(queryName).trim();
-  if (!trimmed) return null;
-  var lower = trimmed.toLowerCase();
-  var id = toMonId(trimmed);
-  if (window.pokedexdata[id]) return window.pokedexdata[id];
-  return Object.values(window.pokedexdata).find(function (m) {
-    return m && typeof m.name === 'string' && m.name.trim().toLowerCase() === lower;
-  }) || null;
-}
 
 function getMegaFormesFor(monName) {
   if (!monName || !window.pokedexdata) return [];
@@ -2484,18 +1955,12 @@ function selectTypeFromParent(slot, clickedType) {
   if (!chosen) return;
   var t1El = document.getElementById('type');
   var t2El = document.getElementById('type2');
-  var parentTypes = slot === 1
-    ? [window.pk1t1, window.pk1t2]
-    : [window.pk2t1, window.pk2t2];
+  var parentTypes = slot === 1 ? [window.pk1t1, window.pk1t2] : [window.pk2t1, window.pk2t2];
 
   var cur1 = t1El ? t1El.value.trim() : '';
   var cur2 = t2El ? t2El.value.trim() : '';
 
-  if (cur1.toLowerCase() === chosen.toLowerCase()) {
-    post();
-    return;
-  }
-  if (cur2.toLowerCase() === chosen.toLowerCase()) {
+  if (cur1.toLowerCase() === chosen.toLowerCase() || cur2.toLowerCase() === chosen.toLowerCase()) {
     post();
     return;
   }
@@ -2531,8 +1996,7 @@ function stepStat(statId, delta) {
   var el = document.getElementById(statId);
   if (!el) return;
   var cur = Number(el.value) || 0;
-  var next = Math.max(1, cur + delta);
-  setStatBox(statId, next);
+  setStatBox(statId, Math.max(1, cur + delta));
   post();
 }
 
@@ -2542,1245 +2006,737 @@ window.addEventListener('wheel', function (e) {
   var statId = activeEl.id;
   if (!statId) return;
   e.preventDefault();
-  e.stopPropagation();
-  var dy = e.deltaY !== undefined ? e.deltaY : 0;
-  if (dy === 0) return;
-  var step = dy < 0 ? 1 : -1;
-  var acc = (window._scrollStepAccum[statId] || 0) + dy;
-  var threshold = 60;
-  if (Math.abs(acc) >= threshold) {
-    var ticks = Math.trunc(acc / threshold);
-    window._scrollStepAccum[statId] = acc - ticks * threshold;
-    stepStat(statId, -ticks);
+  var accum = (window._scrollStepAccum[statId] || 0) + e.deltaY;
+  var stepPx = 40;
+  if (Math.abs(accum) >= stepPx) {
+    var steps = Math.trunc(accum / stepPx);
+    window._scrollStepAccum[statId] = accum - steps * stepPx;
+    stepStat(statId, steps > 0 ? -5 : 5);
   } else {
-    window._scrollStepAccum[statId] = acc;
-    if (Math.abs(dy) >= 25) {
-      window._scrollStepAccum[statId] = 0;
-      stepStat(statId, step);
-    }
+    window._scrollStepAccum[statId] = accum;
   }
-}, { passive: false, capture: true });
+}, { passive: false });
 
-function updateSheetOpenLink() {
-  var link = document.getElementById('opensheetlink');
-  var sel = document.getElementById('sheetformat');
-  if (!link || !sel) return;
-  var url = FE_SHEET_URLS[sel.value] || FE_SHEET_URLS.fe_main;
-  link.href = url.replace(/&amp;/g, '&');
+function setStatBox(id, val) {
+  var el = document.getElementById(id);
+  if (el) el.value = val;
 }
 
-function getDraftsMap() {
-  try {
-    var raw = localStorage.getItem(FE_DRAFTS_STORAGE_KEY);
-    if (!raw) return {};
-    var parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : {};
-  } catch (e) {
-    return {};
+function post() {
+  var fuse1El = document.getElementById('fuse1');
+  var fuse2El = document.getElementById('fuse2');
+  var mon1Name = fuse1El ? fuse1El.value.trim() : '';
+  var mon2Name = fuse2El ? fuse2El.value.trim() : '';
+  var monChanged = (mon1Name.toLowerCase() !== String(window._lastMon1 || '').toLowerCase()) ||
+    (mon2Name.toLowerCase() !== String(window._lastMon2 || '').toLowerCase());
+  window._lastMon1 = mon1Name;
+  window._lastMon2 = mon2Name;
+
+  var m1 = resolveMonRecord(mon1Name);
+  var m2 = resolveMonRecord(mon2Name);
+
+  if (monChanged) {
+    window.ismega1 = false;
+    window.mega1FormeApplied = '';
+    window.mega1SecondaryType = '';
+    window.ismega2 = false;
+    window.mega2FormeApplied = '';
+    window.mega2SecondaryType = '';
   }
-}
 
-function saveDraftsMap(map) {
-  try {
-    localStorage.setItem(FE_DRAFTS_STORAGE_KEY, JSON.stringify(map || {}));
-  } catch (e) {}
-}
+  var hp1 = m1 && m1.baseStats ? Number(m1.baseStats.hp) || 0 : 0;
+  var atk1 = m1 && m1.baseStats ? Number(m1.baseStats.atk) || 0 : 0;
+  var def1 = m1 && m1.baseStats ? Number(m1.baseStats.def) || 0 : 0;
+  var spa1 = m1 && m1.baseStats ? Number(m1.baseStats.spa) || 0 : 0;
+  var spd1 = m1 && m1.baseStats ? Number(m1.baseStats.spd) || 0 : 0;
+  var spe1 = m1 && m1.baseStats ? Number(m1.baseStats.spe) || 0 : 0;
 
-function refreshDraftDropdown(selectedName) {
-  var sel = document.getElementById('draftselect');
-  if (!sel) return;
-  var map = getDraftsMap();
-  var names = Object.keys(map).sort(function (a, b) { return a.localeCompare(b); });
-  var currentChoice = selectedName !== undefined ? selectedName : sel.value;
-  sel.innerHTML = '<option value="">Drafts</option>' + names.map(function (n) {
-    var safe = n.replace(/"/g, '&quot;');
-    var isSel = n === currentChoice ? ' selected' : '';
-    return '<option value="' + safe + '"' + isSel + '>' + n.replace(/</g, '&lt;') + '</option>';
-  }).join('');
-}
+  var hp2 = m2 && m2.baseStats ? Number(m2.baseStats.hp) || 0 : 0;
+  var atk2 = m2 && m2.baseStats ? Number(m2.baseStats.atk) || 0 : 0;
+  var def2 = m2 && m2.baseStats ? Number(m2.baseStats.def) || 0 : 0;
+  var spa2 = m2 && m2.baseStats ? Number(m2.baseStats.spa) || 0 : 0;
+  var spd2 = m2 && m2.baseStats ? Number(m2.baseStats.spd) || 0 : 0;
+  var spe2 = m2 && m2.baseStats ? Number(m2.baseStats.spe) || 0 : 0;
 
-function collectFuseAbilitiesData() {
-  var list = [];
-  for (var i = 1; i <= window.activeFuseAbilityCount; i++) {
-    var s1 = document.getElementById('fab' + i + '_p1');
-    var s2 = document.getElementById('fab' + i + '_p2');
-    var nm = document.getElementById('fab' + i + '_name');
-    var ds = document.getElementById('fab' + i + '_desc');
-    list.push({
-      p1: s1 ? s1.value.trim() : '',
-      p2: s2 ? s2.value.trim() : '',
-      name: nm ? nm.value.trim() : '',
-      desc: ds ? ds.value.trim() : ''
-    });
-  }
-  return list;
-}
+  window.base1atk = atk1;
+  window.base1def = def1;
+  window.base1spa = spa1;
+  window.base1spd = spd1;
+  window.base1spe = spe1;
 
-function captureCurrentDraftPayload() {
-  return {
-    fuse1: document.getElementById('fuse1') ? document.getElementById('fuse1').value : '',
-    fuse2: document.getElementById('fuse2') ? document.getElementById('fuse2').value : '',
-    fusion: document.getElementById('fusion') ? document.getElementById('fusion').value : '',
-    type: document.getElementById('type') ? document.getElementById('type').value : '',
-    type2: document.getElementById('type2') ? document.getElementById('type2').value : '',
-    feset: document.getElementById('feset') ? document.getElementById('feset').value : '',
-    ferestrictions: document.getElementById('ferestrictions') ? document.getElementById('ferestrictions').value : '',
-    hp: document.getElementById('hp') ? document.getElementById('hp').value : '',
-    atk: document.getElementById('atk') ? document.getElementById('atk').value : '',
-    def: document.getElementById('def') ? document.getElementById('def').value : '',
-    spa: document.getElementById('spa') ? document.getElementById('spa').value : '',
-    spd: document.getElementById('spd') ? document.getElementById('spd').value : '',
-    spe: document.getElementById('spe') ? document.getElementById('spe').value : '',
-    fuseAbilityCount: window.activeFuseAbilityCount,
-    fuseAbilities: [1, 2, 3].map(function (i) {
-      return {
-        p1: document.getElementById('fab' + i + '_p1') ? document.getElementById('fab' + i + '_p1').value : '',
-        p2: document.getElementById('fab' + i + '_p2') ? document.getElementById('fab' + i + '_p2').value : '',
-        name: document.getElementById('fab' + i + '_name') ? document.getElementById('fab' + i + '_name').value : '',
-        desc: document.getElementById('fab' + i + '_desc') ? document.getElementById('fab' + i + '_desc').value : ''
-      };
-    }),
-    physicalmoves: document.getElementById('physicalmoves') ? document.getElementById('physicalmoves').innerText : '',
-    specialmoves: document.getElementById('specialmoves') ? document.getElementById('specialmoves').innerText : '',
-    statusmoves: document.getElementById('statusmoves') ? document.getElementById('statusmoves').innerText : '',
-    intendedrole: document.getElementById('intendedrole') ? document.getElementById('intendedrole').innerText : '',
-    rolejustification: document.getElementById('rolejustification') ? document.getElementById('rolejustification').innerText : '',
-    cooltext: document.getElementById('cooltext') ? document.getElementById('cooltext').value : '',
-    sheetformat: document.getElementById('sheetformat') ? document.getElementById('sheetformat').value : 'fe_main'
-  };
-}
+  window.base2atk = atk2;
+  window.base2def = def2;
+  window.base2spa = spa2;
+  window.base2spd = spd2;
+  window.base2spe = spe2;
 
-function applyDraftPayload(p) {
-  if (!p) return;
-  if (p.fuse1 !== undefined) document.getElementById('fuse1').value = p.fuse1;
-  if (p.fuse2 !== undefined) document.getElementById('fuse2').value = p.fuse2;
-  if (p.fusion !== undefined) document.getElementById('fusion').value = p.fusion;
-  if (p.type !== undefined) document.getElementById('type').value = p.type;
-  if (p.type2 !== undefined) document.getElementById('type2').value = p.type2;
-  if (p.feset !== undefined && document.getElementById('feset')) document.getElementById('feset').value = p.feset;
-  if (p.ferestrictions !== undefined && document.getElementById('ferestrictions')) document.getElementById('ferestrictions').value = p.ferestrictions;
-  if (p.sheetformat !== undefined && document.getElementById('sheetformat')) {
-    document.getElementById('sheetformat').value = p.sheetformat;
-    updateSheetOpenLink();
-  }
-  window._lastMon1 = toMonId(p.fuse1 || '');
-  window._lastMon2 = toMonId(p.fuse2 || '');
-  post();
-  if (p.hp !== undefined) setStatBox('hp', p.hp);
-  if (p.atk !== undefined) setStatBox('atk', p.atk);
-  if (p.def !== undefined) setStatBox('def', p.def);
-  if (p.spa !== undefined) setStatBox('spa', p.spa);
-  if (p.spd !== undefined) setStatBox('spd', p.spd);
-  if (p.spe !== undefined) setStatBox('spe', p.spe);
+  var megas1 = getMegaFormesFor(mon1Name);
+  var megas2 = getMegaFormesFor(mon2Name);
 
-  setFuseAbilitySlotVisibleCount(p.fuseAbilityCount || 1);
-  if (Array.isArray(p.fuseAbilities)) {
-    for (var i = 1; i <= 3; i++) {
-      var item = p.fuseAbilities[i - 1] || {};
-      var s1 = document.getElementById('fab' + i + '_p1');
-      var s2 = document.getElementById('fab' + i + '_p2');
-      var nm = document.getElementById('fab' + i + '_name');
-      var ds = document.getElementById('fab' + i + '_desc');
-      if (s1 && item.p1 !== undefined) {
-        syncParentOnlyDropdown(s1, [item.p1], item.p1);
-        s1.value = item.p1;
-      }
-      if (s2 && item.p2 !== undefined) {
-        syncParentOnlyDropdown(s2, [item.p2], item.p2);
-        s2.value = item.p2;
-      }
-      if (nm && item.name !== undefined) nm.value = item.name;
-      if (ds && item.desc !== undefined) ds.value = item.desc;
+  var m1ChoiceBox = document.getElementById('mega1choices');
+  if (m1ChoiceBox) {
+    if (megas1.length > 1) {
+      m1ChoiceBox.innerHTML = megas1.map(function (mg) {
+        var active = window.ismega1 && window.mega1FormeApplied === mg.name;
+        var safeName = mg.name.replace(/"/g, '&quot;');
+        return '<button type="button" class="mega-choice-btn" style="' + (active ? 'border-color:#7cc4fa;color:#7cc4fa;' : '') + '" onClick="applySpecificMega(1, \'' + safeName.replace(/'/g, "\\'") + '\')">' +
+          getPokemonIconHtml(mg, 'width:20px;height:15px;margin-right:3px;') + mg.name.replace(/</g, '&lt;') + '</button>';
+      }).join('');
+    } else {
+      m1ChoiceBox.innerHTML = '';
     }
   }
 
-  if (p.physicalmoves !== undefined) document.getElementById('physicalmoves').innerText = p.physicalmoves;
-  if (p.specialmoves !== undefined) document.getElementById('specialmoves').innerText = p.specialmoves;
-  if (p.statusmoves !== undefined) document.getElementById('statusmoves').innerText = p.statusmoves;
-  if (p.intendedrole !== undefined) document.getElementById('intendedrole').innerText = p.intendedrole;
-  if (p.rolejustification !== undefined) document.getElementById('rolejustification').innerText = p.rolejustification;
-  if (p.cooltext !== undefined) document.getElementById('cooltext').value = p.cooltext;
+  var m2ChoiceBox = document.getElementById('mega2choices');
+  if (m2ChoiceBox) {
+    if (megas2.length > 1) {
+      m2ChoiceBox.innerHTML = megas2.map(function (mg) {
+        var active = window.ismega2 && window.mega2FormeApplied === mg.name;
+        var safeName = mg.name.replace(/"/g, '&quot;');
+        return '<button type="button" class="mega-choice-btn" style="' + (active ? 'border-color:#7cc4fa;color:#7cc4fa;' : '') + '" onClick="applySpecificMega(2, \'' + safeName.replace(/'/g, "\\'") + '\')">' +
+          getPokemonIconHtml(mg, 'width:20px;height:15px;margin-right:3px;') + mg.name.replace(/</g, '&lt;') + '</button>';
+      }).join('');
+    } else {
+      m2ChoiceBox.innerHTML = '';
+    }
+  }
+
+  var activeMega1 = null;
+  if (window.ismega1 && megas1.length) {
+    activeMega1 = megas1.find(function (mg) { return mg.name === window.mega1FormeApplied; }) || megas1[0];
+    window.mega1FormeApplied = activeMega1.name;
+    if (activeMega1.baseStats) {
+      atk1 = Number(activeMega1.baseStats.atk) || atk1;
+      def1 = Number(activeMega1.baseStats.def) || def1;
+      spa1 = Number(activeMega1.baseStats.spa) || spa1;
+      spd1 = Number(activeMega1.baseStats.spd) || spd1;
+      spe1 = Number(activeMega1.baseStats.spe) || spe1;
+    }
+  }
+
+  var activeMega2 = null;
+  if (window.ismega2 && megas2.length) {
+    activeMega2 = megas2.find(function (mg) { return mg.name === window.mega2FormeApplied; }) || megas2[0];
+    window.mega2FormeApplied = activeMega2.name;
+    if (activeMega2.baseStats) {
+      atk2 = Number(activeMega2.baseStats.atk) || atk2;
+      def2 = Number(activeMega2.baseStats.def) || def2;
+      spa2 = Number(activeMega2.baseStats.spa) || spa2;
+      spd2 = Number(activeMega2.baseStats.spd) || spd2;
+      spe2 = Number(activeMega2.baseStats.spe) || spe2;
+    }
+  }
+
+  var m1Btn = document.getElementById('mega1btn');
+  if (m1Btn) {
+    m1Btn.style.borderColor = window.ismega1 ? '#7cc4fa' : '';
+    m1Btn.style.color = window.ismega1 ? '#7cc4fa' : '';
+  }
+  var m2Btn = document.getElementById('mega2btn');
+  if (m2Btn) {
+    m2Btn.style.borderColor = window.ismega2 ? '#7cc4fa' : '';
+    m2Btn.style.color = window.ismega2 ? '#7cc4fa' : '';
+  }
+
+  var pk1Abs = (activeMega1 && activeMega1.abilities) ? Object.values(activeMega1.abilities) : (m1 && m1.abilities ? Object.values(m1.abilities) : []);
+  var pk2Abs = (activeMega2 && activeMega2.abilities) ? Object.values(activeMega2.abilities) : (m2 && m2.abilities ? Object.values(m2.abilities) : []);
+
+  var m1AbeEl = document.getElementById('mega1abe');
+  if (m1AbeEl) {
+    m1AbeEl.innerText = (window.ismega1 && activeMega1 && activeMega1.abilities) ? Object.values(activeMega1.abilities).join(' / ') : '';
+  }
+  var m2AbeEl = document.getElementById('mega2abe');
+  if (m2AbeEl) {
+    m2AbeEl.innerText = (window.ismega2 && activeMega2 && activeMega2.abilities) ? Object.values(activeMega2.abilities).join(' / ') : '';
+  }
+
+  refreshFusionAbilitySlots(pk1Abs, pk2Abs, monChanged);
+
+  var t1List = (activeMega1 && activeMega1.types) ? activeMega1.types : (m1 && m1.types ? m1.types : []);
+  var t2List = (activeMega2 && activeMega2.types) ? activeMega2.types : (m2 && m2.types ? m2.types : []);
+  window.pk1t1 = t1List[0] || '';
+  window.pk1t2 = t1List[1] || '';
+  window.pk2t1 = t2List[0] || '';
+  window.pk2t2 = t2List[1] || '';
+
+  if (monChanged) {
+    var t1Inp = document.getElementById('type');
+    var t2Inp = document.getElementById('type2');
+    if (t1Inp) t1Inp.value = window.pk1t1;
+    if (t2Inp) t2Inp.value = window.pk2t1 || window.pk1t2 || '';
+  }
+
+  var pk1TypesSpan = document.getElementById('pk1types');
+  if (pk1TypesSpan) {
+    pk1TypesSpan.innerHTML = t1List.length
+      ? 'P1: ' + t1List.map(function (t) {
+          var safe = String(t).replace(/'/g, "\\'");
+          return '<button type="button" style="padding:1px 5px;font-size:11px;margin-right:2px;" onClick="selectTypeFromParent(1, \'' + safe + '\')">' + t + '</button>';
+        }).join('')
+      : '';
+  }
+
+  var pk2TypesSpan = document.getElementById('pk2types');
+  if (pk2TypesSpan) {
+    pk2TypesSpan.innerHTML = t2List.length
+      ? 'P2: ' + t2List.map(function (t) {
+          var safe = String(t).replace(/'/g, "\\'");
+          return '<button type="button" style="padding:1px 5px;font-size:11px;margin-right:2px;" onClick="selectTypeFromParent(2, \'' + safe + '\')">' + t + '</button>';
+        }).join('')
+      : '';
+  }
+
+  var hpAvg = Math.floor((hp1 + hp2) / 2);
+  var atkAvg = Math.floor((atk1 + atk2) / 2);
+  var defAvg = Math.floor((def1 + def2) / 2);
+  var spaAvg = Math.floor((spa1 + spa2) / 2);
+  var spdAvg = Math.floor((spd1 + spd2) / 2);
+  var speAvg = Math.floor((spe1 + spe2) / 2);
+
+  var bHp = Number(document.getElementById('hpbonus').value) || 0;
+  var bAtk = Number(document.getElementById('atkbonus').value) || 0;
+  var bDef = Number(document.getElementById('defbonus').value) || 0;
+  var bSpa = Number(document.getElementById('spabonus').value) || 0;
+  var bSpd = Number(document.getElementById('spdbonus').value) || 0;
+  var bSpe = Number(document.getElementById('spebonus').value) || 0;
+
+  var fHp = hpAvg + bHp;
+  var fAtk = atkAvg + bAtk;
+  var fDef = defAvg + bDef;
+  var fSpa = spaAvg + bSpa;
+  var fSpd = spdAvg + bSpd;
+  var fSpe = speAvg + bSpe;
+
+  var bst1 = hp1 + atk1 + def1 + spa1 + spd1 + spe1;
+  var bst2 = hp2 + atk2 + def2 + spa2 + spd2 + spe2;
+  var bstAvg = hpAvg + atkAvg + defAvg + spaAvg + spdAvg + speAvg;
+  var fBst = fHp + fAtk + fDef + fSpa + fSpd + fSpe;
+
+  document.getElementById('hp1').innerText = hp1;
+  document.getElementById('atk1').innerText = atk1;
+  document.getElementById('def1').innerText = def1;
+  document.getElementById('spa1').innerText = spa1;
+  document.getElementById('spd1').innerText = spd1;
+  document.getElementById('spe1').innerText = spe1;
+  document.getElementById('bst1').innerText = bst1;
+
+  document.getElementById('hp2').innerText = hp2;
+  document.getElementById('atk2').innerText = atk2;
+  document.getElementById('def2').innerText = def2;
+  document.getElementById('spa2').innerText = spa2;
+  document.getElementById('spd2').innerText = spd2;
+  document.getElementById('spe2').innerText = spe2;
+  document.getElementById('bst2').innerText = bst2;
+
+  document.getElementById('hpavg').innerText = hpAvg;
+  document.getElementById('atkavg').innerText = atkAvg;
+  document.getElementById('defavg').innerText = defAvg;
+  document.getElementById('spaavg').innerText = spaAvg;
+  document.getElementById('spdavg').innerText = spdAvg;
+  document.getElementById('speavg').innerText = speAvg;
+  document.getElementById('bstavg').innerText = bstAvg;
+
+  document.getElementById('hpfusion').innerText = fHp;
+  document.getElementById('atkfusion').innerText = fAtk;
+  document.getElementById('deffusion').innerText = fDef;
+  document.getElementById('spafusion').innerText = fSpa;
+  document.getElementById('spdfusion').innerText = fSpd;
+  document.getElementById('spefusion').innerText = fSpe;
+  document.getElementById('fusionstats').innerText = fBst;
+
+  var bonusLeft = 40 - (bHp + bAtk + bDef + bSpa + bSpd + bSpe);
+  var bonusLeftEl = document.getElementById('bonusleft');
+  if (bonusLeftEl) {
+    bonusLeftEl.innerText = bonusLeft;
+    bonusLeftEl.style.color = bonusLeft < 0 ? '#ff8a80' : '#8cc4ab';
+  }
+
+  var fname = (document.getElementById('fusion') && document.getElementById('fusion').value.trim()) || ((mon1Name || 'Pkmn 1') + '/' + (mon2Name || 'Pkmn 2'));
+  document.getElementById('fname1').innerText = fname;
+  document.getElementById('fname2').innerText = fname;
+  document.getElementById('fname3').innerText = fname;
+  document.getElementById('fname4').innerText = fname;
+
+  var metagonDef = Math.floor((Math.floor((2 * 100 + 31 + Math.floor(252 / 4)) * 100 / 100) + 5) * 1.1);
+  var metagonSpD = Math.floor((Math.floor((2 * 100 + 31 + Math.floor(252 / 4)) * 100 / 100) + 5) * 1.1);
+  var fAtkStat = Math.floor((Math.floor((2 * fAtk + 31 + Math.floor(252 / 4)) * 100 / 100) + 5) * 1.1);
+  var fSpaStat = Math.floor((Math.floor((2 * fSpa + 31 + Math.floor(252 / 4)) * 100 / 100) + 5) * 1.1);
+  var fDefStat = Math.floor((Math.floor((2 * fDef + 31 + Math.floor(252 / 4)) * 100 / 100) + 5) * 1.1);
+  var fSpdStat = Math.floor((Math.floor((2 * fSpd + 31 + Math.floor(252 / 4)) * 100 / 100) + 5) * 1.1);
+
+  var phyMin = Math.floor((Math.floor((Math.floor(42 * 100 * fAtkStat / metagonDef) / 50) + 2) * 1.5) * 0.85);
+  var phyMax = Math.floor((Math.floor((Math.floor(42 * 100 * fAtkStat / metagonDef) / 50) + 2) * 1.5) * 1.0);
+  var spcMin = Math.floor((Math.floor((Math.floor(42 * 100 * fSpaStat / metagonSpD) / 50) + 2) * 1.5) * 0.85);
+  var spcMax = Math.floor((Math.floor((Math.floor(42 * 100 * fSpaStat / metagonSpD) / 50) + 2) * 1.5) * 1.0);
+  var defMin = Math.floor((Math.floor((Math.floor(42 * 100 * metagonDef / fDefStat) / 50) + 2) * 1.5) * 0.85);
+  var defMax = Math.floor((Math.floor((Math.floor(42 * 100 * metagonDef / fDefStat) / 50) + 2) * 1.5) * 1.0);
+  var spdMin = Math.floor((Math.floor((Math.floor(42 * 100 * metagonSpD / fSpdStat) / 50) + 2) * 1.5) * 0.85);
+  var spdMax = Math.floor((Math.floor((Math.floor(42 * 100 * metagonSpD / fSpdStat) / 50) + 2) * 1.5) * 1.0);
+
+  document.getElementById('phycalc').innerText = (fAtk > 0) ? (phyMin + '-' + phyMax) : '';
+  document.getElementById('specialcalc').innerText = (fSpa > 0) ? (spcMin + '-' + spcMax) : '';
+  document.getElementById('defcalc').innerText = (fDef > 0) ? (defMin + '-' + defMax) : '';
+  document.getElementById('spdcalc').innerText = (fSpd > 0) ? (spdMin + '-' + spdMax) : '';
+
+  renderMovePickers(m1, m2);
+}
+
+function toggleMega1() {
+  window.ismega1 = !window.ismega1;
+  if (!window.ismega1) window.mega1FormeApplied = '';
   post();
 }
 
-function saveDraftNow() {
-  var fName = document.getElementById('fusion') ? document.getElementById('fusion').value.trim() : '';
-  var p1 = document.getElementById('fuse1') ? document.getElementById('fuse1').value.trim() : '';
-  var p2 = document.getElementById('fuse2') ? document.getElementById('fuse2').value.trim() : '';
-  var draftName = fName || ((p1 || p2) ? (p1 + ' + ' + p2).trim() : 'Untitled Fusion');
-  var map = getDraftsMap();
-  map[draftName] = captureCurrentDraftPayload();
-  saveDraftsMap(map);
-  refreshDraftDropdown(draftName);
-  var st = document.getElementById('draftstatus');
-  if (st) st.innerText = 'Saved "' + draftName + '"';
+function toggleMega2() {
+  window.ismega2 = !window.ismega2;
+  if (!window.ismega2) window.mega2FormeApplied = '';
+  post();
 }
 
-function loadSelectedDraft() {
-  var sel = document.getElementById('draftselect');
-  if (!sel || !sel.value) return;
-  var map = getDraftsMap();
-  if (map[sel.value]) {
-    applyDraftPayload(map[sel.value]);
-    var st = document.getElementById('draftstatus');
-    if (st) st.innerText = 'Loaded "' + sel.value + '"';
-  }
-}
-
-function deleteSelectedDraft() {
-  var sel = document.getElementById('draftselect');
-  if (!sel || !sel.value) return;
-  var target = sel.value;
-  var map = getDraftsMap();
-  if (map[target]) {
-    delete map[target];
-    saveDraftsMap(map);
-    refreshDraftDropdown('');
-    var st = document.getElementById('draftstatus');
-    if (st) st.innerText = 'Deleted "' + target + '"';
-  }
-}
-
-function openDraftJsonBox(mode) {
-  window._draftJsonMode = mode;
-  var panel = document.getElementById('draft-json-panel');
-  var ta = document.getElementById('draft-json-textarea');
-  var btn = document.getElementById('draft-json-apply-btn');
-  if (!panel || !ta || !btn) return;
-  panel.classList.add('open');
-  if (mode === 'export') {
-    ta.value = JSON.stringify(getDraftsMap(), null, 2);
-    ta.placeholder = 'Exported drafts appear here...';
-    btn.innerText = 'Copy Text';
+function applySpecificMega(slot, formeName) {
+  if (slot === 1) {
+    if (window.ismega1 && window.mega1FormeApplied === formeName) {
+      window.ismega1 = false;
+      window.mega1FormeApplied = '';
+    } else {
+      window.ismega1 = true;
+      window.mega1FormeApplied = formeName;
+    }
   } else {
-    ta.value = '';
-    ta.placeholder = 'Paste drafts here to import...';
-    btn.innerText = 'Import Now';
-    ta.focus();
+    if (window.ismega2 && window.mega2FormeApplied === formeName) {
+      window.ismega2 = false;
+      window.mega2FormeApplied = '';
+    } else {
+      window.ismega2 = true;
+      window.mega2FormeApplied = formeName;
+    }
   }
+  post();
 }
 
-function closeDraftJsonBox() {
-  var panel = document.getElementById('draft-json-panel');
-  if (panel) panel.classList.remove('open');
+function randomMon(slot) {
+  var pool = window.allmons || [];
+  if (!pool.length) return;
+  var pick = pool[Math.floor(Math.random() * pool.length)];
+  var inp = document.getElementById(slot === 1 ? 'fuse1' : 'fuse2');
+  if (inp) inp.value = pick;
+  post();
 }
 
-function applyDraftJsonAction() {
-  var ta = document.getElementById('draft-json-textarea');
-  var st = document.getElementById('draftstatus');
-  if (!ta) return;
-  if (window._draftJsonMode === 'export') {
-    ta.select();
-    document.execCommand('copy');
-    if (st) st.innerText = 'Copied export text';
-    return;
-  }
-  try {
-    var imported = JSON.parse(ta.value);
-    if (!imported || typeof imported !== 'object') return;
-    var merged = Object.assign({}, getDraftsMap(), imported);
-    saveDraftsMap(merged);
-    refreshDraftDropdown('');
-    if (st) st.innerText = 'Imported drafts';
-    closeDraftJsonBox();
-  } catch (e) {
-    if (st) st.innerText = 'Invalid text format';
-  }
-}
-
-function getMonMoveIds(monRec) {
-  var out = [];
-  if (!monRec) return out;
-  var id = toMonId(monRec.name);
-  var inh = window.inheritedlearnsetsdata && window.inheritedlearnsetsdata[id];
-  if (Array.isArray(inh)) {
-    inh.forEach(function (mvId) {
-      if (out.indexOf(mvId) === -1) out.push(mvId);
-    });
-  }
+function collectLearnsetMoveIdsForMon(monRec) {
+  var out = {};
+  if (!monRec || !monRec.name) return out;
+  var dex = window.pokedexdata || {};
+  var inhMap = window.inheritedlearnsetsdata || {};
+  var lsMap = window.learnsetsdata || {};
+  var startId = toMonId(monRec.name);
+  var queue = [startId, toMonId(monRec.baseSpecies || ''), toMonId(monRec.changesFrom || ''), toMonId(monRec.prevo || '')].filter(Boolean);
   var visited = {};
-  var cur = monRec;
-  var steps = 0;
-  while (cur && steps < 5) {
-    steps++;
-    var curId = toMonId(cur.name);
-    if (!curId || visited[curId]) break;
-    visited[curId] = true;
-    var lsEntry = window.learnsetsdata && window.learnsetsdata[curId];
-    if (lsEntry && lsEntry.learnset && typeof lsEntry.learnset === 'object') {
-      Object.keys(lsEntry.learnset).forEach(function (mvId) {
-        if (out.indexOf(mvId) === -1) out.push(mvId);
-      });
+
+  while (queue.length) {
+    var cur = queue.shift();
+    if (!cur || visited[cur]) continue;
+    visited[cur] = true;
+    if (Array.isArray(inhMap[cur])) {
+      inhMap[cur].forEach(function (mId) { out[mId] = true; });
     }
-    var nextName = cur.changesFrom || cur.prevo || '';
-    cur = nextName ? resolveMonRecord(nextName) : null;
+    var ls = lsMap[cur];
+    var table = (ls && ls.learnset) ? ls.learnset : ls;
+    if (table && typeof table === 'object') {
+      Object.keys(table).forEach(function (mId) { out[mId] = true; });
+    }
+    var pRec = dex[cur];
+    if (pRec) {
+      if (pRec.baseSpecies) queue.push(toMonId(pRec.baseSpecies));
+      if (pRec.changesFrom) queue.push(toMonId(pRec.changesFrom));
+      if (pRec.prevo) queue.push(toMonId(pRec.prevo));
+    }
   }
   return out;
 }
 
-function formatMoveDisplayName(mvId) {
-  var mv = window.movesdata && window.movesdata[mvId];
-  if (mv && mv.name) return mv.name;
-  return mvId;
-}
-
-function getMoveCategory(mvId) {
-  var mv = window.movesdata && window.movesdata[mvId];
-  if (!mv || !mv.category) return '';
-  return String(mv.category);
-}
-
-function isMoveViable(mvId, mvRec) {
-  if (!mvRec) return false;
-  if (mvRec.isZ || mvRec.isMax || mvRec.isNonstandard === 'Past' || mvRec.isNonstandard === 'CAP' || mvRec.isNonstandard === 'LGPE' || mvRec.isNonstandard === 'Unobtainable') {
-    return false;
-  }
-  if (mvRec.category === 'Status') {
-    return !mvRec.isNonstandard;
-  }
-  return (Number(mvRec.basePower) || 0) > 0;
-}
-
-function isMoveStabForTypes(mvId, monTypes) {
-  var mvRec = window.movesdata && window.movesdata[mvId];
-  var mvType = mvRec && mvRec.type ? String(mvRec.type).toLowerCase() : '';
-  if (!mvType) return false;
-  return (monTypes || []).some(function (t) {
-    return t && String(t).toLowerCase() === mvType;
-  });
-}
-
-function getMovePriorityRank(mvId, monTypes) {
-  var mvRec = window.movesdata && window.movesdata[mvId];
-  var viable = isMoveViable(mvId, mvRec);
-  var isStab = isMoveStabForTypes(mvId, monTypes);
-
-  if (isStab && viable) return 0;
-  if (viable) return 1;
-  return 2;
-}
-
-function getSelectedMoveSet(targetId) {
-  var box = document.getElementById(targetId);
+function parseSelectedMovesSet(boxId) {
+  var el = document.getElementById(boxId);
+  var raw = el ? (el.innerText || el.textContent || '') : '';
   var set = {};
-  if (!box) return set;
-  var raw = (box.innerText || '').trim();
-  if (!raw) return set;
-  raw.split(',').forEach(function (s) {
-    var k = toMonId(s);
-    if (k) set[k] = true;
+  raw.split(/[\n,]/).forEach(function (part) {
+    var clean = part.trim();
+    if (clean) set[clean.toLowerCase()] = true;
   });
   return set;
 }
 
-function toggleMoveInTarget(targetId, moveName) {
-  var box = document.getElementById(targetId);
-  if (!box) return;
-  var current = (box.innerText || '').trim();
-  var parts = current ? current.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
-  var targetKey = toMonId(moveName);
-  var existingIdx = -1;
-  for (var i = 0; i < parts.length; i++) {
-    if (toMonId(parts[i]) === targetKey) {
-      existingIdx = i;
-      break;
-    }
-  }
-  if (existingIdx !== -1) {
-    parts.splice(existingIdx, 1);
+function toggleMoveInBox(boxId, moveName) {
+  var el = document.getElementById(boxId);
+  if (!el) return;
+  var curText = (el.innerText || el.textContent || '').trim();
+  var items = curText ? curText.split(/[\n,]/).map(function (s) { return s.trim(); }).filter(Boolean) : [];
+  var idx = items.findIndex(function (x) { return x.toLowerCase() === moveName.toLowerCase(); });
+  if (idx >= 0) {
+    items.splice(idx, 1);
   } else {
-    parts.push(moveName);
+    items.push(moveName);
   }
-  box.innerText = parts.join(', ');
+  el.innerText = items.join(', ');
   post();
 }
 
-function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, categoryName, mon1Rec, mon2Rec) {
+function renderGroupedMovesForCategory(pickerId, filterId, vgcId, boxId, categoryName, groups, hasLearnsets) {
   var picker = document.getElementById(pickerId);
   if (!picker) return;
 
-  var filterInput = document.getElementById(filterId);
-  var vgcCheck = document.getElementById(vgcId);
-  var query = filterInput ? filterInput.value.trim().toLowerCase() : '';
-  var vgcOnly = Boolean(vgcCheck && vgcCheck.checked);
-  var selectedSet = getSelectedMoveSet(targetId);
-
-  var hasLearnsets = (window.learnsetsdata && Object.keys(window.learnsetsdata).length > 0) ||
-    (window.inheritedlearnsetsdata && Object.keys(window.inheritedlearnsetsdata).length > 0);
-
-  var groups = [];
-  [mon1Rec, mon2Rec].forEach(function (rec) {
-    if (!rec || !rec.name) return;
-    var monTypes = Array.isArray(rec.types) ? rec.types : [];
-    var mvIds = getMonMoveIds(rec).filter(function (id) {
-      if (getMoveCategory(id) !== categoryName) return false;
-      var disp = formatMoveDisplayName(id);
-      if (query && disp.toLowerCase().indexOf(query) === -1 && id.indexOf(toMonId(query)) === -1) {
-        return false;
-      }
-      if (vgcOnly && !VGC_STAPLE_MOVES[id]) {
-        return false;
-      }
-      return true;
-    });
-
-    mvIds.sort(function (a, b) {
-      var rankDiff = getMovePriorityRank(a, monTypes) - getMovePriorityRank(b, monTypes);
-      if (rankDiff !== 0) return rankDiff;
-      return formatMoveDisplayName(a).localeCompare(formatMoveDisplayName(b));
-    });
-
-    var sortedItems = mvIds.map(function (id) {
-      return {
-        name: formatMoveDisplayName(id),
-        stab: isMoveStabForTypes(id, monTypes)
-      };
-    });
-    groups.push({ label: rec.name, moves: sortedItems });
-  });
+  if (!hasLearnsets && !window.feDataLoaded) {
+    picker.innerHTML = '<span style="opacity:0.75;color:#8cc4ab;">First-time load will take a little bit of time while move learnsets load...</span>';
+    return;
+  }
 
   if (!groups.length || !hasLearnsets) {
     picker.innerHTML = '<span style="opacity:0.65;">Select Pokémon to load ' + categoryName + ' moves</span>';
     return;
   }
 
-  picker.innerHTML = groups.map(function (grp) {
-    if (!grp.moves.length) {
-      return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span><span style="opacity:0.6;">None</span></div>';
+  var q = (document.getElementById(filterId) ? document.getElementById(filterId).value : '').trim().toLowerCase();
+  var vgcOnly = Boolean(document.getElementById(vgcId) && document.getElementById(vgcId).checked);
+  var selectedSet = parseSelectedMovesSet(boxId);
+  var fTypes = [
+    (document.getElementById('type') ? document.getElementById('type').value : '').trim().toLowerCase(),
+    (document.getElementById('type2') ? document.getElementById('type2').value : '').trim().toLowerCase()
+  ].filter(Boolean);
+
+  var html = '';
+  groups.forEach(function (grp) {
+    var chips = grp.moves.filter(function (mv) {
+      if (q && mv.name.toLowerCase().indexOf(q) === -1) return false;
+      if (vgcOnly && !VGC_STAPLE_MOVES[mv.id]) return false;
+      return true;
+    }).map(function (mv) {
+      var isSel = Boolean(selectedSet[mv.name.toLowerCase()]);
+      var isStab = mv.type && fTypes.indexOf(String(mv.type).toLowerCase()) !== -1;
+      var cls = 'move-chip' + (isStab ? ' stab-move' : '') + (isSel ? ' selected-move' : '');
+      var safeBox = boxId.replace(/'/g, "\\'");
+      var safeMove = mv.name.replace(/'/g, "\\'");
+      return '<span class="' + cls + '" onClick="toggleMoveInBox(\'' + safeBox + '\', \'' + safeMove + '\')">' + mv.name.replace(/</g, '&lt;') + '</span>';
+    });
+
+    if (chips.length) {
+      html += '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label.replace(/</g, '&lt;') + ':</span>' + chips.join('') + '</div>';
     }
-    var chips = grp.moves.map(function (item) {
-      var mvName = item.name;
-      var safeMv = mvName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-      var isSel = Boolean(selectedSet[toMonId(mvName)]);
-      var classes = ['move-chip'];
-      if (isSel) {
-        classes.push('selected-move');
-      } else if (item.stab) {
-        classes.push('stab-move');
-      }
-      return '<span class="' + classes.join(' ') + '" onClick="toggleMoveInTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
-    }).join('');
-    return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span>' + chips + '</div>';
+  });
+
+  picker.innerHTML = html || '<span style="opacity:0.65;">No matching ' + categoryName + ' moves</span>';
+}
+
+function renderMovePickers(m1, m2) {
+  var movesMap = window.movesdata || {};
+  var hasLearnsets = Boolean(
+    (window.learnsetsdata && Object.keys(window.learnsetsdata).length) ||
+    (window.inheritedlearnsetsdata && Object.keys(window.inheritedlearnsetsdata).length)
+  );
+
+  var parents = [];
+  if (m1 && m1.name) parents.push({ label: m1.name, set: collectLearnsetMoveIdsForMon(m1) });
+  if (m2 && m2.name) parents.push({ label: m2.name, set: collectLearnsetMoveIdsForMon(m2) });
+
+  function buildGroups(cat) {
+    return parents.map(function (p) {
+      var list = [];
+      Object.keys(p.set).forEach(function (mId) {
+        var mv = movesMap[mId];
+        if (!mv || !mv.name) return;
+        if (mv.category === cat) {
+          list.push({ id: mId, name: mv.name, type: mv.type || '' });
+        }
+      });
+      list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      return { label: p.label, moves: list };
+    });
+  }
+
+  renderGroupedMovesForCategory('phymoves-picker', 'phymoves-filter', 'phymoves-vgc', 'physicalmoves', 'Physical', buildGroups('Physical'), hasLearnsets);
+  renderGroupedMovesForCategory('specialmoves-picker', 'specialmoves-filter', 'specialmoves-vgc', 'specialmoves', 'Special', buildGroups('Special'), hasLearnsets);
+  renderGroupedMovesForCategory('statusmoves-picker', 'statusmoves-filter', 'statusmoves-vgc', 'statusmoves', 'Status', buildGroups('Status'), hasLearnsets);
+}
+
+function readAllDraftsMap() {
+  try {
+    var raw = localStorage.getItem(FE_DRAFTS_STORAGE_KEY);
+    var parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function writeAllDraftsMap(map) {
+  try {
+    localStorage.setItem(FE_DRAFTS_STORAGE_KEY, JSON.stringify(map || {}));
+  } catch (e) {}
+}
+
+function collectCurrentDraftState() {
+  var fab1 = {
+    p1: document.getElementById('fab1_p1') ? document.getElementById('fab1_p1').value : '',
+    p2: document.getElementById('fab1_p2') ? document.getElementById('fab1_p2').value : '',
+    name: document.getElementById('fab1_name') ? document.getElementById('fab1_name').value : '',
+    desc: document.getElementById('fab1_desc') ? document.getElementById('fab1_desc').value : ''
+  };
+  var fab2 = {
+    p1: document.getElementById('fab2_p1') ? document.getElementById('fab2_p1').value : '',
+    p2: document.getElementById('fab2_p2') ? document.getElementById('fab2_p2').value : '',
+    name: document.getElementById('fab2_name') ? document.getElementById('fab2_name').value : '',
+    desc: document.getElementById('fab2_desc') ? document.getElementById('fab2_desc').value : ''
+  };
+  var fab3 = {
+    p1: document.getElementById('fab3_p1') ? document.getElementById('fab3_p1').value : '',
+    p2: document.getElementById('fab3_p2') ? document.getElementById('fab3_p2').value : '',
+    name: document.getElementById('fab3_name') ? document.getElementById('fab3_name').value : '',
+    desc: document.getElementById('fab3_desc') ? document.getElementById('fab3_desc').value : ''
+  };
+
+  return {
+    fuse1: document.getElementById('fuse1') ? document.getElementById('fuse1').value : '',
+    fuse2: document.getElementById('fuse2') ? document.getElementById('fuse2').value : '',
+    fusion: document.getElementById('fusion') ? document.getElementById('fusion').value : '',
+    type: document.getElementById('type') ? document.getElementById('type').value : '',
+    type2: document.getElementById('type2') ? document.getElementById('type2').value : '',
+    hpbonus: document.getElementById('hpbonus') ? document.getElementById('hpbonus').value : '0',
+    atkbonus: document.getElementById('atkbonus') ? document.getElementById('atkbonus').value : '0',
+    defbonus: document.getElementById('defbonus') ? document.getElementById('defbonus').value : '0',
+    spabonus: document.getElementById('spabonus') ? document.getElementById('spabonus').value : '0',
+    spdbonus: document.getElementById('spdbonus') ? document.getElementById('spdbonus').value : '0',
+    spebonus: document.getElementById('spebonus') ? document.getElementById('spebonus').value : '0',
+    ismega1: Boolean(window.ismega1),
+    mega1FormeApplied: window.mega1FormeApplied || '',
+    ismega2: Boolean(window.ismega2),
+    mega2FormeApplied: window.mega2FormeApplied || '',
+    activeFuseAbilityCount: window.activeFuseAbilityCount || 1,
+    fab1: fab1,
+    fab2: fab2,
+    fab3: fab3,
+    physicalmoves: document.getElementById('physicalmoves') ? document.getElementById('physicalmoves').innerText : '',
+    specialmoves: document.getElementById('specialmoves') ? document.getElementById('specialmoves').innerText : '',
+    statusmoves: document.getElementById('statusmoves') ? document.getElementById('statusmoves').innerText : '',
+    intendedrole: document.getElementById('intendedrole') ? document.getElementById('intendedrole').innerText : '',
+    rolejustification: document.getElementById('rolejustification') ? document.getElementById('rolejustification').innerText : '',
+    cooltext: document.getElementById('cooltext') ? document.getElementById('cooltext').value : ''
+  };
+}
+
+function applyDraftState(d) {
+  if (!d || typeof d !== 'object') return;
+  if (document.getElementById('fuse1')) document.getElementById('fuse1').value = d.fuse1 || '';
+  if (document.getElementById('fuse2')) document.getElementById('fuse2').value = d.fuse2 || '';
+  if (document.getElementById('fusion')) document.getElementById('fusion').value = d.fusion || '';
+  if (document.getElementById('type')) document.getElementById('type').value = d.type || '';
+  if (document.getElementById('type2')) document.getElementById('type2').value = d.type2 || '';
+
+  setStatBox('hpbonus', d.hpbonus !== undefined ? d.hpbonus : '0');
+  setStatBox('atkbonus', d.atkbonus !== undefined ? d.atkbonus : '0');
+  setStatBox('defbonus', d.defbonus !== undefined ? d.defbonus : '0');
+  setStatBox('spabonus', d.spabonus !== undefined ? d.spabonus : '0');
+  setStatBox('spdbonus', d.spdbonus !== undefined ? d.spdbonus : '0');
+  setStatBox('spebonus', d.spebonus !== undefined ? d.spebonus : '0');
+
+  window.ismega1 = Boolean(d.ismega1);
+  window.mega1FormeApplied = d.mega1FormeApplied || '';
+  window.ismega2 = Boolean(d.ismega2);
+  window.mega2FormeApplied = d.mega2FormeApplied || '';
+
+  setFuseAbilitySlotVisibleCount(d.activeFuseAbilityCount || 1);
+
+  if (d.fab1) {
+    if (document.getElementById('fab1_name')) document.getElementById('fab1_name').value = d.fab1.name || '';
+    if (document.getElementById('fab1_desc')) document.getElementById('fab1_desc').value = d.fab1.desc || '';
+  }
+  if (d.fab2) {
+    if (document.getElementById('fab2_name')) document.getElementById('fab2_name').value = d.fab2.name || '';
+    if (document.getElementById('fab2_desc')) document.getElementById('fab2_desc').value = d.fab2.desc || '';
+  }
+  if (d.fab3) {
+    if (document.getElementById('fab3_name')) document.getElementById('fab3_name').value = d.fab3.name || '';
+    if (document.getElementById('fab3_desc')) document.getElementById('fab3_desc').value = d.fab3.desc || '';
+  }
+
+  if (document.getElementById('physicalmoves')) document.getElementById('physicalmoves').innerText = d.physicalmoves || '';
+  if (document.getElementById('specialmoves')) document.getElementById('specialmoves').innerText = d.specialmoves || '';
+  if (document.getElementById('statusmoves')) document.getElementById('statusmoves').innerText = d.statusmoves || '';
+  if (document.getElementById('intendedrole')) document.getElementById('intendedrole').innerText = d.intendedrole || '';
+  if (document.getElementById('rolejustification')) document.getElementById('rolejustification').innerText = d.rolejustification || '';
+  if (document.getElementById('cooltext')) document.getElementById('cooltext').value = d.cooltext || '';
+
+  window._lastMon1 = '';
+  window._lastMon2 = '';
+  post();
+
+  if (d.fab1 && document.getElementById('fab1_p1')) document.getElementById('fab1_p1').value = d.fab1.p1 || '';
+  if (d.fab1 && document.getElementById('fab1_p2')) document.getElementById('fab1_p2').value = d.fab1.p2 || '';
+  if (d.fab2 && document.getElementById('fab2_p1')) document.getElementById('fab2_p1').value = d.fab2.p1 || '';
+  if (d.fab2 && document.getElementById('fab2_p2')) document.getElementById('fab2_p2').value = d.fab2.p2 || '';
+  if (d.fab3 && document.getElementById('fab3_p1')) document.getElementById('fab3_p1').value = d.fab3.p1 || '';
+  if (d.fab3 && document.getElementById('fab3_p2')) document.getElementById('fab3_p2').value = d.fab3.p2 || '';
+}
+
+function setDraftStatus(msg) {
+  var el = document.getElementById('draftstatus');
+  if (!el) return;
+  el.removeAttribute('data-loading');
+  el.innerText = msg || '';
+}
+
+function refreshDraftDropdown(selectedName) {
+  var sel = document.getElementById('draftselect');
+  if (!sel) return;
+  var map = readAllDraftsMap();
+  var names = Object.keys(map).sort(function (a, b) { return a.localeCompare(b); });
+  sel.innerHTML = '<option value="">-- Saved Drafts (' + names.length + ') --</option>' + names.map(function (n) {
+    var safe = n.replace(/"/g, '&quot;');
+    var isSel = selectedName && selectedName === n ? ' selected' : '';
+    return '<option value="' + safe + '"' + isSel + '>' + n.replace(/</g, '&lt;') + '</option>';
   }).join('');
 }
 
-function setStatBox(id, val) {
-  var el = document.getElementById(id);
-  if (!el) return;
-  var str = String(val === undefined || val === null ? '' : val);
-  el.value = str;
-  el.innerHTML = str;
+function saveCurrentDraft() {
+  var nameInput = document.getElementById('draftname');
+  var sel = document.getElementById('draftselect');
+  var fusionInput = document.getElementById('fusion');
+  var chosenName = (nameInput && nameInput.value.trim()) ||
+    (sel && sel.value) ||
+    (fusionInput && fusionInput.value.trim()) ||
+    ('Draft ' + new Date().toLocaleTimeString());
+
+  var map = readAllDraftsMap();
+  map[chosenName] = collectCurrentDraftState();
+  writeAllDraftsMap(map);
+  if (nameInput) nameInput.value = chosenName;
+  refreshDraftDropdown(chosenName);
+  setDraftStatus('Saved "' + chosenName + '"');
 }
 
-function resetMegaColumns() {
-  window.mega1boosted = false;
-  window.mega2boosted = false;
-  window.mega1FormeApplied = '';
-  window.mega2FormeApplied = '';
-  window.mega1SecondaryType = '';
-  window.mega2SecondaryType = '';
-  document.getElementById("mega1").innerHTML = "Mega 1";
-  document.getElementById("mega2").innerHTML = "Mega 2";
-  document.getElementById("mega1-picker").innerHTML = "";
-  document.getElementById("mega2-picker").innerHTML = "";
-  document.getElementById("mega1abe").innerHTML = "";
-  document.getElementById("mega2abe").innerHTML = "";
-  setStatBox("mega1atk", 0);
-  setStatBox("mega1def", 0);
-  setStatBox("mega1spa", 0);
-  setStatBox("mega1spd", 0);
-  setStatBox("mega1spe", 0);
-  setStatBox("mega1bst", 0);
-  setStatBox("mega2atk", 0);
-  setStatBox("mega2def", 0);
-  setStatBox("mega2spa", 0);
-  setStatBox("mega2spd", 0);
-  setStatBox("mega2spe", 0);
-  setStatBox("mega2bst", 0);
+function loadSelectedDraft() {
+  var sel = document.getElementById('draftselect');
+  if (!sel || !sel.value) return;
+  var map = readAllDraftsMap();
+  var d = map[sel.value];
+  if (!d) return;
+  applyDraftState(d);
+  var nameInput = document.getElementById('draftname');
+  if (nameInput) nameInput.value = sel.value;
+  setDraftStatus('Loaded "' + sel.value + '"');
 }
 
-function formatRestrictionsHeaderLine(fesetVal, ferestVal) {
-  var s = String(fesetVal || '').trim();
-  var r = String(ferestVal || '').trim();
-  if (!s && !r) return '';
-  var left = s ? ('Set ' + s.replace(/^set\s*/i, '')) : '';
-  var right = '';
-  if (r) {
-    var nums = r.split(/[,&/]+/).map(function (x) { return x.trim().replace(/^restrictions?\s*/i, ''); }).filter(Boolean);
-    if (nums.length > 1) {
-      var head = nums.slice(0, -1).join(', ');
-      right = 'Restrictions ' + head + ' and ' + nums[nums.length - 1];
-    } else if (nums.length === 1) {
-      right = 'Restriction ' + nums[0];
+function deleteSelectedDraft() {
+  var sel = document.getElementById('draftselect');
+  var nameInput = document.getElementById('draftname');
+  var target = (sel && sel.value) || (nameInput && nameInput.value.trim());
+  if (!target) return;
+  var map = readAllDraftsMap();
+  if (!map[target]) return;
+  delete map[target];
+  writeAllDraftsMap(map);
+  if (nameInput && nameInput.value.trim() === target) nameInput.value = '';
+  refreshDraftDropdown('');
+  setDraftStatus('Deleted "' + target + '"');
+}
+
+function toggleDraftJsonPanel() {
+  var panel = document.getElementById('draft-json-panel');
+  if (panel) panel.classList.toggle('open');
+}
+
+function exportCurrentDraftJson() {
+  var box = document.getElementById('draftjsonbox');
+  if (!box) return;
+  var jsonStr = JSON.stringify(collectCurrentDraftState(), null, 2);
+  box.value = jsonStr;
+  box.select();
+  try {
+    document.execCommand('copy');
+    setDraftStatus('Copied draft JSON');
+  } catch (e) {
+    setDraftStatus('Exported draft JSON');
+  }
+}
+
+function importDraftJson() {
+  var box = document.getElementById('draftjsonbox');
+  if (!box || !box.value.trim()) return;
+  try {
+    var parsed = JSON.parse(box.value.trim());
+    applyDraftState(parsed);
+    setDraftStatus('Imported draft JSON');
+  } catch (e) {
+    setDraftStatus('Invalid JSON');
+  }
+}
+
+function updateSheetOpenLink() {
+  var sel = document.getElementById('sheetselect');
+  var link = document.getElementById('sheetopenlink');
+  if (!sel || !link) return;
+  var url = FE_SHEET_URLS[sel.value] || FE_SHEET_URLS.fe_main;
+  link.href = url;
+}
+
+function buildSubmissionText() {
+  var d = collectCurrentDraftState();
+  var lines = [];
+  lines.push('**' + (d.fusion || ((d.fuse1 || 'Pkmn 1') + '/' + (d.fuse2 || 'Pkmn 2'))) + '**');
+  lines.push('**Parents:** ' + (d.fuse1 || '?') + ' / ' + (d.fuse2 || '?'));
+  lines.push('**Type:** ' + [d.type, d.type2].filter(Boolean).join(' / '));
+  lines.push('**Stats:** ' + [
+    document.getElementById('hpfusion').innerText + ' HP',
+    document.getElementById('atkfusion').innerText + ' Atk',
+    document.getElementById('deffusion').innerText + ' Def',
+    document.getElementById('spafusion').innerText + ' SpA',
+    document.getElementById('spdfusion').innerText + ' SpD',
+    document.getElementById('spefusion').innerText + ' Spe'
+  ].join(' / ') + ' (' + document.getElementById('fusionstats').innerText + ' BST)');
+
+  for (var i = 1; i <= (window.activeFuseAbilityCount || 1); i++) {
+    var fab = d['fab' + i];
+    if (fab && (fab.name || fab.desc)) {
+      lines.push('**Ability ' + i + (' + (fab.name || 'Unnamed') + '):** ' + (fab.desc || ''));
     }
   }
-  var combined = left && right ? (left + ': ' + right) : (left || right);
-  return '\n[SIZE=4][I]' + combined + '[/I][/SIZE]';
+  if (d.physicalmoves) lines.push('**Physical Moves:** ' + d.physicalmoves);
+  if (d.specialmoves) lines.push('**Special Moves:** ' + d.specialmoves);
+  if (d.statusmoves) lines.push('**Status Moves:** ' + d.statusmoves);
+  if (d.intendedrole) lines.push('**Intended Role:** ' + d.intendedrole);
+  if (d.rolejustification) lines.push('**Role Justification:** ' + d.rolejustification);
+  if (d.cooltext) lines.push('*' + d.cooltext + '*');
+  return lines.join('\n');
 }
 
-function padCell(val, width) {
-  var s = String(val === undefined || val === null ? '' : val);
-  while (s.length < width) s += ' ';
-  return s;
-}
-
-function formatSignedMod(val) {
-  var n = Number(val) || 0;
-  return n >= 0 ? ('+' + n) : String(n);
-}
-
-function formatAbilitiesSmogonLines(abList) {
-  return (abList || []).map(function (ab) {
-    var nm = ab.name || 'Fused Ability';
-    var d = ab.desc || 'Combined effect of both the abilities.';
-    return '[B]Fusion Ability[/B]: [I]' + nm + '[/I] = (' + ab.p1 + ' + ' + ab.p2 + ') - ' + d;
-  }).join('\n');
-}
-
-function formatAbilitiesDiscordLines(abList) {
-  return (abList || []).map(function (ab) {
-    var nm = ab.name || 'Fused Ability';
-    var d = ab.desc || 'Combined effect of both the abilities.';
-    return nm + ' = (' + ab.p1 + ' + ' + ab.p2 + ') - ' + d;
-  }).join('\n');
-}
-
-function buildAlignedDiscordBlock(fusionName, p1Name, p2Name, typeStr, restLine, statsObj, bulkObj, abLinesText) {
-  var rows = [
-    { label: 'HP',  val: statsObj.hp,  mod: statsObj.modhp,  bulk: bulkObj.mix },
-    { label: 'Atk', val: statsObj.atk, mod: statsObj.modatk, bulk: '' },
-    { label: 'Def', val: statsObj.def, mod: statsObj.moddef, bulk: bulkObj.phy },
-    { label: 'SpA', val: statsObj.spa, mod: statsObj.modspa, bulk: '' },
-    { label: 'SpD', val: statsObj.spd, mod: statsObj.modspd, bulk: bulkObj.spc },
-    { label: 'Spe', val: statsObj.spe, mod: statsObj.modspe, bulk: '' },
-    { label: 'BST', val: statsObj.bst, mod: statsObj.modbst, bulk: '' }
-  ];
-
-  var statLines = rows.map(function (r) {
-    var left = padCell(r.label + ':', 5) + padCell(r.val, 5) + padCell(formatSignedMod(r.mod), 6);
-    var right = (r.bulk !== '' && r.bulk !== undefined) ? ('  ' + r.bulk) : '';
-    return (left + right).replace(/\s+$/, '');
-  }).join('\n');
-
-  var head = fusionName + ' = ' + p1Name + ' + ' + p2Name + '\n' + typeStr + (restLine ? ('\n' + restLine) : '');
-  return '```' + head + '\n\n' + statLines + '\n\n' + abLinesText + '```';
-}
-
-function post() {
-  window.fuse1 = document.getElementById("fuse1").value;
-  window.fuse2 = document.getElementById("fuse2").value;
-  window.fusion = document.getElementById("fusion").value;
-  window.type = document.getElementById("type").value;
-  window.type2 = document.getElementById("type2").value;
-  window.physicalmoves = document.getElementById("physicalmoves").innerText;
-  window.specialmoves = document.getElementById("specialmoves").innerText;
-  window.statusmoves = document.getElementById("statusmoves").innerText;
-  window.rolejustification = document.getElementById("rolejustification").innerText;
-  window.intendedrole = document.getElementById("intendedrole").innerText;
-  window.cooltext = document.getElementById("cooltext").value;
-  var fesetVal = document.getElementById("feset") ? document.getElementById("feset").value.trim() : '';
-  var ferestVal = document.getElementById("ferestrictions") ? document.getElementById("ferestrictions").value.trim() : '';
-
-  var mon1Rec = resolveMonRecord(fuse1);
-  var mon2Rec = resolveMonRecord(fuse2);
-
-  var monChanged = (toMonId(fuse1) !== window._lastMon1) || (toMonId(fuse2) !== window._lastMon2);
-  if (monChanged) {
-    resetMegaColumns();
-    window._lastMon1 = toMonId(fuse1);
-    window._lastMon2 = toMonId(fuse2);
-  }
-
-  window.pk1ab1 = '';
-  window.pk1ab2 = '';
-  window.pk1ab3 = '';
-  window.pk1t1 = '';
-  window.pk1t2 = '';
-  var nOldHp1 = 0, nOldAtk1 = 0, nOldDef1 = 0, nOldSpa1 = 0, nOldSpd1 = 0, nOldSpe1 = 0, nOldWt1 = 0;
-
-  if (mon1Rec && mon1Rec.baseStats) {
-    nOldHp1 = Number(mon1Rec.baseStats.hp) || 0;
-    nOldAtk1 = Number(mon1Rec.baseStats.atk) || 0;
-    nOldDef1 = Number(mon1Rec.baseStats.def) || 0;
-    nOldSpa1 = Number(mon1Rec.baseStats.spa) || 0;
-    nOldSpd1 = Number(mon1Rec.baseStats.spd) || 0;
-    nOldSpe1 = Number(mon1Rec.baseStats.spe) || 0;
-    nOldWt1 = Number(mon1Rec.weightkg) || 0;
-    window.pk1ab1 = (mon1Rec.abilities && mon1Rec.abilities[0]) ? mon1Rec.abilities[0] : '';
-    window.pk1ab2 = (mon1Rec.abilities && mon1Rec.abilities[1]) ? mon1Rec.abilities[1] : '';
-    window.pk1ab3 = (mon1Rec.abilities && mon1Rec.abilities["H"]) ? mon1Rec.abilities["H"] : '';
-    window.pk1t1 = (mon1Rec.types && mon1Rec.types[0]) ? mon1Rec.types[0] : '';
-    window.pk1t2 = (mon1Rec.types && mon1Rec.types[1]) ? mon1Rec.types[1] : '';
-  }
-
-  window.pk2ab1 = '';
-  window.pk2ab2 = '';
-  window.pk2ab3 = '';
-  window.pk2t1 = '';
-  window.pk2t2 = '';
-  var nOldHp2 = 0, nOldAtk2 = 0, nOldDef2 = 0, nOldSpa2 = 0, nOldSpd2 = 0, nOldSpe2 = 0, nOldWt2 = 0;
-
-  if (mon2Rec && mon2Rec.baseStats) {
-    nOldHp2 = Number(mon2Rec.baseStats.hp) || 0;
-    nOldAtk2 = Number(mon2Rec.baseStats.atk) || 0;
-    nOldDef2 = Number(mon2Rec.baseStats.def) || 0;
-    nOldSpa2 = Number(mon2Rec.baseStats.spa) || 0;
-    nOldSpd2 = Number(mon2Rec.baseStats.spd) || 0;
-    nOldSpe2 = Number(mon2Rec.baseStats.spe) || 0;
-    nOldWt2 = Number(mon2Rec.weightkg) || 0;
-    window.pk2ab1 = (mon2Rec.abilities && mon2Rec.abilities[0]) ? mon2Rec.abilities[0] : '';
-    window.pk2ab2 = (mon2Rec.abilities && mon2Rec.abilities[1]) ? mon2Rec.abilities[1] : '';
-    window.pk2ab3 = (mon2Rec.abilities && mon2Rec.abilities["H"]) ? mon2Rec.abilities["H"] : '';
-    window.pk2t1 = (mon2Rec.types && mon2Rec.types[0]) ? mon2Rec.types[0] : '';
-    window.pk2t2 = (mon2Rec.types && mon2Rec.types[1]) ? mon2Rec.types[1] : '';
-  }
-
-  window.oldhp1 = nOldHp1;
-  window.oldatk1 = nOldAtk1;
-  window.olddef1 = nOldDef1;
-  window.oldspa1 = nOldSpa1;
-  window.oldspd1 = nOldSpd1;
-  window.oldspe1 = nOldSpe1;
-  window.oldwt1 = nOldWt1;
-
-  window.oldhp = nOldHp2;
-  window.oldatk = nOldAtk2;
-  window.olddef = nOldDef2;
-  window.oldspa = nOldSpa2;
-  window.oldspd = nOldSpd2;
-  window.oldspe = nOldSpe2;
-  window.oldwt = nOldWt2;
-
-  setStatBox("oldhp1", nOldHp1);
-  setStatBox("oldatk1", nOldAtk1);
-  setStatBox("olddef1", nOldDef1);
-  setStatBox("oldspa1", nOldSpa1);
-  setStatBox("oldspd1", nOldSpd1);
-  setStatBox("oldspe1", nOldSpe1);
-  setStatBox("oldwt1", nOldWt1);
-
-  setStatBox("oldhp", nOldHp2);
-  setStatBox("oldatk", nOldAtk2);
-  setStatBox("olddef", nOldDef2);
-  setStatBox("oldspa", nOldSpa2);
-  setStatBox("oldspd", nOldSpd2);
-  setStatBox("oldspe", nOldSpe2);
-  setStatBox("oldwt", nOldWt2);
-
-  window.avghp = Math.floor((nOldHp1 + nOldHp2) / 2);
-  window.avgatk = Math.floor((nOldAtk1 + nOldAtk2) / 2);
-  window.avgdef = Math.floor((nOldDef1 + nOldDef2) / 2);
-  window.avgspa = Math.floor((nOldSpa1 + nOldSpa2) / 2);
-  window.avgspd = Math.floor((nOldSpd1 + nOldSpd2) / 2);
-  window.avgspe = Math.floor((nOldSpe1 + nOldSpe2) / 2);
-  window.avgwt = Math.round(((nOldWt1 + nOldWt2) / 2) * 100) / 100;
-
-  setStatBox("avghp", avghp);
-  setStatBox("avgatk", avgatk);
-  setStatBox("avgdef", avgdef);
-  setStatBox("avgspa", avgspa);
-  setStatBox("avgspd", avgspd);
-  setStatBox("avgspe", avgspe);
-  setStatBox("wt", avgwt);
-  window.wt = avgwt;
-
-  var wbpEl = document.getElementById("weight-bp");
-  if (wbpEl) {
-    wbpEl.innerText = (mon1Rec || mon2Rec) ? (computeWeightMoveBp(avgwt) + " BP") : "";
-  }
-
-  if (monChanged) {
-    setStatBox("hp", avghp);
-    setStatBox("atk", avgatk);
-    setStatBox("def", avgdef);
-    setStatBox("spa", avgspa);
-    setStatBox("spd", avgspd);
-    setStatBox("spe", avgspe);
-  }
-
-  window.hp = Number(document.getElementById("hp").value) || 0;
-  window.atk = Number(document.getElementById("atk").value) || 0;
-  window.def = Number(document.getElementById("def").value) || 0;
-  window.spa = Number(document.getElementById("spa").value) || 0;
-  window.spd = Number(document.getElementById("spd").value) || 0;
-  window.spe = Number(document.getElementById("spe").value) || 0;
-
-  window.modhp = +hp - +avghp;
-  window.modatk = +atk - +avgatk;
-  window.moddef = +def - +avgdef;
-  window.modspa = +spa - +avgspa;
-  window.modspd = +spd - +avgspd;
-  window.modspe = +spe - +avgspe;
-  window.bst = +hp + +atk + +def + +spa + +spd + +spe;
-  window.modbst = +modhp + +modatk + +moddef + +modspa + +modspd + +modspe;
-
-  setStatBox("bst", bst);
-  window.oldbst = nOldHp2 + nOldAtk2 + nOldDef2 + nOldSpa2 + nOldSpd2 + nOldSpe2;
-  setStatBox("oldbst", oldbst);
-
-  window.oldbst1 = nOldHp1 + nOldAtk1 + nOldDef1 + nOldSpa1 + nOldSpd1 + nOldSpe1;
-  setStatBox("oldbst1", oldbst1);
-
-  let avgbst = +avghp + +avgatk + +avgdef + +avgspa + +avgspd + +avgspe;
-  setStatBox("avgbst", avgbst);
-
-  setStatBox("modhp", modhp);
-  setStatBox("modatk", modatk);
-  setStatBox("moddef", moddef);
-  setStatBox("modspa", modspa);
-  setStatBox("modspd", modspd);
-  setStatBox("modspe", modspe);
-  setStatBox("modbst", modbst);
-
-  window.mon = fusion.toLowerCase();
-  window.f1 = fuse1.toLowerCase().replace(" ", "").replace(".", "-").replace(".", "-");
-  window.f2 = fuse2.toLowerCase().replace(" ", "").replace(".", "-").replace(".", "-");
-  window.t2 = type2;
-  var t2Code = type2 !== "" ? ", &quot;" + type2 + "&quot;" : "";
-
-  document.getElementById("mon1stats").innerHTML = mon1Rec
-    ? getPokemonIconHtml(mon1Rec, "display:block;margin-left:auto;margin-right:auto;")
-    : '';
-  document.getElementById("mon2stats").innerHTML = mon2Rec
-    ? getPokemonIconHtml(mon2Rec, "display:block;margin-left:auto;margin-right:auto;")
-    : '';
-  document.getElementById("fusionstats").innerHTML = "" + fusion + "";
-
-  if (type != undefined && type !== "") {
-    document.getElementById("ft1").innerHTML = "<img src=https://play.pokemonshowdown.com/sprites/types/" + type + ".png>";
-  } else {
-    document.getElementById("ft1").innerHTML = "";
-  }
-  if (t2 != undefined && t2 !== "") {
-    document.getElementById("ft2").innerHTML = "<img src=https://play.pokemonshowdown.com/sprites/types/" + t2 + ".png>";
-  } else {
-    document.getElementById("ft2").innerHTML = "";
-  }
-
-  if (pk1t1) {
-    document.getElementById("type1area1").innerHTML = `<img src=https://play.pokemonshowdown.com/sprites/types/${pk1t1}.png>`;
-    if (pk1t2) {
-      document.getElementById("type2area1").innerHTML = `<img src=https://play.pokemonshowdown.com/sprites/types/${pk1t2}.png>`;
-    } else {
-      document.getElementById("type2area1").innerHTML = ``;
-      if (monChanged && !document.getElementById("type").value) {
-        document.getElementById("type").value = `${pk1t1}`;
-      }
-    }
-  } else {
-    document.getElementById("type1area1").innerHTML = ``;
-    document.getElementById("type2area1").innerHTML = ``;
-  }
-
-  if (pk2t1) {
-    document.getElementById("type1area2").innerHTML = `<img src=https://play.pokemonshowdown.com/sprites/types/${pk2t1}.png>`;
-    if (pk2t2) {
-      document.getElementById("type2area2").innerHTML = `<img src=https://play.pokemonshowdown.com/sprites/types/${pk2t2}.png>`;
-    } else {
-      document.getElementById("type2area2").innerHTML = ``;
-      if (monChanged && pk2t1 !== pk1t1 && !document.getElementById("type2").value) {
-        document.getElementById("type2").value = `${pk2t1}`;
-      }
-    }
-  } else {
-    document.getElementById("type1area2").innerHTML = ``;
-    document.getElementById("type2area2").innerHTML = ``;
-  }
-
-  refreshFusionAbilitySlots([pk1ab1, pk1ab2, pk1ab3], [pk2ab1, pk2ab2, pk2ab3], monChanged);
-
-  renderGroupedMovesForCategory("physicalmoves", "phymoves-picker", "phymoves-filter", "phymoves-vgc", "Physical", mon1Rec, mon2Rec);
-  renderGroupedMovesForCategory("specialmoves", "specialmoves-picker", "specialmoves-filter", "specialmoves-vgc", "Special", mon1Rec, mon2Rec);
-  renderGroupedMovesForCategory("statusmoves", "statusmoves-picker", "statusmoves-filter", "statusmoves-vgc", "Status", mon1Rec, mon2Rec);
-
-  updateSheetOpenLink();
-
-  var fuseAbs = collectFuseAbilitiesData();
-  var smogonAbBlock = formatAbilitiesSmogonLines(fuseAbs);
-  var discordAbBlock = formatAbilitiesDiscordLines(fuseAbs);
-  var primaryAbName = (fuseAbs[0] && fuseAbs[0].name) ? fuseAbs[0].name : '';
-
-  let atkcalc = (((42 * 100 * Math.floor(2.2 * atk + 108.9) / 317) / 50 + 2) * 1.5 * 100 / 364 * 0.85).toFixed(1) + "% - " + (((42 * 100 * Math.floor(2.2 * atk + 108.9) / 317) / 50 + 2) * 1.5 * 100 / 364).toFixed(1) + "%";
-  let spacalc = (((42 * 100 * Math.floor(2.2 * spa + 108.9) / 317) / 50 + 2) * 1.5 * 100 / 364 * 0.85).toFixed(1) + "% - " + (((42 * 100 * Math.floor(2.2 * spa + 108.9) / 317) / 50 + 2) * 1.5 * 100 / 364).toFixed(1) + "%";
-  let defcalc = (((42 * 100 * 372 / Math.floor(2.2 * def + 108.9)) / 50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204) * 0.85).toFixed(1) + "% - " + (((42 * 100 * 372 / Math.floor(2.2 * def + 108.9)) / 50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204)).toFixed(1) + "%";
-  let spdcalc = (((42 * 100 * 372 / Math.floor(2.2 * spd + 108.9)) / 50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204) * 0.85).toFixed(1) + "% - " + (((42 * 100 * 372 / Math.floor(2.2 * spd + 108.9)) / 50 + 2) * 1.5 * 100 / Math.floor(2 * hp + 204)).toFixed(1) + "%";
-
-  let phybulk = Math.round((2 * hp + 204) * (2.2 * def + 108.9) / 1325.12);
-  let specialbulk = Math.round((2 * hp + 204) * (2.2 * spd + 108.9) / 1325.12);
-  let mixbulk = Math.round((2 * hp + 204) * ((2.2 * def + 108.9) + (2.2 * spd + 108.9)) / 1325.12 / 2);
-
-  var outF1 = f1;
-  var outFuse1 = fuse1;
-  var outF2 = f2;
-  var outFuse2 = fuse2;
-
-  if (mega1boosted === true) {
-    var m1Suffix = window.mega1FormeApplied ? window.mega1FormeApplied.toLowerCase() : 'mega';
-    outF1 += '-' + m1Suffix;
-    outFuse1 += '-' + (window.mega1FormeApplied || 'Mega');
-  }
-  if (mega2boosted === true) {
-    var m2Suffix = window.mega2FormeApplied ? window.mega2FormeApplied.toLowerCase() : 'mega';
-    outF2 += '-' + m2Suffix;
-    outFuse2 += '-' + (window.mega2FormeApplied || 'Mega');
-  }
-
-  var typeImgsBb = type ? "[IMG]https://play.pokemonshowdown.com/sprites/types/" + type + ".png[/IMG]" : "";
-  if (t2) {
-    typeImgsBb += "[IMG]https://play.pokemonshowdown.com/sprites/types/" + t2 + ".png[/IMG]";
-  }
-  var restHeaderLine = formatRestrictionsHeaderLine(fesetVal, ferestVal);
-
-  var typeSlashStr = t2 ? (type + "/" + t2) : type;
-  var restDiscord = (fesetVal || ferestVal) ? formatRestrictionsHeaderLine(fesetVal, ferestVal).replace(/\[\/?[^\]]+\]/g, '').trim() : "";
-
-  document.getElementById("xd").innerHTML = ":swsh/" + outF1 + "::swsh/" + outF2 + ":" + restHeaderLine + "\n[I]" + cooltext + "[/I][hide=" + fusion + "][B]DNA Donors[/B]: " + outFuse1 + " / " + outFuse2 + "\n[B]Fusion Name[/B]: " + fusion + "\n[B]New Types[/B]: " + typeImgsBb + "\n[B]Base Stats[/B]: " + hp + " / " + atk + " / " + def + " / " + spa + " / " + spd + " / " + spe + " [BST: " + bst + "] (+" + modhp + " HP / +" + modatk + " Atk / +" + moddef + " Def / +" + modspa + " SpA / +" + modspd + " SpD / +" + modspe + " Spe)\n\n" + smogonAbBlock + "\n\n[B]Notable Moves[/B]:\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Physical.png[/IMG] " + physicalmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Special.png[/IMG] " + specialmoves + "\n[IMG]https://play.pokemonshowdown.com/sprites/categories/Status.png[/IMG] " + statusmoves + "\n\n[B]Intended Role[/B]: " + intendedrole + "\n[B]Role Justification[/B]: " + rolejustification + "[/hide]";
-
-  document.getElementById("xd2").innerHTML = buildAlignedDiscordBlock(
-    fusion, outFuse1, outFuse2, typeSlashStr, restDiscord,
-    { hp: hp, atk: atk, def: def, spa: spa, spd: spd, spe: spe, bst: bst, modhp: modhp, modatk: modatk, moddef: moddef, modspa: modspa, modspd: modspd, modspe: modspe, modbst: modbst },
-    { mix: mixbulk, phy: phybulk, spc: specialbulk },
-    discordAbBlock
-  );
-
-  document.getElementById("xd3").innerHTML = "" + mon + ": {\n\tnum: ###, \n\t\/\/fusion: [&quot;" + outFuse1 + "&quot;, &quot;" + outFuse2 + "&quot;],\n\tname: &quot;" + fusion + "&quot;, \n\ttypes: [&quot;" + type + "&quot;" + t2Code + "],\n\tbaseStats: {hp: " + hp + ", atk: " + atk + ", def: " + def + ", spa: " + spa + ", spd: " + spd + ", spe: " + spe + "}, \n\tabilities: {0: &quot;" + primaryAbName + "&quot;}, \n\tweightkg: " + wt + ",\n },";
-
-  if (atk != 0) {
-    document.getElementById("phycalc").innerHTML = `${atkcalc}`;
-    document.getElementById("fname1").innerHTML = `${fusion}`;
-  }
-
-  if (spa != 0) {
-    document.getElementById("specialcalc").innerHTML = `${spacalc}`;
-    document.getElementById("fname2").innerHTML = `${fusion}`;
-  }
-
-  if (def != 0) {
-    document.getElementById("defcalc").innerHTML = `${defcalc}`;
-    document.getElementById("fname3").innerHTML = `${fusion}`;
-  }
-
-  if (spd != 0) {
-    document.getElementById("spdcalc").innerHTML = `${spdcalc}`;
-    document.getElementById("fname4").innerHTML = `${fusion}`;
-  }
-
-  setStatBox("phybulk", phybulk);
-  setStatBox("specialbulk", specialbulk);
-  setStatBox("mixbulk", mixbulk);
-}
-
-// CLICK TO COPY SCRIPT
 function smogsub() {
-  const element = document.getElementById("smogsub");
-  document.getElementById("smogsub").innerHTML = `<span style="background-color:#630404;color:white;border-radius:15px;width:20px;">Copied</span>`;
-  setTimeout(function () { element.innerHTML = `Copy Submission`; }, 300);
+  var xd = document.getElementById('xd');
+  if (xd) xd.value = buildSubmissionText();
 }
 
 function discordshare() {
-  const element = document.getElementById("discordshare");
-  document.getElementById("discordshare").innerHTML = `<span style="background-color:#04244a;color:white;border-radius:2px;">Copied</span>`;
-  setTimeout(function () { element.innerHTML = `Copy Fusion Idea`; }, 300);
-}
-
-function discordshare2() {
-  const element = document.getElementById("discordshare2");
-  document.getElementById("discordshare2").innerHTML = `<span style="background-color:#04244a;color:white;border-radius:2px;">Copied</span>`;
-  setTimeout(function () { element.innerHTML = `Discord Share`; }, 300);
+  var xd2 = document.getElementById('xd2');
+  if (xd2) xd2.value = buildSubmissionText();
 }
 
 function devcopy() {
-  const element = document.getElementById("devcopy");
-  document.getElementById("devcopy").innerHTML = `<span style="background-color:#26917c;color:white;border-radius:2px;">Copied</span>`;
-  setTimeout(function () { element.innerHTML = `Copy Fusion Code`; }, 300);
+  var xd3 = document.getElementById('xd3');
+  if (xd3) xd3.value = JSON.stringify(collectCurrentDraftState(), null, 2);
 }
 
-function load() {
-  post();
-  setStatBox("hp", window.avghp || 0);
-  setStatBox("atk", window.avgatk || 0);
-  setStatBox("def", window.avgdef || 0);
-  setStatBox("spa", window.avgspa || 0);
-  setStatBox("spd", window.avgspd || 0);
-  setStatBox("spe", window.avgspe || 0);
-  resetMegaColumns();
-  post();
+function copyTextFromId(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.select();
+  try { document.execCommand('copy'); } catch (e) {}
 }
 
-function renderMegaPicker(slot, megaList) {
-  var pickerId = slot === 1 ? "mega1-picker" : "mega2-picker";
-  var pickerEl = document.getElementById(pickerId);
-  if (!pickerEl) return;
-  if (!megaList || megaList.length <= 1) {
-    pickerEl.innerHTML = "";
-    return;
-  }
-  var fnName = slot === 1 ? "applyMega1Forme" : "applyMega2Forme";
-  pickerEl.innerHTML = '<div class="mega-choice-box">' + megaList.map(function (m) {
-    var label = m.forme || m.name;
-    var safeName = String(m.name || '').replace(/'/g, "\\'");
-    var icon = getPokemonIconHtml(m, 'margin-right:3px;');
-    return '<button type="button" class="mega-choice-btn" onClick="' + fnName + '(\'' + safeName + '\')">' + icon + label + '</button>';
-  }).join('') + '</div>';
-}
+function copy() { copyTextFromId('xd'); }
+function copy2() { copyTextFromId('xd2'); }
+function copy3() { copyTextFromId('xd3'); }
 
-function revertMega1() {
-  if (!window.mega1boosted) return;
-  setStatBox("atk", (Number(document.getElementById("atk").value) || 0) - window.mega1atk + window.base1atk);
-  setStatBox("def", (Number(document.getElementById("def").value) || 0) - window.mega1def + window.base1def);
-  setStatBox("spa", (Number(document.getElementById("spa").value) || 0) - window.mega1spa + window.base1spa);
-  setStatBox("spd", (Number(document.getElementById("spd").value) || 0) - window.mega1spd + window.base1spd);
-  setStatBox("spe", (Number(document.getElementById("spe").value) || 0) - window.mega1spe + window.base1spe);
-  window.mega1boosted = false;
-  window.mega1FormeApplied = '';
-  window.mega1SecondaryType = '';
-  document.getElementById("mega1").innerHTML = "Mega 1";
-  document.getElementById("mega1abe").innerHTML = "";
-  setStatBox("mega1atk", 0);
-  setStatBox("mega1def", 0);
-  setStatBox("mega1spa", 0);
-  setStatBox("mega1spd", 0);
-  setStatBox("mega1spe", 0);
-  setStatBox("mega1bst", 0);
-}
-
-function revertMega2() {
-  if (!window.mega2boosted) return;
-  setStatBox("atk", (Number(document.getElementById("atk").value) || 0) - window.mega2atk + window.base2atk);
-  setStatBox("def", (Number(document.getElementById("def").value) || 0) - window.mega2def + window.base2def);
-  setStatBox("spa", (Number(document.getElementById("spa").value) || 0) - window.mega2spa + window.base2spa);
-  setStatBox("spd", (Number(document.getElementById("spd").value) || 0) - window.mega2spd + window.base2spd);
-  setStatBox("spe", (Number(document.getElementById("spe").value) || 0) - window.mega2spe + window.base2spe);
-  window.mega2boosted = false;
-  window.mega2FormeApplied = '';
-  window.mega2SecondaryType = '';
-  document.getElementById("mega2").innerHTML = "Mega 2";
-  document.getElementById("mega2abe").innerHTML = "";
-  setStatBox("mega2atk", 0);
-  setStatBox("mega2def", 0);
-  setStatBox("mega2spa", 0);
-  setStatBox("mega2spd", 0);
-  setStatBox("mega2spe", 0);
-  setStatBox("mega2bst", 0);
-}
-
-function applyMega1Forme(megaName) {
-  document.getElementById("mega1-picker").innerHTML = "";
-  var baseRec = resolveMonRecord(document.getElementById("fuse1").value);
-  var megaRec = resolveMonRecord(megaName);
-  if (!megaRec || !megaRec.baseStats) return;
-
-  revertMega2();
-  revertMega1();
-
-  var bAtk = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.atk) || 0 : 0;
-  var bDef = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.def) || 0 : 0;
-  var bSpa = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.spa) || 0 : 0;
-  var bSpd = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.spd) || 0 : 0;
-  var bSpe = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.spe) || 0 : 0;
-
-  var mAtk = Number(megaRec.baseStats.atk) || 0;
-  var mDef = Number(megaRec.baseStats.def) || 0;
-  var mSpa = Number(megaRec.baseStats.spa) || 0;
-  var mSpd = Number(megaRec.baseStats.spd) || 0;
-  var mSpe = Number(megaRec.baseStats.spe) || 0;
-  var mAbe = (megaRec.abilities && megaRec.abilities[0]) ? megaRec.abilities[0] : '';
-  var mSecType = (megaRec.types && megaRec.types[1]) ? megaRec.types[1] : '';
-
-  window.base1atk = bAtk;
-  window.base1def = bDef;
-  window.base1spa = bSpa;
-  window.base1spd = bSpd;
-  window.base1spe = bSpe;
-  window.mega1atk = mAtk;
-  window.mega1def = mDef;
-  window.mega1spa = mSpa;
-  window.mega1spd = mSpd;
-  window.mega1spe = mSpe;
-  window.mega1abe = mAbe;
-  window.mega1FormeApplied = megaRec.forme || 'Mega';
-  window.mega1SecondaryType = mSecType;
-
-  var dAtk = mAtk - bAtk;
-  var dDef = mDef - bDef;
-  var dSpa = mSpa - bSpa;
-  var dSpd = mSpd - bSpd;
-  var dSpe = mSpe - bSpe;
-
-  setStatBox("mega1atk", dAtk);
-  setStatBox("mega1def", dDef);
-  setStatBox("mega1spa", dSpa);
-  setStatBox("mega1spd", dSpd);
-  setStatBox("mega1spe", dSpe);
-  setStatBox("mega1bst", dAtk + dDef + dSpa + dSpd + dSpe);
-
-  setStatBox("atk", (Number(document.getElementById("atk").value) || 0) + dAtk);
-  setStatBox("def", (Number(document.getElementById("def").value) || 0) + dDef);
-  setStatBox("spa", (Number(document.getElementById("spa").value) || 0) + dSpa);
-  setStatBox("spd", (Number(document.getElementById("spd").value) || 0) + dSpd);
-  setStatBox("spe", (Number(document.getElementById("spe").value) || 0) + dSpe);
-
-  document.getElementById("mega1abe").innerHTML = `${mAbe}`;
-  if (document.getElementById("fab1_name")) {
-    document.getElementById("fab1_name").value = `${mAbe}`;
-  }
-  if (mSecType) {
-    document.getElementById("type2").value = `${mSecType}`;
-  }
-
-  document.getElementById("mega1").innerHTML = getPokemonIconHtml(megaRec, "display:block;margin-left:auto;margin-right:auto;") + (mSecType ? `<div style="font-size:10px;">${mSecType}</div>` : '');
-  window.mega1boosted = true;
-  post();
-}
-
-function mega() {
-  var fuse1Val = document.getElementById("fuse1").value;
-  var megas = getMegaFormesFor(fuse1Val);
-  if (!megas.length) return;
-  if (megas.length > 1) {
-    renderMegaPicker(1, megas);
-    return;
-  }
-  applyMega1Forme(megas[0].name);
-}
-
-function applyMega2Forme(megaName) {
-  document.getElementById("mega2-picker").innerHTML = "";
-  var baseRec = resolveMonRecord(document.getElementById("fuse2").value);
-  var megaRec = resolveMonRecord(megaName);
-  if (!megaRec || !megaRec.baseStats) return;
-
-  revertMega1();
-  revertMega2();
-
-  var bAtk = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.atk) || 0 : 0;
-  var bDef = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.def) || 0 : 0;
-  var bSpa = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.spa) || 0 : 0;
-  var bSpd = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.spd) || 0 : 0;
-  var bSpe = baseRec && baseRec.baseStats ? Number(baseRec.baseStats.spe) || 0 : 0;
-
-  var mAtk = Number(megaRec.baseStats.atk) || 0;
-  var mDef = Number(megaRec.baseStats.def) || 0;
-  var mSpa = Number(megaRec.baseStats.spa) || 0;
-  var mSpd = Number(megaRec.baseStats.spd) || 0;
-  var mSpe = Number(megaRec.baseStats.spe) || 0;
-  var mAbe = (megaRec.abilities && megaRec.abilities[0]) ? megaRec.abilities[0] : '';
-  var mSecType = (megaRec.types && megaRec.types[1]) ? megaRec.types[1] : '';
-
-  window.base2atk = bAtk;
-  window.base2def = bDef;
-  window.base2spa = bSpa;
-  window.base2spd = bSpd;
-  window.base2spe = bSpe;
-  window.mega2atk = mAtk;
-  window.mega2def = mDef;
-  window.mega2spa = mSpa;
-  window.mega2spd = mSpd;
-  window.mega2spe = mSpe;
-  window.mega2abe = mAbe;
-  window.mega2FormeApplied = megaRec.forme || 'Mega';
-  window.mega2SecondaryType = mSecType;
-
-  var dAtk = mAtk - bAtk;
-  var dDef = mDef - bDef;
-  var dSpa = mSpa - bSpa;
-  var dSpd = mSpd - bSpd;
-  var dSpe = mSpe - bSpe;
-
-  setStatBox("mega2atk", dAtk);
-  setStatBox("mega2def", dDef);
-  setStatBox("mega2spa", dSpa);
-  setStatBox("mega2spd", dSpd);
-  setStatBox("mega2spe", dSpe);
-  setStatBox("mega2bst", dAtk + dDef + dSpa + dSpd + dSpe);
-
-  setStatBox("atk", (Number(document.getElementById("atk").value) || 0) + dAtk);
-  setStatBox("def", (Number(document.getElementById("def").value) || 0) + dDef);
-  setStatBox("spa", (Number(document.getElementById("spa").value) || 0) + dSpa);
-  setStatBox("spd", (Number(document.getElementById("spd").value) || 0) + dSpd);
-  setStatBox("spe", (Number(document.getElementById("spe").value) || 0) + dSpe);
-
-  document.getElementById("mega2abe").innerHTML = `${mAbe}`;
-  if (document.getElementById("fab1_name")) {
-    document.getElementById("fab1_name").value = `${mAbe}`;
-  }
-  if (mSecType) {
-    document.getElementById("type2").value = `${mSecType}`;
-  }
-
-  document.getElementById("mega2").innerHTML = getPokemonIconHtml(megaRec, "display:block;margin-left:auto;margin-right:auto;") + (mSecType ? `<div style="font-size:10px;">${mSecType}</div>` : '');
-  window.mega2boosted = true;
-  post();
-}
-
-function mega2() {
-  var fuse2Val = document.getElementById("fuse2").value;
-  var megas = getMegaFormesFor(fuse2Val);
-  if (!megas.length) return;
-  if (megas.length > 1) {
-    renderMegaPicker(2, megas);
-    return;
-  }
-  applyMega2Forme(megas[0].name);
-}
-
-function copy() {
-  let xd = document.getElementById("xd");
-  xd.select();
-  document.execCommand("copy");
-}
-function copy2() {
-  let xd2 = document.getElementById("xd2");
-  xd2.select();
-  document.execCommand("copy");
-}
-function copy3() {
-  let xd3 = document.getElementById("xd3");
-  xd3.select();
-  document.execCommand("copy");
-}
-
-function clearallz() {
-  window._lastMon1 = '';
-  window._lastMon2 = '';
-  ['fuse1', 'fuse2'].forEach(function (slotId) {
-    var st = TB_SEARCH_STATE[slotId];
-    if (st) {
-      st.filters = [];
-      st.chipSelectedForBackspace = false;
-      st.sortCol = null;
-      st.reverseSort = false;
-      st.selectableItems = [];
-      st.selection = 0;
-      tbRenderChips(slotId);
-      closeMonMenu(st.menuId);
-    }
-  });
-  hideAbilityTooltip();
-  resetMegaColumns();
-  setFuseAbilitySlotVisibleCount(1);
-  document.getElementById('fuse1').value = '';
-  document.getElementById('fuse2').value = '';
-  document.getElementById('fusion').value = '';
-  if (document.getElementById('feset')) document.getElementById('feset').value = '';
-  if (document.getElementById('ferestrictions')) document.getElementById('ferestrictions').value = '';
-
-  fuse1 = '';
-  fuse2 = '';
-  fusion = '';
-  atk = '';
-  mon = '';
-  f1 = '';
-  f2 = '';
-
-  document.getElementById('type').value = '';
-  document.getElementById('type2').value = '';
-  for (var i = 1; i <= 3; i++) {
-    var s1 = document.getElementById('fab' + i + '_p1');
-    var s2 = document.getElementById('fab' + i + '_p2');
-    var nm = document.getElementById('fab' + i + '_name');
-    var ds = document.getElementById('fab' + i + '_desc');
-    if (s1) s1.value = '';
-    if (s2) s2.value = '';
-    if (nm) nm.value = '';
-    if (ds) ds.value = '';
-  }
-  document.getElementById('physicalmoves').innerText = '';
-  document.getElementById('specialmoves').innerText = '';
-  document.getElementById('statusmoves').innerText = '';
-  document.getElementById('intendedrole').innerText = '';
-  document.getElementById('rolejustification').innerText = '';
-  document.getElementById('cooltext').value = '';
-  document.getElementById('atk').innerText = '0';
-
-  document.getElementById('type1area1').innerHTML = ``;
-  document.getElementById('type1area2').innerHTML = ``;
-  document.getElementById('type2area1').innerHTML = ``;
-  document.getElementById('type2area2').innerHTML = ``;
-
-  document.getElementById('type').innerHTML = '';
-  document.getElementById('type2').innerHTML = '';
-
-  document.getElementById('ft1').innerHTML = ``;
-  document.getElementById('ft2').innerHTML = ``;
-
-  document.getElementById('mon1stats').innerHTML = ``;
-  document.getElementById('mon2stats').innerHTML = ``;
-
-  setStatBox('hp', 0);
-  setStatBox('atk', 0);
-  setStatBox('def', 0);
-  setStatBox('spa', 0);
-  setStatBox('spd', 0);
-  setStatBox('spe', 0);
-  setStatBox('wt', 0);
-
-  setStatBox('oldhp1', 0);
-  setStatBox('oldatk1', 0);
-  setStatBox('olddef1', 0);
-  setStatBox('oldspa1', 0);
-  setStatBox('oldspd1', 0);
-  setStatBox('oldspe1', 0);
-  setStatBox('oldwt1', 0);
-
-  setStatBox('oldhp', 0);
-  setStatBox('oldatk', 0);
-  setStatBox('olddef', 0);
-  setStatBox('oldspa', 0);
-  setStatBox('oldspd', 0);
-  setStatBox('oldspe', 0);
-  setStatBox('oldwt', 0);
-
-  setStatBox('modhp', 0);
-  setStatBox('modatk', 0);
-  setStatBox('moddef', 0);
-  setStatBox('modspa', 0);
-  setStatBox('modspd', 0);
-  setStatBox('modspe', 0);
-  setStatBox('modbst', 0);
-
-  post();
-}
-
-function pokedex() {
-  if (document.getElementById("showpokedex").checked == true) {
-    document.getElementById("framez").innerHTML = `<iframe src="https://dex.pokemonshowdown.com/" width=1000 height=600></iframe>`;
-  } else {
-    document.getElementById("framez").innerHTML = ``;
-  }
-}
-function spreadsheet() {
-  if (document.getElementById("showspreadsheet").checked == true) {
-    var fmtSel = document.getElementById("sheetformat");
-    var key = fmtSel ? fmtSel.value : 'fe_main';
-    var url = FE_SHEET_URLS[key] || FE_SHEET_URLS.fe_main;
-    document.getElementById("framez").innerHTML = `<iframe src="${url}" width=1100 height=600></iframe>`;
-  } else {
-    document.getElementById("framez").innerHTML = ``;
-  }
-}
-function damagecalc() {
-  if (document.getElementById("showdamagecalc").checked == true) {
-    document.getElementById("framez").innerHTML = `<iframe src="https://charizard8888.github.io/universal-damage-calc/" width=1100 height=600></iframe>`;
-  } else {
-    document.getElementById("framez").innerHTML = ``;
-  }
-}
-
-function randomize() {
-  var monslist = window.allmons || [];
-  if (!monslist.length) return;
-
-  var randomNumber = Math.floor(Math.random() * monslist.length);
-  document.getElementById('fuse1').value = monslist[randomNumber];
-
-  var randomNumber2 = Math.floor(Math.random() * monslist.length);
-  document.getElementById('fuse2').value = monslist[randomNumber2];
-  post();
-}
-
+updateGlobalLoadNotices(window.feDataLoaded);
 refreshDraftDropdown('');
 updateSheetOpenLink();
 post();
 </script>
+</body>
 </html>
