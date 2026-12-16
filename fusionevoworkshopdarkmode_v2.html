@@ -1767,11 +1767,20 @@ function tbToggleSort(slotId, colKey) {
 function tbShowMore(slotId) {
   var st = TB_SEARCH_STATE[slotId];
   if (!st) return;
+  var menu = document.getElementById(st.menuId);
+  var oldList = menu ? menu.querySelector('.utilichart-list') : null;
+  var savedScrollTop = oldList ? oldList.scrollTop : 0;
+
   st.visibleLimit += TB_PAGE_SIZE;
-  tbRenderDropdown(slotId);
+  tbRenderDropdown(slotId, true);
+
+  var newList = menu ? menu.querySelector('.utilichart-list') : null;
+  if (newList) {
+    newList.scrollTop = savedScrollTop;
+  }
 }
 
-function tbRenderDropdown(slotId) {
+function tbRenderDropdown(slotId, preserveScroll) {
   var st = TB_SEARCH_STATE[slotId];
   var inp = document.getElementById(st.inputId);
   var menu = document.getElementById(st.menuId);
@@ -1911,23 +1920,23 @@ function tbRenderDropdown(slotId) {
     if (st.selection < 0) st.selection = 0;
   }
 
-  menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list">' + listHtml + '</div>';
-  tbHighlightSelection(slotId);
+ menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list">' + listHtml + '</div>';
+  tbHighlightSelection(slotId, preserveScroll);
 }
-function tbHighlightSelection(slotId) {
+function tbHighlightSelection(slotId, skipScroll) {
   var st = TB_SEARCH_STATE[slotId];
   var menu = document.getElementById(st.menuId);
   if (!menu) return;
-  var els = menu.querySelectorAll('.result-item[data-sidx]');
-  els.forEach(function (el) {
-    el.classList.toggle('active', Number(el.getAttribute('data-sidx')) === st.selection);
-  });
+  var prev = menu.querySelector('.result-item.active');
+  if (prev) prev.classList.remove('active');
   var activeEl = menu.querySelector('.result-item[data-sidx="' + st.selection + '"]');
-  if (activeEl && activeEl.scrollIntoView) {
-    activeEl.scrollIntoView({ block: 'nearest' });
+  if (activeEl) {
+    activeEl.classList.add('active');
+    if (!skipScroll && activeEl.scrollIntoView) {
+      activeEl.scrollIntoView({ block: 'nearest' });
+    }
   }
 }
-
 function tbExecuteSelectable(slotId, sIdx) {
   var st = TB_SEARCH_STATE[slotId];
   var item = st.selectableItems[sIdx];
