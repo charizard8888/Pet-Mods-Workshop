@@ -56,6 +56,25 @@
       border-color: #6fcf8b;
       color: #8ce3a4;
     }
+    .nav-cache-controls {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .cache-badge {
+      font-size: 0.78rem;
+      padding: 2px 7px;
+      border: 1px solid #3b4b5c;
+      background: #182028;
+      color: #9ec5e8;
+    }
+    .cache-badge.fresh {
+      border-color: #3d634b;
+      background: #17261d;
+      color: #8ce3a4;
+    }
 
     .tool-view {
       display: none;
@@ -97,7 +116,7 @@
     .t1-wrap input[type="text"].search-box { width: 300px; max-width: 100%; }
     .t1-wrap input[type="number"].stat-val { width: 70px; }
     .t1-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
-    .t1-wrap button {
+    .t1-wrap button, .nav-cache-controls button {
       background: #2c2c2c;
       color: #fff;
       border: 1px solid #555;
@@ -106,8 +125,8 @@
       font-size: 0.88rem;
       cursor: pointer;
     }
-    .t1-wrap button:hover { background: #3c3c3c; }
-    .t1-wrap button.btn-small { padding: 3px 8px; font-size: 0.8rem; }
+    .t1-wrap button:hover, .nav-cache-controls button:hover { background: #3c3c3c; }
+    .t1-wrap button.btn-small, .nav-cache-controls button.btn-small { padding: 3px 8px; font-size: 0.8rem; }
 
     .t1-code-match-info {
       display: none;
@@ -280,7 +299,7 @@
     .matched-move-line { font-size: 0.75rem; color: #8aff8a; padding-left: 36px; word-break: break-word; }
     .expand-footer { margin-top: 7px; text-align: center; }
 
-    /* ==================== TOOL 2 STYLES ==================== */
+    /* ==================== TOOL 2 STYLES & SHOWDOWN PICKER ==================== */
     .t2-wrap { width: 100%; max-width: 100%; margin: 0; }
     .t2-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
     .t2-wrap h2 { font-size: 1.05rem; color: #e0e0e0; margin: 14px 0 7px 0; padding-bottom: 4px; border-bottom: 1px solid #2c2c2c; }
@@ -323,6 +342,128 @@
     }
     .t2-wrap button:hover { background: #3c3c3c; }
     .t2-wrap button.btn-small { padding: 2px 7px; font-size: 0.78rem; }
+
+    /* Showdown Picker in Tool 2 */
+    .tb-mon-wrap {
+      position: relative;
+      display: inline-block;
+      width: 310px;
+      max-width: 100%;
+    }
+    .tb-input-shell {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      background: #1e1e1e;
+      border: 1px solid #444;
+      padding: 3px 6px;
+      min-height: 28px;
+    }
+    .tb-input-shell input[type="text"] {
+      flex: 1 1 110px;
+      min-width: 80px;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 1px 0;
+      font-weight: bold;
+    }
+    .tb-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #233342;
+      color: #cfe8ff;
+      border: 1px solid #45617a;
+      padding: 1px 5px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tb-filter-chip.selected-chip {
+      background: #5c2323;
+      border-color: #a34343;
+      color: #ffdada;
+    }
+    .utilichart-dropdown {
+      display: none;
+      position: absolute;
+      left: 0;
+      top: calc(100% + 2px);
+      width: 580px;
+      max-width: calc(100vw - 24px);
+      z-index: 950;
+      background: #161a1e;
+      border: 1px solid #495561;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+    }
+    .utilichart-dropdown.open { display: block; }
+    .tb-sortrow {
+      display: flex;
+      align-items: center;
+      background: #111518;
+      border-bottom: 1px solid #2b333a;
+      padding: 3px 6px;
+      gap: 2px;
+    }
+    .tb-sortcol {
+      background: transparent !important;
+      border: none !important;
+      color: #aab6c0 !important;
+      font-size: 0.74rem !important;
+      padding: 2px 3px !important;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .tb-sortcol.cur { color: #8aff8a !important; font-weight: bold; }
+    .utilichart-list { max-height: 310px; overflow-y: auto; }
+    .utilichart-list h3 {
+      margin: 0;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      color: #9cb3c9;
+      background: #111518;
+      border-bottom: 1px solid #262d34;
+    }
+    .tb-res-item {
+      display: flex;
+      align-items: center;
+      padding: 3px 6px;
+      border-bottom: 1px solid #22272c;
+      cursor: pointer;
+      gap: 3px;
+      min-height: 34px;
+      font-size: 0.78rem;
+      color: #dce3e8;
+      text-decoration: none;
+    }
+    .tb-res-item:hover, .tb-res-item.active { background: #22303e; }
+    .tb-filter-item { justify-content: space-between; min-height: 26px; padding: 3px 8px; }
+    .tb-col-tier { width: 42px; font-size: 0.72rem; color: #ffcf70; flex-shrink: 0; }
+    .tb-col-icon { width: 36px; height: 28px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .tb-col-name { flex: 1.4; min-width: 95px; color: #eef3f7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tb-col-type { flex: 0.85; min-width: 66px; display: inline-flex; align-items: center; gap: 2px; }
+    .tb-col-ab { flex: 1.1; min-width: 80px; font-size: 0.71rem; color: #b7c3cc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tb-col-stat { width: 28px; text-align: right; font-size: 0.73rem; color: #c4cfd6; flex-shrink: 0; }
+    .tb-col-bst { width: 32px; text-align: right; font-size: 0.74rem; font-weight: bold; color: #fff; flex-shrink: 0; }
+    .tb-col-stat em, .tb-col-bst em { display: none; }
+    @media (max-width: 768px) {
+      .tb-mon-wrap { width: 100%; }
+      .utilichart-dropdown {
+        position: fixed;
+        left: 6px;
+        right: 6px;
+        width: auto;
+        max-width: calc(100vw - 12px);
+      }
+      .tb-col-tier { width: 28px; font-size: 0.65rem; }
+      .tb-col-icon { width: 26px; }
+      .tb-col-ab { display: none; }
+      .tb-col-stat { width: 22px; font-size: 0.66rem; line-height: 1.05; }
+      .tb-col-bst { width: 25px; font-size: 0.66rem; line-height: 1.05; }
+      .tb-col-stat em, .tb-col-bst em { display: block; font-style: normal; font-size: 0.56rem; color: #8c9aa4; }
+    }
 
     .form-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .form-pill {
@@ -422,6 +563,13 @@
       letter-spacing: 1.5px;
       padding: 1px 6px;
     }
+    .jump-code-link {
+      cursor: pointer;
+    }
+    .jump-code-link:hover {
+      filter: brightness(1.2);
+      border-color: #8aff8a;
+    }
 
     .code-grid {
       display: grid;
@@ -506,6 +654,7 @@
       border-color: #6d89a6 !important;
       color: #ffffff !important;
     }
+
     /* ==================== TOOL 3 STYLES ==================== */
     .t3-wrap { width: 100%; max-width: 100%; margin: 0; }
     .t3-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
@@ -644,6 +793,7 @@
       cursor: pointer;
     }
     .t4-wrap button:hover { background: #3c3c3c; }
+    .t4-wrap button.btn-small { padding: 2px 7px; font-size: 0.78rem; }
     .t4-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
     .t4-table-wrap {
       width: 100%;
@@ -673,6 +823,7 @@
     .t4-table tbody tr:hover { background: #1d1d1d; }
     .t4-col-code { width: 150px; white-space: nowrap; }
     .t4-col-type { width: 90px; white-space: nowrap; }
+    .t4-col-copy { width: 76px; white-space: nowrap; text-align: right; }
     .t4-type-tag {
       display: inline-block;
       padding: 1px 6px;
@@ -690,21 +841,34 @@
       border-color: #665229;
       color: #ffcc66;
     }
+    .t4-code-jump {
+      cursor: pointer;
+      color: #e8eef5;
+      font-weight: bold;
+    }
+    .t4-code-jump:hover {
+      color: #8aff8a;
+      text-decoration: underline;
+    }
     .t4-effect-cell { color: #d4d4d4; line-height: 1.4; word-break: break-word; }
     .t4-effect-cell strong { color: #8aff8a; }
   </style>
 </head>
 <body>
 
-  <!-- Four Permanent Tool Switch Buttons -->
+  <!-- Four Permanent Tool Switch Buttons + Cache Controls -->
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
     <button type="button" class="tool-switch-btn active" data-target="tool1View">Team Cheat Code Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool2View">Pokemon Cheat Code Checker</button>
     <button type="button" class="tool-switch-btn" data-target="tool3View">Moveset Cheat Codes Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool4View">Cheat Codes Dex</button>
+    <div class="nav-cache-controls">
+      <span id="globalCacheBadge" class="cache-badge">Cache: Checking...</span>
+      <button type="button" id="globalClearCacheBtn" class="btn-small">Clear Cache</button>
+    </div>
   </nav>
 
-  <!-- ==================== TOOL 1: POKemon NAME CHEAT CODE FINDER ==================== -->
+  <!-- ==================== TOOL 1: TEAM CHEAT CODE FINDER ==================== -->
   <section id="tool1View" class="tool-view active">
     <div class="t1-wrap">
       <h1>Team Cheat Code Finder</h1>
@@ -712,6 +876,9 @@
       <div class="t1-panel">
         <div class="t1-row">
           <label>Code: <input type="text" id="t1_codeInput" class="code-box" maxlength="12" placeholder="SPOOKY"></label>
+          <select id="t1_teamPresetSelect" title="Jump to an existing Team Cheat Code">
+            <option value="">-- Team Code Presets --</option>
+          </select>
           <button id="t1_searchBtn" type="button">Search</button>
           <button id="t1_resetBtn" type="button">Reset Filters</button>
           <div id="t1_codeMatchInfo" class="t1-code-match-info"></div>
@@ -830,8 +997,9 @@
             <span>Squad Options</span>
             <span class="squad-empty" data-role="emptyMsg"> — Click any Pokemon card below to select or deselect</span>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-small" data-role="copyPasteBtn">Copy Team Paste</button>
+            <button type="button" class="btn-small" data-role="copyBtn">Copy BBCode</button>
             <button type="button" class="btn-small" data-role="clearBtn">Clear</button>
           </div>
         </div>
@@ -858,8 +1026,9 @@
             <span>Squad Options</span>
             <span class="squad-empty" data-role="emptyMsg"> — Click any Pokemon card above to select or deselect</span>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-small" data-role="copyBtn">Copy</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-small" data-role="copyPasteBtn">Copy Team Paste</button>
+            <button type="button" class="btn-small" data-role="copyBtn">Copy BBCode</button>
             <button type="button" class="btn-small" data-role="clearBtn">Clear</button>
           </div>
         </div>
@@ -878,7 +1047,8 @@
       </div>
     </div>
   </section>
-  <!-- ==================== TOOL 2: POKemon CHEAT CODE CHECKER ==================== -->
+
+  <!-- ==================== TOOL 2: POKEMON CHEAT CODE CHECKER ==================== -->
   <section id="tool2View" class="tool-view">
     <div class="t2-wrap">
       <h1>Pokemon Cheat Code Checker</h1>
@@ -886,7 +1056,13 @@
       <div class="t2-panel">
         <div class="t2-row">
           <label>Pokemon:
-            <input type="text" id="t2_pokeInput" class="poke-box" placeholder="e.g. Charizard, Ninetales" autocomplete="off">
+            <div id="t2_monWrap" class="tb-mon-wrap">
+              <div class="tb-input-shell">
+                <div id="t2_monChips" style="display:contents;"></div>
+                <input type="text" id="t2_pokeInput" class="poke-box" placeholder="Search Pokémon, type, tier, move..." autocomplete="off">
+              </div>
+              <div id="t2_monMenu" class="utilichart-dropdown"></div>
+            </div>
           </label>
 
           <label>Filter Code/Effect/Move:
@@ -901,6 +1077,9 @@
               <option value="custom-first">Custom Added First</option>
             </select>
           </label>
+
+          <label><input type="checkbox" id="t2_onlyWithEffect"> With Effect Only</label>
+          <label><input type="checkbox" id="t2_onlyCustom"> Custom Only</label>
         </div>
 
         <div class="form-pills" id="t2_formPills"></div>
@@ -959,22 +1138,33 @@
     </div>
   </section>
 
-  <!-- ==================== TOOL 3: MOVE CHEAT CODES FINDER ==================== -->
+  <!-- ==================== TOOL 3: MOVESET CHEAT CODES FINDER ==================== -->
   <section id="tool3View" class="tool-view">
     <div class="t3-wrap">
-      <h1>Move Cheat Codes Finder</h1>
+      <h1>Moveset Cheat Codes Finder</h1>
 
       <div class="t3-panel">
         <div class="t3-row">
           <label>Code: <input type="text" id="t3_codeInput" class="code-box" maxlength="12" placeholder="BURN"></label>
+          <select id="t3_movePresetSelect" title="Jump to an existing Moveset Cheat Code">
+            <option value="">-- Move Code Presets --</option>
+          </select>
           <button id="t3_searchBtn" type="button">Search</button>
           <button id="t3_resetBtn" type="button">Reset Filters</button>
           <div id="t3_codeMatchInfo" class="t1-code-match-info"></div>
         </div>
 
-
         <div class="t3-row">
           <label>Pokemon/Move: <input type="text" id="t3_searchFilter" class="search-box" placeholder="Charizard, Quick Attack"></label>
+          <label>Move Category:
+            <select id="t3_moveCategoryFilter">
+              <option value="all" selected>All Categories</option>
+              <option value="Physical">Physical</option>
+              <option value="Special">Special</option>
+              <option value="Status">Status</option>
+              <option value="stab">STAB Only</option>
+            </select>
+          </label>
         </div>
 
         <div class="t3-row">
@@ -1083,6 +1273,7 @@
 
           <button id="t4_resetBtn" type="button">Reset</button>
           <button id="t4_reloadBtn" type="button">Reload Codes</button>
+          <button id="t4_copyFilteredBtn" type="button">Copy Filtered Dex</button>
         </div>
       </div>
 
@@ -1095,6 +1286,7 @@
               <th class="t4-col-code">CODE</th>
               <th class="t4-col-type">TYPE</th>
               <th>EFFECT</th>
+              <th class="t4-col-copy">COPY</th>
             </tr>
           </thead>
           <tbody id="t4_tableBody"></tbody>
@@ -1102,25 +1294,46 @@
       </div>
     </div>
   </section>
-
+  
   <script>
-    // ==================== TOOL SWITCHER ====================
-    (function initToolSwitcher() {
+    // ==================== TOOL SWITCHER & JUMP HELPERS ====================
+    function switchToTool(targetId) {
       const buttons = document.querySelectorAll('.tool-switch-btn');
       const views = document.querySelectorAll('.tool-view');
-      buttons.forEach(btn => {
-        btn.addEventListener('click', () => {
-          const targetId = btn.dataset.target;
-          buttons.forEach(b => b.classList.toggle('active', b === btn));
-          views.forEach(v => v.classList.toggle('active', v.id === targetId));
-          if (targetId === 'tool1View' && typeof window.t1UpdateStrips === 'function') {
-            window.t1UpdateStrips();
-          }
-          if (targetId === 'tool4View') {
-            const sInput = document.getElementById('t4_searchInput');
-            if (sInput) sInput.focus();
-          }
-        });
+      buttons.forEach(b => b.classList.toggle('active', b.dataset.target === targetId));
+      views.forEach(v => v.classList.toggle('active', v.id === targetId));
+      if (targetId === 'tool1View' && typeof window.t1UpdateStrips === 'function') {
+        window.t1UpdateStrips();
+      }
+      if (targetId === 'tool4View') {
+        const sInput = document.getElementById('t4_searchInput');
+        if (sInput) sInput.focus();
+      }
+    }
+
+    window.jumpToCode = function (code, kind) {
+      const clean = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
+      if (!clean) return;
+      if (String(kind || '').toLowerCase() === 'team') {
+        switchToTool('tool1View');
+        const inp = document.getElementById('t1_codeInput');
+        const sel = document.getElementById('t1_teamPresetSelect');
+        if (inp) inp.value = clean;
+        if (sel) sel.value = Array.from(sel.options).some(o => o.value === clean) ? clean : '';
+        if (typeof window.t1RunSearch === 'function') window.t1RunSearch();
+      } else {
+        switchToTool('tool3View');
+        const inp = document.getElementById('t3_codeInput');
+        const sel = document.getElementById('t3_movePresetSelect');
+        if (inp) inp.value = clean;
+        if (sel) sel.value = Array.from(sel.options).some(o => o.value === clean) ? clean : '';
+        if (typeof window.t3RunSearch === 'function') window.t3RunSearch();
+      }
+    };
+
+    (function initToolSwitcher() {
+      document.querySelectorAll('.tool-switch-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchToTool(btn.dataset.target));
       });
     })();
 
@@ -1180,13 +1393,31 @@
         .replace(/'/g, '&#39;');
     }
 
+    function setGlobalCacheStatus(mode) {
+      const badge = document.getElementById('globalCacheBadge');
+      if (!badge) return;
+      if (mode === 'cached') {
+        badge.className = 'cache-badge';
+        badge.textContent = 'Cache: IndexedDB';
+      } else if (mode === 'fresh') {
+        badge.className = 'cache-badge fresh';
+        badge.textContent = 'Cache: Fresh Network';
+      } else if (mode === 'cleared') {
+        badge.className = 'cache-badge';
+        badge.textContent = 'Cache: Cleared';
+      }
+    }
+
     function formatCardPokepaste(pokeName, cardEl) {
-      const selectedMoves = Array.from(cardEl.querySelectorAll('.selectable-move.selected'))
-        .map(el => el.dataset.moveName)
-        .filter(Boolean);
+      const rowEls = Array.from(cardEl.querySelectorAll('.letter-row, .t3-letter-row'));
       const lines = [pokeName];
-      selectedMoves.forEach(mv => {
-        lines.push(`- ${mv}`);
+      rowEls.forEach(row => {
+        const picked = Array.from(row.querySelectorAll('.selectable-move.selected'))
+          .map(el => el.dataset.moveName)
+          .filter(Boolean);
+        if (picked.length > 0) {
+          lines.push(`- ${picked.join(' / ')}`);
+        }
       });
       return lines.join('\n');
     }
@@ -1244,6 +1475,18 @@
         const db = await openSharedCacheDB();
         const tx = db.transaction(SHARED_STORE_NAME, 'readwrite');
         tx.objectStore(SHARED_STORE_NAME).put(value, key);
+      } catch {}
+    }
+
+    async function clearAllSharedCache() {
+      try {
+        const db = await openSharedCacheDB();
+        await new Promise((resolve) => {
+          const tx = db.transaction(SHARED_STORE_NAME, 'readwrite');
+          const req = tx.objectStore(SHARED_STORE_NAME).clear();
+          req.onsuccess = () => resolve();
+          req.onerror = () => resolve();
+        });
       } catch {}
     }
 
@@ -1364,7 +1607,9 @@
         const mId = toNormId(id);
         compact[mId] = {
           name: m.name || (id.charAt(0).toUpperCase() + id.slice(1)),
-          rank: computeMoveRank(mId, m)
+          rank: computeMoveRank(mId, m),
+          category: m.category || 'Status',
+          type: m.type || ''
         };
       }
       return compact;
@@ -1517,7 +1762,7 @@
           const colonIdx = line.indexOf(':');
           if (colonIdx > 1) {
             const id = toNormId(line.slice(1, colonIdx).trim());
-            cur = { name: id.charAt(0).toUpperCase() + id.slice(1) };
+            cur = { name: id.charAt(0).toUpperCase() + id.slice(1), category: 'Status', type: '' };
             map[id] = cur;
           }
         } else if (cur && line.charCodeAt(0) === 9 && line.charCodeAt(1) === 9 && line.charCodeAt(2) !== 9) {
@@ -1531,12 +1776,24 @@
               const end = trimmed.indexOf(quoteChar, start + 1);
               if (end !== -1) cur.name = trimmed.slice(start + 1, end);
             }
+          } else if (trimmed.startsWith('type:')) {
+            const q1 = trimmed.indexOf('"');
+            const q2 = trimmed.indexOf("'");
+            const start = q1 !== -1 ? q1 : q2;
+            const quoteChar = q1 !== -1 ? '"' : "'";
+            if (start !== -1) {
+              const end = trimmed.indexOf(quoteChar, start + 1);
+              if (end !== -1) cur.type = trimmed.slice(start + 1, end);
+            }
           } else if (trimmed.startsWith('isNonstandard:') || trimmed.startsWith('isZ:') || trimmed.startsWith('isMax:')) {
             cur.isNonstandard = true;
           } else if (trimmed.startsWith('basePower:')) {
             cur.basePower = parseInt(trimmed.slice(10), 10) || 0;
           } else if (trimmed.startsWith('category:')) {
             cur.isStatus = trimmed.includes('Status');
+            if (trimmed.includes('Physical')) cur.category = 'Physical';
+            else if (trimmed.includes('Special')) cur.category = 'Special';
+            else cur.category = 'Status';
           } else if (trimmed.startsWith('priority:')) {
             cur.priority = parseInt(trimmed.slice(9), 10) || 0;
           } else if (trimmed.startsWith('multihit:')) {
@@ -1547,10 +1804,11 @@
 
       const compact = {};
       for (const [id, m] of Object.entries(map)) {
-        compact[id] = { name: m.name, rank: computeMoveRank(id, m) };
+        compact[id] = { name: m.name, rank: computeMoveRank(id, m), category: m.category, type: m.type };
       }
       return compact;
     }
+
     // ==================== TOOL 1 SCRIPT ====================
     (function initTool1() {
       const PREVIEW_LIMIT = 21;
@@ -1578,6 +1836,14 @@
           };
         }
         TEAM_CODE_LOOKUP = map;
+
+        const presetSel = document.getElementById('t1_teamPresetSelect');
+        if (presetSel) {
+          const curVal = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+          const codes = Object.keys(map).sort((a, b) => a.localeCompare(b));
+          presetSel.innerHTML = '<option value="">-- Team Code Presets (' + codes.length + ') --</option>' +
+            codes.map(c => `<option value="${c}"${c === curVal ? ' selected' : ''}>${c}</option>`).join('');
+        }
       }
 
       function updateTeamCodeMatchInfo(cleanCode) {
@@ -1718,6 +1984,18 @@
         out.push(`[/hide]`);
 
         return out.join('\n');
+      }
+
+      function getSquadTeamPokepaste() {
+        const blocks = [];
+        CURRENT_LETTERS.forEach((_, idx) => {
+          const picked = SELECTED_SLOTS[idx] || [];
+          if (picked.length > 0) {
+            const names = picked.map(p => p.name).join(' / ');
+            blocks.push(`${names}\n- `);
+          }
+        });
+        return blocks.join('\n\n');
       }
 
       function renderSquadOptions() {
@@ -1892,7 +2170,7 @@
           CURRENT_LETTERS = [];
           SELECTED_SLOTS = [];
           renderSquadOptions();
-          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box.';
+          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box or choose a Team Code Preset.';
           return;
         }
 
@@ -2067,6 +2345,8 @@
         updateHeaderSpriteStrips();
       }
 
+      window.t1RunSearch = runSearch;
+
       async function fetchJsonData(base) {
         const [pokedexJson, formatsJson, learnsetsJson, premergedJson, movesJson] = await Promise.all([
           fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
@@ -2139,6 +2419,7 @@
             MOVE_NAMES = cached.moveNames || {};
             dbStatus.style.color = '#8aff8a';
             dbStatus.textContent = `${ALL_POKEMON.length} Pokemon loaded`;
+            setGlobalCacheStatus('cached');
             runSearch();
             return;
           }
@@ -2165,6 +2446,7 @@
 
           dbStatus.style.color = '#8aff8a';
           dbStatus.textContent = `${ALL_POKEMON.length} Pokemon loaded`;
+          setGlobalCacheStatus('fresh');
 
           runSearch();
           writeSharedCache(cacheKey, bundle);
@@ -2174,6 +2456,8 @@
           statusText.textContent = `Failed to load Pokédex (${err.message}).`;
         }
       }
+
+      window.t1ReloadData = (force) => loadPokedexData(document.getElementById('t1_baseUrlInput').value, force);
 
       const effectInputs = document.querySelectorAll('#tool1View [data-role="effectInput"]');
       const justInputs = document.querySelectorAll('#tool1View [data-role="justInput"]');
@@ -2204,7 +2488,17 @@
         navigator.clipboard.writeText(text);
         document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(btn => {
           btn.textContent = 'Copied!';
-          setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+          setTimeout(() => { btn.textContent = 'Copy BBCode'; }, 1200);
+        });
+      }
+
+      function copySquadTeamPaste() {
+        const text = getSquadTeamPokepaste();
+        if (!text) return;
+        navigator.clipboard.writeText(text);
+        document.querySelectorAll('#tool1View [data-role="copyPasteBtn"]').forEach(btn => {
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = 'Copy Team Paste'; }, 1200);
         });
       }
 
@@ -2218,13 +2512,23 @@
         updateSelectButtonStates();
       }
 
+      document.querySelectorAll('#tool1View [data-role="copyPasteBtn"]').forEach(btn => btn.addEventListener('click', copySquadTeamPaste));
       document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(btn => btn.addEventListener('click', copySquadBBCode));
       document.querySelectorAll('#tool1View [data-role="preview"]').forEach(el => el.addEventListener('click', copySquadBBCode));
       document.querySelectorAll('#tool1View [data-role="clearBtn"]').forEach(btn => btn.addEventListener('click', clearSquadOptions));
 
+      document.getElementById('t1_teamPresetSelect').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        document.getElementById('t1_codeInput').value = e.target.value;
+        runSearch();
+      });
+
       document.getElementById('t1_searchBtn').addEventListener('click', runSearch);
       document.getElementById('t1_codeInput').addEventListener('input', () => {
-        updateTeamCodeMatchInfo(document.getElementById('t1_codeInput').value);
+        const clean = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        const presetSel = document.getElementById('t1_teamPresetSelect');
+        if (presetSel) presetSel.value = Array.from(presetSel.options).some(o => o.value === clean) ? clean : '';
+        updateTeamCodeMatchInfo(clean);
       });
       document.getElementById('t1_codeInput').addEventListener('keyup', (e) => {
         if (e.key === 'Enter') runSearch();
@@ -2254,11 +2558,13 @@
 
       loadPokedexData();
     })();
-
-    // ==================== TOOL 2 SCRIPT ====================
+        // ==================== TOOL 2 SCRIPT ====================
     (function initTool2() {
       const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v7';
       const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v7';
+      const TB_TIER_ORDER = ['AG', 'Uber', 'OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'LC', 'NFE', 'Illegal', 'Untiered'];
+      const TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
+      const TB_PAGE_SIZE = 75;
 
       let CODE_METADATA = {};
       let DEFAULT_MOVE_CODES = [];
@@ -2274,6 +2580,19 @@
       let MOVES_META = {};
       let ALL_POKE_LIST = [];
       let SELECTED_POKE_ID = '';
+
+      const TB_STATE = {
+        filters: [],
+        chipSelectedForBackspace: false,
+        sortCol: null,
+        reverseSort: false,
+        selectableItems: [],
+        selection: 0,
+        visibleLimit: TB_PAGE_SIZE,
+        debounceTimer: null,
+        moveIndex: [],
+        abilityIndex: []
+      };
 
       function loadCodeList(storageKey, fallbackArr) {
         try {
@@ -2407,8 +2726,16 @@
         return MOVES_META[moveId]?.rank ?? 2;
       }
 
+      function tbTierRank(t) {
+        const clean = String(t || '').replace(/^Untiered.*/, 'Untiered');
+        const idx = TB_TIER_ORDER.indexOf(clean);
+        return idx === -1 ? TB_TIER_ORDER.length : idx;
+      }
+
       function buildSearchablePokemonIndex() {
         const list = [];
+        const abSet = new Set();
+
         for (const [pokeId, dex] of Object.entries(POKEDEX || {})) {
           if (!dex || !dex.name) continue;
           const normId = toNormId(pokeId);
@@ -2422,24 +2749,345 @@
           const spriteSlug = getMinispriteSlug(name, pokeId);
           const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
           const natDexTier = fmt.natDexTier || fmt.tier || (fmt.isNonstandard || dex.isNonstandard ? `Untiered (${fmt.isNonstandard || dex.isNonstandard})` : 'Untiered');
-          const abilities = dex.abilities ? Object.values(dex.abilities) : [];
+          const abilities = dex.abilities ? Object.values(dex.abilities).filter(Boolean) : [];
+          abilities.forEach(a => abSet.add(a));
           const types = Array.isArray(dex.types) ? dex.types : [];
+          const bs = dex.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+          const bst = (bs.hp || 0) + (bs.atk || 0) + (bs.def || 0) + (bs.spa || 0) + (bs.spd || 0) + (bs.spe || 0);
 
           list.push({
             pokeId,
+            normId,
             name,
             nameLower: name.toLowerCase(),
             firstChar,
             spriteSlug,
             baseSpeciesSlug,
             natDexTier,
+            tierLower: natDexTier.toLowerCase(),
+            tierRank: tbTierRank(natDexTier),
             types,
+            typesLower: types.map(t => t.toLowerCase()),
             abilities,
-            moves
+            abilityIds: abilities.map(toNormId),
+            abilitiesText: abilities.join(' / '),
+            moveSet: new Set(moves),
+            moves,
+            hp: bs.hp || 0,
+            atk: bs.atk || 0,
+            def: bs.def || 0,
+            spa: bs.spa || 0,
+            spd: bs.spd || 0,
+            spe: bs.spe || 0,
+            bst
           });
         }
         list.sort((a, b) => a.name.localeCompare(b.name));
         ALL_POKE_LIST = list;
+
+        TB_STATE.moveIndex = Object.entries(MOVES_META || {}).map(([id, m]) => ({
+          id,
+          name: m.name || id,
+          lowerName: (m.name || id).toLowerCase()
+        }));
+        TB_STATE.abilityIndex = Array.from(abSet).sort((a, b) => a.localeCompare(b)).map(name => ({
+          id: toNormId(name),
+          name,
+          lowerName: name.toLowerCase()
+        }));
+      }
+
+      // Showdown Dropdown Functions for Tool 2
+      function tbRenderChips() {
+        const chipsEl = document.getElementById('t2_monChips');
+        if (!chipsEl) return;
+        if (!TB_STATE.filters.length) {
+          chipsEl.innerHTML = '';
+          TB_STATE.chipSelectedForBackspace = false;
+          return;
+        }
+        chipsEl.innerHTML = TB_STATE.filters.map((f, idx) => {
+          const isLastSel = TB_STATE.chipSelectedForBackspace && idx === TB_STATE.filters.length - 1;
+          return `<span class="tb-filter-chip${isLastSel ? ' selected-chip' : ''}" data-fidx="${idx}"><span>${escapeHtml(f.value)}</span><span>×</span></span>`;
+        }).join('');
+        chipsEl.querySelectorAll('.tb-filter-chip').forEach(chip => {
+          chip.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const idx = Number(chip.dataset.fidx);
+            TB_STATE.filters.splice(idx, 1);
+            TB_STATE.chipSelectedForBackspace = false;
+            TB_STATE.selection = 0;
+            TB_STATE.visibleLimit = TB_PAGE_SIZE;
+            tbRenderChips();
+            tbRenderDropdown();
+          });
+        });
+      }
+
+      function tbAddFilter(kind, value) {
+        if (!value) return;
+        const compactValue = toNormId(value);
+        if (!TB_STATE.filters.some(f => f.kind === kind && f.compactValue === compactValue)) {
+          TB_STATE.filters.push({
+            kind,
+            value,
+            lowerValue: String(value).trim().toLowerCase(),
+            compactValue
+          });
+        }
+        const inp = document.getElementById('t2_pokeInput');
+        if (inp) inp.value = '';
+        TB_STATE.chipSelectedForBackspace = false;
+        TB_STATE.selection = 0;
+        TB_STATE.visibleLimit = TB_PAGE_SIZE;
+        tbRenderChips();
+        tbRenderDropdown();
+      }
+
+      function tbMatchesFilters(mon) {
+        for (let i = 0; i < TB_STATE.filters.length; i++) {
+          const f = TB_STATE.filters[i];
+          if (f.kind === 'type' && !mon.typesLower.includes(f.lowerValue)) return false;
+          if (f.kind === 'tier' && !mon.tierLower.startsWith(f.lowerValue)) return false;
+          if (f.kind === 'ability' && !mon.abilityIds.includes(f.compactValue)) return false;
+          if (f.kind === 'move' && !mon.moveSet.has(f.compactValue)) return false;
+        }
+        return true;
+      }
+
+      function tbSortList(list, q, qCompact) {
+        if (!TB_STATE.sortCol) {
+          list.sort((a, b) => {
+            if (q) {
+              const ap = a.nameLower.startsWith(q) ? 0 : (qCompact && a.normId.startsWith(qCompact) ? 1 : 2);
+              const bp = b.nameLower.startsWith(q) ? 0 : (qCompact && b.normId.startsWith(qCompact) ? 1 : 2);
+              if (ap !== bp) return ap - bp;
+            }
+            if (a.tierRank !== b.tierRank) return a.tierRank - b.tierRank;
+            return a.name.localeCompare(b.name);
+          });
+          return list;
+        }
+        const dir = TB_STATE.reverseSort ? -1 : 1;
+        const statCols = ['hp', 'atk', 'def', 'spa', 'spd', 'spe', 'bst'];
+        list.sort((a, b) => {
+          if (statCols.includes(TB_STATE.sortCol)) {
+            const d = (b[TB_STATE.sortCol] - a[TB_STATE.sortCol]) * dir;
+            return d !== 0 ? d : a.name.localeCompare(b.name);
+          }
+          if (TB_STATE.sortCol === 'type') {
+            const td = a.types.join('/').localeCompare(b.types.join('/')) * dir;
+            return td !== 0 ? td : a.name.localeCompare(b.name);
+          }
+          if (TB_STATE.sortCol === 'ability') {
+            const ad = a.abilitiesText.localeCompare(b.abilitiesText) * dir;
+            return ad !== 0 ? ad : a.name.localeCompare(b.name);
+          }
+          return a.name.localeCompare(b.name) * dir;
+        });
+        return list;
+      }
+
+      function tbBuildSortRow() {
+        const cols = [
+          { key: '', label: 'Sort:', cls: 'tb-col-tier' },
+          { spacer: true },
+          { key: 'name', label: 'Name', cls: 'tb-col-name' },
+          { key: 'type', label: 'Types', cls: 'tb-col-type' },
+          { key: 'ability', label: 'Abilities', cls: 'tb-col-ab' },
+          { key: 'hp', label: 'HP', cls: 'tb-col-stat' },
+          { key: 'atk', label: 'Atk', cls: 'tb-col-stat' },
+          { key: 'def', label: 'Def', cls: 'tb-col-stat' },
+          { key: 'spa', label: 'SpA', cls: 'tb-col-stat' },
+          { key: 'spd', label: 'SpD', cls: 'tb-col-stat' },
+          { key: 'spe', label: 'Spe', cls: 'tb-col-stat' },
+          { key: 'bst', label: 'BST', cls: 'tb-col-bst' }
+        ];
+        return '<div class="tb-sortrow">' + cols.map(c => {
+          if (c.spacer) return '<span class="tb-col-icon"></span>';
+          const isCur = (!c.key && !TB_STATE.sortCol) || (c.key && TB_STATE.sortCol === c.key);
+          const arrow = (c.key && TB_STATE.sortCol === c.key) ? (TB_STATE.reverseSort ? ' ▼' : ' ▲') : '';
+          return `<button type="button" class="tb-sortcol ${c.cls}${isCur ? ' cur' : ''}" data-sortkey="${c.key}">${c.label}${arrow}</button>`;
+        }).join('') + '</div>';
+      }
+
+      function tbHighlightSelection(skipScroll) {
+        const menu = document.getElementById('t2_monMenu');
+        if (!menu) return;
+        const prev = menu.querySelector('.tb-res-item.active');
+        if (prev) prev.classList.remove('active');
+        const activeEl = menu.querySelector(`.tb-res-item[data-sidx="${TB_STATE.selection}"]`);
+        if (activeEl) {
+          activeEl.classList.add('active');
+          if (!skipScroll && activeEl.scrollIntoView) activeEl.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function tbRenderDropdown(preserveScroll) {
+        const inp = document.getElementById('t2_pokeInput');
+        const menu = document.getElementById('t2_monMenu');
+        if (!inp || !menu) return;
+
+        const q = inp.value.trim().toLowerCase();
+        const qCompact = toNormId(q);
+        if (!ALL_POKE_LIST.length) {
+          menu.innerHTML = tbBuildSortRow() + '<div class="utilichart-list"><div style="padding:10px;color:#888;">Loading Pokémon...</div></div>';
+          return;
+        }
+
+        const matchedMons = tbSortList(ALL_POKE_LIST.filter(m => {
+          if (!tbMatchesFilters(m)) return false;
+          if (!q) return true;
+          return m.nameLower.includes(q) || (qCompact && m.normId.includes(qCompact));
+        }), q, qCompact);
+
+        const matchedTypes = q ? TB_ALL_TYPES.filter(t => t.toLowerCase().includes(q) || (qCompact && toNormId(t).includes(qCompact))) : [];
+        const matchedTiers = q ? TB_TIER_ORDER.filter(t => t !== 'Untiered' && (t.toLowerCase() === q || (q.length >= 2 && t.toLowerCase().startsWith(q)))) : [];
+        const matchedMoves = q.length >= 2 ? TB_STATE.moveIndex.filter(m => m.lowerName.includes(q) || (qCompact && m.id.includes(qCompact))).slice(0, 8).map(m => m.name) : [];
+        const matchedAbilities = q.length >= 2 ? TB_STATE.abilityIndex.filter(a => a.lowerName.includes(q) || (qCompact && a.id.includes(qCompact))).slice(0, 8).map(a => a.name) : [];
+
+        TB_STATE.selectableItems = [];
+        let html = '';
+
+        if (matchedTypes.length) {
+          html += '<h3>Types</h3>';
+          matchedTypes.forEach(tName => {
+            const sIdx = TB_STATE.selectableItems.length;
+            TB_STATE.selectableItems.push({ kind: 'type', value: tName });
+            html += `<a class="tb-res-item tb-filter-item" data-sidx="${sIdx}"><span>${escapeHtml(tName)}</span><span class="tag">Type Filter</span></a>`;
+          });
+        }
+        if (matchedTiers.length) {
+          html += '<h3>Tiers</h3>';
+          matchedTiers.forEach(tCode => {
+            const sIdx = TB_STATE.selectableItems.length;
+            TB_STATE.selectableItems.push({ kind: 'tier', value: tCode });
+            html += `<a class="tb-res-item tb-filter-item" data-sidx="${sIdx}"><span>${escapeHtml(tCode)}</span><span class="tag">Tier Filter</span></a>`;
+          });
+        }
+        if (matchedMons.length) {
+          html += '<h3>Pokémon</h3>';
+          const shown = matchedMons.slice(0, TB_STATE.visibleLimit);
+          shown.forEach(m => {
+            const sIdx = TB_STATE.selectableItems.length;
+            TB_STATE.selectableItems.push({ kind: 'pokemon', value: m.name, pokeId: m.pokeId });
+            const typeTags = m.types.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join('');
+            html += `
+              <a class="tb-res-item" data-sidx="${sIdx}">
+                <span class="tb-col-tier">${escapeHtml(m.natDexTier.replace(/\s*\(.*\)/, ''))}</span>
+                <span class="tb-col-icon">${buildSpriteImgHtml(m, 'max-width:34px;max-height:26px;', true)}</span>
+                <span class="tb-col-name">${escapeHtml(m.name)}</span>
+                <span class="tb-col-type">${typeTags}</span>
+                <span class="tb-col-ab">${escapeHtml(m.abilitiesText)}</span>
+                <span class="tb-col-stat"><em>HP</em>${m.hp}</span>
+                <span class="tb-col-stat"><em>Atk</em>${m.atk}</span>
+                <span class="tb-col-stat"><em>Def</em>${m.def}</span>
+                <span class="tb-col-stat"><em>SpA</em>${m.spa}</span>
+                <span class="tb-col-stat"><em>SpD</em>${m.spd}</span>
+                <span class="tb-col-stat"><em>Spe</em>${m.spe}</span>
+                <span class="tb-col-bst"><em>BST</em>${m.bst}</span>
+              </a>
+            `;
+          });
+          if (matchedMons.length > shown.length) {
+            const rem = matchedMons.length - shown.length;
+            html += `<a class="tb-res-item tb-filter-item" data-showmore="1"><span>Show more (${rem} remaining)</span></a>`;
+          }
+        }
+        if (matchedMoves.length) {
+          html += '<h3>Moves</h3>';
+          matchedMoves.forEach(mvName => {
+            const sIdx = TB_STATE.selectableItems.length;
+            TB_STATE.selectableItems.push({ kind: 'move', value: mvName });
+            html += `<a class="tb-res-item tb-filter-item" data-sidx="${sIdx}"><span>${escapeHtml(mvName)}</span><span class="tag">Move Filter</span></a>`;
+          });
+        }
+        if (matchedAbilities.length) {
+          html += '<h3>Abilities</h3>';
+          matchedAbilities.forEach(abName => {
+            const sIdx = TB_STATE.selectableItems.length;
+            TB_STATE.selectableItems.push({ kind: 'ability', value: abName });
+            html += `<a class="tb-res-item tb-filter-item" data-sidx="${sIdx}"><span>${escapeHtml(abName)}</span><span class="tag">Ability Filter</span></a>`;
+          });
+        }
+
+        if (!TB_STATE.selectableItems.length) {
+          html = '<div style="padding:10px;color:#888;text-align:center;">No matching Pokémon or filters</div>';
+        } else if (TB_STATE.selection >= TB_STATE.selectableItems.length || TB_STATE.selection < 0) {
+          TB_STATE.selection = 0;
+        }
+
+        menu.innerHTML = tbBuildSortRow() + `<div class="utilichart-list">${html}</div>`;
+        tbHighlightSelection(preserveScroll);
+
+        menu.querySelectorAll('.tb-sortcol').forEach(btn => {
+          btn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const key = btn.dataset.sortkey;
+            if (!key) {
+              TB_STATE.sortCol = null;
+              TB_STATE.reverseSort = false;
+            } else if (TB_STATE.sortCol === key) {
+              if (!TB_STATE.reverseSort) TB_STATE.reverseSort = true;
+              else { TB_STATE.sortCol = null; TB_STATE.reverseSort = false; }
+            } else {
+              TB_STATE.sortCol = key;
+              TB_STATE.reverseSort = false;
+            }
+            TB_STATE.selection = 0;
+            TB_STATE.visibleLimit = TB_PAGE_SIZE;
+            tbRenderDropdown();
+          });
+        });
+
+        menu.querySelectorAll('.tb-res-item[data-sidx]').forEach(row => {
+          row.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const item = TB_STATE.selectableItems[Number(row.dataset.sidx)];
+            if (!item) return;
+            if (item.kind === 'pokemon') {
+              inp.value = item.value;
+              SELECTED_POKE_ID = item.pokeId;
+              TB_STATE.chipSelectedForBackspace = false;
+              menu.classList.remove('open');
+              handlePokemonInputChange();
+            } else {
+              tbAddFilter(item.kind, item.value);
+            }
+          });
+        });
+
+        const moreBtn = menu.querySelector('.tb-res-item[data-showmore="1"]');
+        if (moreBtn) {
+          moreBtn.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const oldList = menu.querySelector('.utilichart-list');
+            const savedScroll = oldList ? oldList.scrollTop : 0;
+            TB_STATE.visibleLimit += TB_PAGE_SIZE;
+            tbRenderDropdown(true);
+            const newList = menu.querySelector('.utilichart-list');
+            if (newList) newList.scrollTop = savedScroll;
+          });
+        }
+      }
+
+      function tbOpenDropdown() {
+        const menu = document.getElementById('t2_monMenu');
+        const wrap = document.getElementById('t2_monWrap');
+        if (!menu || !wrap) return;
+        menu.classList.add('open');
+        tbRenderDropdown();
+        if (window.innerWidth <= 768) {
+          const rect = wrap.getBoundingClientRect();
+          const topPos = Math.round(rect.bottom + 3);
+          menu.style.top = topPos + 'px';
+          const listEl = menu.querySelector('.utilichart-list');
+          if (listEl) listEl.style.maxHeight = Math.max(170, window.innerHeight - topPos - 16) + 'px';
+        } else {
+          menu.style.top = '';
+          const listEl = menu.querySelector('.utilichart-list');
+          if (listEl) listEl.style.maxHeight = '';
+        }
       }
 
       function canSatisfyCode(letters, byLetter) {
@@ -2460,6 +3108,26 @@
         return backtrack(0);
       }
 
+      // Auto-select one best distinct move per letter slot in order
+      function getAutoPickedMoveSet(letters, byLetter) {
+        const used = new Set();
+        function backtrack(idx) {
+          if (idx === letters.length) return true;
+          const ch = letters[idx];
+          const candidates = byLetter[ch] || [];
+          for (let i = 0; i < candidates.length; i++) {
+            const mv = candidates[i];
+            if (used.has(mv)) continue;
+            used.add(mv);
+            if (backtrack(idx + 1)) return true;
+            used.delete(mv);
+          }
+          return false;
+        }
+        backtrack(0);
+        return used;
+      }
+
       function qualifiesForTeamCode(poke, code) {
         if (!poke.firstChar || !code) return false;
         return poke.firstChar === code[0] || code.includes(poke.firstChar);
@@ -2475,8 +3143,8 @@
           document.getElementById('t2_teamResults').style.display = 'none';
           document.getElementById('t2_teamResults').innerHTML = '';
           document.getElementById('t2_moveResults').innerHTML = '';
-          document.getElementById('t2_teamStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokemon name above to check qualifying Team Cheat Codes.' : 'Waiting for Pokemon data...';
-          document.getElementById('t2_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Type a Pokemon name above to check Move Cheat Codes.' : 'Loading Pokédex & learnsets...';
+          document.getElementById('t2_teamStatusText').textContent = ALL_POKE_LIST.length ? 'Type or pick a Pokemon above to check qualifying Team Cheat Codes.' : 'Waiting for Pokemon data...';
+          document.getElementById('t2_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Type or pick a Pokemon above to check Move Cheat Codes.' : 'Loading Pokédex & learnsets...';
           return;
         }
 
@@ -2566,6 +3234,7 @@
           byLetter[ch].push(mId);
         }
 
+        // Order best moves (rank 1) -> viable moves (rank 2) -> rest (rank 3+)
         for (const ch of Object.keys(byLetter)) {
           byLetter[ch].sort((mA, mB) => {
             const rankA = getMoveRank(mA);
@@ -2578,12 +3247,17 @@
         const subFilter = document.getElementById('t2_codeOrMoveFilter').value.trim().toLowerCase();
         const subSlug = subFilter.replace(/[^a-z0-9]/g, '');
         const sortMode = document.getElementById('t2_sortCodes').value;
+        const onlyWithEffect = Boolean(document.getElementById('t2_onlyWithEffect')?.checked);
+        const onlyCustom = Boolean(document.getElementById('t2_onlyCustom')?.checked);
 
         const matchedTeamCodes = [];
         for (let i = 0; i < ACTIVE_TEAM_CODES.length; i++) {
           const code = ACTIVE_TEAM_CODES[i];
           if (!qualifiesForTeamCode(poke, code)) continue;
           const meta = CODE_METADATA[code] || { effect: '' };
+          const isCustom = !DEFAULT_TEAM_SET.has(code);
+          if (onlyWithEffect && !meta.effect) continue;
+          if (onlyCustom && !isCustom) continue;
           if (subFilter) {
             const codeMatch = code.toLowerCase().includes(subFilter);
             const effectMatch = meta.effect.toLowerCase().includes(subFilter);
@@ -2592,7 +3266,7 @@
           matchedTeamCodes.push({
             code,
             effect: meta.effect,
-            isCustom: !DEFAULT_TEAM_SET.has(code)
+            isCustom
           });
         }
         sortCodeItems(matchedTeamCodes, sortMode);
@@ -2604,6 +3278,9 @@
           if (!letters.every(ch => byLetter[ch] && byLetter[ch].length > 0)) continue;
           if (!canSatisfyCode(letters, byLetter)) continue;
           const meta = CODE_METADATA[code] || { effect: '' };
+          const isCustom = !DEFAULT_MOVE_SET.has(code);
+          if (onlyWithEffect && !meta.effect) continue;
+          if (onlyCustom && !isCustom) continue;
           if (subFilter) {
             const codeMatch = code.toLowerCase().includes(subFilter);
             const effectMatch = meta.effect.toLowerCase().includes(subFilter);
@@ -2619,7 +3296,7 @@
             code,
             letters,
             effect: meta.effect,
-            isCustom: !DEFAULT_MOVE_SET.has(code)
+            isCustom
           });
         }
         sortCodeItems(matchedMoveCodes, sortMode);
@@ -2642,7 +3319,7 @@
 
         if (matchedTeamCodes.length === 0) {
           teamResultsDiv.style.display = 'none';
-          teamStatusText.textContent = `${poke.name} does not qualify for any active Team Cheat Codes.`;
+          teamStatusText.textContent = `${poke.name} does not qualify for any matching Team Cheat Codes.`;
         } else {
           teamResultsDiv.style.display = 'block';
           teamStatusText.textContent = `Showing ${matchedTeamCodes.length} qualifying Team Cheat Codes for ${poke.name}:`;
@@ -2653,7 +3330,7 @@
             item.innerHTML = `
               <div class="team-item-top">
                 <div>
-                  <span class="code-badge team-badge">${code}</span>
+                  <span class="code-badge team-badge jump-code-link" title="Open ${code} in Team Cheat Code Finder" onClick="jumpToCode('${code}', 'team')">${code}</span>
                   ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                 </div>
               </div>
@@ -2670,13 +3347,14 @@
           moveStatusText.textContent = `Showing ${matchedMoveCodes.length} available Move Cheat Codes for ${poke.name}:`;
           const moveFrag = document.createDocumentFragment();
           matchedMoveCodes.forEach(({ code, letters, effect, isCustom }) => {
+            const autoPicked = getAutoPickedMoveSet(letters, byLetter);
             const card = document.createElement('div');
             card.className = 'code-card';
             card.innerHTML = `
               <div>
                 <div class="code-card-header">
                   <div>
-                    <span class="code-badge">${code}</span>
+                    <span class="code-badge jump-code-link" title="Open ${code} in Moveset Cheat Codes Finder" onClick="jumpToCode('${code}', 'move')">${code}</span>
                     ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                   </div>
                   <button type="button" class="import-card-btn">Import</button>
@@ -2695,8 +3373,9 @@
               const formattedMoves = byLetter[ch].map(mId => {
                 const label = formatMoveName(mId);
                 const isHighlighted = subFilter && (label.toLowerCase().includes(subFilter) || (subSlug.length > 0 && mId.includes(subSlug)));
+                const isAutoSel = autoPicked.has(mId);
                 const inner = isHighlighted ? `<strong>${escapeHtml(label)}</strong>` : escapeHtml(label);
-                return `<span class="selectable-move" data-move-name="${escapeHtml(label)}">${inner}</span>`;
+                return `<span class="selectable-move${isAutoSel ? ' selected' : ''}" data-move-name="${escapeHtml(label)}">${inner}</span>`;
               }).join(', ');
 
               row.innerHTML = `<span class="letter-char">${ch}:</span> <span class="move-list">${formattedMoves}</span>`;
@@ -2805,9 +3484,89 @@
         }
       }
 
-      document.getElementById('t2_pokeInput').addEventListener('input', handlePokemonInputChange);
+      window.t2ReloadData = (force) => loadAllSmogonData(document.getElementById('t2_baseUrlInput').value, force);
+
+      const t2Inp = document.getElementById('t2_pokeInput');
+      t2Inp.addEventListener('focus', () => {
+        TB_STATE.visibleLimit = TB_PAGE_SIZE;
+        tbOpenDropdown();
+      });
+      t2Inp.addEventListener('click', () => {
+        tbOpenDropdown();
+      });
+      t2Inp.addEventListener('input', () => {
+        TB_STATE.chipSelectedForBackspace = false;
+        tbRenderChips();
+        TB_STATE.selection = 0;
+        TB_STATE.visibleLimit = TB_PAGE_SIZE;
+        if (TB_STATE.debounceTimer) clearTimeout(TB_STATE.debounceTimer);
+        TB_STATE.debounceTimer = setTimeout(() => {
+          tbOpenDropdown();
+          handlePokemonInputChange();
+        }, 40);
+      });
+      t2Inp.addEventListener('keydown', (e) => {
+        const menu = document.getElementById('t2_monMenu');
+        const isOpen = menu && menu.classList.contains('open');
+
+        if (e.key === 'Backspace' && t2Inp.value === '' && TB_STATE.filters.length > 0) {
+          e.preventDefault();
+          if (TB_STATE.chipSelectedForBackspace) {
+            TB_STATE.filters.pop();
+            TB_STATE.chipSelectedForBackspace = false;
+            tbRenderChips();
+            tbRenderDropdown();
+          } else {
+            TB_STATE.chipSelectedForBackspace = true;
+            tbRenderChips();
+          }
+          return;
+        }
+        if (TB_STATE.chipSelectedForBackspace && e.key !== 'Backspace') {
+          TB_STATE.chipSelectedForBackspace = false;
+          tbRenderChips();
+        }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (!isOpen) { tbOpenDropdown(); return; }
+          if (!TB_STATE.selectableItems.length) return;
+          const step = e.key === 'ArrowDown' ? 1 : -1;
+          TB_STATE.selection = (TB_STATE.selection + step + TB_STATE.selectableItems.length) % TB_STATE.selectableItems.length;
+          tbHighlightSelection(false);
+          return;
+        }
+        if (e.key === 'Escape') {
+          if (menu) menu.classList.remove('open');
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (isOpen && TB_STATE.selectableItems[TB_STATE.selection]) {
+            const picked = TB_STATE.selectableItems[TB_STATE.selection];
+            if (picked.kind !== 'pokemon') {
+              tbAddFilter(picked.kind, picked.value);
+              return;
+            }
+            t2Inp.value = picked.value;
+            SELECTED_POKE_ID = picked.pokeId;
+            menu.classList.remove('open');
+          }
+          handlePokemonInputChange();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target || !e.target.closest) return;
+        if (!e.target.closest('#t2_monWrap')) {
+          const menu = document.getElementById('t2_monMenu');
+          if (menu) menu.classList.remove('open');
+        }
+      });
+
       document.getElementById('t2_codeOrMoveFilter').addEventListener('input', evaluateSelectedPokemon);
       document.getElementById('t2_sortCodes').addEventListener('change', evaluateSelectedPokemon);
+      document.getElementById('t2_onlyWithEffect').addEventListener('change', evaluateSelectedPokemon);
+      document.getElementById('t2_onlyCustom').addEventListener('change', evaluateSelectedPokemon);
 
       document.getElementById('t2_addMoveCodesBtn').addEventListener('click', () => {
         addCodesFromInput('t2_addMoveCodesInput', ACTIVE_MOVE_CODES, STORAGE_MOVE_CODES_KEY);
@@ -2867,6 +3626,14 @@
           };
         }
         MOVE_CODE_LOOKUP = map;
+
+        const presetSel = document.getElementById('t3_movePresetSelect');
+        if (presetSel) {
+          const curVal = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+          const codes = Object.keys(map).sort((a, b) => a.localeCompare(b));
+          presetSel.innerHTML = '<option value="">-- Move Code Presets (' + codes.length + ') --</option>' +
+            codes.map(c => `<option value="${c}"${c === curVal ? ' selected' : ''}>${c}</option>`).join('');
+        }
       }
 
       function updateMoveCodeMatchInfo(cleanCode) {
@@ -2912,6 +3679,7 @@
           pokeId,
           name,
           num,
+          types: Array.isArray(dex.types) ? dex.types : [],
           spriteSlug,
           baseSpeciesSlug,
           stats: { ...stats, bst },
@@ -2940,12 +3708,32 @@
         return backtrack(0);
       }
 
-         function runSearch() {
+      function getAutoPickedMoveSet(letters, byLetter) {
+        const used = new Set();
+        function backtrack(idx) {
+          if (idx === letters.length) return true;
+          const ch = letters[idx];
+          const candidates = byLetter[ch] || [];
+          for (let i = 0; i < candidates.length; i++) {
+            const mv = candidates[i];
+            if (used.has(mv)) continue;
+            used.add(mv);
+            if (backtrack(idx + 1)) return true;
+            used.delete(mv);
+          }
+          return false;
+        }
+        backtrack(0);
+        return used;
+      }
+
+      function runSearch() {
         const rawCode = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
         updateMoveCodeMatchInfo(rawCode);
 
         const searchQuery = document.getElementById('t3_searchFilter').value.trim().toLowerCase();
         const searchSlug = searchQuery.replace(/[^a-z0-9]/g, '');
+        const catFilter = document.getElementById('t3_moveCategoryFilter').value;
 
         const tierMode = document.getElementById('t3_tierMode').value;
         const tierFilter = document.getElementById('t3_tierFilter').value;
@@ -2968,7 +3756,7 @@
         }
 
         if (!rawCode) {
-          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box.';
+          statusText.textContent = 'Enter at least 1 letter (A-Z) in the Code box or select a Move Code Preset.';
           return;
         }
 
@@ -3013,12 +3801,30 @@
           const byLetter = {};
           for (let i = 0; i < moveIds.length; i++) {
             const moveId = moveIds[i];
+            const meta = MOVES_META[moveId] || {};
+            if (catFilter !== 'all') {
+              if (catFilter === 'stab') {
+                if (!meta.type || !info.types.includes(meta.type) || meta.category === 'Status') continue;
+              } else if (meta.category !== catFilter) {
+                continue;
+              }
+            }
             const firstChar = moveId[0].toUpperCase();
             if (!byLetter[firstChar]) byLetter[firstChar] = [];
             byLetter[firstChar].push(moveId);
           }
 
           if (!uniqueLetters.every(ch => byLetter[ch] && byLetter[ch].length > 0)) continue;
+
+          for (const ch of Object.keys(byLetter)) {
+            byLetter[ch].sort((mA, mB) => {
+              const rankA = getMoveRank(mA);
+              const rankB = getMoveRank(mB);
+              if (rankA !== rankB) return rankA - rankB;
+              return formatMoveName(mA).localeCompare(formatMoveName(mB));
+            });
+          }
+
           if (!canSatisfyCode(rawLetters, byLetter)) continue;
 
           const totalMatchingMoves = uniqueLetters.reduce((sum, ch) => sum + byLetter[ch].length, 0);
@@ -3067,6 +3873,7 @@
 
         const fragment = document.createDocumentFragment();
         matches.forEach(({ info, displayTier, byLetter }) => {
+          const autoPicked = getAutoPickedMoveSet(rawLetters, byLetter);
           const card = document.createElement('div');
           card.className = 't3-card';
 
@@ -3093,18 +3900,12 @@
             const row = document.createElement('div');
             row.className = 't3-letter-row';
 
-            const sortedMoves = [...byLetter[ch]].sort((mA, mB) => {
-              const rankA = getMoveRank(mA);
-              const rankB = getMoveRank(mB);
-              if (rankA !== rankB) return rankA - rankB;
-              return formatMoveName(mA).localeCompare(formatMoveName(mB));
-            });
-
-            const formattedMoves = sortedMoves.map(mId => {
+            const formattedMoves = byLetter[ch].map(mId => {
               const label = formatMoveName(mId);
               const isHighlighted = searchQuery && (label.toLowerCase().includes(searchQuery) || (searchSlug.length > 0 && mId.includes(searchSlug)));
+              const isAutoSel = autoPicked.has(mId);
               const inner = isHighlighted ? `<strong>${escapeHtml(label)}</strong>` : escapeHtml(label);
-              return `<span class="selectable-move" data-move-name="${escapeHtml(label)}">${inner}</span>`;
+              return `<span class="selectable-move${isAutoSel ? ' selected' : ''}" data-move-name="${escapeHtml(label)}">${inner}</span>`;
             }).join(', ');
 
             row.innerHTML = `<span class="t3-letter-badge">${ch}:</span> <span class="t3-move-list">${formattedMoves}</span>`;
@@ -3118,6 +3919,8 @@
 
         resultsDiv.appendChild(fragment);
       }
+
+      window.t3RunSearch = runSearch;
 
       async function fetchJsonData(base) {
         const [learnsetsJson, premergedJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
@@ -3161,7 +3964,7 @@
         if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
       }
 
-            async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
+      async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
         const dbStatus = document.getElementById('t3_dbStatus');
         const statusText = document.getElementById('t3_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
@@ -3173,7 +3976,6 @@
             updateMoveCodeMatchInfo(document.getElementById('t3_codeInput').value);
           })
           .catch(() => {});
-
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
@@ -3217,23 +4019,34 @@
         }
       }
 
-          document.getElementById('t3_searchBtn').addEventListener('click', runSearch);
+      window.t3ReloadData = (force) => loadAllSmogonData(document.getElementById('t3_baseUrlInput').value, force);
+
+      document.getElementById('t3_movePresetSelect').addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        document.getElementById('t3_codeInput').value = e.target.value;
+        runSearch();
+      });
+
+      document.getElementById('t3_searchBtn').addEventListener('click', runSearch);
       document.getElementById('t3_codeInput').addEventListener('input', () => {
-        updateMoveCodeMatchInfo(document.getElementById('t3_codeInput').value);
+        const clean = document.getElementById('t3_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+        const presetSel = document.getElementById('t3_movePresetSelect');
+        if (presetSel) presetSel.value = Array.from(presetSel.options).some(o => o.value === clean) ? clean : '';
+        updateMoveCodeMatchInfo(clean);
       });
       document.getElementById('t3_codeInput').addEventListener('keyup', (e) => {
         if (e.key === 'Enter') runSearch();
       });
-
       document.getElementById('t3_searchFilter').addEventListener('input', runSearch);
       document.getElementById('t3_statValue').addEventListener('input', runSearch);
 
-      ['t3_tierMode', 't3_tierFilter', 't3_statTarget', 't3_statOp', 't3_sortBy'].forEach(id => {
+      ['t3_moveCategoryFilter', 't3_tierMode', 't3_tierFilter', 't3_statTarget', 't3_statOp', 't3_sortBy'].forEach(id => {
         document.getElementById(id).addEventListener('change', runSearch);
       });
 
       document.getElementById('t3_resetBtn').addEventListener('click', () => {
         document.getElementById('t3_searchFilter').value = '';
+        document.getElementById('t3_moveCategoryFilter').value = 'all';
         document.getElementById('t3_tierMode').value = 'natDexTier';
         document.getElementById('t3_tierFilter').value = 'all';
         document.getElementById('t3_statTarget').value = 'bst';
@@ -3253,6 +4066,7 @@
     // ==================== TOOL 4 SCRIPT (CHEAT CODES DEX) ====================
     (function initTool4() {
       let ALL_CODES_DEX = [];
+      let LAST_FILTERED_LIST = [];
 
       function buildCodesDexList(codesInfoJson) {
         const list = [];
@@ -3296,6 +4110,10 @@
         return safeText.replace(regex, '<strong>$1</strong>');
       }
 
+      function formatDexLine(item) {
+        return `${item.code} (${item.type}) - ${item.effect || 'No effect listed.'}`;
+      }
+
       function renderCodesDexTable() {
         const queryRaw = document.getElementById('t4_searchInput').value.trim();
         const query = queryRaw.toLowerCase();
@@ -3305,6 +4123,7 @@
 
         if (ALL_CODES_DEX.length === 0) {
           tbody.innerHTML = '';
+          LAST_FILTERED_LIST = [];
           return;
         }
 
@@ -3317,31 +4136,43 @@
             item.effectLower.includes(query)
           );
         });
+        LAST_FILTERED_LIST = filtered;
 
         const teamCount = filtered.filter(x => x.type === 'TEAM').length;
         const moveCount = filtered.filter(x => x.type === 'MOVE').length;
         statusText.innerHTML = `Showing <strong>${filtered.length}</strong> of ${ALL_CODES_DEX.length} Cheat Codes (<strong>${teamCount}</strong> TEAM · <strong>${moveCount}</strong> MOVE)`;
 
         if (filtered.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="3" style="color:#777; text-align:center; padding:14px;">No cheat codes match "${escapeHtml(queryRaw)}".</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="4" style="color:#777; text-align:center; padding:14px;">No cheat codes match "${escapeHtml(queryRaw)}".</td></tr>`;
           return;
         }
 
-        tbody.innerHTML = filtered.map(item => {
-          const badgeClass = 't4-code-text';
+        tbody.innerHTML = filtered.map((item, idx) => {
           const typeClass = item.type === 'TEAM' ? 't4-type-tag team' : 't4-type-tag move';
           const effectDisplay = item.effect
             ? highlightMatch(item.effect, queryRaw)
             : '<em style="color:#777;">No effect listed.</em>';
+          const jumpKind = item.type === 'TEAM' ? 'team' : 'move';
 
           return `
             <tr>
-              <td class="t4-col-code"><span class="${badgeClass}">${highlightMatch(item.code, queryRaw)}</span></td>
+              <td class="t4-col-code"><span class="t4-code-jump" title="Open ${item.code} in ${item.type === 'TEAM' ? 'Team Cheat Code Finder' : 'Moveset Cheat Codes Finder'}" onClick="jumpToCode('${item.code}', '${jumpKind}')">${highlightMatch(item.code, queryRaw)}</span></td>
               <td class="t4-col-type"><span class="${typeClass}">${item.type}</span></td>
               <td class="t4-effect-cell">${effectDisplay}</td>
+              <td class="t4-col-copy"><button type="button" class="btn-small t4-copy-row-btn" data-fidx="${idx}">Copy</button></td>
             </tr>
           `;
         }).join('');
+
+        tbody.querySelectorAll('.t4-copy-row-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = LAST_FILTERED_LIST[Number(btn.dataset.fidx)];
+            if (!item) return;
+            navigator.clipboard.writeText(formatDexLine(item));
+            btn.textContent = 'Copied!';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+          });
+        });
       }
 
       async function loadCodesDex(forceRefresh = false) {
@@ -3356,6 +4187,8 @@
         }
       }
 
+      window.t4ReloadData = (force) => loadCodesDex(force);
+
       document.getElementById('t4_searchInput').addEventListener('input', renderCodesDexTable);
       document.getElementById('t4_typeFilter').addEventListener('change', renderCodesDexTable);
       document.getElementById('t4_resetBtn').addEventListener('click', () => {
@@ -3367,9 +4200,28 @@
       document.getElementById('t4_reloadBtn').addEventListener('click', () => {
         loadCodesDex(true);
       });
+      document.getElementById('t4_copyFilteredBtn').addEventListener('click', () => {
+        if (!LAST_FILTERED_LIST.length) return;
+        const text = LAST_FILTERED_LIST.map(formatDexLine).join('\n');
+        navigator.clipboard.writeText(text);
+        const btn = document.getElementById('t4_copyFilteredBtn');
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy Filtered Dex'; }, 1200);
+      });
 
       loadCodesDex(false);
     })();
+
+    // ==================== GLOBAL CLEAR CACHE BUTTON ====================
+    document.getElementById('globalClearCacheBtn').addEventListener('click', async () => {
+      await clearAllSharedCache();
+      setGlobalCacheStatus('cleared');
+      if (typeof window.t1ReloadData === 'function') window.t1ReloadData(true);
+      if (typeof window.t2ReloadData === 'function') window.t2ReloadData(true);
+      if (typeof window.t3ReloadData === 'function') window.t3ReloadData(true);
+      if (typeof window.t4ReloadData === 'function') window.t4ReloadData(true);
+    });
   </script>
 </body>
 </html>
+
