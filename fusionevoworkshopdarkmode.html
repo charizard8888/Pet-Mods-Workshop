@@ -1867,7 +1867,7 @@ function tbRenderDropdown(slotId, preserveScroll) {
   var allEntries = tbGetAllMonEntries();
 
   if (!allEntries.length) {
-    menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list"><div class="utilichart-empty">Loading Pokémon data...</div></div>';
+    menu.innerHTML = tbBuildSortRowHtml(slotId, st) + '<div class="utilichart-list"><div class="utilichart-empty">Only first ever loading takes time, after 10 secs click outside then click in Pkmn1 search again</div></div>';
     return;
   }
 
