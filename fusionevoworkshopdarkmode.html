@@ -384,7 +384,7 @@ input, select {
 .ab-new-desc-textarea {
   display: block;
   margin-top: 5px;
-  width: 730px;
+  width: 710px;
   min-height: 35px;
   line-height: 20px;
   box-sizing: border-box;
@@ -874,7 +874,178 @@ input, select {
   color: #9aa7b2;
   font-size: 12px;
 }
-/* Compact Inline Collapsible Move Selectors Next to Move Boxes */
+/* Direct-Click Move Category Boxes (max 715px wide) */
+.move-cat-card {
+  width: 100%;
+  max-width: 715px;
+  background-color: #14191d;
+  border: 1px solid #355e4e;
+  border-radius: 4px;
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+.move-cat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  background-color: #192025;
+  border-bottom: 1px solid #2b3a36;
+}
+.move-cat-title {
+  font-size: 13px;
+  font-weight: bold;
+  color: #8cc4ab;
+}
+.move-cat-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.move-count-badge {
+  font-size: 11px;
+  color: #a9c7b8;
+  background-color: #232a30;
+  border: 1px solid #355e4e;
+  border-radius: 3px;
+  padding: 1px 6px;
+}
+.move-clear-btn {
+  background-color: #181e22;
+  color: #c2cbc2;
+  border: 1px solid #435059;
+  border-radius: 3px;
+  font-size: 11px;
+  padding: 1px 7px;
+  cursor: pointer;
+}
+.move-clear-btn:hover {
+  background-color: #332222;
+  border-color: #7a5555;
+  color: #ebdada;
+}
+.move-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background-color: #14191d;
+  border-bottom: 1px solid #263138;
+}
+.move-filter-input {
+  width: 190px;
+  height: 22px;
+  background-color: #232a30;
+  color: #d1d6c9;
+  border: 1px solid #435059;
+  border-radius: 3px;
+  padding: 0 7px;
+  font-size: 12px;
+  outline: none;
+}
+.move-filter-input:focus {
+  border-color: #8cc4ab;
+}
+.move-filter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #a9c7b8;
+  cursor: pointer;
+  user-select: none;
+  padding: 2px 6px;
+  border: 1px solid #2f3c42;
+  border-radius: 3px;
+  background-color: #1b2227;
+}
+.move-filter-toggle input {
+  width: auto;
+  height: auto;
+  margin: 0;
+  accent-color: #8cc4ab;
+  cursor: pointer;
+}
+.move-chip-scroll {
+  height: 220px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px 10px;
+  background-color: #14191d;
+  scrollbar-width: thin;
+  scrollbar-color: #355e4e #14191d;
+}
+.move-chip-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.move-chip-scroll::-webkit-scrollbar-track {
+  background: #14191d;
+}
+.move-chip-scroll::-webkit-scrollbar-thumb {
+  background-color: #355e4e;
+  border-radius: 4px;
+  border: 2px solid #14191d;
+}
+.move-donor-group {
+  margin-bottom: 8px;
+}
+.move-donor-group:last-child {
+  margin-bottom: 0;
+}
+.move-donor-label {
+  display: block;
+  font-size: 12px;
+  font-weight: bold;
+  color: #8cc4ab;
+  margin-bottom: 4px;
+}
+.move-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.move-chip {
+  display: inline-block;
+  background-color: #232a30;
+  color: #d1d6c9;
+  border: 1px solid #435059;
+  border-radius: 3px;
+  padding: 3px 7px;
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.move-chip:hover {
+  background-color: #244236;
+  border-color: #559479;
+  color: #e9f5ef;
+}
+.move-chip.stab-move {
+  background-color: #2e2a1b;
+  color: #e9dba9;
+  border-color: #7c6d40;
+}
+.move-chip.stab-move:hover {
+  background-color: #3b3520;
+  border-color: #a69153;
+  color: #f4eac2;
+}
+.move-chip.selected-move {
+  background-color: #214536;
+  color: #c9eedc;
+  border-color: #8cc4ab;
+  font-weight: bold;
+}
+@media (max-width: 768px) {
+  .move-filter-input {
+    width: 100%;
+  }
+  .move-chip-scroll {
+    height: 200px;
+  }
+}
 .moves-inline-host {
   position: relative;
   display: inline-block;
@@ -1352,15 +1523,55 @@ Art by imas<br>Playable in Dragon Heaven</center><br><br>
 <br>
 <table style="max-width:100%;">
 <tr>
-<td tabIndex="16" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Phy Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="phymoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="phymoves-vgc" onChange="post()">VGC</label></div><div id="phymoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
-</tr>
-<tr>
-<td tabIndex="17" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Special Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="specialmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="specialmoves-vgc" onChange="post()">VGC</label></div><div id="specialmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
+<td colspan="11">
+  <section class="move-cat-card">
+    <div class="move-cat-header">
+      <span class="move-cat-title">Physical Moves</span>
+      <span class="move-cat-meta">
+        <span class="move-count-badge" id="physicalmoves-count">0 selected</span>
+        <button type="button" class="move-clear-btn" onClick="clearMovesCategory('physicalmoves')">Clear</button>
+      </span>
+    </div>
+    <div class="move-filter-bar">
+      <input type="text" id="phymoves-filter" class="move-filter-input" placeholder="Search physical moves..." onInput="post()">
+      <label class="move-filter-toggle"><input type="checkbox" id="phymoves-vgc" onChange="post()"> VGC</label>
+      <label class="move-filter-toggle"><input type="checkbox" id="phymoves-stab" onChange="post()"> STAB</label>
+    </div>
+    <div id="phymoves-picker" class="move-chip-scroll"></div>
+  </section>
 
-</tr>
-<tr>
-<td tabIndex="18" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Status Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="statusmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="statusmoves-vgc" onChange="post()">VGC</label></div><div id="statusmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
+  <section class="move-cat-card">
+    <div class="move-cat-header">
+      <span class="move-cat-title">Special Moves</span>
+      <span class="move-cat-meta">
+        <span class="move-count-badge" id="specialmoves-count">0 selected</span>
+        <button type="button" class="move-clear-btn" onClick="clearMovesCategory('specialmoves')">Clear</button>
+      </span>
+    </div>
+    <div class="move-filter-bar">
+      <input type="text" id="specialmoves-filter" class="move-filter-input" placeholder="Search special moves..." onInput="post()">
+      <label class="move-filter-toggle"><input type="checkbox" id="specialmoves-vgc" onChange="post()"> VGC</label>
+      <label class="move-filter-toggle"><input type="checkbox" id="specialmoves-stab" onChange="post()"> STAB</label>
+    </div>
+    <div id="specialmoves-picker" class="move-chip-scroll"></div>
+  </section>
 
+  <section class="move-cat-card">
+    <div class="move-cat-header">
+      <span class="move-cat-title">Status Moves</span>
+      <span class="move-cat-meta">
+        <span class="move-count-badge" id="statusmoves-count">0 selected</span>
+        <button type="button" class="move-clear-btn" onClick="clearMovesCategory('statusmoves')">Clear</button>
+      </span>
+    </div>
+    <div class="move-filter-bar">
+      <input type="text" id="statusmoves-filter" class="move-filter-input" placeholder="Search status moves..." onInput="post()">
+      <label class="move-filter-toggle"><input type="checkbox" id="statusmoves-vgc" onChange="post()"> VGC</label>
+      <label class="move-filter-toggle"><input type="checkbox" id="statusmoves-stab" onChange="post()"> STAB</label>
+    </div>
+    <div id="statusmoves-picker" class="move-chip-scroll"></div>
+  </section>
+</td>
 </tr>
 </table>
   <table style="max-width:100%;">
@@ -2647,9 +2858,10 @@ function captureCurrentDraftPayload() {
         desc: document.getElementById('fab' + i + '_desc') ? document.getElementById('fab' + i + '_desc').value : ''
       };
     }),
-    physicalmoves: document.getElementById('physicalmoves') ? document.getElementById('physicalmoves').innerText : '',
-    specialmoves: document.getElementById('specialmoves') ? document.getElementById('specialmoves').innerText : '',
-    statusmoves: document.getElementById('statusmoves') ? document.getElementById('statusmoves').innerText : '',
+        physicalmoves: getSelectedMoveList('physicalmoves').join(', '),
+    specialmoves: getSelectedMoveList('specialmoves').join(', '),
+    statusmoves: getSelectedMoveList('statusmoves').join(', '),
+
     intendedrole: document.getElementById('intendedrole') ? document.getElementById('intendedrole').innerText : '',
     rolejustification: document.getElementById('rolejustification') ? document.getElementById('rolejustification').innerText : '',
     cooltext: document.getElementById('cooltext') ? document.getElementById('cooltext').value : '',
@@ -2701,9 +2913,10 @@ function applyDraftPayload(p) {
     }
   }
 
-  if (p.physicalmoves !== undefined) document.getElementById('physicalmoves').innerText = p.physicalmoves;
-  if (p.specialmoves !== undefined) document.getElementById('specialmoves').innerText = p.specialmoves;
-  if (p.statusmoves !== undefined) document.getElementById('statusmoves').innerText = p.statusmoves;
+   if (p.physicalmoves !== undefined) setSelectedMoveList('physicalmoves', String(p.physicalmoves).split(',').map(function (s) { return s.trim(); }).filter(Boolean));
+  if (p.specialmoves !== undefined) setSelectedMoveList('specialmoves', String(p.specialmoves).split(',').map(function (s) { return s.trim(); }).filter(Boolean));
+  if (p.statusmoves !== undefined) setSelectedMoveList('statusmoves', String(p.statusmoves).split(',').map(function (s) { return s.trim(); }).filter(Boolean));
+
   if (p.intendedrole !== undefined) document.getElementById('intendedrole').innerText = p.intendedrole;
   if (p.rolejustification !== undefined) document.getElementById('rolejustification').innerText = p.rolejustification;
   if (p.cooltext !== undefined) document.getElementById('cooltext').value = p.cooltext;
@@ -2867,13 +3080,30 @@ function getMovePriorityRank(mvId, monTypes) {
   return 2;
 }
 
+window.FE_SELECTED_MOVES = {
+  physicalmoves: [],
+  specialmoves: [],
+  statusmoves: []
+};
+
+function getSelectedMoveList(targetId) {
+  if (!window.FE_SELECTED_MOVES[targetId]) {
+    window.FE_SELECTED_MOVES[targetId] = [];
+  }
+  return window.FE_SELECTED_MOVES[targetId];
+}
+
+function setSelectedMoveList(targetId, list) {
+  window.FE_SELECTED_MOVES[targetId] = Array.isArray(list) ? list.slice() : [];
+  var countEl = document.getElementById(targetId + '-count');
+  if (countEl) {
+    countEl.textContent = window.FE_SELECTED_MOVES[targetId].length + ' selected';
+  }
+}
+
 function getSelectedMoveSet(targetId) {
-  var box = document.getElementById(targetId);
   var set = {};
-  if (!box) return set;
-  var raw = (box.innerText || '').trim();
-  if (!raw) return set;
-  raw.split(',').forEach(function (s) {
+  getSelectedMoveList(targetId).forEach(function (s) {
     var k = toMonId(s);
     if (k) set[k] = true;
   });
@@ -2881,10 +3111,7 @@ function getSelectedMoveSet(targetId) {
 }
 
 function toggleMoveInTarget(targetId, moveName) {
-  var box = document.getElementById(targetId);
-  if (!box) return;
-  var current = (box.innerText || '').trim();
-  var parts = current ? current.split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
+  var parts = getSelectedMoveList(targetId).slice();
   var targetKey = toMonId(moveName);
   var existingIdx = -1;
   for (var i = 0; i < parts.length; i++) {
@@ -2898,18 +3125,30 @@ function toggleMoveInTarget(targetId, moveName) {
   } else {
     parts.push(moveName);
   }
-  box.innerText = parts.join(', ');
+  setSelectedMoveList(targetId, parts);
+  post();
+}
+
+function clearMovesCategory(targetId) {
+  setSelectedMoveList(targetId, []);
   post();
 }
 
 function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, categoryName, mon1Rec, mon2Rec) {
   var picker = document.getElementById(pickerId);
+  var countEl = document.getElementById(targetId + '-count');
+  var selectedList = getSelectedMoveList(targetId);
+  if (countEl) {
+    countEl.textContent = selectedList.length + ' selected';
+  }
   if (!picker) return;
 
   var filterInput = document.getElementById(filterId);
   var vgcCheck = document.getElementById(vgcId);
+  var stabCheck = document.getElementById(pickerId.replace('-picker', '-stab'));
   var query = filterInput ? filterInput.value.trim().toLowerCase() : '';
   var vgcOnly = Boolean(vgcCheck && vgcCheck.checked);
+  var stabOnly = Boolean(stabCheck && stabCheck.checked);
   var selectedSet = getSelectedMoveSet(targetId);
 
   var hasLearnsets = (window.learnsetsdata && Object.keys(window.learnsetsdata).length > 0) ||
@@ -2926,6 +3165,9 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
         return false;
       }
       if (vgcOnly && !VGC_STAPLE_MOVES[id]) {
+        return false;
+      }
+      if (stabOnly && !isMoveStabForTypes(id, monTypes)) {
         return false;
       }
       return true;
@@ -2953,7 +3195,7 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
 
   picker.innerHTML = groups.map(function (grp) {
     if (!grp.moves.length) {
-      return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span><span style="opacity:0.6;">None</span></div>';
+      return '<div class="move-donor-group"><span class="move-donor-label">' + grp.label + '</span><span style="opacity:0.6;">None</span></div>';
     }
     var chips = grp.moves.map(function (item) {
       var mvName = item.name;
@@ -2967,7 +3209,7 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
       }
       return '<span class="' + classes.join(' ') + '" onClick="toggleMoveInTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
     }).join('');
-    return '<div class="moves-mon-group"><span class="moves-mon-label">' + grp.label + ':</span>' + chips + '</div>';
+    return '<div class="move-donor-group"><span class="move-donor-label">' + grp.label + '</span><div class="move-chip-grid">' + chips + '</div></div>';
   }).join('');
 }
 
@@ -3079,9 +3321,9 @@ function post() {
   window.fusion = document.getElementById("fusion").value;
   window.type = document.getElementById("type").value;
   window.type2 = document.getElementById("type2").value;
-  window.physicalmoves = document.getElementById("physicalmoves").innerText;
-  window.specialmoves = document.getElementById("specialmoves").innerText;
-  window.statusmoves = document.getElementById("statusmoves").innerText;
+  window.physicalmoves = getSelectedMoveList("physicalmoves").join(", ");
+  window.specialmoves = getSelectedMoveList("specialmoves").join(", ");
+  window.statusmoves = getSelectedMoveList("statusmoves").join(", ");
   window.rolejustification = document.getElementById("rolejustification").innerText;
   window.intendedrole = document.getElementById("intendedrole").innerText;
   window.cooltext = document.getElementById("cooltext").value;
@@ -3719,9 +3961,9 @@ function clearallz() {
     if (nm) nm.value = '';
     if (ds) ds.value = '';
   }
-  document.getElementById('physicalmoves').innerText = '';
-  document.getElementById('specialmoves').innerText = '';
-  document.getElementById('statusmoves').innerText = '';
+ setSelectedMoveList('physicalmoves', []);
+  setSelectedMoveList('specialmoves', []);
+  setSelectedMoveList('statusmoves', []);
   document.getElementById('intendedrole').innerText = '';
   document.getElementById('rolejustification').innerText = '';
   document.getElementById('cooltext').value = '';
