@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Packed Team Extractor — Standalone</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 14px;
+      background: #121212;
+      color: #e0e0e0;
+      line-height: 1.4;
+    }
+    h1 {
+      font-size: 1.15rem;
+      margin: 0 0 10px 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #333;
+      color: #ffcc66;
+    }
+    .panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 10px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      resize: vertical;
+      background: #121417;
+      color: #e6eef6;
+      border: 1px solid #3c4652;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    button {
+      font-family: monospace;
+      background: #242b33;
+      color: #dce8f5;
+      border: 1px solid #4a5a6c;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #303a45;
+      color: #fff;
+    }
+    button.copied {
+      background: #1d3626;
+      border-color: #4caf50;
+      color: #8aff8a;
+    }
+    .status {
+      font-size: 0.82rem;
+      color: #9fb0c0;
+      margin-left: auto;
+    }
+    .teams-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+    .team-card {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .team-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid #2b2b2b;
+      font-size: 0.8rem;
+    }
+    .team-meta {
+      color: #ffcc66;
+      font-weight: bold;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .team-sub {
+      color: #9aa8b6;
+      font-size: 0.72rem;
+    }
+    .team-paste {
+      min-height: 180px;
+      font-size: 0.74rem;
+      flex: 1 1 auto;
+    }
+  </style>
+</head>
+<body>
+  <h1>Packed Team Extractor</h1>
+
+  <div class="panel">
+    <textarea id="rawInput" placeholder="Paste replay/packed team lines here..."></textarea>
+    <div class="controls">
+      <button type="button" id="extractBtn">Extract Teams</button>
+      <button type="button" id="loadSampleBtn">Load Sample</button>
+      <button type="button" id="copyAllBtn">Copy All Pastes</button>
+      <button type="button" id="clearBtn">Clear</button>
+      <span class="status" id="statusText">0 teams extracted</span>
+    </div>
+  </div>
+
+  <div class="teams-list" id="teamsContainer"></div>
+
+  <script>
+    const SAMPLE_LINES = `PASTE YOUR TEXT HERE!!!!!!!!!!!!!!!!!!!!!!! gen9natdexcheatcodes]77142: PQRDG|Nidoking||lifeorb|sheerforce|rockslide,icebeam,sludgewave,earthpower|Naive|,4,,252,,252|M||||]Ogerpon|ogerponcornerstone|cornerstonemask|sturdy|focusenergy,ivycudgel,synthesis,hornleech|Jolly|4,252,,,,252|F||||,Poison,,,,]Charizard||charizarditey|blaze|protect,airslash,incinerate,dragonpulse|Timid|,,,252,4,252||,0,,,,|||]Latias||choicescarf|levitate|mistball,earthquake,grassknot,alluringvoice|Hasty|,4,,252,,252|F||||]Iron Valiant||boosterenergy|quarkdrive|spiritbreak,throatchop,agility,brickbreak|Adamant|4,252,,,,252|||||]Pawmot||leftovers|ironfist|wish,icepunch,nuzzle,doubleshock|Jolly|4,252,,,,252|||||
+gen9natdexcheatcodes]77143: 1hfkqhwhrelk%◕‿‿◕%|Iron Crown||chestoberry|quarkdrive|irondefense,calmmind,rest,tachyoncutter|Bold|248,,252,,8,||,20,,,,|||,Fighting,,,,
+gen9natdexcheatcodes]77150: nlsn|Snek|salazzle|blacksludge|corrosion|sludgebomb,incinerate,poisongas,sludgewave|Timid|4,,,252,,252|F|,0,,,,|||]Water snek|urshifurapidstrike|choicescarf|unseenfist|raindance,icepunch,surgingstrikes,endure|Jolly|4,252,,,,252|||||]Rock snek|rampardos|choiceband|sheerforce|assurance,laserfocus,takedown|Brave|252,252,,,4,||,,,,,0|||]VAMOS|veluza|choiceband|moldbreaker|waterfall,icefang,nightslash,doubleedge|Adamant|248,252,,,8,|||||]Emperor Snek|empoleon|normaliumz|torrent|flashcannon,earthquake,scald,throatchop|Quiet|252,4,,252,,|||||]Bug snek|yanmega|choicespecs|tintedlens|shadowball,terablast,ancientpower,bugbuzz|Timid|,,,252,4,252|||||
+gen9natdexcheatcodes]77174: zxgzxg|Gengar||airballoon|cursedbody|mimic,encore,gigadrain,acidspray|Timid|,,,252,4,252||,0,,,,|||]Oricori`;
+
+    const STAT_ORDER = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
+    const TERA_TYPES = new Set([
+      'Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice',
+      'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug',
+      'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'
+    ]);
+
+    const normId = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    function titleCaseId(raw) {
+      const cleaned = String(raw || '').trim();
+      if (!cleaned) return '';
+      if (/^[a-z0-9]+$/.test(cleaned)) {
+        return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+      }
+      return cleaned;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function parsePackedSet(rawSet, lookup = {}) {
+      const parts = rawSet.split('|');
+      if (parts.length < 5) return null;
+
+      const [
+        nickname = '',
+        speciesRaw = '',
+        itemRaw = '',
+        abilityRaw = '',
+        movesRaw = '',
+        nature = '',
+        evsRaw = '',
+        gender = '',
+        ivsRaw = '',
+        shinyRaw = '',
+        levelRaw = '',
+        miscRaw = ''
+      ] = parts;
+
+      const speciesKey = normId(speciesRaw || nickname);
+      if (!speciesKey) return null;
+
+      const species = lookup.species?.[speciesKey] || titleCaseId(speciesRaw || nickname);
+      const item = itemRaw ? (lookup.items?.[normId(itemRaw)] || titleCaseId(itemRaw)) : '';
+      const ability = abilityRaw ? (lookup.abilities?.[normId(abilityRaw)] || titleCaseId(abilityRaw)) : '';
+      const moves = movesRaw
+        .split(',')
+        .map((m) => m.trim())
+        .filter(Boolean)
+        .map((m) => lookup.moves?.[normId(m)] || titleCaseId(m));
+
+      const evParts = evsRaw.split(',');
+      const evs = {};
+      STAT_ORDER.forEach((stat, i) => {
+        const n = parseInt(evParts[i], 10);
+        if (!Number.isNaN(n) && n > 0) evs[stat] = n;
+      });
+
+      const ivParts = ivsRaw.split(',');
+      const ivs = {};
+      STAT_ORDER.forEach((stat, i) => {
+        if (ivParts[i] !== undefined && ivParts[i].trim() !== '') {
+          const n = parseInt(ivParts[i], 10);
+          if (!Number.isNaN(n) && n !== 31) ivs[stat] = n;
+        }
+      });
+
+      const miscTokens = miscRaw.split(',').map((x) => x.trim()).filter(Boolean);
+      const teraType = miscTokens.find((t) => TERA_TYPES.has(t)) || '';
+
+      return {
+        nickname: nickname.trim(),
+        species,
+        item,
+        ability,
+        moves,
+        nature: nature.trim(),
+        evs,
+        ivs,
+        gender: gender.trim(),
+        shiny: shinyRaw.trim().toUpperCase().includes('S'),
+        level: parseInt(levelRaw, 10) || 100,
+        teraType
+      };
+    }
+
+    function toShowdownPaste(set) {
+      const lines = [];
+      const namePart = set.nickname && normId(set.nickname) !== normId(set.species)
+        ? `${set.nickname} (${set.species})`
+        : set.species;
+      const genderPart = (set.gender === 'M' || set.gender === 'F') ? ` (${set.gender})` : '';
+      lines.push(set.item ? `${namePart}${genderPart} @ ${set.item}` : `${namePart}${genderPart}`);
+
+      if (set.ability) lines.push(`Ability: ${set.ability}`);
+      if (set.level !== 100) lines.push(`Level: ${set.level}`);
+      if (set.shiny) lines.push('Shiny: Yes');
+      if (set.teraType) lines.push(`Tera Type: ${set.teraType}`);
+
+      const evStr = Object.entries(set.evs).map(([k, v]) => `${v} ${k}`).join(' / ');
+      if (evStr) lines.push(`EVs: ${evStr}`);
+
+      if (set.nature) lines.push(`${set.nature} Nature`);
+
+      const ivStr = Object.entries(set.ivs).map(([k, v]) => `${v} ${k}`).join(' / ');
+      if (ivStr) lines.push(`IVs: ${ivStr}`);
+
+      set.moves.forEach((m) => lines.push(`- ${m}`));
+      return lines.join('\n');
+    }
+
+    function extractTeams(rawText, lookup = {}) {
+      return String(rawText || '')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => {
+          const sepIdx = line.indexOf(': ');
+          if (sepIdx === -1) return null;
+
+          const header = line.slice(0, sepIdx);
+          const packedTeam = line.slice(sepIdx + 2);
+          const bracketIdx = header.indexOf(']');
+          const format = bracketIdx !== -1 ? header.slice(0, bracketIdx) : '';
+          const restHeader = bracketIdx !== -1 ? header.slice(bracketIdx + 1) : header;
+          const spaceIdx = restHeader.indexOf(' ');
+          const battleId = spaceIdx !== -1 ? restHeader.slice(0, spaceIdx) : restHeader;
+          const player = spaceIdx !== -1 ? restHeader.slice(spaceIdx + 1) : '';
+
+          const sets = packedTeam
+            .split(']')
+            .map((chunk) => parsePackedSet(chunk, lookup))
+            .filter(Boolean);
+
+          return {
+            format,
+            battleId,
+            player,
+            sets,
+            paste: sets.map(toShowdownPaste).join('\n\n')
+          };
+        })
+        .filter(Boolean);
+    }
+
+    const rawInput = document.getElementById('rawInput');
+    const teamsContainer = document.getElementById('teamsContainer');
+    const statusText = document.getElementById('statusText');
+    let lastTeams = [];
+
+    function renderExtracted() {
+      lastTeams = extractTeams(rawInput.value);
+      const totalMons = lastTeams.reduce((sum, t) => sum + t.sets.length, 0);
+      statusText.textContent = `${lastTeams.length} teams · ${totalMons} Pokémon extracted`;
+
+      if (!lastTeams.length) {
+        teamsContainer.innerHTML = '';
+        return;
+      }
+
+      teamsContainer.innerHTML = lastTeams.map((tm, idx) => `
+        <div class="team-card">
+          <div class="team-head">
+            <div>
+              <div class="team-meta">${escapeHtml(tm.player || 'Unknown')} <span class="team-sub">#${escapeHtml(tm.battleId || idx + 1)}</span></div>
+              <div class="team-sub">${escapeHtml(tm.format || 'Packed')} · ${tm.sets.length} Pokémon</div>
+            </div>
+            <button type="button" data-copy-idx="${idx}">Copy</button>
+          </div>
+          <textarea class="team-paste" readonly>${escapeHtml(tm.paste)}</textarea>
+        </div>
+      `).join('');
+
+      teamsContainer.querySelectorAll('button[data-copy-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = lastTeams[Number(btn.dataset.copyIdx)];
+          if (!item) return;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(item.paste).catch(() => {});
+          }
+          btn.textContent = 'Copied!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+            btn.classList.remove('copied');
+          }, 1000);
+        });
+      });
+    }
+
+    document.getElementById('extractBtn').addEventListener('click', renderExtracted);
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      rawInput.value = SAMPLE_LINES;
+      renderExtracted();
+    });
+    document.getElementById('copyAllBtn').addEventListener('click', (e) => {
+      const combined = lastTeams.map((t) => t.paste).filter(Boolean).join('\n\n---\n\n');
+      if (!combined) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(combined).catch(() => {});
+      }
+      const btn = e.currentTarget;
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'Copy All Pastes';
+        btn.classList.remove('copied');
+      }, 1000);
+    });
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      rawInput.value = '';
+      renderExtracted();
+    });
+
+    rawInput.value = SAMPLE_LINES;
+    renderExtracted();
+  </script>
+</body>
+</html>
