@@ -183,55 +183,58 @@ body, table {
 
 .button2 {
   position: relative;
-  background-color: black;
-  border: solid 2px #d1d6c9;
-  font-size: 70%;
-  color: #d1d6c9;
+  background-color: #181e22;
+  border: 1px solid #435059;
+  border-radius: 3px;
+  font-size: 75%;
+  color: #c2cbc2;
   text-align: center;
-  transition-duration: 0.3s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
   text-decoration: none;
   overflow: hidden;
   cursor: pointer;
 }
 
+.button2:hover {
+  background-color: #21332c;
+  border-color: #557a6b;
+  color: #e2ebe5;
+}
+
 button {
   position: relative;
-  background-color: black;
-  border: solid 2px #d1d6c9;
-  font-size: 150%;
-  color: #d1d6c9;
+  background-color: #181e22;
+  border: 1px solid #435059;
+  border-radius: 3px;
+  font-size: 135%;
+  color: #c2cbc2;
   text-align: center;
-  transition-duration: 0.1s;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s, color 0.15s;
   text-decoration: none;
   overflow: hidden;
   cursor: pointer;
 }
 
 button:hover {
-  box-shadow: 0px 2px 10px 5px #1abc9c;
+  background-color: #1f2b29;
+  border-color: #679480;
+  color: #e6ece0;
+  box-shadow: 0 0 8px rgba(140, 196, 171, 0.22);
 }
 
 button:after {
   content: "";
-  background: #1abc9c;
-  box-shadow: 0px 2px 10px 5px #1abc9c;
-  border: 5px solid #1abc9c;
+  background: rgba(140, 196, 171, 0.22);
   display: block;
   position: absolute;
-  padding-top: 300%;
-  padding-left: 350%;
-  margin-left: -20px !important;
-  margin-top: -120%;
+  inset: 0;
   opacity: 0;
-  transition: all 0.1s;
+  pointer-events: none;
+  transition: opacity 0.15s;
 }
 
 button:active:after {
-  padding: 0;
-  margin: 0;
   opacity: 1;
-  box-shadow: 0px 2px 10px 5px #1abc9c;
-  border: 5px solid #1abc9c;
   transition: 0s;
 }
 
@@ -240,17 +243,29 @@ textarea {
   width: 173px;
   background-color: #232a30;
   color: #d1d6c9;
-  border: 1px solid #767676;
+  border: 1px solid #52616d;
+  border-radius: 3px;
+  resize: none;
+  outline: none;
+}
+textarea:focus {
+  border-color: #8cc4ab;
 }
 textarea:disabled {
   background: none;
+  border-color: #3d4852;
 }
 input, select {
   height: 20px;
   width: 173px;
   background-color: #232a30;
   color: #d1d6c9;
-  border: solid 1px #767676;
+  border: 1px solid #52616d;
+  border-radius: 3px;
+  outline: none;
+}
+input:focus, select:focus {
+  border-color: #8cc4ab;
 }
 .basestat {
   text-align: right;
@@ -264,13 +279,18 @@ input, select {
   line-height: 20px;
   background-color: #232a30;
   color: #d1d6c9;
-  border: 1px solid #767676;
+  border: 1px solid #52616d;
+  border-radius: 3px;
   padding: 2px 4px;
   box-sizing: border-box;
   font-size: 15px;
+  outline: none;
+}
+.textarea2:focus {
+  border-color: #8cc4ab;
 }
 .textarea2[contenteditable]:empty::before {
-  color: gray;
+  color: #7c8c96;
 }
 .textarea3 {
   display: block;
@@ -281,14 +301,19 @@ input, select {
   line-height: 20px;
   background-color: #232a30;
   color: #d1d6c9;
-  border: 1px solid #767676;
+  border: 1px solid #52616d;
+  border-radius: 3px;
   padding: 2px 4px;
   box-sizing: border-box;
   font-size: 15px;
+  outline: none;
+}
+.textarea3:focus {
+  border-color: #8cc4ab;
 }
 .textarea3[contenteditable]:empty::before {
   content: "";
-  color: gray;
+  color: #7c8c96;
 }
 .textarea4 {
   display: block;
@@ -299,15 +324,21 @@ input, select {
   line-height: 20px;
   background-color: #232a30;
   color: #d1d6c9;
-  border: 1px solid #767676;
+  border: 1px solid #52616d;
+  border-radius: 3px;
   padding: 2px 4px;
   box-sizing: border-box;
   font-size: 15px;
+  outline: none;
+}
+.textarea4:focus {
+  border-color: #8cc4ab;
 }
 .textarea4[contenteditable]:empty::before {
   content: "Combined effect of both the abilities.";
-  color: gray;
+  color: #7c8c96;
 }
+
 .xd {
   width: 4px;
   height: 4px;
@@ -325,6 +356,7 @@ input, select {
 #fusionstats {
   cursor: help;
 }
+
 /* Fusion Abilities Styling Matched to Standard Theme */
 .fuse-ability-zone {
   background-color: #232a30;
@@ -732,6 +764,23 @@ input, select {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a5449 #171c20;
+}
+.utilichart-list::-webkit-scrollbar {
+  width: 9px;
+}
+.utilichart-list::-webkit-scrollbar-track {
+  background: #171c20;
+  border-left: 1px solid rgba(130, 148, 160, 0.14);
+}
+.utilichart-list::-webkit-scrollbar-thumb {
+  background-color: #3a5449;
+  border-radius: 4px;
+  border: 2px solid #171c20;
+}
+.utilichart-list::-webkit-scrollbar-thumb:hover {
+  background-color: #527a69;
 }
 .utilichart-list h3 {
   margin: 0;
@@ -867,13 +916,14 @@ input, select {
 .bstcol {
   color: #ebf0f3;
 }
-  .statcol em, .bstcol em { display: none; }
+.statcol em, .bstcol em { display: none; }
 .utilichart-empty {
   padding: 14px;
   text-align: center;
   color: #9aa7b2;
   font-size: 12px;
 }
+
 /* Direct-Click Move Category Boxes (max 715px wide) */
 .move-cat-card {
   width: 100%;
@@ -947,7 +997,6 @@ input, select {
   font-size: 12px;
   outline: none;
 }
-
 .move-filter-input:focus {
   border-color: #8cc4ab;
 }
@@ -1009,46 +1058,7 @@ input, select {
   flex-wrap: wrap;
   gap: 4px;
 }
-.move-chip {
-  display: inline-block;
-  background-color: #232a30;
-  color: #d1d6c9;
-  border: 1px solid #435059;
-  border-radius: 3px;
-  padding: 3px 7px;
-  font-size: 12px;
-  cursor: pointer;
-  user-select: none;
-}
-.move-chip:hover {
-  background-color: #244236;
-  border-color: #559479;
-  color: #e9f5ef;
-}
-.move-chip.stab-move {
-  background-color: #2e2a1b;
-  color: #e9dba9;
-  border-color: #7c6d40;
-}
-.move-chip.stab-move:hover {
-  background-color: #3b3520;
-  border-color: #a69153;
-  color: #f4eac2;
-}
-.move-chip.selected-move {
-  background-color: #214536;
-  color: #c9eedc;
-  border-color: #8cc4ab;
-  font-weight: bold;
-}
-@media (max-width: 768px) {
-  .move-filter-input {
-    width: 100%;
-  }
-  .move-chip-scroll {
-    height: 200px;
-  }
-}
+
 .moves-inline-host {
   position: relative;
   display: inline-block;
@@ -1111,6 +1121,22 @@ input, select {
   overflow-y: auto;
   font-size: 13px;
   line-height: 1.45;
+  scrollbar-width: thin;
+  scrollbar-color: #355e4e #14191d;
+}
+.moves-picker-box::-webkit-scrollbar {
+  width: 8px;
+}
+.moves-picker-box::-webkit-scrollbar-track {
+  background: #14191d;
+}
+.moves-picker-box::-webkit-scrollbar-thumb {
+  background-color: #355e4e;
+  border-radius: 4px;
+  border: 2px solid #14191d;
+}
+.moves-picker-box::-webkit-scrollbar-thumb:hover {
+  background-color: #4a7c67;
 }
 .moves-mon-group {
   margin-bottom: 5px;
@@ -1125,30 +1151,35 @@ input, select {
 }
 .move-chip {
   display: inline-block;
-  background: #232a30;
+  background-color: #232a30;
   color: #d1d6c9;
-  border: 1px solid rgba(209, 214, 201, 0.35);
+  border: 1px solid #435059;
   border-radius: 3px;
-  padding: 1px 6px;
-  margin: 2px 2px;
+  padding: 3px 7px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   user-select: none;
 }
 .move-chip.stab-move {
-  background: #2d291d;
-  color: #e6d7a8;
+  background-color: #2e2a1b;
+  color: #e9dba9;
   border-color: #7c6d40;
 }
+.move-chip.stab-move:hover {
+  background-color: #3b3520;
+  border-color: #a69153;
+  color: #f4eac2;
+}
 .move-chip:hover {
-  background: #244236;
-  color: #e3eee8;
-  border-color: #4a7c67;
+  background-color: #244236;
+  color: #e9f5ef;
+  border-color: #559479;
 }
 .move-chip.selected-move {
-  background: #214536;
+  background-color: #214536;
   color: #c9eedc;
-  border-color: #559479;
+  border-color: #8cc4ab;
+  font-weight: bold;
 }
 
 .mega-choice-box {
@@ -1181,9 +1212,10 @@ input, select {
   appearance: none;
   width: 6.25em;
   height: 3.125em;
-  background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
+  background: linear-gradient(to right, #181e22 50%, #214536 50%) no-repeat;
   background-size: 205%;
   background-position: 0;
+  border: 1px solid #435059;
   transition: 0.4s;
   border-radius: 99em;
   position: relative;
@@ -1197,7 +1229,7 @@ input, select {
   position: absolute;
   top: 0.438em;
   left: 0.438em;
-  background: linear-gradient(to right, #efefef 50%, #2a2a2a 50%) no-repeat;
+  background: linear-gradient(to right, #8cc4ab 50%, #4b5a63 50%) no-repeat;
   background-size: 205%;
   background-position: 100%;
   border-radius: 50%;
@@ -1209,6 +1241,7 @@ input, select {
 }
 .theme-checkbox:checked {
   background-position: 100%;
+  border-color: #8cc4ab;
 }
 
 @media (max-width: 768px) {
@@ -1223,7 +1256,13 @@ input, select {
     width: 92vw;
     max-width: 550px;
   }
-.mon-search-wrap,
+  .move-filter-input {
+    width: 100%;
+  }
+  .move-chip-scroll {
+    height: 200px;
+  }
+  .mon-search-wrap,
   .tb-input-shell {
     width: 100%;
     max-width: 92vw;
@@ -1311,6 +1350,7 @@ input, select {
   }
 }
 </style>
+
 </head>
 <body> <! –– HTML Start ––>
 <div id="fe-tooltip"></div>
