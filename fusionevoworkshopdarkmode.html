@@ -929,14 +929,16 @@ input, select {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   padding: 6px 10px;
   background-color: #14191d;
   border-bottom: 1px solid #263138;
 }
 .move-filter-input {
-  width: 190px;
-  height: 22px;
+  width: 100%;
+  flex: 1 1 100%;
+  box-sizing: border-box;
+  height: 24px;
   background-color: #232a30;
   color: #d1d6c9;
   border: 1px solid #435059;
@@ -945,6 +947,7 @@ input, select {
   font-size: 12px;
   outline: none;
 }
+
 .move-filter-input:focus {
   border-color: #8cc4ab;
 }
@@ -1533,7 +1536,7 @@ Art by imas<br>Playable in Dragon Heaven</center><br><br>
       </span>
     </div>
        <div class="move-filter-bar">
-      <input type="text" id="phymoves-filter" class="move-filter-input" style="width:270px;" placeholder="Type and/or select Physical moves..." onInput="handleMoveBarInput('physicalmoves', 'phymoves-filter')">
+      <input type="text" id="phymoves-filter" class="move-filter-input" placeholder="Type and/or select Physical moves..." onInput="handleMoveBarInput('physicalmoves', 'phymoves-filter')">
       <label class="move-filter-toggle"><input type="checkbox" id="phymoves-vgc" onChange="post()"> VGC</label>
       <label class="move-filter-toggle"><input type="checkbox" id="phymoves-stab" onChange="post()"> STAB</label>
     </div>
@@ -1550,7 +1553,7 @@ Art by imas<br>Playable in Dragon Heaven</center><br><br>
       </span>
     </div>
        <div class="move-filter-bar">
-      <input type="text" id="specialmoves-filter" class="move-filter-input" style="width:270px;" placeholder="Type and/or select Special moves..." onInput="handleMoveBarInput('specialmoves', 'specialmoves-filter')">
+      <input type="text" id="specialmoves-filter" class="move-filter-input" placeholder="Type and/or select Special moves..." onInput="handleMoveBarInput('specialmoves', 'specialmoves-filter')">
       <label class="move-filter-toggle"><input type="checkbox" id="specialmoves-vgc" onChange="post()"> VGC</label>
       <label class="move-filter-toggle"><input type="checkbox" id="specialmoves-stab" onChange="post()"> STAB</label>
     </div>
@@ -1567,7 +1570,7 @@ Art by imas<br>Playable in Dragon Heaven</center><br><br>
       </span>
     </div>
        <div class="move-filter-bar">
-      <input type="text" id="statusmoves-filter" class="move-filter-input" style="width:270px;" placeholder="Type and/or select Status moves..." onInput="handleMoveBarInput('statusmoves', 'statusmoves-filter')">
+      <input type="text" id="statusmoves-filter" class="move-filter-input" placeholder="Type and/or select Status moves..." onInput="handleMoveBarInput('statusmoves', 'statusmoves-filter')">
       <label class="move-filter-toggle"><input type="checkbox" id="statusmoves-vgc" onChange="post()"> VGC</label>
       <label class="move-filter-toggle"><input type="checkbox" id="statusmoves-stab" onChange="post()"> STAB</label>
     </div>
@@ -3190,19 +3193,13 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
   }
   if (!picker) return;
 
-    var filterInput = document.getElementById(filterId);
-  var vgcCheck = document.getElementById(vgcId);
+     var vgcCheck = document.getElementById(vgcId);
   var stabId = pickerId === 'phymoves-picker'
     ? 'phymoves-stab'
     : pickerId === 'specialmoves-picker'
       ? 'specialmoves-stab'
       : 'statusmoves-stab';
   var stabCheck = document.getElementById(stabId);
-  var rawFilter = filterInput ? filterInput.value : '';
-  var lastSegment = rawFilter.indexOf(',') !== -1
-    ? rawFilter.slice(rawFilter.lastIndexOf(',') + 1)
-    : rawFilter;
-  var query = lastSegment.trim().toLowerCase();
   var vgcOnly = Boolean(vgcCheck && vgcCheck.checked);
   var stabOnly = Boolean(stabCheck && stabCheck.checked);
   var selectedSet = getSelectedMoveSet(targetId);
@@ -3216,10 +3213,6 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
     var monTypes = Array.isArray(rec.types) ? rec.types : [];
     var mvIds = getMonMoveIds(rec).filter(function (id) {
       if (getMoveCategory(id) !== categoryName) return false;
-      var disp = formatMoveDisplayName(id);
-      if (query && disp.toLowerCase().indexOf(query) === -1 && id.indexOf(toMonId(query)) === -1) {
-        return false;
-      }
       if (vgcOnly && !VGC_STAPLE_MOVES[id]) {
         return false;
       }
@@ -3228,6 +3221,7 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
       }
       return true;
     });
+
 
     mvIds.sort(function (a, b) {
       var rankDiff = getMovePriorityRank(a, monTypes) - getMovePriorityRank(b, monTypes);
