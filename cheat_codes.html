@@ -1327,7 +1327,7 @@
 <body>
   <a id="top" name="top"></a>
 
-  <!-- Top Navigation Bar (Tools 1-6 + 7th Tab Sample Sets) -->
+  <!-- Top Navigation Bar (Tools 1-7) -->
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
     <button type="button" class="tool-switch-btn active" data-target="tool1View">Team Code Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool2View">Moveset Code Finder</button>
@@ -1342,6 +1342,7 @@
   <!-- Shared Floating Hover Tooltips -->
   <div id="snappyHoverTip" class="snappy-hover-tip" aria-hidden="true"></div>
   <div id="codeHoverPopover" class="code-hover-popover" aria-hidden="true"></div>
+
   <!-- ==================== TOOL 1: TEAM CODE FINDER ==================== -->
   <section id="tool1View" class="tool-view active">
     <div class="t1-wrap">
@@ -1890,359 +1891,19 @@
     </div>
   </section>
   <script>
-    // ==================== SHARED HOVER TOOLTIP ENGINE (0.8s MOVE DELAY + TYPE & CATEGORY ICONS) ====================
-    (function initSnappyTooltips() {
-      const tipEl = document.getElementById('snappyHoverTip');
-      const codePopEl = document.getElementById('codeHoverPopover');
-      let moveTimer = null;
-      let lastPointerX = 0;
-      let lastPointerY = 0;
-
-      function placeFloatingBox(box, x, y, alignRight = false) {
-        if (!box || !box.classList.contains('visible')) return;
-        const pad = 10;
-        const rect = box.getBoundingClientRect();
-        let left = alignRight ? (x - rect.width) : (x + pad);
-        let top = y + pad;
-        if (left + rect.width > window.innerWidth - 8) {
-          left = Math.max(8, window.innerWidth - rect.width - 8);
-        }
-        if (left < 8) left = 8;
-        if (top + rect.height > window.innerHeight - 8) {
-          top = Math.max(8, y - rect.height - pad);
-        }
-        if (top < 8) top = 8;
-        box.style.left = left + 'px';
-        box.style.top = top + 'px';
-      }
-
-      window.hideSnappyTip = function () {
-        if (moveTimer) {
-          clearTimeout(moveTimer);
-          moveTimer = null;
-        }
-        if (tipEl) tipEl.classList.remove('visible');
-        if (codePopEl) codePopEl.classList.remove('visible');
-      };
-
-      window.showPokeHoverTip = function (info, ev) {
-        if (!tipEl || !info) return;
-        if (moveTimer) {
-          clearTimeout(moveTimer);
-          moveTimer = null;
-        }
-        const typeIcons = (info.types || []).map(t => buildTypeIconHtml(t, 32, 14)).join(' ');
-        const abilitiesLine = (info.abilities || info.rawAbilityNames || []).filter(Boolean).join(' / ') || 'None';
-        const s = info.stats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, bst: 0 };
-        tipEl.innerHTML = `
-          <div class="tip-poke-line">${typeIcons}</div>
-          <div class="tip-poke-line">${escapeHtml(abilitiesLine)}</div>
-          <div class="tip-poke-stats">${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe} [${s.bst}]</div>
-        `;
-        tipEl.classList.add('visible');
-        lastPointerX = ev.clientX;
-        lastPointerY = ev.clientY;
-        placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
-      };
-
-      window.scheduleMoveHoverTip = function (moveMeta, ev) {
-        window.hideSnappyTip();
-        if (!tipEl || !moveMeta) return;
-        lastPointerX = ev.clientX;
-        lastPointerY = ev.clientY;
-        moveTimer = setTimeout(() => {
-          const cat = moveMeta.category || 'Status';
-          const catIcon = buildCategoryIconHtml(cat);
-          const bp = moveMeta.basePower > 0 ? `${moveMeta.basePower} BP` : '— BP';
-          const acc = moveMeta.accuracy === true ? '— Acc' : (moveMeta.accuracy > 0 ? `${moveMeta.accuracy}% Acc` : '— Acc');
-          const pp = moveMeta.pp > 0 ? `${moveMeta.pp} PP` : '— PP';
-          const typeIcon = moveMeta.type ? buildTypeIconHtml(moveMeta.type, 32, 14) : '';
-          const effectText = window.getMoveShortEffect
-            ? window.getMoveShortEffect(moveMeta)
-            : (moveMeta.shortDesc || moveMeta.desc || 'No description.');
-
-          tipEl.innerHTML = `
-            <div class="tip-move-top">${typeIcon}${catIcon}</div>
-            <div class="tip-move-meta">${bp} / ${acc} / ${pp}</div>
-            <div class="tip-move-desc">${escapeHtml(effectText)}</div>
-          `;
-          tipEl.classList.add('visible');
-          placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
-        }, 800);
-      };
-
-      window.moveSnappyTip = function (ev) {
-        lastPointerX = ev.clientX;
-        lastPointerY = ev.clientY;
-        if (tipEl && tipEl.classList.contains('visible')) {
-          placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
-        }
-      };
-
-      window.showCodeHoverPopover = function (code, desc, anchorOrEv) {
-        if (!codePopEl || !code) return;
-        const cleanCode = String(code).toUpperCase().trim();
-        const effectStr = String(desc || (window.getCodeEffectByName ? window.getCodeEffectByName(cleanCode) : '') || 'No description listed.').trim();
-        codePopEl.innerHTML = `<div class="code-hover-head">${escapeHtml(cleanCode)}</div><div>${escapeHtml(effectStr)}</div>`;
-        codePopEl.classList.add('visible');
-        if (anchorOrEv && typeof anchorOrEv.getBoundingClientRect === 'function') {
-          const r = anchorOrEv.getBoundingClientRect();
-          placeFloatingBox(codePopEl, r.right, r.bottom - 2, true);
-        } else if (anchorOrEv && typeof anchorOrEv.clientX === 'number') {
-          placeFloatingBox(codePopEl, anchorOrEv.clientX, anchorOrEv.clientY, true);
-        }
-      };
-
-      window.hideCodeHoverPopover = function () {
-        if (codePopEl) codePopEl.classList.remove('visible');
-      };
-
-      document.addEventListener('mouseover', (e) => {
-        const wrap = e.target.closest && e.target.closest('.code-pill-wrap');
-        if (wrap) {
-          window.showCodeHoverPopover(wrap.dataset.code || '', wrap.dataset.effect || '', wrap);
-        }
-      });
-      document.addEventListener('mouseout', (e) => {
-        const wrap = e.target.closest && e.target.closest('.code-pill-wrap');
-        if (wrap && (!e.relatedTarget || !wrap.contains(e.relatedTarget))) {
-          window.hideCodeHoverPopover();
-        }
-      });
-      window.addEventListener('scroll', window.hideSnappyTip, { passive: true });
-    })();
-
-    // ==================== CUSTOM MULTI-LINE PRESET DROPDOWN CONTROLLER ====================
-    function createPresetDropdown({ wrapId, btnId, menuId, placeholder, isTeam, onSelect }) {
-      const wrap = document.getElementById(wrapId);
-      const btn = document.getElementById(btnId);
-      const menu = document.getElementById(menuId);
-      let items = [];
-      let selectedCode = '';
-
-      function renderTrigger() {
-        if (!btn) return;
-        const textSpan = btn.querySelector('.preset-dd-trigger-text');
-        if (!textSpan) return;
-        if (!selectedCode) {
-          textSpan.innerHTML = `<span style="color:#aaa;">${escapeHtml(placeholder)} (${items.length})</span>`;
-          return;
-        }
-        const found = items.find(x => x.code === selectedCode);
-        const descHtml = found && found.desc
-          ? ` <span style="color:#cfd6de;">— ${escapeHtml(found.desc)}</span>`
-          : '';
-        textSpan.innerHTML = `<span class="preset-dd-trigger-code${isTeam ? ' team' : ''}">${escapeHtml(selectedCode)}</span>${descHtml}`;
-      }
-
-      function renderMenuList(filterQuery = '') {
-        if (!menu) return;
-        const q = filterQuery.trim().toLowerCase();
-        const filtered = q
-          ? items.filter(x => x.code.toLowerCase().includes(q) || (x.desc || '').toLowerCase().includes(q))
-          : items;
-
-        let listHtml = `
-          <div class="preset-dd-search-row">
-            <input type="text" class="preset-dd-search" placeholder="Filter ${items.length} presets by code or effect..." value="${escapeHtml(filterQuery)}">
-          </div>
-          <div class="preset-dd-item" data-code="">
-            <span class="preset-dd-item-desc" style="color:#999;">-- Clear Selection --</span>
-          </div>
-        `;
-
-        if (filtered.length === 0) {
-          listHtml += `<div style="padding:8px 10px;color:#777;font-size:0.83rem;">No presets matching "${escapeHtml(filterQuery)}".</div>`;
-        } else {
-          listHtml += filtered.map(item => `
-            <div class="preset-dd-item${item.code === selectedCode ? ' selected' : ''}" data-code="${escapeHtml(item.code)}">
-              <span class="preset-dd-item-code${isTeam ? ' team' : ''}">${escapeHtml(item.code)}</span>
-              <span class="preset-dd-item-desc">${item.desc ? escapeHtml(item.desc) : '<em style="color:#777;">No description listed.</em>'}</span>
-            </div>
-          `).join('');
-        }
-
-        menu.innerHTML = listHtml;
-
-        const searchInput = menu.querySelector('.preset-dd-search');
-        if (searchInput) {
-          searchInput.addEventListener('click', (e) => e.stopPropagation());
-          searchInput.addEventListener('input', (e) => {
-            const val = e.target.value;
-            renderMenuList(val);
-            const reInput = menu.querySelector('.preset-dd-search');
-            if (reInput) {
-              reInput.focus();
-              reInput.setSelectionRange(val.length, val.length);
-            }
-          });
-        }
-
-        menu.querySelectorAll('.preset-dd-item').forEach(el => {
-          el.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const code = el.dataset.code || '';
-            selectedCode = code;
-            renderTrigger();
-            menu.classList.remove('open');
-            if (typeof onSelect === 'function') onSelect(code);
-          });
-        });
-      }
-
-      if (btn && menu) {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const willOpen = !menu.classList.contains('open');
-          document.querySelectorAll('.preset-dd-menu.open').forEach(m => m.classList.remove('open'));
-          if (willOpen) {
-            renderMenuList('');
-            menu.classList.add('open');
-            const searchInput = menu.querySelector('.preset-dd-search');
-            if (searchInput) searchInput.focus();
-          }
-        });
-      }
-
-      document.addEventListener('click', (e) => {
-        if (wrap && menu && !wrap.contains(e.target)) {
-          menu.classList.remove('open');
-        }
-      });
-
-      return {
-        setItems(newItems) {
-          items = Array.isArray(newItems) ? newItems : [];
-          renderTrigger();
-        },
-        setValue(code) {
-          const clean = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
-          selectedCode = items.some(x => x.code === clean) ? clean : '';
-          renderTrigger();
-        }
-      };
-    }
-
-    // ==================== URL HASH SYNC FOR ALL 7 TOOLS ====================
-    const TAB_TO_HASH = {
-      tool1View: '1',
-      tool2View: '2',
-      tool3View: '3',
-      tool4View: '4',
-      tool5View: '5',
-      tool6View: '6',
-      tool7View: '7'
-    };
-    const HASH_TO_TAB = {
-      '1': 'tool1View',
-      '2': 'tool2View',
-      '3': 'tool3View',
-      '4': 'tool4View',
-      '5': 'tool5View',
-      '6': 'tool6View',
-      '7': 'tool7View'
-    };
-
-    let HASH_WRITE_TIMER = null;
-    function scheduleHashUpdate(tabId, codeVal = '') {
-      if (HASH_WRITE_TIMER) clearTimeout(HASH_WRITE_TIMER);
-      HASH_WRITE_TIMER = setTimeout(() => {
-        const params = new URLSearchParams();
-        params.set('tab', TAB_TO_HASH[tabId] || '1');
-        const cleanCode = String(codeVal || '').toUpperCase().replace(/[^A-Z]/g, '');
-        if (cleanCode) params.set('code', cleanCode);
-        const nextHash = '#' + params.toString();
-        if (window.location.hash !== nextHash) {
-          history.replaceState(null, '', nextHash);
-        }
-      }, 220);
-    }
-
-    function readInitialHash() {
-      const raw = (window.location.hash || '').replace(/^#/, '');
-      if (!raw) return null;
-      const params = new URLSearchParams(raw);
-      const tabCode = params.get('tab');
-      const code = String(params.get('code') || '').toUpperCase().replace(/[^A-Z]/g, '');
-      return { tabId: HASH_TO_TAB[tabCode] || 'tool1View', code };
-    }
-
-    function switchToTool(targetId, codeForHash = '', scrollToTop = true) {
-      if (typeof window.hideSnappyTip === 'function') window.hideSnappyTip();
-      const buttons = document.querySelectorAll('.tool-switch-btn');
-      const views = document.querySelectorAll('.tool-view');
-      buttons.forEach(b => b.classList.toggle('active', b.dataset.target === targetId));
-      views.forEach(v => v.classList.toggle('active', v.id === targetId));
-      if (scrollToTop) {
-        window.scrollTo(0, 0);
-      }
-      if (targetId === 'tool1View' && typeof window.t1UpdateStrips === 'function') {
-        window.t1UpdateStrips();
-      }
-      if (targetId === 'tool4View' && typeof window.padRenderAll === 'function') {
-        window.padRenderAll();
-      }
-      if (targetId === 'tool5View') {
-        const sInput = document.getElementById('t4_searchInput');
-        if (sInput) sInput.focus();
-      }
-      if (targetId === 'tool7View' && typeof window.ssInitAndLoad === 'function') {
-        window.ssInitAndLoad();
-      }
-      scheduleHashUpdate(targetId, codeForHash);
-    }
-
-    window.jumpToCode = function (code, kind) {
-      const clean = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
-      if (!clean) return;
-      if (String(kind || '').toLowerCase() === 'team') {
-        switchToTool('tool1View', clean, true);
-        const inp = document.getElementById('t1_codeInput');
-        if (inp) inp.value = clean;
-        if (window.t1PresetDropdown) window.t1PresetDropdown.setValue(clean);
-        if (typeof window.t1RunSearch === 'function') window.t1RunSearch();
-      } else {
-        switchToTool('tool2View', clean, true);
-        const inp = document.getElementById('t2_codeInput');
-        if (inp) inp.value = clean;
-        if (window.t2PresetDropdown) window.t2PresetDropdown.setValue(clean);
-        if (typeof window.t2RunSearch === 'function') window.t2RunSearch();
-      }
-    };
-
-    window.spawnPokemonInTool3 = function (pokeName) {
-      if (!pokeName) return;
-      switchToTool('tool3View', '', true);
-      if (typeof window.t3SelectPokemonByName === 'function') {
-        window.t3SelectPokemonByName(pokeName);
-      }
-    };
-
-    (function initToolSwitcher() {
-      document.querySelectorAll('.tool-switch-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const target = btn.dataset.target;
-          let activeCode = '';
-          if (target === 'tool1View') activeCode = document.getElementById('t1_codeInput')?.value || '';
-          if (target === 'tool2View') activeCode = document.getElementById('t2_codeInput')?.value || '';
-          switchToTool(target, activeCode, true);
-        });
-      });
-    })();
-  </script>
-  <script>
-    // ==================== SHARED CONSTANTS, DATA LOADERS & COMPACT BUILDER ====================
-    const DEFAULT_DEX_DATA_URL = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data';
-    const FAST_JSON_URL = DEFAULT_DEX_DATA_URL;
-    const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
-    const CODES_INFO_JSON_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
+    // =========================================================================
+    // PART 3: CONSTANTS, SHARED HELPERS, INDEXEDDB CACHE, APPSSTORE & SHEET LOADER
+    // =========================================================================
+    const DATA_BASE_URL = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data';
+    const CODES_INFO_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
     const FORMATS_TS_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/formats.ts';
-    const SHOWDOWN_TEXT_MOVES_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data/text/moves.ts';
     const MINISPRITE_BASE = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main';
     const SHOWDOWN_TYPES_BASE = 'https://play.pokemonshowdown.com/sprites/types';
     const SHOWDOWN_CATS_BASE = 'https://play.pokemonshowdown.com/sprites/categories';
-    const SHARED_DB_NAME = 'PokeCheatCodeFast_v10';
-    const SHARED_STORE_NAME = 'compactData';
+    const SHARED_SHEET_ID = '1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os';
+    const SAMPLE_SETS_GID = '1258363109';
+    const SHARED_DB_NAME = 'PokeCheatCodeUnified_v1';
+    const SHARED_STORE_NAME = 'cache';
 
     const TIER_RANK = {
       'OU': 1, 'DOU': 1,
@@ -2315,33 +1976,52 @@
       Careful: { plus: 'spd', minus: 'spa', label: 'Careful (+SpD, -SpA)' }
     };
 
-    let SHARED_ITEM_NAMES = [...FALLBACK_ITEMS];
-    let SHARED_MOVE_TEXT_MAP = {};
-    let SHARED_CODES_BY_NAME = {};
-
-    window.getCodeEffectByName = function (codeName) {
-      const clean = String(codeName || '').toUpperCase().replace(/[^A-Z]/g, '');
-      return SHARED_CODES_BY_NAME[clean]?.desc || '';
+    const toNormId = (val) => String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const escapeHtml = (str) => String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+    const debounce = (fn, ms = 75) => {
+      let timer;
+      return (...args) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => fn(...args), ms);
+      };
     };
 
-    window.getMoveShortEffect = function (moveMeta) {
-      if (!moveMeta) return '';
-      const id = toNormId(moveMeta.id || moveMeta.name || '');
-      if (id && SHARED_MOVE_TEXT_MAP[id]) return SHARED_MOVE_TEXT_MAP[id];
-      return moveMeta.shortDesc || moveMeta.desc || '';
-    };
-
-    function toNormId(val) {
-      return String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    function getMinispriteSlug(name, pokeId) {
+      if (!name) return String(pokeId || '').toLowerCase();
+      return String(name)
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/['’:.]/g, '')
+        .replace(/♀/g, '-f')
+        .replace(/♂/g, '-m')
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
     }
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    function buildSpriteImgHtml(info, extraStyle = 'display:block;margin-left:auto;margin-right:auto;', lazy = true) {
+      const primaryUrl = `${MINISPRITE_BASE}/${info.spriteSlug}.png`;
+      const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug || info.spriteSlug}.png`;
+      const lazyAttr = lazy ? ' loading="lazy"' : '';
+      return `<img src="${primaryUrl}" alt="${escapeHtml(info.name)}" style="${extraStyle}"${lazyAttr} onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">`;
+    }
+
+    function buildTypeIconHtml(typeName, w = 32, h = 14) {
+      const cleanType = String(typeName || '').trim();
+      if (!cleanType) return '';
+      const safe = escapeHtml(cleanType);
+      return `<img src="${SHOWDOWN_TYPES_BASE}/${safe}.png" alt="${safe}" width="${w}" height="${h}" class="pixelated">`;
+    }
+
+    function buildCategoryIconHtml(categoryName) {
+      const cat = String(categoryName || 'Status').trim();
+      return `<img src="${SHOWDOWN_CATS_BASE}/${escapeHtml(cat)}.png" alt="${escapeHtml(cat)}" width="32" height="14" class="pixelated">`;
     }
 
     function formatCopyCodeEffect(code, typeLabel, effect) {
@@ -2376,7 +2056,6 @@
         ? pokeTypes.indexOf(moveMeta.type)
         : -1;
       const isStab = typeIdx !== -1;
-
       if (isStab && rank <= 2) return typeIdx;
       if (isStab) return 10 + typeIdx;
       if (rank === 1) return 20;
@@ -2385,8 +2064,7 @@
     }
 
     function buildCodeSlots(code) {
-      const letters = String(code || '').toUpperCase().replace(/[^A-Z]/g, '').split('');
-      return letters.map((letter, slotIndex) => ({ letter, slotIndex }));
+      return String(code || '').toUpperCase().replace(/[^A-Z]/g, '').split('').map((letter, slotIndex) => ({ letter, slotIndex }));
     }
 
     function groupCodeSlotsByLetter(code) {
@@ -2410,37 +2088,24 @@
       const rows = Array.from(cardEl.querySelectorAll('.letter-row'));
       const slotMap = new Map();
       rows.forEach(row => {
-        const sIndices = String(row.dataset.slotIndices || '')
-          .split(',')
-          .map(x => Number(x))
-          .filter(n => !isNaN(n));
-        const pickedInRow = Array.from(row.querySelectorAll('.selectable-move.selected'))
-          .map(el => el.dataset.moveName)
-          .filter(Boolean);
+        const sIndices = String(row.dataset.slotIndices || '').split(',').map(Number).filter(n => !isNaN(n));
+        const picked = Array.from(row.querySelectorAll('.selectable-move.selected')).map(el => el.dataset.moveName).filter(Boolean);
         sIndices.forEach((sIdx, pos) => {
-          if (pickedInRow[pos]) {
-            slotMap.set(sIdx, pickedInRow[pos]);
-          } else if (pickedInRow[0]) {
-            slotMap.set(sIdx, pickedInRow[0]);
-          }
+          if (picked[pos]) slotMap.set(sIdx, picked[pos]);
+          else if (picked[0]) slotMap.set(sIdx, picked[0]);
         });
       });
-
-      const orderedMoves = [];
+      const ordered = [];
       slots.forEach(s => {
         const mv = slotMap.get(s.slotIndex);
-        if (mv && !orderedMoves.includes(mv)) {
-          orderedMoves.push(mv);
-        }
+        if (mv && !ordered.includes(mv)) ordered.push(mv);
       });
-      return orderedMoves;
+      return ordered;
     }
 
     function formatCardPokepaste(pokeName, cardEl, code = '') {
       const moves = collectOrderedMovesForCode(code, cardEl);
-      const lines = [pokeName];
-      moves.forEach(mv => lines.push(`- ${mv}`));
-      return lines.join('\n');
+      return [pokeName, ...moves.map(mv => `- ${mv}`)].join('\n');
     }
 
     function suggestSpreadFromStats(baseStats) {
@@ -2486,17 +2151,12 @@
     }
 
     function formatBuilderPaste(bState) {
-      const lines = [];
-      lines.push(bState.item ? `${bState.pokemon} @ ${bState.item}` : bState.pokemon);
+      const lines = [bState.item ? `${bState.pokemon} @ ${bState.item}` : bState.pokemon];
       if (bState.ability) lines.push(`Ability: ${bState.ability}`);
-      const evParts = PAD_STAT_KEYS
-        .filter(k => (bState.evs[k] || 0) > 0)
-        .map(k => `${bState.evs[k]} ${PAD_STAT_LABELS[k]}`);
+      const evParts = PAD_STAT_KEYS.filter(k => (bState.evs?.[k] || 0) > 0).map(k => `${bState.evs[k]} ${PAD_STAT_LABELS[k]}`);
       if (evParts.length > 0) lines.push(`EVs: ${evParts.join(' / ')}`);
       if (bState.nature) lines.push(`${bState.nature} Nature`);
-      const nonMaxIvs = PAD_STAT_KEYS
-        .filter(k => (bState.ivs[k] ?? 31) !== 31)
-        .map(k => `${bState.ivs[k] ?? 31} ${PAD_STAT_LABELS[k]}`);
+      const nonMaxIvs = PAD_STAT_KEYS.filter(k => (bState.ivs?.[k] ?? 31) !== 31).map(k => `${bState.ivs[k] ?? 31} ${PAD_STAT_LABELS[k]}`);
       if (nonMaxIvs.length > 0) lines.push(`IVs: ${nonMaxIvs.join(' / ')}`);
       (bState.moves || []).map(m => String(m || '').trim()).filter(Boolean).forEach(mv => lines.push(`- ${mv}`));
       return lines.join('\n');
@@ -2510,7 +2170,805 @@
       });
     }
 
-    // Compact Builder: 1-row Ability/Item/Nature + EV/IV left + stacked editable moves & wide Copy button right
+    function parseCsvRows(csvText) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cell += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { row.push(cell); cell = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+          else cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+      return rows;
+    }
+
+    function parseShowdownPasteToEntry(pasteText, code = '', fallbackPokemon = 'Pokemon') {
+      const lines = String(pasteText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const header = lines[0] || fallbackPokemon;
+      const atIdx = header.indexOf('@');
+      const namePart = (atIdx !== -1 ? header.slice(0, atIdx) : header).replace(/\s*\((M|F)\)\s*$/i, '').trim();
+      const parenMatch = namePart.match(/\(([^)]+)\)\s*$/);
+      const pokemon = (parenMatch ? parenMatch[1] : namePart) || fallbackPokemon;
+      const item = atIdx !== -1 ? header.slice(atIdx + 1).trim() : '';
+
+      let ability = 'None';
+      let nature = 'Hardy';
+      const evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+      const ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+      const moves = [];
+      const statMap = { hp: 'hp', atk: 'atk', def: 'def', spa: 'spa', spd: 'spd', spe: 'spe' };
+
+      lines.slice(1).forEach(line => {
+        if (/^Ability:/i.test(line)) {
+          ability = line.replace(/^Ability:\s*/i, '').trim();
+        } else if (/^EVs:/i.test(line)) {
+          line.replace(/^EVs:\s*/i, '').split('/').forEach(part => {
+            const m = part.trim().match(/^(\d+)\s+([A-Za-z]+)$/);
+            if (m && statMap[m[2].toLowerCase()]) evs[statMap[m[2].toLowerCase()]] = parseInt(m[1], 10) || 0;
+          });
+        } else if (/^IVs:/i.test(line)) {
+          line.replace(/^IVs:\s*/i, '').split('/').forEach(part => {
+            const m = part.trim().match(/^(\d+)\s+([A-Za-z]+)$/);
+            if (m && statMap[m[2].toLowerCase()]) ivs[statMap[m[2].toLowerCase()]] = parseInt(m[1], 10);
+          });
+        } else if (/Nature$/i.test(line)) {
+          nature = line.replace(/\s*Nature$/i, '').trim();
+        } else if (line.startsWith('-')) {
+          const mv = line.replace(/^-\s*/, '').trim();
+          if (mv) moves.push(mv);
+        }
+      });
+
+      const dexMon = window.AppStore.pokemonByName[toNormId(pokemon)];
+      return {
+        pokemon,
+        slug: dexMon?.spriteSlug || getMinispriteSlug(pokemon, pokemon),
+        code: String(code || '').toUpperCase(),
+        effect: window.getCodeEffectByName ? window.getCodeEffectByName(code) : '',
+        types: dexMon?.types || [],
+        abilities: dexMon?.abilities?.length ? dexMon.abilities : [ability],
+        ability,
+        item,
+        baseStats: dexMon?.stats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80, bst: 480 },
+        evs,
+        nature,
+        ivs,
+        moves
+      };
+    }
+
+    // Shared IndexedDB + Memory Cache
+    const MEMORY_CACHE_MAP = new Map();
+    function openSharedCacheDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject();
+        const req = indexedDB.open(SHARED_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(SHARED_STORE_NAME)) {
+            req.result.createObjectStore(SHARED_STORE_NAME);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject();
+      });
+    }
+    async function readSharedCache(key) {
+      if (MEMORY_CACHE_MAP.has(key)) return MEMORY_CACHE_MAP.get(key);
+      try {
+        const db = await openSharedCacheDB();
+        const val = await new Promise((resolve) => {
+          const tx = db.transaction(SHARED_STORE_NAME, 'readonly');
+          const req = tx.objectStore(SHARED_STORE_NAME).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (val) MEMORY_CACHE_MAP.set(key, val);
+        return val;
+      } catch { return null; }
+    }
+    async function writeSharedCache(key, value) {
+      MEMORY_CACHE_MAP.set(key, value);
+      try {
+        const db = await openSharedCacheDB();
+        const tx = db.transaction(SHARED_STORE_NAME, 'readwrite');
+        tx.objectStore(SHARED_STORE_NAME).put(value, key);
+      } catch {}
+    }
+
+    function parseLooseJson(rawText) {
+      try { return JSON.parse(rawText); }
+      catch (_) {
+        const noBlock = rawText.replace(/\/\*[\s\S]*?\*\//g, '');
+        const noLine = noBlock.replace(/(^|[^:])\/\/[^\r\n]*/g, '$1');
+        const noTrailing = noLine.replace(/,\s*([}\]])/g, '$1');
+        return JSON.parse(noTrailing);
+      }
+    }
+
+    async function fetchFirstOkJson(urls) {
+      for (const u of urls) {
+        try {
+          const res = await fetch(u);
+          if (res.ok) return await res.json();
+        } catch {}
+      }
+      return null;
+    }
+
+    function computeMoveRank(id, m) {
+      if (!m) return 2;
+      if (m.isNonstandard || m.isZ || m.isMax) return 4;
+      if (LOW_UTILITY_MOVES.has(id)) return 3;
+      const isStatus = m.category === 'Status' || m.isStatus;
+      if (!isStatus) {
+        const bp = m.basePower || 0;
+        if (bp >= 60 || bp === 0 || m.multihit || ((m.priority || 0) > 0 && bp >= 40)) return 1;
+        return 3;
+      }
+      return HIGH_UTILITY_STATUS.has(id) ? 1 : 2;
+    }
+
+    function buildCanonicalDataset(pokedexJson, formatsJson, learnsetsJson, premergedJson, movesJson, itemsJson) {
+      const directMoves = {};
+      const addMoves = (obj) => {
+        for (const [rawId, entry] of Object.entries(obj || {})) {
+          const pid = toNormId(rawId);
+          if (!pid) continue;
+          const set = directMoves[pid] || new Set();
+          if (Array.isArray(entry)) {
+            entry.forEach(mv => { const mId = toNormId(mv); if (mId) set.add(mId); });
+          } else if (entry && typeof entry === 'object') {
+            if (entry.learnset) {
+              Object.entries(entry.learnset).forEach(([mv, methods]) => {
+                const mId = toNormId(mv);
+                if (mId && (!Array.isArray(methods) || methods.length > 0)) set.add(mId);
+              });
+            }
+            if (Array.isArray(entry.eventData)) {
+              entry.eventData.forEach(ev => ev?.moves?.forEach(mv => { const mId = toNormId(mv); if (mId) set.add(mId); }));
+            }
+          }
+          directMoves[pid] = set;
+        }
+      };
+      addMoves(premergedJson);
+      addMoves(learnsetsJson);
+
+      const movesMeta = {};
+      const moveNames = {};
+      for (const [id, m] of Object.entries(movesJson || {})) {
+        if (!m) continue;
+        const mId = toNormId(id);
+        const name = m.name || (id.charAt(0).toUpperCase() + id.slice(1));
+        movesMeta[mId] = {
+          id: mId,
+          name,
+          rank: computeMoveRank(mId, m),
+          category: m.category || 'Status',
+          type: m.type || '',
+          basePower: typeof m.basePower === 'number' ? m.basePower : 0,
+          accuracy: m.accuracy !== undefined ? m.accuracy : true,
+          pp: typeof m.pp === 'number' ? m.pp : 0,
+          shortDesc: m.shortDesc || m.desc || ''
+        };
+        moveNames[mId] = name;
+      }
+
+      const prevoMap = new Map();
+      const dexNorm = {};
+      for (const [rawId, dex] of Object.entries(pokedexJson || {})) {
+        const pid = toNormId(rawId);
+        if (!pid || !dex || typeof dex !== 'object') continue;
+        dexNorm[pid] = dex;
+        if (dex.prevo) {
+          const prevId = toNormId(dex.prevo);
+          if (prevId && prevId !== pid) prevoMap.set(pid, prevId);
+        }
+        if (Array.isArray(dex.evos)) {
+          dex.evos.forEach(rawEvo => {
+            const evoId = toNormId(rawEvo);
+            if (evoId && evoId !== pid && !prevoMap.has(evoId)) prevoMap.set(evoId, pid);
+          });
+        }
+      }
+
+      const pokemonList = [];
+      const pokemonById = {};
+      const pokemonByName = {};
+      const abilitySet = new Set();
+
+      for (const [pokeId, dex] of Object.entries(pokedexJson || {})) {
+        if (!dex?.name || !dex?.baseStats) continue;
+        const normId = toNormId(pokeId);
+        const fmt = formatsJson?.[pokeId] || formatsJson?.[normId] || {};
+        const stats = dex.baseStats;
+        const bst = (stats.hp || 0) + (stats.atk || 0) + (stats.def || 0) + (stats.spa || 0) + (stats.spd || 0) + (stats.spe || 0);
+        const firstChar = dex.name.replace(/[^A-Za-z]/g, '')[0]?.toUpperCase() || '';
+        if (!firstChar) continue;
+
+        const mergedMoves = new Set();
+        const visited = new Set();
+        const stack = [normId];
+        while (stack.length) {
+          const cur = stack.pop();
+          if (!cur || visited.has(cur)) continue;
+          visited.add(cur);
+          if (directMoves[cur]) directMoves[cur].forEach(mId => mergedMoves.add(mId));
+          const linkedPrevo = prevoMap.get(cur);
+          if (linkedPrevo && !visited.has(linkedPrevo)) stack.push(linkedPrevo);
+          const d = dexNorm[cur];
+          if (d?.prevo) {
+            const pId = toNormId(d.prevo);
+            if (pId && !visited.has(pId)) stack.push(pId);
+          }
+          if (d?.baseSpecies) {
+            const bId = toNormId(d.baseSpecies);
+            if (bId && bId !== cur && !visited.has(bId)) {
+              stack.push(bId);
+              const bp = prevoMap.get(bId);
+              if (bp && !visited.has(bp)) stack.push(bp);
+            }
+          }
+        }
+
+        const moves = Array.from(mergedMoves);
+        const byLetter = {};
+        for (const mId of moves) {
+          const ch = mId[0].toUpperCase();
+          if (!byLetter[ch]) byLetter[ch] = [];
+          byLetter[ch].push(mId);
+        }
+
+        const types = Array.isArray(dex.types) ? dex.types : [];
+        const abilities = dex.abilities ? Object.values(dex.abilities).filter(Boolean) : [];
+        abilities.forEach(a => abilitySet.add(a));
+        const spriteSlug = getMinispriteSlug(dex.name, pokeId);
+        const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
+
+        const obj = {
+          pokeId,
+          normId,
+          name: dex.name,
+          lowerName: dex.name.toLowerCase(),
+          firstChar,
+          num: typeof dex.num === 'number' ? dex.num : 9999,
+          types,
+          typesLower: types.map(t => t.toLowerCase()),
+          abilities,
+          abilityIds: abilities.map(toNormId),
+          abilitiesText: abilities.join(' / '),
+          stats: { ...stats, bst },
+          hp: stats.hp || 0,
+          atk: stats.atk || 0,
+          def: stats.def || 0,
+          spa: stats.spa || 0,
+          spd: stats.spd || 0,
+          spe: stats.spe || 0,
+          bst,
+          tier: fmt.tier || '',
+          natDexTier: fmt.natDexTier || '',
+          doublesTier: fmt.doublesTier || '',
+          isNonstandard: fmt.isNonstandard || dex.isNonstandard || '',
+          spriteSlug,
+          baseSpeciesSlug,
+          moves,
+          moveSet: new Set(moves),
+          byLetter
+        };
+
+        pokemonList.push(obj);
+        pokemonById[pokeId] = obj;
+        pokemonByName[normId] = obj;
+      }
+
+      const itemNames = itemsJson
+        ? Object.values(itemsJson).filter(i => i && typeof i === 'object' && i.name && !i.isNonstandard).map(i => i.name).sort((a, b) => a.localeCompare(b))
+        : [];
+      const items = [...new Set([...itemNames, ...FALLBACK_ITEMS])];
+
+      return {
+        pokemonList,
+        pokemonById,
+        pokemonByName,
+        movesMeta,
+        moveNames,
+        abilities: Array.from(abilitySet).sort((a, b) => a.localeCompare(b)),
+        items
+      };
+    }
+
+    // Single Centralized Store (fetched once per load/reload)
+    window.AppStore = {
+      ready: false,
+      baseUrl: DATA_BASE_URL,
+      pokemonList: [],
+      pokemonById: {},
+      pokemonByName: {},
+      movesMeta: {},
+      moveNames: {},
+      abilities: [],
+      items: [...FALLBACK_ITEMS],
+      codesByName: {},
+      teamCodes: [],
+      moveCodes: [],
+      sheetTabsCache: new Map(), // gid -> rows
+      sheetTabPromises: new Map(),
+      listeners: []
+    };
+
+    window.onStoreReady = (cb) => {
+      if (window.AppStore.ready) cb(window.AppStore);
+      else window.AppStore.listeners.push(cb);
+    };
+
+    window.getCodeEffectByName = (codeName) => {
+      const clean = String(codeName || '').toUpperCase().replace(/[^A-Z]/g, '');
+      return window.AppStore.codesByName[clean]?.desc || '';
+    };
+
+    window.getMoveShortEffect = (moveMeta) => {
+      if (!moveMeta) return '';
+      const id = toNormId(moveMeta.id || moveMeta.name || '');
+      return window.AppStore.movesMeta[id]?.shortDesc || moveMeta.shortDesc || moveMeta.desc || '';
+    };
+
+    // Reusable Google Sheet loader across Sample Sets (gid=1258363109) and future tabs
+    window.fetchGoogleSheetTab = async function (gid, force = false) {
+      const cleanGid = String(gid || SAMPLE_SETS_GID);
+      const cacheKey = `gsheet_${SHARED_SHEET_ID}_${cleanGid}`;
+
+      if (!force && window.AppStore.sheetTabsCache.has(cleanGid)) {
+        return window.AppStore.sheetTabsCache.get(cleanGid);
+      }
+      if (!force && window.AppStore.sheetTabPromises.has(cleanGid)) {
+        return window.AppStore.sheetTabPromises.get(cleanGid);
+      }
+
+      const promise = (async () => {
+        if (!force) {
+          const cached = await readSharedCache(cacheKey);
+          if (cached && Array.isArray(cached.rows) && cached.rows.length > 0) {
+            window.AppStore.sheetTabsCache.set(cleanGid, cached.rows);
+            return cached.rows;
+          }
+        }
+        const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHARED_SHEET_ID)}/export?format=csv&gid=${encodeURIComponent(cleanGid)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`Sheet HTTP ${res.status}`);
+        const rows = parseCsvRows(await res.text());
+        window.AppStore.sheetTabsCache.set(cleanGid, rows);
+        writeSharedCache(cacheKey, { rows, savedAt: Date.now() });
+        return rows;
+      })();
+
+      window.AppStore.sheetTabPromises.set(cleanGid, promise);
+      try { return await promise; }
+      finally { window.AppStore.sheetTabPromises.delete(cleanGid); }
+    };
+
+    let STORE_LOAD_PROMISE = null;
+    window.loadSharedAppStore = async function (customBaseUrl, forceRefresh = false) {
+      if (!forceRefresh && STORE_LOAD_PROMISE) return STORE_LOAD_PROMISE;
+
+      const dbStatus = document.getElementById('t4_dbStatus');
+      const base = (customBaseUrl || document.getElementById('t4_baseUrlInput')?.value || DATA_BASE_URL)
+        .trim()
+        .replace(/\/+$/, '')
+        .replace('https://github.com/', 'https://raw.githubusercontent.com/')
+        .replace('/tree/', '/');
+      window.AppStore.baseUrl = base;
+
+      STORE_LOAD_PROMISE = (async () => {
+        if (dbStatus) {
+          dbStatus.style.color = '#ffcc66';
+          dbStatus.textContent = 'Loading...';
+        }
+
+        let codesJson = !forceRefresh ? await readSharedCache('codes_info_shared_v1') : null;
+        if (!codesJson) {
+          const res = await fetch(CODES_INFO_URL);
+          if (!res.ok) throw new Error(`codes-info.json HTTP ${res.status}`);
+          codesJson = parseLooseJson(await res.text());
+          writeSharedCache('codes_info_shared_v1', codesJson);
+        }
+
+        const mergedCodes = {
+          ...(codesJson && typeof codesJson === 'object' ? codesJson : {}),
+          martyr: { name: 'MARTYR', type: 'team', desc: 'The entire team gains Supreme Overlord.' }
+        };
+
+        const codesByName = {};
+        const teamCodes = [];
+        const moveCodes = [];
+        for (const [rawKey, entry] of Object.entries(mergedCodes)) {
+          if (!entry || typeof entry !== 'object') continue;
+          const code = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
+          if (!code) continue;
+          const type = String(entry.type || 'moveset').toLowerCase().trim();
+          const desc = String(entry.desc || '').trim();
+          codesByName[code] = { code, type, desc };
+          if (type === 'team') teamCodes.push({ code, desc });
+          else moveCodes.push({ code, desc });
+        }
+        teamCodes.sort((a, b) => a.code.localeCompare(b.code));
+        moveCodes.sort((a, b) => a.code.localeCompare(b.code));
+
+        window.AppStore.codesByName = codesByName;
+        window.AppStore.teamCodes = teamCodes;
+        window.AppStore.moveCodes = moveCodes;
+
+        const dexCacheKey = `dex_unified_v1_${base}`;
+        let built = !forceRefresh ? await readSharedCache(dexCacheKey) : null;
+        if (!built || !Array.isArray(built.pokemonList) || !built.pokemonList.length) {
+          const [pokedexJson, formatsJson, learnsetsJson, premergedJson, movesJson, itemsJson] = await Promise.all([
+            fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
+            fetchFirstOkJson([`${base}/formats-data-main.json`, `${base}/formats-data.json`]),
+            fetchFirstOkJson([`${base}/learnsets-main.json`, `${base}/learnsets.json`]),
+            fetchFirstOkJson([`${base}/inherited-learnsets-main.json`, `${base}/inherited-learnsets.json`]),
+            fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`]),
+            fetchFirstOkJson([`${base}/items-main.json`, `${base}/items.json`])
+          ]);
+          if (!pokedexJson || (!learnsetsJson && !premergedJson)) throw new Error('Pokédex/learnset JSON unavailable');
+          built = buildCanonicalDataset(pokedexJson, formatsJson || {}, learnsetsJson || {}, premergedJson, movesJson || {}, itemsJson);
+          writeSharedCache(dexCacheKey, built);
+        }
+
+        // Re-hydrate Sets after IDB round-trip
+        const byId = {};
+        const byName = {};
+        built.pokemonList.forEach(p => {
+          p.moveSet = new Set(p.moves || []);
+          byId[p.pokeId] = p;
+          byName[p.normId] = p;
+        });
+
+        window.AppStore.pokemonList = built.pokemonList;
+        window.AppStore.pokemonById = byId;
+        window.AppStore.pokemonByName = byName;
+        window.AppStore.movesMeta = built.movesMeta || {};
+        window.AppStore.moveNames = built.moveNames || {};
+        window.AppStore.abilities = built.abilities || [];
+        window.AppStore.items = built.items || [...FALLBACK_ITEMS];
+        window.AppStore.ready = true;
+
+        if (dbStatus) {
+          dbStatus.style.color = '#8aff8a';
+          dbStatus.textContent = `${built.pokemonList.length} Pokemon + ${teamCodes.length + moveCodes.length} codes loaded`;
+        }
+
+        const cbs = [...window.AppStore.listeners];
+        window.AppStore.listeners = [];
+        cbs.forEach(cb => cb(window.AppStore));
+
+        // Late-startup background sheet fetch (runs once after core UI boots)
+        const scheduleLateSheet = window.requestIdleCallback
+          ? (fn) => requestIdleCallback(fn, { timeout: 2500 })
+          : (fn) => setTimeout(fn, 1400);
+        scheduleLateSheet(() => {
+          window.fetchGoogleSheetTab(SAMPLE_SETS_GID, false)
+            .then(() => { if (typeof window.ssRefreshFromSheet === 'function') window.ssRefreshFromSheet(); })
+            .catch(() => {});
+        });
+
+        return window.AppStore;
+      })();
+
+      try { return await STORE_LOAD_PROMISE; }
+      finally { STORE_LOAD_PROMISE = null; }
+    };
+  </script>
+  <script>
+    // =========================================================================
+    // PART 4: TOOLTIPS, PRESET DROPDOWNS, DELEGATED CLICKS & HASH/TAB ROUTER
+    // =========================================================================
+    (function initSnappyTooltips() {
+      const tipEl = document.getElementById('snappyHoverTip');
+      const codePopEl = document.getElementById('codeHoverPopover');
+      let moveTimer = null;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+
+      function placeFloatingBox(box, x, y, alignRight = false) {
+        if (!box || !box.classList.contains('visible')) return;
+        const pad = 10;
+        const rect = box.getBoundingClientRect();
+        let left = alignRight ? (x - rect.width) : (x + pad);
+        let top = y + pad;
+        if (left + rect.width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - rect.width - 8);
+        if (left < 8) left = 8;
+        if (top + rect.height > window.innerHeight - 8) top = Math.max(8, y - rect.height - pad);
+        if (top < 8) top = 8;
+        box.style.left = left + 'px';
+        box.style.top = top + 'px';
+      }
+
+      window.hideSnappyTip = function () {
+        if (moveTimer) { clearTimeout(moveTimer); moveTimer = null; }
+        if (tipEl) tipEl.classList.remove('visible');
+        if (codePopEl) codePopEl.classList.remove('visible');
+      };
+
+      window.showPokeHoverTip = function (info, ev) {
+        if (!tipEl || !info) return;
+        if (moveTimer) { clearTimeout(moveTimer); moveTimer = null; }
+        const typeIcons = (info.types || []).map(t => buildTypeIconHtml(t, 32, 14)).join(' ');
+        const abilitiesLine = (info.abilities || info.rawAbilityNames || []).filter(Boolean).join(' / ') || 'None';
+        const s = info.stats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, bst: 0 };
+        tipEl.innerHTML = `
+          <div class="tip-poke-line">${typeIcons}</div>
+          <div class="tip-poke-line">${escapeHtml(abilitiesLine)}</div>
+          <div class="tip-poke-stats">${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe} [${s.bst}]</div>
+        `;
+        tipEl.classList.add('visible');
+        lastPointerX = ev.clientX;
+        lastPointerY = ev.clientY;
+        placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
+      };
+
+      window.scheduleMoveHoverTip = function (moveMeta, ev) {
+        window.hideSnappyTip();
+        if (!tipEl || !moveMeta) return;
+        lastPointerX = ev.clientX;
+        lastPointerY = ev.clientY;
+        moveTimer = setTimeout(() => {
+          const cat = moveMeta.category || 'Status';
+          const catIcon = buildCategoryIconHtml(cat);
+          const bp = moveMeta.basePower > 0 ? `${moveMeta.basePower} BP` : '— BP';
+          const acc = moveMeta.accuracy === true ? '— Acc' : (moveMeta.accuracy > 0 ? `${moveMeta.accuracy}% Acc` : '— Acc');
+          const pp = moveMeta.pp > 0 ? `${moveMeta.pp} PP` : '— PP';
+          const typeIcon = moveMeta.type ? buildTypeIconHtml(moveMeta.type, 32, 14) : '';
+          const effectText = window.getMoveShortEffect
+            ? window.getMoveShortEffect(moveMeta)
+            : (moveMeta.shortDesc || moveMeta.desc || 'No description.');
+
+          tipEl.innerHTML = `
+            <div class="tip-move-top">${typeIcon}${catIcon}</div>
+            <div class="tip-move-meta">${bp} / ${acc} / ${pp}</div>
+            <div class="tip-move-desc">${escapeHtml(effectText)}</div>
+          `;
+          tipEl.classList.add('visible');
+          placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
+        }, 800);
+      };
+
+      window.moveSnappyTip = function (ev) {
+        lastPointerX = ev.clientX;
+        lastPointerY = ev.clientY;
+        if (tipEl && tipEl.classList.contains('visible')) {
+          placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
+        }
+      };
+
+      window.showCodeHoverPopover = function (code, desc, anchorOrEv) {
+        if (!codePopEl || !code) return;
+        const cleanCode = String(code).toUpperCase().trim();
+        const effectStr = String(desc || (window.getCodeEffectByName ? window.getCodeEffectByName(cleanCode) : '') || 'No description listed.').trim();
+        codePopEl.innerHTML = `<div class="code-hover-head">${escapeHtml(cleanCode)}</div><div>${escapeHtml(effectStr)}</div>`;
+        codePopEl.classList.add('visible');
+        if (anchorOrEv && typeof anchorOrEv.getBoundingClientRect === 'function') {
+          const r = anchorOrEv.getBoundingClientRect();
+          placeFloatingBox(codePopEl, r.right, r.bottom - 2, true);
+        } else if (anchorOrEv && typeof anchorOrEv.clientX === 'number') {
+          placeFloatingBox(codePopEl, anchorOrEv.clientX, anchorOrEv.clientY, true);
+        }
+      };
+
+      window.hideCodeHoverPopover = function () {
+        if (codePopEl) codePopEl.classList.remove('visible');
+      };
+
+      document.addEventListener('mouseover', (e) => {
+        const wrap = e.target.closest && e.target.closest('.code-pill-wrap');
+        if (wrap) window.showCodeHoverPopover(wrap.dataset.code || '', wrap.dataset.effect || '', wrap);
+      });
+      document.addEventListener('mouseout', (e) => {
+        const wrap = e.target.closest && e.target.closest('.code-pill-wrap');
+        if (wrap && (!e.relatedTarget || !wrap.contains(e.relatedTarget))) window.hideCodeHoverPopover();
+      });
+      window.addEventListener('scroll', window.hideSnappyTip, { passive: true });
+    })();
+
+    function createPresetDropdown({ wrapId, btnId, menuId, placeholder, isTeam, onSelect }) {
+      const wrap = document.getElementById(wrapId);
+      const btn = document.getElementById(btnId);
+      const menu = document.getElementById(menuId);
+      let items = [];
+      let selectedCode = '';
+
+      function renderTrigger() {
+        if (!btn) return;
+        const textSpan = btn.querySelector('.preset-dd-trigger-text');
+        if (!textSpan) return;
+        if (!selectedCode) {
+          textSpan.innerHTML = `<span style="color:#aaa;">${escapeHtml(placeholder)} (${items.length})</span>`;
+          return;
+        }
+        const found = items.find(x => x.code === selectedCode);
+        const descHtml = found && found.desc ? ` <span style="color:#cfd6de;">— ${escapeHtml(found.desc)}</span>` : '';
+        textSpan.innerHTML = `<span class="preset-dd-trigger-code${isTeam ? ' team' : ''}">${escapeHtml(selectedCode)}</span>${descHtml}`;
+      }
+
+      function renderMenuList(filterQuery = '') {
+        if (!menu) return;
+        const q = filterQuery.trim().toLowerCase();
+        const filtered = q
+          ? items.filter(x => x.code.toLowerCase().includes(q) || (x.desc || '').toLowerCase().includes(q))
+          : items;
+
+        let listHtml = `
+          <div class="preset-dd-search-row">
+            <input type="text" class="preset-dd-search" placeholder="Filter ${items.length} presets by code or effect..." value="${escapeHtml(filterQuery)}">
+          </div>
+          <div class="preset-dd-item" data-code="">
+            <span class="preset-dd-item-desc" style="color:#999;">-- Clear Selection --</span>
+          </div>
+        `;
+
+        if (filtered.length === 0) {
+          listHtml += `<div style="padding:8px 10px;color:#777;font-size:0.83rem;">No presets matching "${escapeHtml(filterQuery)}".</div>`;
+        } else {
+          listHtml += filtered.map(item => `
+            <div class="preset-dd-item${item.code === selectedCode ? ' selected' : ''}" data-code="${escapeHtml(item.code)}">
+              <span class="preset-dd-item-code${isTeam ? ' team' : ''}">${escapeHtml(item.code)}</span>
+              <span class="preset-dd-item-desc">${item.desc ? escapeHtml(item.desc) : '<em style="color:#777;">No description listed.</em>'}</span>
+            </div>
+          `).join('');
+        }
+
+        menu.innerHTML = listHtml;
+
+        const searchInput = menu.querySelector('.preset-dd-search');
+        if (searchInput) {
+          searchInput.addEventListener('click', (e) => e.stopPropagation());
+          searchInput.addEventListener('input', (e) => {
+            const val = e.target.value;
+            renderMenuList(val);
+            const reInput = menu.querySelector('.preset-dd-search');
+            if (reInput) { reInput.focus(); reInput.setSelectionRange(val.length, val.length); }
+          });
+        }
+
+        menu.querySelectorAll('.preset-dd-item').forEach(el => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectedCode = el.dataset.code || '';
+            renderTrigger();
+            menu.classList.remove('open');
+            if (typeof onSelect === 'function') onSelect(selectedCode);
+          });
+        });
+      }
+
+      if (btn && menu) {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = !menu.classList.contains('open');
+          document.querySelectorAll('.preset-dd-menu.open').forEach(m => m.classList.remove('open'));
+          if (willOpen) {
+            renderMenuList('');
+            menu.classList.add('open');
+            menu.querySelector('.preset-dd-search')?.focus();
+          }
+        });
+      }
+
+      return {
+        setItems(newItems) { items = Array.isArray(newItems) ? newItems : []; renderTrigger(); },
+        setValue(code) {
+          const clean = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
+          selectedCode = items.some(x => x.code === clean) ? clean : '';
+          renderTrigger();
+        }
+      };
+    }
+
+    // Consolidated document click handler: close open dropdowns + open links anywhere in resource rows/boxes
+    document.addEventListener('click', (e) => {
+      if (!e.target || !e.target.closest) return;
+      if (!e.target.closest('.preset-dd-wrap')) {
+        document.querySelectorAll('.preset-dd-menu.open').forEach(m => m.classList.remove('open'));
+      }
+      if (!e.target.closest('#t3_monWrap')) {
+        document.getElementById('t3_monMenu')?.classList.remove('open');
+      }
+      const resRow = e.target.closest('.t5-link-row, .resource-link-box, .resource-link-span');
+      if (resRow) {
+        const href = resRow.dataset.href || resRow.querySelector('a')?.getAttribute('href');
+        if (href && e.target.tagName !== 'A') {
+          e.preventDefault();
+          window.open(href, resRow.dataset.target || '_blank', 'noopener,noreferrer');
+        }
+      }
+    });
+
+    const TAB_TO_HASH = { tool1View: '1', tool2View: '2', tool3View: '3', tool4View: '4', tool5View: '5', tool6View: '6', tool7View: '7' };
+    const HASH_TO_TAB = { '1': 'tool1View', '2': 'tool2View', '3': 'tool3View', '4': 'tool4View', '5': 'tool5View', '6': 'tool6View', '7': 'tool7View' };
+    let HASH_WRITE_TIMER = null;
+
+    function scheduleHashUpdate(tabId, codeVal = '') {
+      if (HASH_WRITE_TIMER) clearTimeout(HASH_WRITE_TIMER);
+      HASH_WRITE_TIMER = setTimeout(() => {
+        const params = new URLSearchParams();
+        params.set('tab', TAB_TO_HASH[tabId] || '1');
+        const cleanCode = String(codeVal || '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (cleanCode) params.set('code', cleanCode);
+        const nextHash = '#' + params.toString();
+        if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
+      }, 220);
+    }
+
+    function readInitialHash() {
+      const raw = (window.location.hash || '').replace(/^#/, '');
+      if (!raw) return null;
+      const params = new URLSearchParams(raw);
+      return {
+        tabId: HASH_TO_TAB[params.get('tab')] || 'tool1View',
+        code: String(params.get('code') || '').toUpperCase().replace(/[^A-Z]/g, '')
+      };
+    }
+
+    function switchToTool(targetId, codeForHash = '', scrollToTop = true) {
+      if (typeof window.hideSnappyTip === 'function') window.hideSnappyTip();
+      document.querySelectorAll('.tool-switch-btn').forEach(b => b.classList.toggle('active', b.dataset.target === targetId));
+      document.querySelectorAll('.tool-view').forEach(v => v.classList.toggle('active', v.id === targetId));
+      if (scrollToTop) window.scrollTo(0, 0);
+      if (targetId === 'tool1View' && typeof window.t1UpdateStrips === 'function') window.t1UpdateStrips();
+      if (targetId === 'tool4View' && typeof window.padRenderAll === 'function') window.padRenderAll();
+      if (targetId === 'tool5View') document.getElementById('t4_searchInput')?.focus();
+      if (targetId === 'tool7View' && typeof window.ssInitAndLoad === 'function') window.ssInitAndLoad();
+      scheduleHashUpdate(targetId, codeForHash);
+    }
+
+    window.jumpToCode = function (code, kind) {
+      const clean = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
+      if (!clean) return;
+      if (String(kind || '').toLowerCase() === 'team') {
+        switchToTool('tool1View', clean, true);
+        const inp = document.getElementById('t1_codeInput');
+        if (inp) inp.value = clean;
+        if (window.t1PresetDropdown) window.t1PresetDropdown.setValue(clean);
+        if (typeof window.t1RunSearch === 'function') window.t1RunSearch();
+      } else {
+        switchToTool('tool2View', clean, true);
+        const inp = document.getElementById('t2_codeInput');
+        if (inp) inp.value = clean;
+        if (window.t2PresetDropdown) window.t2PresetDropdown.setValue(clean);
+        if (typeof window.t2RunSearch === 'function') window.t2RunSearch();
+      }
+    };
+
+    window.spawnPokemonInTool3 = function (pokeName) {
+      if (!pokeName) return;
+      switchToTool('tool3View', '', true);
+      if (typeof window.t3SelectPokemonByName === 'function') window.t3SelectPokemonByName(pokeName);
+    };
+
+    document.querySelectorAll('.tool-switch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.target;
+        let activeCode = '';
+        if (target === 'tool1View') activeCode = document.getElementById('t1_codeInput')?.value || '';
+        if (target === 'tool2View') activeCode = document.getElementById('t2_codeInput')?.value || '';
+        switchToTool(target, activeCode, true);
+      });
+    });
+  </script>
+  <script>
+    // =========================================================================
+    // PART 5: SHARED INLINE BUILD PANEL & BUILD -> TEAM PAD CARD BINDING
+    // =========================================================================
     function buildInlineTeambuilderPanel(pokeInfo, code, initialMoves, movesMetaMap, onStateChange, initialSeed = null) {
       const pokeName = typeof pokeInfo === 'string' ? pokeInfo : (pokeInfo?.name || '');
       const abilities = (typeof pokeInfo === 'object' && Array.isArray(pokeInfo?.abilities || pokeInfo?.rawAbilityNames))
@@ -2662,7 +3120,7 @@
 
       function renderItemOpts(q = '') {
         const term = q.trim().toLowerCase();
-        const pool = SHARED_ITEM_NAMES.length ? SHARED_ITEM_NAMES : FALLBACK_ITEMS;
+        const pool = (window.AppStore.items && window.AppStore.items.length) ? window.AppStore.items : FALLBACK_ITEMS;
         const matches = (term ? pool.filter(it => it.toLowerCase().includes(term)) : pool).slice(0, 12);
         kbIdx = -1;
         itemDd.innerHTML = matches.map((it, i) =>
@@ -2793,8 +3251,9 @@
         });
         inp.addEventListener('mouseenter', (e) => {
           const mId = toNormId(inp.value);
-          if (mId && movesMetaMap && movesMetaMap[mId]) {
-            window.scheduleMoveHoverTip({ ...movesMetaMap[mId], id: mId }, e);
+          const metaMap = movesMetaMap || window.AppStore.movesMeta;
+          if (mId && metaMap && metaMap[mId]) {
+            window.scheduleMoveHoverTip({ ...metaMap[mId], id: mId }, e);
           }
         });
         inp.addEventListener('mousemove', window.moveSnappyTip);
@@ -2828,7 +3287,7 @@
         : [];
       const pokeStats = (typeof pokeInfo === 'object' && pokeInfo?.stats)
         ? pokeInfo.stats
-        : { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 };
+        : { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80, bst: 480 };
       const uid = cardUid || `${pokeName}__${code}`;
 
       let activeBuilder = null;
@@ -2860,8 +3319,9 @@
           });
           span.addEventListener('mouseenter', (e) => {
             const mId = span.dataset.moveId;
-            if (mId && movesMetaMap[mId]) {
-              window.scheduleMoveHoverTip({ ...movesMetaMap[mId], id: mId }, e);
+            const metaMap = movesMetaMap || window.AppStore.movesMeta;
+            if (mId && metaMap[mId]) {
+              window.scheduleMoveHoverTip({ ...metaMap[mId], id: mId }, e);
             }
           });
           span.addEventListener('mousemove', window.moveSnappyTip);
@@ -2882,7 +3342,7 @@
         });
       }
 
-      // Clicking Team Pad sends either the active Build state (with edits) or selected moves to Team Pad
+      // Build -> Team Pad: captures active Build edits (ability, item, EVs, IVs, nature, moves)
       const teamPadBtn = cardEl.querySelector('.teampad-card-btn');
       if (teamPadBtn) {
         teamPadBtn.addEventListener('click', (e) => {
@@ -2948,447 +3408,13 @@
         });
       }
     }
-
-    const MEMORY_CACHE_MAP = new Map();
-
-    function openSharedCacheDB() {
-      return new Promise((resolve, reject) => {
-        if (!window.indexedDB) return reject();
-        const req = indexedDB.open(SHARED_DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains(SHARED_STORE_NAME)) {
-            req.result.createObjectStore(SHARED_STORE_NAME);
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject();
-      });
-    }
-
-    async function readSharedCache(key) {
-      if (MEMORY_CACHE_MAP.has(key)) return MEMORY_CACHE_MAP.get(key);
-      try {
-        const db = await openSharedCacheDB();
-        const val = await new Promise((resolve) => {
-          const tx = db.transaction(SHARED_STORE_NAME, 'readonly');
-          const req = tx.objectStore(SHARED_STORE_NAME).get(key);
-          req.onsuccess = () => resolve(req.result || null);
-          req.onerror = () => resolve(null);
-        });
-        if (val) MEMORY_CACHE_MAP.set(key, val);
-        return val;
-      } catch {
-        return null;
-      }
-    }
-
-    async function writeSharedCache(key, value) {
-      MEMORY_CACHE_MAP.set(key, value);
-      try {
-        const db = await openSharedCacheDB();
-        const tx = db.transaction(SHARED_STORE_NAME, 'readwrite');
-        tx.objectStore(SHARED_STORE_NAME).put(value, key);
-      } catch {}
-    }
-
-    function parseLooseJson(rawText) {
-      try {
-        return JSON.parse(rawText);
-      } catch (_) {
-        const withoutBlockComments = rawText.replace(/\/\*[\s\S]*?\*\//g, '');
-        const withoutLineComments = withoutBlockComments.replace(/(^|[^:])\/\/[^\r\n]*/g, '$1');
-        const withoutTrailingCommas = withoutLineComments.replace(/,\s*([}\]])/g, '$1');
-        return JSON.parse(withoutTrailingCommas);
-      }
-    }
-
-    let SHARED_CODES_INFO_PROMISE = null;
-    async function fetchSharedCodesInfo(forceRefresh = false) {
-      const cacheKey = `codes_info_${CODES_INFO_JSON_URL}`;
-      if (!forceRefresh) {
-        const cached = await readSharedCache(cacheKey);
-        if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
-          indexCodesLookup(cached);
-          return cached;
-        }
-        if (SHARED_CODES_INFO_PROMISE) return SHARED_CODES_INFO_PROMISE;
-      }
-
-      SHARED_CODES_INFO_PROMISE = (async () => {
-        const res = await fetch(CODES_INFO_JSON_URL);
-        if (!res.ok) throw new Error(`codes-info.json HTTP ${res.status}`);
-        const rawText = await res.text();
-        const json = parseLooseJson(rawText);
-        indexCodesLookup(json);
-        writeSharedCache(cacheKey, json);
-        return json;
-      })();
-
-      try {
-        return await SHARED_CODES_INFO_PROMISE;
-      } finally {
-        SHARED_CODES_INFO_PROMISE = null;
-      }
-    }
-
-    function withManualCodes(codesJson) {
-      return {
-        ...(codesJson && typeof codesJson === 'object' ? codesJson : {}),
-        martyr: { name: 'MARTYR', type: 'team', desc: 'The entire team gains Supreme Overlord.' }
-      };
-    }
-
-    function indexCodesLookup(codesJson) {
-      const merged = withManualCodes(codesJson || {});
-      const map = {};
-      for (const [rawKey, entry] of Object.entries(merged)) {
-        if (!entry || typeof entry !== 'object') continue;
-        const cleanCode = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
-        if (!cleanCode) continue;
-        map[cleanCode] = {
-          code: cleanCode,
-          type: String(entry.type || 'moveset').toLowerCase().trim(),
-          desc: String(entry.desc || '').trim()
-        };
-      }
-      SHARED_CODES_BY_NAME = map;
-      if (typeof window.ssSyncPresetsFromCodes === 'function') {
-        window.ssSyncPresetsFromCodes(map);
-      }
-    }
-
-    async function loadShowdownTextMovesAndItems(baseUrl, forceRefresh = false) {
-      const textCacheKey = `text_moves_v1_${SHOWDOWN_TEXT_MOVES_URL}`;
-      if (!forceRefresh) {
-        const cachedText = await readSharedCache(textCacheKey);
-        if (cachedText && typeof cachedText === 'object') {
-          SHARED_MOVE_TEXT_MAP = cachedText;
-        }
-      }
-      if (!Object.keys(SHARED_MOVE_TEXT_MAP).length || forceRefresh) {
-        try {
-          const res = await fetch(SHOWDOWN_TEXT_MOVES_URL);
-          if (res.ok) {
-            const rawTs = await res.text();
-            const parsed = {};
-            const lines = rawTs.split('\n');
-            let curId = '';
-            for (let i = 0; i < lines.length; i++) {
-              const line = lines[i];
-              if (line.charCodeAt(0) === 9 && line.charCodeAt(1) !== 9) {
-                const colonIdx = line.indexOf(':');
-                if (colonIdx > 1) curId = toNormId(line.slice(1, colonIdx).trim());
-              } else if (curId && line.includes('shortDesc:')) {
-                const m = line.match(/shortDesc:\s*['"](.+?)['"]/);
-                if (m) parsed[curId] = m[1].replace(/\\'/g, "'");
-              }
-            }
-            if (Object.keys(parsed).length > 0) {
-              SHARED_MOVE_TEXT_MAP = parsed;
-              writeSharedCache(textCacheKey, parsed);
-            }
-          }
-        } catch {}
-      }
-
-      const itemsCacheKey = `items_list_v1_${baseUrl}`;
-      if (!forceRefresh) {
-        const cachedItems = await readSharedCache(itemsCacheKey);
-        if (Array.isArray(cachedItems) && cachedItems.length > 0) {
-          SHARED_ITEM_NAMES = cachedItems;
-          return;
-        }
-      }
-      try {
-        const itemsJson = await fetchFirstOkJson([`${baseUrl}/items-main.json`, `${baseUrl}/items.json`]);
-        if (itemsJson && typeof itemsJson === 'object') {
-          const names = Object.values(itemsJson)
-            .filter(it => it && typeof it === 'object' && it.name && !it.isNonstandard)
-            .map(it => it.name)
-            .sort((a, b) => a.localeCompare(b));
-          if (names.length > 0) {
-            SHARED_ITEM_NAMES = [...new Set([...names, ...FALLBACK_ITEMS])];
-            writeSharedCache(itemsCacheKey, SHARED_ITEM_NAMES);
-          }
-        }
-      } catch {}
-    }
-
-    function normalizeBaseUrl(url) {
-      let clean = (url || '').trim().replace(/\/+$/, '');
-      clean = clean
-        .replace('https://github.com/', 'https://raw.githubusercontent.com/')
-        .replace('/tree/', '/');
-      return clean;
-    }
-
-    async function fetchFirstOkJson(urls) {
-      for (const u of urls) {
-        try {
-          const res = await fetch(u);
-          if (res.ok) return await res.json();
-        } catch {}
-      }
-      return null;
-    }
-
-    function parseTsDataObjectFast(rawText, exportName) {
-      const marker = `export const ${exportName}`;
-      const exportIdx = rawText.indexOf(marker);
-      if (exportIdx === -1) throw new Error(`Missing ${marker}`);
-      const eqIdx = rawText.indexOf('=', exportIdx + marker.length);
-      if (eqIdx === -1) throw new Error(`Missing '=' for ${exportName}`);
-      let cleaned = rawText.slice(eqIdx + 1).trim();
-      if (cleaned.endsWith(';')) cleaned = cleaned.slice(0, -1);
-      return (new Function('return (' + cleaned + ')'))();
-    }
-
-    function getMinispriteSlug(name, pokeId) {
-      if (!name) return String(pokeId || '').toLowerCase();
-      return String(name)
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/['’:.]/g, '')
-        .replace(/♀/g, '-f')
-        .replace(/♂/g, '-m')
-        .replace(/[^a-z0-9-]+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-|-$/g, '');
-    }
-
-    function buildSpriteImgHtml(info, extraStyle = 'display:block;margin-left:auto;margin-right:auto;', lazy = true) {
-      const primaryUrl = `${MINISPRITE_BASE}/${info.spriteSlug}.png`;
-      const fallbackUrl = `${MINISPRITE_BASE}/${info.baseSpeciesSlug}.png`;
-      const lazyAttr = lazy ? ' loading="lazy"' : '';
-      return `<img src="${primaryUrl}" alt="${escapeHtml(info.name)}" style="${extraStyle}"${lazyAttr} onerror="if(this.src!=='${fallbackUrl}'){this.src='${fallbackUrl}';}else{this.style.display='none';}">`;
-    }
-
-    function buildTypeIconHtml(typeName, w = 32, h = 14) {
-      const cleanType = String(typeName || '').trim();
-      if (!cleanType) return '';
-      const safe = escapeHtml(cleanType);
-      return `<img src="${SHOWDOWN_TYPES_BASE}/${safe}.png" alt="${safe}" width="${w}" height="${h}" class="pixelated">`;
-    }
-
-    function buildCategoryIconHtml(categoryName) {
-      const cat = String(categoryName || 'Status').trim();
-      const safe = escapeHtml(cat);
-      return `<img src="${SHOWDOWN_CATS_BASE}/${safe}.png" alt="${safe}" width="32" height="14" class="pixelated">`;
-    }
-
-    function computeMoveRank(id, m) {
-      if (!m) return 2;
-      if (m.isNonstandard || m.isZ || m.isMax) return 4;
-      if (LOW_UTILITY_MOVES.has(id)) return 3;
-      const isStatus = m.category === 'Status' || m.isStatus;
-      if (!isStatus) {
-        const bp = m.basePower || 0;
-        if (bp >= 60 || bp === 0 || m.multihit || ((m.priority || 0) > 0 && bp >= 40)) return 1;
-        return 3;
-      }
-      return HIGH_UTILITY_STATUS.has(id) ? 1 : 2;
-    }
-
-    function buildCompactMovesFromJson(movesJson) {
-      const compact = {};
-      for (const [id, m] of Object.entries(movesJson || {})) {
-        if (!m) continue;
-        const mId = toNormId(id);
-        compact[mId] = {
-          id: mId,
-          name: m.name || (id.charAt(0).toUpperCase() + id.slice(1)),
-          rank: computeMoveRank(mId, m),
-          category: m.category || 'Status',
-          type: m.type || '',
-          basePower: typeof m.basePower === 'number' ? m.basePower : 0,
-          accuracy: m.accuracy !== undefined ? m.accuracy : true,
-          pp: typeof m.pp === 'number' ? m.pp : 0,
-          shortDesc: m.shortDesc || '',
-          desc: m.desc || ''
-        };
-      }
-      return compact;
-    }
-
-    function extractDirectMovesFromEntry(entry, moveSet) {
-      if (!entry) return;
-      if (Array.isArray(entry)) {
-        for (const mv of entry) {
-          const mId = toNormId(mv);
-          if (mId) moveSet.add(mId);
-        }
-        return;
-      }
-      if (typeof entry !== 'object') return;
-      if (entry.learnset && typeof entry.learnset === 'object') {
-        for (const [mv, methods] of Object.entries(entry.learnset)) {
-          const mId = toNormId(mv);
-          if (!mId) continue;
-          if (!Array.isArray(methods) || methods.length > 0) moveSet.add(mId);
-        }
-      }
-      if (Array.isArray(entry.eventData)) {
-        for (const ev of entry.eventData) {
-          if (ev && Array.isArray(ev.moves)) {
-            for (const mv of ev.moves) {
-              const mId = toNormId(mv);
-              if (mId) moveSet.add(mId);
-            }
-          }
-        }
-      }
-      if (Array.isArray(entry.encounters)) {
-        for (const enc of entry.encounters) {
-          if (enc && enc.move) {
-            const mId = toNormId(enc.move);
-            if (mId) moveSet.add(mId);
-          }
-        }
-      }
-    }
-
-    function buildInheritedLearnsets(learnsetsObj, pokedexObj, premergedObj = null) {
-      const directMoves = {};
-      for (const [rawId, entry] of Object.entries(premergedObj || {})) {
-        const pid = toNormId(rawId);
-        if (!pid) continue;
-        const set = directMoves[pid] || new Set();
-        extractDirectMovesFromEntry(entry, set);
-        directMoves[pid] = set;
-      }
-      for (const [rawId, entry] of Object.entries(learnsetsObj || {})) {
-        const pid = toNormId(rawId);
-        if (!pid) continue;
-        const set = directMoves[pid] || new Set();
-        extractDirectMovesFromEntry(entry, set);
-        directMoves[pid] = set;
-      }
-      const dexNorm = {};
-      const prevoMap = new Map();
-      for (const [rawId, dex] of Object.entries(pokedexObj || {})) {
-        const pid = toNormId(rawId);
-        if (!pid || !dex || typeof dex !== 'object') continue;
-        dexNorm[pid] = dex;
-        if (dex.prevo) {
-          const prevId = toNormId(dex.prevo);
-          if (prevId && prevId !== pid) prevoMap.set(pid, prevId);
-        }
-        if (Array.isArray(dex.evos)) {
-          for (const rawEvo of dex.evos) {
-            const evoId = toNormId(rawEvo);
-            if (evoId && evoId !== pid && !prevoMap.has(evoId)) prevoMap.set(evoId, pid);
-          }
-        }
-      }
-      const allSpeciesIds = new Set([...Object.keys(directMoves), ...Object.keys(dexNorm), ...prevoMap.keys()]);
-      const compact = {};
-      for (const startId of allSpeciesIds) {
-        const merged = new Set();
-        const visited = new Set();
-        const stack = [startId];
-        while (stack.length > 0) {
-          const cur = stack.pop();
-          if (!cur || visited.has(cur)) continue;
-          visited.add(cur);
-          if (directMoves[cur]) {
-            for (const mId of directMoves[cur]) merged.add(mId);
-          }
-          const linkedPrevo = prevoMap.get(cur);
-          if (linkedPrevo && !visited.has(linkedPrevo)) stack.push(linkedPrevo);
-          const dex = dexNorm[cur];
-          if (dex) {
-            if (dex.prevo) {
-              const prevId = toNormId(dex.prevo);
-              if (prevId && !visited.has(prevId)) stack.push(prevId);
-            }
-            if (dex.baseSpecies) {
-              const baseId = toNormId(dex.baseSpecies);
-              if (baseId && baseId !== cur && !visited.has(baseId)) {
-                stack.push(baseId);
-                const basePrevo = prevoMap.get(baseId);
-                if (basePrevo && !visited.has(basePrevo)) stack.push(basePrevo);
-              }
-            }
-          }
-        }
-        compact[startId] = Array.from(merged);
-      }
-      return compact;
-    }
-
-    function parseMovesTsFast(rawMovesTs) {
-      const map = {};
-      const lines = rawMovesTs.split('\n');
-      let cur = null;
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (line.charCodeAt(0) === 9 && line.charCodeAt(1) !== 9) {
-          const colonIdx = line.indexOf(':');
-          if (colonIdx > 1) {
-            const id = toNormId(line.slice(1, colonIdx).trim());
-            cur = { id, name: id.charAt(0).toUpperCase() + id.slice(1), category: 'Status', type: '', basePower: 0, accuracy: true, pp: 0, shortDesc: '', desc: '' };
-            map[id] = cur;
-          }
-        } else if (cur && line.charCodeAt(0) === 9 && line.charCodeAt(1) === 9 && line.charCodeAt(2) !== 9) {
-          const trimmed = line.slice(2);
-          if (trimmed.startsWith('name:')) {
-            const m = trimmed.match(/name:\s*['"]([^'"]+)['"]/);
-            if (m) cur.name = m[1];
-          } else if (trimmed.startsWith('type:')) {
-            const m = trimmed.match(/type:\s*['"]([^'"]+)['"]/);
-            if (m) cur.type = m[1];
-          } else if (trimmed.startsWith('shortDesc:')) {
-            const m = trimmed.match(/shortDesc:\s*['"](.+?)['"],?\s*$/);
-            if (m) cur.shortDesc = m[1];
-          } else if (trimmed.startsWith('desc:')) {
-            const m = trimmed.match(/desc:\s*['"](.+?)['"],?\s*$/);
-            if (m) cur.desc = m[1];
-          } else if (trimmed.startsWith('isNonstandard:') || trimmed.startsWith('isZ:') || trimmed.startsWith('isMax:')) {
-            cur.isNonstandard = true;
-          } else if (trimmed.startsWith('basePower:')) {
-            cur.basePower = parseInt(trimmed.slice(10), 10) || 0;
-          } else if (trimmed.startsWith('accuracy:')) {
-            const val = trimmed.slice(9).trim();
-            cur.accuracy = val.startsWith('true') ? true : (parseInt(val, 10) || 0);
-          } else if (trimmed.startsWith('pp:')) {
-            cur.pp = parseInt(trimmed.slice(3), 10) || 0;
-          } else if (trimmed.startsWith('category:')) {
-            cur.isStatus = trimmed.includes('Status');
-            if (trimmed.includes('Physical')) cur.category = 'Physical';
-            else if (trimmed.includes('Special')) cur.category = 'Special';
-            else cur.category = 'Status';
-          } else if (trimmed.startsWith('priority:')) {
-            cur.priority = parseInt(trimmed.slice(9), 10) || 0;
-          } else if (trimmed.startsWith('multihit:')) {
-            cur.multihit = true;
-          }
-        }
-      }
-      const compact = {};
-      for (const [id, m] of Object.entries(map)) {
-        compact[id] = {
-          id,
-          name: m.name,
-          rank: computeMoveRank(id, m),
-          category: m.category,
-          type: m.type,
-          basePower: m.basePower,
-          accuracy: m.accuracy,
-          pp: m.pp,
-          shortDesc: m.shortDesc,
-          desc: m.desc
-        };
-      }
-      return compact;
-    }
-
-    // ==================== TOOL 1 SCRIPT (TEAM CODE FINDER) ====================
+  </script>
+  <script>
+    // =========================================================================
+    // PART 6: TOOL 1 — TEAM CODE FINDER (USES SHARED APPSTORE & DEBOUNCED SEARCH)
+    // =========================================================================
     (function initTool1() {
       const PREVIEW_LIMIT = 21;
-      let ALL_POKEMON = [];
-      let MOVE_NAMES = {};
-      let TEAM_CODE_LOOKUP = {};
       let SELECTED_SLOTS = [];
       let CURRENT_LETTERS = [];
       let CURRENT_CODE = '';
@@ -3407,78 +3433,31 @@
         }
       });
 
-      function rebuildTeamCodeLookup(codesJson) {
-        const map = {};
-        const merged = withManualCodes(codesJson || {});
-        for (const [rawKey, entry] of Object.entries(merged)) {
-          if (!entry || typeof entry !== 'object') continue;
-          if (String(entry.type || '').toLowerCase().trim() !== 'team') continue;
-          const codeKey = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
-          if (!codeKey) continue;
-          map[codeKey] = { code: codeKey, desc: String(entry.desc || '').trim() };
-        }
-        TEAM_CODE_LOOKUP = map;
-        const items = Object.values(map).sort((a, b) => a.code.localeCompare(b.code));
-        window.t1PresetDropdown.setItems(items);
-        const curVal = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-        window.t1PresetDropdown.setValue(curVal);
-      }
-
       const bottomSquadEl = document.getElementById('t1_squadBoxBottom');
-      window.addEventListener('scroll', () => {
-        const t1View = document.getElementById('tool1View');
-        if (!t1View || !t1View.classList.contains('active') || !bottomSquadEl) return;
-        const scrollBottom = window.scrollY + window.innerHeight;
-        const docHeight = document.documentElement.scrollHeight;
-        if (docHeight - scrollBottom < 260) {
-          bottomSquadEl.classList.add('revealed');
-        }
-      }, { passive: true });
+      if (bottomSquadEl) {
+        window.addEventListener('scroll', () => {
+          const t1View = document.getElementById('tool1View');
+          if (!t1View || !t1View.classList.contains('active')) return;
+          const scrollBottom = window.scrollY + window.innerHeight;
+          const docHeight = document.documentElement.scrollHeight;
+          if (docHeight - scrollBottom < 260) {
+            bottomSquadEl.classList.add('revealed');
+          }
+        }, { passive: true });
 
-      const bottomToggle = bottomSquadEl.querySelector('[data-role="bottomToggle"]');
-      const bottomBody = bottomSquadEl.querySelector('[data-role="bottomBody"]');
-      const bottomArrow = bottomSquadEl.querySelector('[data-role="bottomArrow"]');
-      if (bottomToggle && bottomBody && bottomArrow) {
-        bottomToggle.addEventListener('click', () => {
-          const isCollapsed = bottomBody.classList.toggle('collapsed');
-          bottomArrow.textContent = isCollapsed ? '[Expand]' : '[Collapse]';
-        });
-      }
-
-      function buildPokemonList(pokedexObj, formatsObj, learnsetsObj, premergedObj = null) {
-        const inheritedLearnsets = buildInheritedLearnsets(learnsetsObj, pokedexObj, premergedObj);
-        const list = [];
-        for (const [pokeId, dex] of Object.entries(pokedexObj || {})) {
-          if (!dex || !dex.name || !dex.baseStats) continue;
-          const fmt = formatsObj[pokeId] || formatsObj[toNormId(pokeId)] || {};
-          const stats = dex.baseStats;
-          const bst = stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe;
-          const name = dex.name;
-          const firstChar = name.replace(/[^A-Za-z]/g, '')[0]?.toUpperCase() || '';
-          if (!firstChar) continue;
-          const rawAbilityNames = dex.abilities ? Object.values(dex.abilities) : [];
-          const normId = toNormId(pokeId);
-          const baseId = dex.baseSpecies ? toNormId(dex.baseSpecies) : normId;
-          const moves = inheritedLearnsets[normId] || inheritedLearnsets[baseId] || [];
-          const spriteSlug = getMinispriteSlug(name, pokeId);
-          const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
-          list.push({
-            pokeId, name, firstChar,
-            num: typeof dex.num === 'number' ? dex.num : 9999,
-            types: Array.isArray(dex.types) ? dex.types : [],
-            spriteSlug, baseSpeciesSlug, rawAbilityNames, moves,
-            stats: { ...stats, bst },
-            tier: fmt.tier || '',
-            natDexTier: fmt.natDexTier || '',
-            doublesTier: fmt.doublesTier || '',
-            isNonstandard: fmt.isNonstandard || dex.isNonstandard || ''
+        const bottomToggle = bottomSquadEl.querySelector('[data-role="bottomToggle"]');
+        const bottomBody = bottomSquadEl.querySelector('[data-role="bottomBody"]');
+        const bottomArrow = bottomSquadEl.querySelector('[data-role="bottomArrow"]');
+        if (bottomToggle && bottomBody && bottomArrow) {
+          bottomToggle.addEventListener('click', () => {
+            const isCollapsed = bottomBody.classList.toggle('collapsed');
+            bottomArrow.textContent = isCollapsed ? '[Expand]' : '[Collapse]';
           });
         }
-        return list;
       }
 
       function formatMoveName(moveId) {
-        return MOVE_NAMES[moveId] || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
+        return window.AppStore.moveNames[moveId] || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
       }
 
       function getSelectedSquadFlatList() {
@@ -3502,6 +3481,7 @@
         const uniqueLetters = [];
         const byUniqueLetter = {};
         const seenPokeByLetter = {};
+
         CURRENT_LETTERS.forEach((ch, idx) => {
           if (!byUniqueLetter[ch]) {
             uniqueLetters.push(ch);
@@ -3515,6 +3495,7 @@
             }
           });
         });
+
         const candidateLines = [];
         uniqueLetters.forEach(ch => {
           const list = byUniqueLetter[ch];
@@ -3522,6 +3503,7 @@
             candidateLines.push(`${ch}: ${list.map(p => `:${p.spriteSlug}:`).join('')}`);
           }
         });
+
         const out = [
           `[B]Team Cheat Code: [/B]${codeLabel}`,
           `[B]Effect:[/B] ${effectStr}`,
@@ -3567,7 +3549,7 @@
         const boxes = [
           document.getElementById('t1_squadBoxTop'),
           document.getElementById('t1_squadBoxBottom')
-        ];
+        ].filter(Boolean);
         const hasAny = SELECTED_SLOTS.some(arr => arr && arr.length > 0);
         const bbcode = getSquadBBCode();
 
@@ -3576,8 +3558,9 @@
           const rowsDiv = box.querySelector('[data-role="rows"]');
           const previewDiv = box.querySelector('[data-role="preview"]');
 
-          emptyMsg.style.display = hasAny ? 'none' : 'inline';
-          previewDiv.textContent = bbcode;
+          if (emptyMsg) emptyMsg.style.display = hasAny ? 'none' : 'inline';
+          if (previewDiv) previewDiv.textContent = bbcode;
+          if (!rowsDiv) return;
 
           if (!hasAny) {
             rowsDiv.style.display = 'none';
@@ -3598,7 +3581,7 @@
             const chipsHtml = picked.map(p => `
               <span class="squad-chip" data-chip-poke="${p.pokeId}">
                 ${buildSpriteImgHtml(p, 'display:block;', false)}
-                <span>${p.name}</span>
+                <span>${escapeHtml(p.name)}</span>
                 <span class="squad-chip-remove" data-slot="${idx}" data-poke="${p.pokeId}" title="Remove">×</span>
               </span>
             `).join('');
@@ -3608,8 +3591,7 @@
           });
 
           rowsDiv.querySelectorAll('.squad-chip').forEach(chip => {
-            const pokeId = chip.dataset.chipPoke;
-            const monObj = ALL_POKEMON.find(x => x.pokeId === pokeId);
+            const monObj = window.AppStore.pokemonById[chip.dataset.chipPoke];
             if (monObj) {
               chip.addEventListener('mouseenter', (e) => window.showPokeHoverTip(monObj, e));
               chip.addEventListener('mousemove', window.moveSnappyTip);
@@ -3654,11 +3636,8 @@
           card.onclick = () => {
             if (!SELECTED_SLOTS[slotIdx]) SELECTED_SLOTS[slotIdx] = [];
             const existsIdx = SELECTED_SLOTS[slotIdx].findIndex(p => p.pokeId === pokeId);
-            if (existsIdx !== -1) {
-              SELECTED_SLOTS[slotIdx].splice(existsIdx, 1);
-            } else if (item) {
-              SELECTED_SLOTS[slotIdx].push(item.info);
-            }
+            if (existsIdx !== -1) SELECTED_SLOTS[slotIdx].splice(existsIdx, 1);
+            else if (item) SELECTED_SLOTS[slotIdx].push(item.info);
             renderSquadOptions();
             updateSelectButtonStates();
           };
@@ -3666,21 +3645,18 @@
       }
 
       function createPokeCardHTML(info, displayTier, matchedMoves, slotIdx) {
-        const tierHtml = `<span class="tag tag-tier">${displayTier}</span>`;
         const isSelected = (SELECTED_SLOTS[slotIdx] || []).some(p => p.pokeId === info.pokeId);
         const matchedMovesHtml = matchedMoves.length > 0
-          ? `<div class="matched-move-line">Learns: ${matchedMoves.slice(0, 5).join(', ')}${matchedMoves.length > 5 ? '...' : ''}</div>`
+          ? `<div class="matched-move-line">Learns: ${matchedMoves.slice(0, 5).map(escapeHtml).join(', ')}${matchedMoves.length > 5 ? '...' : ''}</div>`
           : '';
 
         return `
           <div class="poke-card ${isSelected ? 'selected' : ''}" data-slot="${slotIdx}" data-poke="${info.pokeId}">
             <div class="poke-card-row">
               <div class="identity-group t1-poke-hover" style="cursor:pointer;">
-                <div class="sprite-slot">
-                  ${buildSpriteImgHtml(info)}
-                </div>
-                <span class="poke-title">${info.name}</span>
-                ${tierHtml}
+                <div class="sprite-slot">${buildSpriteImgHtml(info)}</div>
+                <span class="poke-title">${escapeHtml(info.name)}</span>
+                <span class="tag tag-tier">${escapeHtml(displayTier)}</span>
               </div>
             </div>
             ${matchedMovesHtml}
@@ -3692,18 +3668,11 @@
         document.querySelectorAll('#t1_results .letter-header').forEach(header => {
           const strip = header.querySelector('.sprite-strip');
           if (!strip || !strip._pokeList) return;
-
-          const availableWidth = strip.clientWidth;
           const slotWidth = 44;
-          const maxCount = Math.max(0, Math.floor((availableWidth + 4) / slotWidth));
-          const currentCount = strip.children.length;
-          if (currentCount === maxCount) return;
-
-          const slice = strip._pokeList.slice(0, maxCount);
-          strip.innerHTML = slice.map(item => `
-            <div class="strip-sprite-item">
-              ${buildSpriteImgHtml(item.info)}
-            </div>
+          const maxCount = Math.max(0, Math.floor((strip.clientWidth + 4) / slotWidth));
+          if (strip.children.length === maxCount) return;
+          strip.innerHTML = strip._pokeList.slice(0, maxCount).map(item => `
+            <div class="strip-sprite-item">${buildSpriteImgHtml(item.info)}</div>
           `).join('');
         });
       }
@@ -3732,12 +3701,11 @@
         const resultsDiv = document.getElementById('t1_results');
         const statusText = document.getElementById('t1_statusText');
         resultsDiv.innerHTML = '';
-
         CURRENT_CODE = rawCode;
 
-        if (ALL_POKEMON.length === 0) {
+        if (!window.AppStore.ready || !window.AppStore.pokemonList.length) {
           renderSquadOptions();
-          statusText.textContent = 'Pokédex not loaded yet.';
+          statusText.textContent = 'Loading Pokédex...';
           return;
         }
 
@@ -3750,22 +3718,21 @@
         }
 
         const letters = rawCode.split('');
-        const newSelected = letters.map((ch, idx) => (SELECTED_SLOTS[idx] || []).filter(p => p.firstChar === ch));
         CURRENT_LETTERS = letters;
-        SELECTED_SLOTS = newSelected;
+        SELECTED_SLOTS = letters.map((ch, idx) => (SELECTED_SLOTS[idx] || []).filter(p => p.firstChar === ch));
         renderSquadOptions();
 
         const neededLetters = new Set(letters);
         const filteredPool = [];
 
-        for (let i = 0; i < ALL_POKEMON.length; i++) {
-          const info = ALL_POKEMON[i];
+        for (let i = 0; i < window.AppStore.pokemonList.length; i++) {
+          const info = window.AppStore.pokemonList[i];
           if (!neededLetters.has(info.firstChar)) continue;
 
           let matchedMoves = [];
           if (searchQuery) {
-            const nameMatch = info.name.toLowerCase().includes(searchQuery);
-            const abilityMatch = info.rawAbilityNames.some(ab => ab.toLowerCase().includes(searchQuery));
+            const nameMatch = info.lowerName.includes(searchQuery);
+            const abilityMatch = info.abilities.some(ab => ab.toLowerCase().includes(searchQuery));
             for (let j = 0; j < info.moves.length; j++) {
               const mId = info.moves[j];
               const mLabel = formatMoveName(mId);
@@ -3786,8 +3753,8 @@
               if (activeTier && TIER_RANK[activeTier]) continue;
             } else if (tierFilter === 'CAP') {
               if (!activeTier.startsWith('CAP')) continue;
-            } else {
-              if (activeTier !== tierFilter) continue;
+            } else if (activeTier !== tierFilter) {
+              continue;
             }
           }
 
@@ -3821,18 +3788,12 @@
         });
 
         const byLetter = {};
-        for (const item of filteredPool) {
-          const ch = item.info.firstChar;
-          if (!byLetter[ch]) byLetter[ch] = [];
-          byLetter[ch].push(item);
-        }
-
+        filteredPool.forEach(item => { (byLetter[item.info.firstChar] = byLetter[item.info.firstChar] || []).push(item); });
         const slotListMap = letters.map(ch => byLetter[ch] || []);
         const totalUniqueFound = new Set(filteredPool.map(x => x.info.pokeId)).size;
         statusText.innerHTML = `<span>Code "<strong>${rawCode}</strong>" (${letters.length} letters) — <strong>${totalUniqueFound}</strong> matching Pokemon across slots</span>`;
 
         const fragment = document.createDocumentFragment();
-
         letters.forEach((ch, slotIdx) => {
           const list = slotListMap[slotIdx];
           const section = document.createElement('div');
@@ -3848,9 +3809,7 @@
             </div>
             <span class="toggle-indicator">[Collapse]</span>
           `;
-
-          const strip = header.querySelector('.sprite-strip');
-          strip._pokeList = list;
+          header.querySelector('.sprite-strip')._pokeList = list;
 
           const body = document.createElement('div');
           body.className = 'letter-body';
@@ -3860,7 +3819,6 @@
           } else {
             const grid = document.createElement('div');
             grid.className = 'poke-grid';
-
             const initialItems = list.slice(0, PREVIEW_LIMIT);
             grid.innerHTML = initialItems.map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
             body.appendChild(grid);
@@ -3872,20 +3830,13 @@
               expandBtn.type = 'button';
               expandBtn.className = 'btn-small';
               expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokemon (${list.length - PREVIEW_LIMIT} more)`;
-
               let expanded = false;
               expandBtn.addEventListener('click', () => {
                 expanded = !expanded;
-                if (expanded) {
-                  grid.innerHTML = list.map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
-                  expandBtn.textContent = `− Show top ${PREVIEW_LIMIT} only`;
-                } else {
-                  grid.innerHTML = initialItems.map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
-                  expandBtn.textContent = `+ Show all ${list.length} "${ch}" Pokemon (${list.length - PREVIEW_LIMIT} more)`;
-                }
+                grid.innerHTML = (expanded ? list : initialItems).map(item => createPokeCardHTML(item.info, item.displayTier, item.matchedMoves, slotIdx)).join('');
+                expandBtn.textContent = expanded ? `− Show top ${PREVIEW_LIMIT} only` : `+ Show all ${list.length} "${ch}" Pokemon (${list.length - PREVIEW_LIMIT} more)`;
                 bindSelectButtons(slotListMap);
               });
-
               footer.appendChild(expandBtn);
               body.appendChild(footer);
             }
@@ -3907,124 +3858,6 @@
       }
 
       window.t1RunSearch = runSearch;
-
-      async function fetchJsonData(base) {
-        const [pokedexJson, formatsJson, learnsetsJson, premergedJson, movesJson] = await Promise.all([
-          fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
-          fetchFirstOkJson([`${base}/formats-data-main.json`, `${base}/formats-data.json`]),
-          fetchFirstOkJson([`${base}/learnsets-main.json`, `${base}/learnsets.json`]),
-          fetchFirstOkJson([`${base}/inherited-learnsets-main.json`, `${base}/inherited-learnsets.json`]),
-          fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`])
-        ]);
-        if (!pokedexJson || (!learnsetsJson && !premergedJson)) throw new Error('JSON unavailable');
-
-        const moveNames = {};
-        for (const [id, m] of Object.entries(movesJson || {})) {
-          if (m && m.name) moveNames[toNormId(id)] = m.name;
-        }
-
-        return {
-          pokeList: buildPokemonList(pokedexJson, formatsJson || {}, learnsetsJson || {}, premergedJson),
-          moveNames
-        };
-      }
-
-      async function fetchTsFallback(base) {
-        const [pokedexRes, formatsRes, learnsetsRes, movesRes] = await Promise.all([
-          fetch(`${base}/pokedex.ts`),
-          fetch(`${base}/formats-data.ts`),
-          fetch(`${base}/learnsets.ts`),
-          fetch(`${base}/moves.ts`)
-        ]);
-        if (!pokedexRes.ok) throw new Error(`pokedex.ts HTTP ${pokedexRes.status}`);
-        if (!formatsRes.ok) throw new Error(`formats-data.ts HTTP ${formatsRes.status}`);
-        if (!learnsetsRes.ok) throw new Error(`learnsets.ts HTTP ${learnsetsRes.status}`);
-
-        const [pokedexTxt, formatsTxt, learnsetsTxt, movesTxt] = await Promise.all([
-          pokedexRes.text(),
-          formatsRes.text(),
-          learnsetsRes.text(),
-          movesRes.ok ? movesRes.text() : Promise.resolve('')
-        ]);
-
-        const parsedMoves = movesTxt ? parseMovesTsFast(movesTxt) : {};
-        const moveNames = {};
-        for (const [id, m] of Object.entries(parsedMoves)) {
-          if (m && m.name) moveNames[id] = m.name;
-        }
-        return {
-          pokeList: buildPokemonList(
-            parseTsDataObjectFast(pokedexTxt, 'Pokedex'),
-            parseTsDataObjectFast(formatsTxt, 'FormatsData'),
-            parseTsDataObjectFast(learnsetsTxt, 'Learnsets')
-          ),
-          moveNames
-        };
-      }
-
-      async function loadPokedexData(customBaseUrl, forceRefresh = false) {
-        const dbStatus = document.getElementById('t4_dbStatus');
-        const statusText = document.getElementById('t1_statusText');
-        const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `dex_bundle_v10_${base}`;
-
-        fetchSharedCodesInfo(forceRefresh)
-          .then(json => rebuildTeamCodeLookup(json))
-          .catch(() => {});
-
-        loadShowdownTextMovesAndItems(base, forceRefresh).catch(() => {});
-
-        if (!forceRefresh) {
-          const cached = await readSharedCache(cacheKey);
-          if (cached && Array.isArray(cached.pokeList) && cached.pokeList.length > 0) {
-            ALL_POKEMON = cached.pokeList;
-            MOVE_NAMES = cached.moveNames || {};
-            if (dbStatus) {
-              dbStatus.style.color = '#8aff8a';
-              dbStatus.textContent = `${ALL_POKEMON.length} Pokemon loaded`;
-            }
-            runSearch();
-            return;
-          }
-        }
-
-        if (dbStatus) {
-          dbStatus.style.color = '#ffcc66';
-          dbStatus.textContent = 'Loading...';
-        }
-        statusText.textContent = 'Fetching Pokédex, tiers & learnsets...';
-
-        try {
-          let bundle;
-          if (base.includes('raw.githubusercontent.com') && !base.includes('/data')) {
-            bundle = await fetchTsFallback(base);
-          } else {
-            try {
-              bundle = await fetchJsonData(base);
-            } catch {
-              bundle = await fetchTsFallback(GITHUB_TS_URL);
-            }
-          }
-
-          ALL_POKEMON = bundle.pokeList;
-          MOVE_NAMES = bundle.moveNames;
-
-          if (dbStatus) {
-            dbStatus.style.color = '#8aff8a';
-            dbStatus.textContent = `${ALL_POKEMON.length} Pokemon loaded`;
-          }
-          runSearch();
-          writeSharedCache(cacheKey, bundle);
-        } catch (err) {
-          if (dbStatus) {
-            dbStatus.style.color = '#ff7777';
-            dbStatus.textContent = `Load error: ${err.message}`;
-          }
-          statusText.textContent = `Failed to load Pokédex (${err.message}).`;
-        }
-      }
-
-      window.t1ReloadData = (force) => loadPokedexData(document.getElementById('t4_baseUrlInput')?.value, force);
 
       const effectInputs = document.querySelectorAll('#tool1View [data-role="effectInput"]');
       const justInputs = document.querySelectorAll('#tool1View [data-role="justInput"]');
@@ -4048,9 +3881,7 @@
       function copySquadBBCode() {
         const text = getSquadBBCode();
         if (!text) return;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(() => {});
-        }
+        navigator.clipboard?.writeText(text).catch(() => {});
         document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(btn => {
           btn.textContent = 'Copied!';
           setTimeout(() => { btn.textContent = 'Copy BBCode'; }, 1200);
@@ -4062,9 +3893,7 @@
         const text = getSquadTeamPokepaste();
         renderNavPastedSprites(squadMons);
         if (!text) return;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(() => {});
-        }
+        navigator.clipboard?.writeText(text).catch(() => {});
         document.querySelectorAll('#tool1View [data-role="copyPasteBtn"]').forEach(btn => {
           btn.textContent = 'Copied!';
           setTimeout(() => { btn.textContent = 'Copy Team Paste'; }, 1200);
@@ -4082,37 +3911,35 @@
         updateSelectButtonStates();
       }
 
-      document.querySelectorAll('#tool1View [data-role="copyPasteBtn"]').forEach(btn => btn.addEventListener('click', copySquadTeamPaste));
-      document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(btn => btn.addEventListener('click', copySquadBBCode));
+      document.querySelectorAll('#tool1View [data-role="copyPasteBtn"]').forEach(b => b.addEventListener('click', copySquadTeamPaste));
+      document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(b => b.addEventListener('click', copySquadBBCode));
       document.querySelectorAll('#tool1View [data-role="preview"]').forEach(el => el.addEventListener('click', copySquadBBCode));
-      document.querySelectorAll('#tool1View [data-role="clearBtn"]').forEach(btn => btn.addEventListener('click', clearSquadOptions));
+      document.querySelectorAll('#tool1View [data-role="clearBtn"]').forEach(b => b.addEventListener('click', clearSquadOptions));
 
       document.getElementById('t1_searchBtn').addEventListener('click', runSearch);
       document.getElementById('t1_codeInput').addEventListener('input', () => {
         const clean = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
         if (window.t1PresetDropdown) window.t1PresetDropdown.setValue(clean);
       });
-      document.getElementById('t1_codeInput').addEventListener('keyup', (e) => {
-        if (e.key === 'Enter') runSearch();
-      });
-      document.getElementById('t1_searchFilter').addEventListener('input', runSearch);
-      document.getElementById('t1_statValue').addEventListener('input', runSearch);
+      document.getElementById('t1_codeInput').addEventListener('keyup', (e) => { if (e.key === 'Enter') runSearch(); });
+      document.getElementById('t1_searchFilter').addEventListener('input', debounce(runSearch));
+      document.getElementById('t1_statValue').addEventListener('input', debounce(runSearch));
       ['t1_typeFilter', 't1_tierMode', 't1_tierFilter', 't1_statTarget', 't1_statOp', 't1_sortBy'].forEach(id => {
         document.getElementById(id).addEventListener('change', runSearch);
       });
 
-      loadPokedexData();
+      window.onStoreReady((store) => {
+        window.t1PresetDropdown.setItems(store.teamCodes);
+        window.t1PresetDropdown.setValue(document.getElementById('t1_codeInput').value);
+        runSearch();
+      });
     })();
   </script>
   <script>
-    // ==================== TOOL 2 SCRIPT (MOVESET CODE FINDER) ====================
+    // =========================================================================
+    // PART 7: TOOL 2 — MOVESET CODE FINDER (USES SHARED APPSTORE & DEBOUNCED SEARCH)
+    // =========================================================================
     (function initTool2MovesetFinder() {
-      let POKE_MOVES = {};
-      let POKEDEX = {};
-      let FORMATS = {};
-      let MOVES_META = {};
-      let MOVE_CODE_LOOKUP = {};
-      let T2_POKE_INDEX = [];
       let T2_RENDER_GEN = 0;
 
       window.t2PresetDropdown = createPresetDropdown({
@@ -4127,74 +3954,8 @@
         }
       });
 
-      function rebuildMoveCodeLookup(codesJson) {
-        const map = {};
-        const merged = withManualCodes(codesJson || {});
-        for (const [rawKey, entry] of Object.entries(merged)) {
-          if (!entry || typeof entry !== 'object') continue;
-          if (String(entry.type || '').toLowerCase().trim() === 'team') continue;
-          const codeKey = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
-          if (!codeKey) continue;
-          map[codeKey] = { code: codeKey, desc: String(entry.desc || '').trim() };
-        }
-        MOVE_CODE_LOOKUP = map;
-        const items = Object.values(map).sort((a, b) => a.code.localeCompare(b.code));
-        window.t2PresetDropdown.setItems(items);
-        const curVal = document.getElementById('t2_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-        window.t2PresetDropdown.setValue(curVal);
-      }
-
-      function buildTool2Index() {
-        const list = [];
-        for (const [pokeId, moveIds] of Object.entries(POKE_MOVES || {})) {
-          if (!moveIds || moveIds.length === 0) continue;
-          const dex = POKEDEX[pokeId] || {};
-          const fmt = FORMATS[pokeId] || FORMATS[toNormId(pokeId)] || {};
-          const stats = dex.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-          const bst = stats.hp + stats.atk + stats.def + stats.spa + stats.spd + stats.spe;
-          const name = dex.name || (pokeId.charAt(0).toUpperCase() + pokeId.slice(1));
-          const num = typeof dex.num === 'number' ? dex.num : 9999;
-          const spriteSlug = getMinispriteSlug(name, pokeId);
-          const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
-          const types = Array.isArray(dex.types) ? dex.types : [];
-          const abilities = dex.abilities ? Object.values(dex.abilities).filter(Boolean) : [];
-
-          const sortedMoveObjs = moveIds.map(mId => {
-            const meta = MOVES_META[mId] || {};
-            const label = meta.name || (mId.charAt(0).toUpperCase() + mId.slice(1));
-            return {
-              id: mId,
-              label,
-              lowerLabel: label.toLowerCase(),
-              firstChar: mId[0].toUpperCase(),
-              rank: meta.rank ?? 2,
-              category: meta.category || 'Status',
-              type: meta.type || '',
-              sortPrio: getMoveSortPriority(meta, types)
-            };
-          });
-
-          sortedMoveObjs.sort((a, b) => {
-            if (a.sortPrio !== b.sortPrio) return a.sortPrio - b.sortPrio;
-            return a.label.localeCompare(b.label);
-          });
-
-          const byLetterAll = {};
-          for (let i = 0; i < sortedMoveObjs.length; i++) {
-            const mo = sortedMoveObjs[i];
-            if (!byLetterAll[mo.firstChar]) byLetterAll[mo.firstChar] = [];
-            byLetterAll[mo.firstChar].push(mo);
-          }
-
-          list.push({
-            pokeId, name, lowerName: name.toLowerCase(), num, types, abilities,
-            spriteSlug, baseSpeciesSlug, stats: { ...stats, bst },
-            tier: fmt.tier || '', natDexTier: fmt.natDexTier || '', doublesTier: fmt.doublesTier || '',
-            isNonstandard: fmt.isNonstandard || dex.isNonstandard || '',
-            sortedMoveObjs, byLetterAll
-          });
-        }
-        T2_POKE_INDEX = list;
+      function formatMoveName(moveId) {
+        return window.AppStore.moveNames[moveId] || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
       }
 
       function canSatisfyCode(letters, byLetter) {
@@ -4204,11 +3965,11 @@
           const ch = letters[idx];
           const candidates = byLetter[ch] || [];
           for (let i = 0; i < candidates.length; i++) {
-            const move = candidates[i].id;
-            if (usedMoves.has(move)) continue;
-            usedMoves.add(move);
+            const mv = candidates[i];
+            if (usedMoves.has(mv)) continue;
+            usedMoves.add(mv);
             if (backtrack(idx + 1)) return true;
-            usedMoves.delete(move);
+            usedMoves.delete(mv);
           }
           return false;
         }
@@ -4222,11 +3983,11 @@
           const ch = letters[idx];
           const candidates = byLetter[ch] || [];
           for (let i = 0; i < candidates.length; i++) {
-            const mv = candidates[i].id;
+            const mv = candidates[i];
             if (used.has(mv)) continue;
             used.add(mv);
             if (backtrack(idx + 1)) return true;
-            used.delete(mv);
+            usedMoves.delete(mv);
           }
           return false;
         }
@@ -4234,24 +3995,50 @@
         return used;
       }
 
+      function getSortedLetterCandidates(info, ch, catFilter) {
+        const rawList = info.byLetter?.[ch] || [];
+        const movesMeta = window.AppStore.movesMeta || {};
+        const filtered = [];
+
+        for (let i = 0; i < rawList.length; i++) {
+          const mId = rawList[i];
+          const meta = movesMeta[mId] || {};
+          const cat = meta.category || 'Status';
+          if (catFilter === 'stab') {
+            if (!meta.type || !info.types.includes(meta.type) || cat === 'Status') continue;
+          } else if (catFilter !== 'all' && cat !== catFilter) {
+            continue;
+          }
+          const label = meta.name || formatMoveName(mId);
+          filtered.push({
+            id: mId,
+            label,
+            lowerLabel: label.toLowerCase(),
+            sortPrio: getMoveSortPriority(meta, info.types)
+          });
+        }
+
+        filtered.sort((a, b) => {
+          if (a.sortPrio !== b.sortPrio) return a.sortPrio - b.sortPrio;
+          return a.label.localeCompare(b.label);
+        });
+        return filtered;
+      }
+
       function buildT2CardElement(item, groups, rawLetters, searchQuery, searchSlug, activeCode) {
-        const { info, displayTier, byLetter } = item;
-        const autoPicked = getAutoPickedMoveSet(rawLetters, byLetter);
+        const { info, displayTier, letterCandidates } = item;
+        const autoPicked = getAutoPickedMoveSet(rawLetters, letterCandidates);
         const card = document.createElement('div');
         card.className = 't2-card';
-
-        const tierHtml = `<span class="tag tag-tier">${displayTier}</span>`;
 
         const header = document.createElement('div');
         header.className = 't2-card-header';
         header.innerHTML = `
           <div class="t2-poke-hover-trigger" title="Open ${escapeHtml(info.name)} in Pokemon Code Finder">
-            <div class="sprite-slot">
-              ${buildSpriteImgHtml(info)}
-            </div>
-            <span class="poke-title">${info.name}</span>
+            <div class="sprite-slot">${buildSpriteImgHtml(info)}</div>
+            <span class="poke-title">${escapeHtml(info.name)}</span>
           </div>
-          ${tierHtml}
+          <span class="tag tag-tier">${escapeHtml(displayTier)}</span>
           <div class="card-actions-group">
             <button type="button" class="build-card-btn">Build</button>
             <button type="button" class="teampad-card-btn">Team Pad</button>
@@ -4285,7 +4072,7 @@
           row.dataset.slotIndices = group.slotIndices.join(',');
 
           const multBadge = maxPick > 1 ? `<span class="letter-mult">×${maxPick}</span>` : '';
-          const formattedMoves = byLetter[ch].map(mo => {
+          const formattedMoves = (letterCandidates[ch] || []).map(mo => {
             const isHighlighted = searchQuery && (mo.lowerLabel.includes(searchQuery) || (searchSlug.length > 0 && mo.id.includes(searchSlug)));
             const isAutoSel = autoPicked.has(mo.id);
             const inner = isHighlighted ? `<strong style="color:#8aff8a;">${escapeHtml(mo.label)}</strong>` : escapeHtml(mo.label);
@@ -4297,7 +4084,7 @@
         });
 
         card.appendChild(movesBlock);
-        bindCardMoveSelectionAndImport(card, info, MOVES_META, activeCode, `${info.name}__${activeCode}`);
+        bindCardMoveSelectionAndImport(card, info, window.AppStore.movesMeta, activeCode, `${info.name}__${activeCode}`);
         return card;
       }
 
@@ -4324,8 +4111,8 @@
         const statusText = document.getElementById('t2_statusText');
         resultsDiv.innerHTML = '';
 
-        if (T2_POKE_INDEX.length === 0) {
-          statusText.textContent = 'Data not loaded yet.';
+        if (!window.AppStore.ready || !window.AppStore.pokemonList.length) {
+          statusText.textContent = 'Loading Pokemon data...';
           return;
         }
 
@@ -4340,8 +4127,10 @@
         const displayCode = uniqueLetters.join('');
         const matches = [];
 
-        for (let idx = 0; idx < T2_POKE_INDEX.length; idx++) {
-          const info = T2_POKE_INDEX[idx];
+        for (let idx = 0; idx < window.AppStore.pokemonList.length; idx++) {
+          const info = window.AppStore.pokemonList[idx];
+          if (!info.moves || !info.moves.length) continue;
+
           const activeTier = info[tierMode] || '';
           const displayTier = activeTier || (info.isNonstandard ? `Untiered (${info.isNonstandard})` : 'Untiered');
 
@@ -4350,8 +4139,8 @@
               if (activeTier && TIER_RANK[activeTier]) continue;
             } else if (tierFilter === 'CAP') {
               if (!activeTier.startsWith('CAP')) continue;
-            } else {
-              if (activeTier !== tierFilter) continue;
+            } else if (activeTier !== tierFilter) {
+              continue;
             }
           }
 
@@ -4361,36 +4150,28 @@
             if (statOp === 'lte' && val > statThreshold) continue;
           }
 
-          if (searchQuery) {
-            const nameMatch = info.lowerName.includes(searchQuery);
-            const moveMatch = info.sortedMoveObjs.some(mo =>
-              mo.lowerLabel.includes(searchQuery) || (searchSlug.length > 0 && mo.id.includes(searchSlug))
-            );
-            if (!nameMatch && !moveMatch) continue;
-          }
+          const letterCandidates = {};
+          const byLetterIds = {};
+          let possible = true;
+          let anyMoveQueryMatch = false;
 
-          let byLetter;
-          if (catFilter === 'all') {
-            byLetter = info.byLetterAll;
-          } else {
-            byLetter = {};
-            for (let i = 0; i < info.sortedMoveObjs.length; i++) {
-              const mo = info.sortedMoveObjs[i];
-              if (catFilter === 'stab') {
-                if (!mo.type || !info.types.includes(mo.type) || mo.category === 'Status') continue;
-              } else if (mo.category !== catFilter) {
-                continue;
-              }
-              if (!byLetter[mo.firstChar]) byLetter[mo.firstChar] = [];
-              byLetter[mo.firstChar].push(mo);
+          for (let u = 0; u < uniqueLetters.length; u++) {
+            const ch = uniqueLetters[u];
+            const cands = getSortedLetterCandidates(info, ch, catFilter);
+            if (!cands.length) { possible = false; break; }
+            letterCandidates[ch] = cands;
+            byLetterIds[ch] = cands.map(c => c.id);
+            if (searchQuery && !anyMoveQueryMatch) {
+              anyMoveQueryMatch = cands.some(mo => mo.lowerLabel.includes(searchQuery) || (searchSlug.length > 0 && mo.id.includes(searchSlug)));
             }
           }
 
-          if (!uniqueLetters.every(ch => byLetter[ch] && byLetter[ch].length > 0)) continue;
-          if (!canSatisfyCode(rawLetters, byLetter)) continue;
+          if (!possible) continue;
+          if (searchQuery && !info.lowerName.includes(searchQuery) && !anyMoveQueryMatch) continue;
+          if (!canSatisfyCode(rawLetters, byLetterIds)) continue;
 
-          const totalMatchingMoves = uniqueLetters.reduce((sum, ch) => sum + byLetter[ch].length, 0);
-          matches.push({ info, activeTier, displayTier, byLetter, totalMatchingMoves });
+          const totalMatchingMoves = uniqueLetters.reduce((sum, ch) => sum + letterCandidates[ch].length, 0);
+          matches.push({ info, activeTier, displayTier, letterCandidates, totalMatchingMoves });
         }
 
         matches.sort((a, b) => {
@@ -4444,124 +4225,29 @@
 
       window.t2RunSearch = runSearch;
 
-      async function fetchJsonData(base) {
-        const [learnsetsJson, premergedJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
-          fetchFirstOkJson([`${base}/learnsets-main.json`, `${base}/learnsets.json`]),
-          fetchFirstOkJson([`${base}/inherited-learnsets-main.json`, `${base}/inherited-learnsets.json`]),
-          fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
-          fetchFirstOkJson([`${base}/formats-data-main.json`, `${base}/formats-data.json`]),
-          fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`])
-        ]);
-        if (!pokedexJson || (!learnsetsJson && !premergedJson)) throw new Error('JSON unavailable');
-
-        POKEDEX = pokedexJson;
-        POKE_MOVES = buildInheritedLearnsets(learnsetsJson || {}, POKEDEX, premergedJson);
-        FORMATS = formatsJson || {};
-        MOVES_META = buildCompactMovesFromJson(movesJson || {});
-      }
-
-      async function fetchTsFallback(base) {
-        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
-          fetch(`${base}/learnsets.ts`),
-          fetch(`${base}/pokedex.ts`),
-          fetch(`${base}/formats-data.ts`),
-          fetch(`${base}/moves.ts`)
-        ]);
-        if (!learnsetsRes.ok) throw new Error(`learnsets.ts HTTP ${learnsetsRes.status}`);
-        if (!pokedexRes.ok) throw new Error(`pokedex.ts HTTP ${pokedexRes.status}`);
-        if (!formatsRes.ok) throw new Error(`formats-data.ts HTTP ${formatsRes.status}`);
-
-        const [learnsetsTxt, pokedexTxt, formatsTxt, movesTxt] = await Promise.all([
-          learnsetsRes.text(), pokedexRes.text(), formatsRes.text(),
-          movesRes.ok ? movesRes.text() : Promise.resolve('')
-        ]);
-
-        POKEDEX = parseTsDataObjectFast(pokedexTxt, 'Pokedex');
-        POKE_MOVES = buildInheritedLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'), POKEDEX);
-        FORMATS = parseTsDataObjectFast(formatsTxt, 'FormatsData');
-        if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
-      }
-
-      async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
-        const dbStatus = document.getElementById('t4_dbStatus');
-        const statusText = document.getElementById('t2_statusText');
-        const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v10_${base}`;
-
-        fetchSharedCodesInfo(forceRefresh)
-          .then(json => rebuildMoveCodeLookup(json))
-          .catch(() => {});
-
-        loadShowdownTextMovesAndItems(base, forceRefresh).catch(() => {});
-
-        if (!forceRefresh) {
-          const cached = await readSharedCache(cacheKey);
-          if (cached && cached.POKE_MOVES && cached.POKEDEX && cached.FORMATS) {
-            POKE_MOVES = cached.POKE_MOVES;
-            POKEDEX = cached.POKEDEX;
-            FORMATS = cached.FORMATS;
-            MOVES_META = cached.MOVES_META || {};
-            buildTool2Index();
-            if (dbStatus) {
-              dbStatus.style.color = '#8aff8a';
-              dbStatus.textContent = `${T2_POKE_INDEX.length} Pokemon loaded`;
-            }
-            runSearch();
-            return;
-          }
-        }
-
-        if (dbStatus) {
-          dbStatus.style.color = '#ffcc66';
-          dbStatus.textContent = 'Loading...';
-        }
-        statusText.textContent = 'Fetching Pokemon data...';
-
-        try {
-          if (base.includes('raw.githubusercontent.com') && !base.includes('/data')) {
-            await fetchTsFallback(base);
-          } else {
-            try { await fetchJsonData(base); }
-            catch { await fetchTsFallback(GITHUB_TS_URL); }
-          }
-
-          buildTool2Index();
-          if (dbStatus) {
-            dbStatus.style.color = '#8aff8a';
-            dbStatus.textContent = `${T2_POKE_INDEX.length} Pokemon loaded`;
-          }
-          runSearch();
-          writeSharedCache(cacheKey, { POKE_MOVES, POKEDEX, FORMATS, MOVES_META });
-        } catch (err) {
-          if (dbStatus) {
-            dbStatus.style.color = '#ff7777';
-            dbStatus.textContent = `Load error: ${err.message}`;
-          }
-          statusText.textContent = `Failed to load data (${err.message}).`;
-        }
-      }
-
-      window.t2ReloadData = (force) => loadAllSmogonData(document.getElementById('t4_baseUrlInput')?.value, force);
-
       document.getElementById('t2_searchBtn').addEventListener('click', runSearch);
       document.getElementById('t2_codeInput').addEventListener('input', () => {
         const clean = document.getElementById('t2_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
         if (window.t2PresetDropdown) window.t2PresetDropdown.setValue(clean);
       });
-      document.getElementById('t2_codeInput').addEventListener('keyup', (e) => {
-        if (e.key === 'Enter') runSearch();
-      });
-      document.getElementById('t2_searchFilter').addEventListener('input', runSearch);
-      document.getElementById('t2_statValue').addEventListener('input', runSearch);
+      document.getElementById('t2_codeInput').addEventListener('keyup', (e) => { if (e.key === 'Enter') runSearch(); });
+      document.getElementById('t2_searchFilter').addEventListener('input', debounce(runSearch));
+      document.getElementById('t2_statValue').addEventListener('input', debounce(runSearch));
       ['t2_moveCategoryFilter', 't2_tierMode', 't2_tierFilter', 't2_statTarget', 't2_statOp', 't2_sortBy'].forEach(id => {
         document.getElementById(id).addEventListener('change', runSearch);
       });
 
-      loadAllSmogonData();
+      window.onStoreReady((store) => {
+        window.t2PresetDropdown.setItems(store.moveCodes);
+        window.t2PresetDropdown.setValue(document.getElementById('t2_codeInput').value);
+        runSearch();
+      });
     })();
   </script>
   <script>
-    // ==================== TOOL 3 SCRIPT (POKEMON CODE FINDER) ====================
+    // =========================================================================
+    // PART 8: TOOL 3 — POKEMON CODE FINDER (USES SHARED APPSTORE & DEBOUNCED SEARCH)
+    // =========================================================================
     (function initTool3PokemonChecker() {
       const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v12';
       const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v12';
@@ -4569,7 +4255,6 @@
       const TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
       const TB_PAGE_SIZE = 75;
 
-      let CODE_METADATA = {};
       let DEFAULT_MOVE_CODES = [];
       let DEFAULT_TEAM_CODES = [];
       let DEFAULT_MOVE_SET = new Set();
@@ -4577,11 +4262,6 @@
 
       let ACTIVE_MOVE_CODES = [];
       let ACTIVE_TEAM_CODES = [];
-      let POKE_MOVES = {};
-      let POKEDEX = {};
-      let FORMATS = {};
-      let MOVES_META = {};
-      let ALL_POKE_LIST = [];
       let SELECTED_POKE_ID = '';
 
       const TB_STATE = {
@@ -4624,45 +4304,34 @@
         try { localStorage.setItem(storageKey, JSON.stringify(arr)); } catch {}
       }
 
-      function applyCodesInfoData(codesInfoJson) {
-        const meta = {};
-        const moveList = [];
-        const teamList = [];
-
-        if (codesInfoJson && typeof codesInfoJson === 'object') {
-          for (const [rawKey, entry] of Object.entries(codesInfoJson)) {
-            if (!entry || typeof entry !== 'object') continue;
-            const codeName = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
-            if (!codeName) continue;
-            const desc = String(entry.desc || '').trim();
-            const kind = String(entry.type || '').toLowerCase().trim();
-            meta[codeName] = { effect: desc };
-            if (kind === 'team') {
-              if (!teamList.includes(codeName)) teamList.push(codeName);
-            } else {
-              if (!moveList.includes(codeName)) moveList.push(codeName);
-            }
-          }
-        }
-
-        CODE_METADATA = meta;
-        DEFAULT_MOVE_CODES = moveList;
-        DEFAULT_TEAM_CODES = teamList;
+      function syncPoolsFromStore(store) {
+        DEFAULT_MOVE_CODES = (store.moveCodes || []).map(x => x.code);
+        DEFAULT_TEAM_CODES = (store.teamCodes || []).map(x => x.code);
         DEFAULT_MOVE_SET = new Set(DEFAULT_MOVE_CODES);
         DEFAULT_TEAM_SET = new Set(DEFAULT_TEAM_CODES);
 
         ACTIVE_MOVE_CODES = loadCodeList(STORAGE_MOVE_CODES_KEY, DEFAULT_MOVE_CODES);
         ACTIVE_TEAM_CODES = loadCodeList(STORAGE_TEAM_CODES_KEY, DEFAULT_TEAM_CODES);
-      }
 
-      async function loadCodesInfoJson(forceRefresh = false) {
-        const json = await fetchSharedCodesInfo(forceRefresh);
-        applyCodesInfoData(withManualCodes(json));
+        TB_STATE.moveIndex = Object.entries(store.movesMeta || {}).map(([id, m]) => ({
+          id,
+          name: m.name || id,
+          lowerName: (m.name || id).toLowerCase()
+        }));
+        TB_STATE.abilityIndex = (store.abilities || []).map(name => ({
+          id: toNormId(name),
+          name,
+          lowerName: name.toLowerCase()
+        }));
+
+        renderAllPools();
       }
 
       function renderCodePool(containerId, countId, listArr, defaultSet, onRemove) {
         const poolDiv = document.getElementById(containerId);
-        document.getElementById(countId).textContent = listArr.length;
+        const countEl = document.getElementById(countId);
+        if (countEl) countEl.textContent = listArr.length;
+        if (!poolDiv) return;
         poolDiv.innerHTML = listArr.map(code => {
           const isCustom = !defaultSet.has(code);
           return `
@@ -4694,10 +4363,9 @@
 
       function addCodesFromInput(inputId, targetArr, storageKey) {
         const input = document.getElementById(inputId);
-        const raw = input.value;
-        if (!raw.trim()) return;
-        const tokens = raw.split(/[\s,;|]+/).map(s => s.toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean);
-        if (tokens.length === 0) return;
+        if (!input || !input.value.trim()) return;
+        const tokens = input.value.split(/[\s,;|]+/).map(s => s.toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean);
+        if (!tokens.length) return;
         const existing = new Set(targetArr);
         let added = 0;
         for (const code of tokens) {
@@ -4716,7 +4384,7 @@
       }
 
       function formatMoveName(moveId) {
-        return MOVES_META[moveId]?.name || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
+        return window.AppStore.movesMeta[moveId]?.name || (moveId.charAt(0).toUpperCase() + moveId.slice(1));
       }
 
       function tbTierRank(t) {
@@ -4725,57 +4393,12 @@
         return idx === -1 ? TB_TIER_ORDER.indexOf('Untiered') : idx;
       }
 
-      function buildSearchablePokemonIndex() {
-        const list = [];
-        const abSet = new Set();
-
-        for (const [pokeId, dex] of Object.entries(POKEDEX || {})) {
-          if (!dex || !dex.name) continue;
-          const normId = toNormId(pokeId);
-          const baseId = dex.baseSpecies ? toNormId(dex.baseSpecies) : normId;
-          const moves = POKE_MOVES[normId] || POKE_MOVES[baseId] || [];
-          if (moves.length === 0) continue;
-
-          const fmt = FORMATS[pokeId] || FORMATS[normId] || {};
-          const name = dex.name;
-          const firstChar = name.replace(/[^A-Za-z]/g, '')[0]?.toUpperCase() || '';
-          const spriteSlug = getMinispriteSlug(name, pokeId);
-          const baseSpeciesSlug = dex.baseSpecies ? getMinispriteSlug(dex.baseSpecies, pokeId) : spriteSlug;
-          const natDexTier = fmt.natDexTier || fmt.tier || (fmt.isNonstandard || dex.isNonstandard ? `Untiered (${fmt.isNonstandard || dex.isNonstandard})` : 'Untiered');
-          const abilities = dex.abilities ? Object.values(dex.abilities).filter(Boolean) : [];
-          abilities.forEach(a => abSet.add(a));
-          const types = Array.isArray(dex.types) ? dex.types : [];
-          const bs = dex.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-          const bst = (bs.hp || 0) + (bs.atk || 0) + (bs.def || 0) + (bs.spa || 0) + (bs.spd || 0) + (bs.spe || 0);
-
-          list.push({
-            pokeId, normId, name, nameLower: name.toLowerCase(), firstChar,
-            spriteSlug, baseSpeciesSlug, natDexTier, tierLower: natDexTier.toLowerCase(),
-            tierRank: tbTierRank(natDexTier), types, typesLower: types.map(t => t.toLowerCase()),
-            abilities, abilityIds: abilities.map(toNormId), abilitiesText: abilities.join(' / '),
-            moveSet: new Set(moves), moves,
-            stats: { hp: bs.hp || 0, atk: bs.atk || 0, def: bs.def || 0, spa: bs.spa || 0, spd: bs.spd || 0, spe: bs.spe || 0, bst },
-            hp: bs.hp || 0, atk: bs.atk || 0, def: bs.def || 0,
-            spa: bs.spa || 0, spd: bs.spd || 0, spe: bs.spe || 0, bst
-          });
-        }
-        list.sort((a, b) => a.name.localeCompare(b.name));
-        ALL_POKE_LIST = list;
-
-        TB_STATE.moveIndex = Object.entries(MOVES_META || {}).map(([id, m]) => ({
-          id, name: m.name || id, lowerName: (m.name || id).toLowerCase()
-        }));
-        TB_STATE.abilityIndex = Array.from(abSet).sort((a, b) => a.localeCompare(b)).map(name => ({
-          id: toNormId(name), name, lowerName: name.toLowerCase()
-        }));
-      }
-
       window.t3SelectPokemonByName = function (pokeName) {
         const inp = document.getElementById('t3_pokeInput');
         if (!inp || !pokeName) return;
         inp.value = pokeName;
         const q = pokeName.trim().toLowerCase();
-        const exact = ALL_POKE_LIST.find(p => p.nameLower === q || p.normId === toNormId(q));
+        const exact = window.AppStore.pokemonByName[toNormId(q)] || (window.AppStore.pokemonList || []).find(p => p.lowerName === q);
         if (exact) {
           SELECTED_POKE_ID = exact.pokeId;
           evaluateSelectedPokemon();
@@ -4840,11 +4463,13 @@
         if (!TB_STATE.sortCol) {
           list.sort((a, b) => {
             if (q) {
-              const ap = a.nameLower.startsWith(q) ? 0 : (qCompact && a.normId.startsWith(qCompact) ? 1 : 2);
-              const bp = b.nameLower.startsWith(q) ? 0 : (qCompact && b.normId.startsWith(qCompact) ? 1 : 2);
+              const ap = a.lowerName.startsWith(q) ? 0 : (qCompact && a.normId.startsWith(qCompact) ? 1 : 2);
+              const bp = b.lowerName.startsWith(q) ? 0 : (qCompact && b.normId.startsWith(qCompact) ? 1 : 2);
               if (ap !== bp) return ap - bp;
             }
-            if (a.tierRank !== b.tierRank) return a.tierRank - b.tierRank;
+            const rA = tbTierRank(a.natDexTier);
+            const rB = tbTierRank(b.natDexTier);
+            if (rA !== rB) return rA - rB;
             return a.name.localeCompare(b.name);
           });
           return list;
@@ -4909,17 +4534,19 @@
         const menu = document.getElementById('t3_monMenu');
         if (!inp || !menu) return;
 
+        const pokeList = window.AppStore.pokemonList || [];
         const q = inp.value.trim().toLowerCase();
         const qCompact = toNormId(q);
-        if (!ALL_POKE_LIST.length) {
+        if (!pokeList.length) {
           menu.innerHTML = tbBuildSortRow() + '<div class="utilichart-list"><div style="padding:10px;color:#888;">Loading Pokémon...</div></div>';
           return;
         }
 
-        const matchedMons = tbSortList(ALL_POKE_LIST.filter(m => {
+        const matchedMons = tbSortList(pokeList.filter(m => {
+          if (!m.moves || !m.moves.length) return false;
           if (!tbMatchesFilters(m)) return false;
           if (!q) return true;
-          return m.nameLower.includes(q) || (qCompact && m.normId.includes(qCompact));
+          return m.lowerName.includes(q) || (qCompact && m.normId.includes(qCompact));
         }), q, qCompact);
 
         const matchedTypes = q ? TB_ALL_TYPES.filter(t => t.toLowerCase().includes(q) || (qCompact && toNormId(t).includes(qCompact))) : [];
@@ -4953,9 +4580,10 @@
             TB_STATE.selectableItems.push({ kind: 'pokemon', value: m.name, pokeId: m.pokeId });
             const typeIcons = m.types.map(t => buildTypeIconHtml(t)).join('');
             const isLongName = m.name.length > 16;
+            const tierShort = (m.natDexTier || m.tier || 'Untiered').replace(/\s*\(.*\)/, '');
             html += `
               <a class="tb-res-item" data-sidx="${sIdx}">
-                <span class="tb-col-tier">${escapeHtml(m.natDexTier.replace(/\s*\(.*\)/, ''))}</span>
+                <span class="tb-col-tier">${escapeHtml(tierShort)}</span>
                 <span class="tb-col-icon">${buildSpriteImgHtml(m, 'max-width:34px;max-height:26px;', true)}</span>
                 <span class="tb-col-name${isLongName ? ' long-name' : ''}" title="${escapeHtml(m.name)}">${escapeHtml(m.name)}</span>
                 <span class="tb-col-type">${typeIcons}</span>
@@ -5109,26 +4737,27 @@
       }
 
       function handlePokemonInputChange() {
+        const pokeList = window.AppStore.pokemonList || [];
         const query = document.getElementById('t3_pokeInput').value.trim().toLowerCase();
 
-        if (ALL_POKE_LIST.length === 0 || !query) {
+        if (!pokeList.length || !query) {
           document.getElementById('t3_pokeBanner').style.display = 'none';
           document.getElementById('t3_teamResults').style.display = 'none';
           document.getElementById('t3_teamResults').innerHTML = '';
           document.getElementById('t3_moveResults').innerHTML = '';
-          document.getElementById('t3_teamStatusText').textContent = ALL_POKE_LIST.length ? 'Pick a Pokemon above to check qualifying Team Cheat Codes.' : 'Waiting for Pokemon data...';
-          document.getElementById('t3_moveStatusText').textContent = ALL_POKE_LIST.length ? 'Pick a Pokemon above to check Moveset Cheat Codes.' : 'Loading Pokédex & learnsets...';
+          document.getElementById('t3_teamStatusText').textContent = pokeList.length ? 'Pick a Pokemon above to check qualifying Team Cheat Codes.' : 'Waiting for Pokemon data...';
+          document.getElementById('t3_moveStatusText').textContent = pokeList.length ? 'Pick a Pokemon above to check Moveset Cheat Codes.' : 'Loading Pokédex & learnsets...';
           return;
         }
 
         const slugQuery = query.replace(/[^a-z0-9]/g, '');
-        const exact = ALL_POKE_LIST.find(p => p.nameLower === query || toNormId(p.pokeId) === slugQuery);
-        const prefixMatches = ALL_POKE_LIST.filter(p => p.nameLower.startsWith(query) || toNormId(p.pokeId).startsWith(slugQuery));
+        const exact = pokeList.find(p => p.lowerName === query || toNormId(p.pokeId) === slugQuery);
+        const prefixMatches = pokeList.filter(p => p.lowerName.startsWith(query) || toNormId(p.pokeId).startsWith(slugQuery));
         const substringMatches = prefixMatches.length > 0
           ? prefixMatches
-          : ALL_POKE_LIST.filter(p => p.nameLower.includes(query) || toNormId(p.pokeId).includes(slugQuery));
+          : pokeList.filter(p => p.lowerName.includes(query) || toNormId(p.pokeId).includes(slugQuery));
 
-        if (substringMatches.length === 0) {
+        if (!substringMatches.length) {
           document.getElementById('t3_pokeBanner').style.display = 'none';
           document.getElementById('t3_teamResults').style.display = 'none';
           document.getElementById('t3_teamResults').innerHTML = '';
@@ -5154,21 +4783,15 @@
         teamResultsDiv.innerHTML = '';
         moveResultsDiv.innerHTML = '';
 
-        const poke = ALL_POKE_LIST.find(p => p.pokeId === SELECTED_POKE_ID);
+        const poke = window.AppStore.pokemonById[SELECTED_POKE_ID] || (window.AppStore.pokemonList || []).find(p => p.pokeId === SELECTED_POKE_ID);
         if (!poke) return;
 
+        const movesMeta = window.AppStore.movesMeta || {};
         const byLetter = {};
-        for (let i = 0; i < poke.moves.length; i++) {
-          const mId = poke.moves[i];
-          const ch = mId[0].toUpperCase();
-          if (!byLetter[ch]) byLetter[ch] = [];
-          byLetter[ch].push(mId);
-        }
-
-        for (const ch of Object.keys(byLetter)) {
-          byLetter[ch].sort((mA, mB) => {
-            const prioA = getMoveSortPriority(MOVES_META[mA], poke.types);
-            const prioB = getMoveSortPriority(MOVES_META[mB], poke.types);
+        for (const [ch, list] of Object.entries(poke.byLetter || {})) {
+          byLetter[ch] = [...list].sort((mA, mB) => {
+            const prioA = getMoveSortPriority(movesMeta[mA], poke.types);
+            const prioB = getMoveSortPriority(movesMeta[mB], poke.types);
             if (prioA !== prioB) return prioA - prioB;
             return formatMoveName(mA).localeCompare(formatMoveName(mB));
           });
@@ -5177,51 +4800,34 @@
         const subFilter = document.getElementById('t3_codeOrMoveFilter').value.trim().toLowerCase();
         const subSlug = subFilter.replace(/[^a-z0-9]/g, '');
 
-        const matchedTeamCodes = [];
-        for (let i = 0; i < ACTIVE_TEAM_CODES.length; i++) {
-          const code = ACTIVE_TEAM_CODES[i];
-          if (!qualifiesForTeamCode(poke, code)) continue;
-          const meta = CODE_METADATA[code] || { effect: '' };
-          const isCustom = !DEFAULT_TEAM_SET.has(code);
-          if (subFilter) {
-            if (!code.toLowerCase().includes(subFilter) && !meta.effect.toLowerCase().includes(subFilter)) continue;
-          }
-          matchedTeamCodes.push({ code, effect: meta.effect, isCustom });
-        }
-        matchedTeamCodes.sort((a, b) => a.code.localeCompare(b.code));
+        const matchedTeamCodes = ACTIVE_TEAM_CODES
+          .filter(code => qualifiesForTeamCode(poke, code))
+          .map(code => ({ code, effect: window.getCodeEffectByName(code), isCustom: !DEFAULT_TEAM_SET.has(code) }))
+          .filter(({ code, effect }) => !subFilter || code.toLowerCase().includes(subFilter) || effect.toLowerCase().includes(subFilter))
+          .sort((a, b) => a.code.localeCompare(b.code));
 
-        const matchedMoveCodes = [];
-        for (let i = 0; i < ACTIVE_MOVE_CODES.length; i++) {
-          const code = ACTIVE_MOVE_CODES[i];
-          const letters = code.split('');
-          if (!letters.every(ch => byLetter[ch] && byLetter[ch].length > 0)) continue;
-          if (!canSatisfyCode(letters, byLetter)) continue;
-          const meta = CODE_METADATA[code] || { effect: '' };
-          const isCustom = !DEFAULT_MOVE_SET.has(code);
-          if (subFilter) {
-            const codeMatch = code.toLowerCase().includes(subFilter);
-            const effectMatch = meta.effect.toLowerCase().includes(subFilter);
-            const moveMatch = letters.some(ch =>
-              byLetter[ch].some(mId =>
-                formatMoveName(mId).toLowerCase().includes(subFilter) ||
-                (subSlug.length > 0 && mId.includes(subSlug))
-              )
-            );
-            if (!codeMatch && !effectMatch && !moveMatch) continue;
-          }
-          matchedMoveCodes.push({ code, letters, effect: meta.effect, isCustom });
-        }
-        matchedMoveCodes.sort((a, b) => a.code.localeCompare(b.code));
+        const matchedMoveCodes = ACTIVE_MOVE_CODES
+          .filter(code => {
+            const letters = code.split('');
+            return letters.every(ch => byLetter[ch] && byLetter[ch].length > 0) && canSatisfyCode(letters, byLetter);
+          })
+          .map(code => ({ code, letters: code.split(''), effect: window.getCodeEffectByName(code), isCustom: !DEFAULT_MOVE_SET.has(code) }))
+          .filter(({ code, letters, effect }) => {
+            if (!subFilter) return true;
+            return code.toLowerCase().includes(subFilter)
+              || effect.toLowerCase().includes(subFilter)
+              || letters.some(ch => byLetter[ch].some(mId => formatMoveName(mId).toLowerCase().includes(subFilter) || (subSlug && mId.includes(subSlug))));
+          })
+          .sort((a, b) => a.code.localeCompare(b.code));
 
+        const tierLabel = poke.natDexTier || poke.tier || 'Untiered';
         banner.style.display = 'flex';
         banner.innerHTML = `
           <div class="identity-group">
-            <div class="sprite-slot">
-              ${buildSpriteImgHtml(poke, 'display:block;margin-left:auto;margin-right:auto;', false)}
-            </div>
-            <span class="poke-title">${poke.name}</span>
-            <span class="tag tag-tier">${poke.natDexTier}</span>
-            ${poke.types.map(t => `<span class="tag">${t}</span>`).join(' ')}
+            <div class="sprite-slot">${buildSpriteImgHtml(poke, 'display:block;margin:auto;', false)}</div>
+            <span class="poke-title">${escapeHtml(poke.name)}</span>
+            <span class="tag tag-tier">${escapeHtml(tierLabel)}</span>
+            ${poke.types.map(t => `<span class="tag">${escapeHtml(t)}</span>`).join(' ')}
           </div>
           <div class="banner-summary">
             <strong>${matchedTeamCodes.length}</strong> / ${ACTIVE_TEAM_CODES.length} Team Codes ·
@@ -5229,7 +4835,7 @@
           </div>
         `;
 
-        if (matchedTeamCodes.length === 0) {
+        if (!matchedTeamCodes.length) {
           teamResultsDiv.style.display = 'none';
           teamStatusText.textContent = `${poke.name} does not qualify for any matching Team Cheat Codes.`;
         } else {
@@ -5250,16 +4856,13 @@
               <div class="team-effect-line" data-copy="${escapeHtml(copyText)}">${escapeHtml(effect) || 'No effect listed.'}</div>
             `;
             const effEl = item.querySelector('.team-effect-line');
-            effEl.addEventListener('click', (e) => {
-              e.stopPropagation();
-              flashCopyText(effEl, effEl.dataset.copy);
-            });
+            effEl.addEventListener('click', (e) => { e.stopPropagation(); flashCopyText(effEl, effEl.dataset.copy); });
             teamFrag.appendChild(item);
           });
           teamResultsDiv.appendChild(teamFrag);
         }
 
-        if (matchedMoveCodes.length === 0) {
+        if (!matchedMoveCodes.length) {
           moveStatusText.textContent = `No Moveset Cheat Codes matched for ${poke.name}.`;
         } else {
           moveStatusText.textContent = `Showing ${matchedMoveCodes.length} available Moveset Cheat Codes for ${poke.name}:`;
@@ -5283,17 +4886,12 @@
                     <button type="button" class="teampad-card-btn">Team Pad</button>
                   </div>
                 </div>
-                <div class="code-effect-box" data-copy="${escapeHtml(copyText)}">
-                  ${escapeHtml(effect) || '<em>Not listed</em>'}
-                </div>
+                <div class="code-effect-box" data-copy="${escapeHtml(copyText)}">${escapeHtml(effect) || '<em>Not listed</em>'}</div>
               </div>
             `;
 
             const effBox = card.querySelector('.code-effect-box');
-            effBox.addEventListener('click', (e) => {
-              e.stopPropagation();
-              flashCopyText(effBox, effBox.dataset.copy);
-            });
+            effBox.addEventListener('click', (e) => { e.stopPropagation(); flashCopyText(effBox, effBox.dataset.copy); });
 
             const movesContainer = document.createElement('div');
             movesContainer.className = 't3-moves-wrap';
@@ -5309,7 +4907,7 @@
               const multBadge = maxPick > 1 ? `<span class="letter-mult">×${maxPick}</span>` : '';
               const formattedMoves = byLetter[ch].map(mId => {
                 const label = formatMoveName(mId);
-                const isHighlighted = subFilter && (label.toLowerCase().includes(subFilter) || (subSlug.length > 0 && mId.includes(subSlug)));
+                const isHighlighted = subFilter && (label.toLowerCase().includes(subFilter) || (subSlug && mId.includes(subSlug)));
                 const isAutoSel = autoPicked.has(mId);
                 const inner = isHighlighted ? `<strong style="color:#8aff8a;">${escapeHtml(label)}</strong>` : escapeHtml(label);
                 return `<span class="selectable-move${isAutoSel ? ' selected' : ''}" data-move-id="${escapeHtml(mId)}" data-move-name="${escapeHtml(label)}">${inner}</span>`;
@@ -5320,113 +4918,12 @@
             });
 
             card.appendChild(movesContainer);
-            bindCardMoveSelectionAndImport(card, poke, MOVES_META, code, `${poke.name}__${code}`);
+            bindCardMoveSelectionAndImport(card, poke, movesMeta, code, `${poke.name}__${code}`);
             moveFrag.appendChild(card);
           });
           moveResultsDiv.appendChild(moveFrag);
         }
       }
-
-      async function fetchJsonData(base) {
-        const [learnsetsJson, premergedJson, pokedexJson, formatsJson, movesJson] = await Promise.all([
-          fetchFirstOkJson([`${base}/learnsets-main.json`, `${base}/learnsets.json`]),
-          fetchFirstOkJson([`${base}/inherited-learnsets-main.json`, `${base}/inherited-learnsets.json`]),
-          fetchFirstOkJson([`${base}/pokedex-main.json`, `${base}/pokedex.json`]),
-          fetchFirstOkJson([`${base}/formats-data-main.json`, `${base}/formats-data.json`]),
-          fetchFirstOkJson([`${base}/moves-main.json`, `${base}/moves.json`])
-        ]);
-        if (!pokedexJson || (!learnsetsJson && !premergedJson)) throw new Error('JSON endpoint unavailable');
-
-        POKEDEX = pokedexJson;
-        POKE_MOVES = buildInheritedLearnsets(learnsetsJson || {}, POKEDEX, premergedJson);
-        FORMATS = formatsJson || {};
-        MOVES_META = buildCompactMovesFromJson(movesJson || {});
-      }
-
-      async function fetchTsFallback(base) {
-        const [learnsetsRes, pokedexRes, formatsRes, movesRes] = await Promise.all([
-          fetch(`${base}/learnsets.ts`),
-          fetch(`${base}/pokedex.ts`),
-          fetch(`${base}/formats-data.ts`),
-          fetch(`${base}/moves.ts`)
-        ]);
-        if (!learnsetsRes.ok) throw new Error(`learnsets.ts HTTP ${learnsetsRes.status}`);
-        if (!pokedexRes.ok) throw new Error(`pokedex.ts HTTP ${pokedexRes.status}`);
-        if (!formatsRes.ok) throw new Error(`formats-data.ts HTTP ${formatsRes.status}`);
-
-        const [learnsetsTxt, pokedexTxt, formatsTxt, movesTxt] = await Promise.all([
-          learnsetsRes.text(), pokedexRes.text(), formatsRes.text(),
-          movesRes.ok ? movesRes.text() : Promise.resolve('')
-        ]);
-
-        POKEDEX = parseTsDataObjectFast(pokedexTxt, 'Pokedex');
-        POKE_MOVES = buildInheritedLearnsets(parseTsDataObjectFast(learnsetsTxt, 'Learnsets'), POKEDEX);
-        FORMATS = parseTsDataObjectFast(formatsTxt, 'FormatsData');
-        if (movesTxt) MOVES_META = parseMovesTsFast(movesTxt);
-      }
-
-      async function loadAllSmogonData(customBaseUrl, forceRefresh = false) {
-        const dbStatus = document.getElementById('t4_dbStatus');
-        const statusText = document.getElementById('t3_moveStatusText');
-        const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v10_${base}`;
-
-        if (dbStatus) {
-          dbStatus.style.color = '#ffcc66';
-          dbStatus.textContent = 'Loading...';
-        }
-        statusText.textContent = 'Fetching cheat codes, Pokédex & learnsets...';
-
-        try {
-          await loadCodesInfoJson(forceRefresh);
-          renderAllPools();
-
-          if (!forceRefresh) {
-            const cached = await readSharedCache(cacheKey);
-            if (cached && cached.POKE_MOVES && cached.POKEDEX && cached.FORMATS) {
-              POKE_MOVES = cached.POKE_MOVES;
-              POKEDEX = cached.POKEDEX;
-              FORMATS = cached.FORMATS;
-              MOVES_META = cached.MOVES_META || {};
-              buildSearchablePokemonIndex();
-              if (dbStatus) {
-                dbStatus.style.color = '#8aff8a';
-                dbStatus.textContent = `${ALL_POKE_LIST.length} Pokemon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
-              }
-              handlePokemonInputChange();
-              return;
-            }
-          }
-
-          if (base.includes('raw.githubusercontent.com') && !base.includes('/data')) {
-            await fetchTsFallback(base);
-          } else {
-            try { await fetchJsonData(base); }
-            catch { await fetchTsFallback(GITHUB_TS_URL); }
-          }
-
-          buildSearchablePokemonIndex();
-          if (dbStatus) {
-            dbStatus.style.color = '#8aff8a';
-            dbStatus.textContent = `${ALL_POKE_LIST.length} Pokemon + ${DEFAULT_MOVE_CODES.length + DEFAULT_TEAM_CODES.length} codes loaded`;
-          }
-          handlePokemonInputChange();
-          writeSharedCache(cacheKey, { POKE_MOVES, POKEDEX, FORMATS, MOVES_META });
-        } catch (err) {
-          if (dbStatus) {
-            dbStatus.style.color = '#ff7777';
-            dbStatus.textContent = `Load error: ${err.message}`;
-          }
-          statusText.textContent = `Failed to load data (${err.message}).`;
-        }
-      }
-
-      window.t3ReloadData = (force) => loadAllSmogonData(document.getElementById('t4_baseUrlInput')?.value, force);
-      window.t3ReloadCodesOnly = async () => {
-        await loadCodesInfoJson(true);
-        renderAllPools();
-        evaluateSelectedPokemon();
-      };
 
       const t3Inp = document.getElementById('t3_pokeInput');
       t3Inp.addEventListener('focus', () => { TB_STATE.visibleLimit = TB_PAGE_SIZE; tbOpenDropdown(); });
@@ -5436,46 +4933,28 @@
         tbRenderChips();
         TB_STATE.selection = 0;
         TB_STATE.visibleLimit = TB_PAGE_SIZE;
-        if (TB_STATE.debounceTimer) clearTimeout(TB_STATE.debounceTimer);
-        TB_STATE.debounceTimer = setTimeout(() => {
-          tbOpenDropdown();
-          handlePokemonInputChange();
-        }, 40);
+        clearTimeout(TB_STATE.debounceTimer);
+        TB_STATE.debounceTimer = setTimeout(() => { tbOpenDropdown(); handlePokemonInputChange(); }, 45);
       });
       t3Inp.addEventListener('keydown', (e) => {
         const menu = document.getElementById('t3_monMenu');
         const isOpen = menu && menu.classList.contains('open');
-
         if (e.key === 'Backspace' && t3Inp.value === '' && TB_STATE.filters.length > 0) {
           e.preventDefault();
-          if (TB_STATE.chipSelectedForBackspace) {
-            TB_STATE.filters.pop();
-            TB_STATE.chipSelectedForBackspace = false;
-            tbRenderChips();
-            tbRenderDropdown();
-          } else {
-            TB_STATE.chipSelectedForBackspace = true;
-            tbRenderChips();
-          }
+          if (TB_STATE.chipSelectedForBackspace) { TB_STATE.filters.pop(); TB_STATE.chipSelectedForBackspace = false; tbRenderChips(); tbRenderDropdown(); }
+          else { TB_STATE.chipSelectedForBackspace = true; tbRenderChips(); }
           return;
         }
-        if (TB_STATE.chipSelectedForBackspace && e.key !== 'Backspace') {
-          TB_STATE.chipSelectedForBackspace = false;
-          tbRenderChips();
-        }
+        if (TB_STATE.chipSelectedForBackspace && e.key !== 'Backspace') { TB_STATE.chipSelectedForBackspace = false; tbRenderChips(); }
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
           e.preventDefault();
           if (!isOpen) { tbOpenDropdown(); return; }
           if (!TB_STATE.selectableItems.length) return;
-          const step = e.key === 'ArrowDown' ? 1 : -1;
-          TB_STATE.selection = (TB_STATE.selection + step + TB_STATE.selectableItems.length) % TB_STATE.selectableItems.length;
+          TB_STATE.selection = (TB_STATE.selection + (e.key === 'ArrowDown' ? 1 : -1) + TB_STATE.selectableItems.length) % TB_STATE.selectableItems.length;
           tbHighlightSelection(false);
           return;
         }
-        if (e.key === 'Escape') {
-          if (menu) menu.classList.remove('open');
-          return;
-        }
+        if (e.key === 'Escape') { menu?.classList.remove('open'); return; }
         if (e.key === 'Enter') {
           e.preventDefault();
           if (isOpen && TB_STATE.selectableItems[TB_STATE.selection]) {
@@ -5489,50 +4968,32 @@
         }
       });
 
-      document.addEventListener('click', (e) => {
-        if (!e.target || !e.target.closest) return;
-        if (!e.target.closest('#t3_monWrap')) {
-          const menu = document.getElementById('t3_monMenu');
-          if (menu) menu.classList.remove('open');
-        }
-      });
-
-      document.getElementById('t3_codeOrMoveFilter').addEventListener('input', evaluateSelectedPokemon);
-      document.getElementById('t3_addMoveCodesBtn').addEventListener('click', () => addCodesFromInput('t3_addMoveCodesInput', ACTIVE_MOVE_CODES, STORAGE_MOVE_CODES_KEY));
-      document.getElementById('t3_addMoveCodesInput').addEventListener('keyup', (e) => {
-        if (e.key === 'Enter') addCodesFromInput('t3_addMoveCodesInput', ACTIVE_MOVE_CODES, STORAGE_MOVE_CODES_KEY);
-      });
-      document.getElementById('t3_addTeamCodesBtn').addEventListener('click', () => addCodesFromInput('t3_addTeamCodesInput', ACTIVE_TEAM_CODES, STORAGE_TEAM_CODES_KEY));
-      document.getElementById('t3_addTeamCodesInput').addEventListener('keyup', (e) => {
-        if (e.key === 'Enter') addCodesFromInput('t3_addTeamCodesInput', ACTIVE_TEAM_CODES, STORAGE_TEAM_CODES_KEY);
-      });
-
-      document.getElementById('t3_resetAllCodesBtn').addEventListener('click', () => {
-        ACTIVE_MOVE_CODES = [...new Set(DEFAULT_MOVE_CODES)];
-        ACTIVE_TEAM_CODES = [...new Set(DEFAULT_TEAM_CODES)];
+      document.getElementById('t3_codeOrMoveFilter').addEventListener('input', debounce(evaluateSelectedPokemon));
+      document.getElementById('t3_addMoveCodesBtn')?.addEventListener('click', () => addCodesFromInput('t3_addMoveCodesInput', ACTIVE_MOVE_CODES, STORAGE_MOVE_CODES_KEY));
+      document.getElementById('t3_addTeamCodesBtn')?.addEventListener('click', () => addCodesFromInput('t3_addTeamCodesInput', ACTIVE_TEAM_CODES, STORAGE_TEAM_CODES_KEY));
+      document.getElementById('t3_resetAllCodesBtn')?.addEventListener('click', () => {
+        ACTIVE_MOVE_CODES = [...DEFAULT_MOVE_CODES];
+        ACTIVE_TEAM_CODES = [...DEFAULT_TEAM_CODES];
         saveCodeList(STORAGE_MOVE_CODES_KEY, ACTIVE_MOVE_CODES);
         saveCodeList(STORAGE_TEAM_CODES_KEY, ACTIVE_TEAM_CODES);
         renderAllPools();
         evaluateSelectedPokemon();
       });
-
-      document.getElementById('t3_reloadCodesJsonBtn').addEventListener('click', async () => {
-        const btn = document.getElementById('t3_reloadCodesJsonBtn');
-        btn.textContent = 'Reloading...';
-        try {
-          await window.t3ReloadCodesOnly();
-          btn.textContent = 'Reloaded!';
-        } catch {
-          btn.textContent = 'Error';
-        }
-        setTimeout(() => { btn.textContent = 'Reload Codes'; }, 1200);
+      document.getElementById('t3_reloadCodesJsonBtn')?.addEventListener('click', async () => {
+        await window.loadSharedAppStore(null, true);
+        evaluateSelectedPokemon();
       });
 
-      loadAllSmogonData();
+      window.onStoreReady((store) => {
+        syncPoolsFromStore(store);
+        handlePokemonInputChange();
+      });
     })();
   </script>
   <script>
-    // ==================== TOOL 4 SCRIPT (TEAM PAD + BUILD SYNC) ====================
+    // =========================================================================
+    // PART 9: TOOL 4 — TEAM PAD (TARGETED UPDATES & DRAG-REORDER MAIN IMPORT)
+    // =========================================================================
     (function initTeamPad() {
       const PAD_STORAGE_KEY = 'ch34tc0d3z_team_pad_live_v4';
       let dragSrcSetId = null;
@@ -5740,10 +5201,11 @@
           const monTitleEl = card.querySelector('.set-mon-title');
           if (monTitleEl) {
             monTitleEl.addEventListener('mouseenter', (e) => {
+              const dexMon = window.AppStore.pokemonByName[toNormId(st.pokemon)];
               window.showPokeHoverTip({
-                types: st.types || [],
-                abilities: st.abilities || [],
-                stats: st.baseStats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, bst: 0 }
+                types: (st.types && st.types.length) ? st.types : (dexMon?.types || []),
+                abilities: (st.abilities && st.abilities.length) ? st.abilities : (dexMon?.abilities || []),
+                stats: (st.baseStats && st.baseStats.bst) ? st.baseStats : (dexMon?.stats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, bst: 0 })
               }, e);
             });
             monTitleEl.addEventListener('mousemove', window.moveSnappyTip);
@@ -5780,6 +5242,7 @@
             syncMainImportTextarea(true);
           });
 
+          // Targeted edit sync: updates state & Main Import directly without rebuilding the card grid
           const builder = buildInlineTeambuilderPanel(
             {
               name: st.pokemon,
@@ -5789,7 +5252,7 @@
             },
             st.code,
             st.moves,
-            {},
+            window.AppStore.movesMeta,
             (builtData) => {
               st.ability = builtData.ability;
               st.item = builtData.item;
@@ -5826,8 +5289,12 @@
       };
 
       window.onTeamPadAddMoveset = function (entry) {
-        const sp = suggestSpreadFromStats(entry.baseStats);
-        const abilitiesList = Array.isArray(entry.abilities) && entry.abilities.length > 0 ? entry.abilities : (entry.ability ? [entry.ability] : ['None']);
+        const dexMon = window.AppStore.pokemonByName[toNormId(entry.pokemon)];
+        const baseStats = (entry.baseStats && entry.baseStats.bst) ? entry.baseStats : (dexMon?.stats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80, bst: 480 });
+        const sp = suggestSpreadFromStats(baseStats);
+        const abilitiesList = (Array.isArray(entry.abilities) && entry.abilities.length > 0)
+          ? entry.abilities
+          : (dexMon?.abilities?.length ? dexMon.abilities : (entry.ability ? [entry.ability] : ['None']));
         const newId = `pad-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
         const chosenAbility = entry.ability || abilitiesList[0] || 'None';
         const chosenNature = entry.nature || sp.nature;
@@ -5839,14 +5306,14 @@
           id: newId,
           sourceUid: entry.sourceUid || `${entry.pokemon}__${entry.code}`,
           pokemon: entry.pokemon || 'Pokemon',
-          slug: entry.slug || getMinispriteSlug(entry.pokemon, entry.pokemon),
+          slug: entry.slug || dexMon?.spriteSlug || getMinispriteSlug(entry.pokemon, entry.pokemon),
           code: String(entry.code || 'SET').toUpperCase(),
           effect: entry.effect || '',
-          types: entry.types || [],
+          types: (entry.types && entry.types.length) ? entry.types : (dexMon?.types || []),
           abilities: abilitiesList,
           ability: chosenAbility,
           item: entry.item || '',
-          baseStats: entry.baseStats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 },
+          baseStats,
           moves: chosenMoves,
           evs: chosenEvs,
           nature: chosenNature,
@@ -5857,8 +5324,11 @@
         if (!padState.selectionOrderIds.includes(newId)) padState.selectionOrderIds.push(newId);
         padState.mainImportManualOverride = false;
         savePadState();
-        renderSetCards();
-        syncMainImportTextarea(true);
+        if (document.getElementById('tool4View')?.classList.contains('active')) {
+          renderSetCards();
+        } else {
+          syncMainImportTextarea(true);
+        }
       };
 
       window.onCardBuilderUpdate = function (uid, builtData) {
@@ -5872,9 +5342,7 @@
         target.moves = [...builtData.moves];
         target.customPaste = builtData.pasteText;
         savePadState();
-        if (document.getElementById('tool4View')?.classList.contains('active')) {
-          renderSetCards();
-        } else if (target.selectedForCopy && !padState.mainImportManualOverride) {
+        if (target.selectedForCopy && !padState.mainImportManualOverride) {
           syncMainImportTextarea(true);
         }
       };
@@ -5923,9 +5391,7 @@
 
       document.getElementById('pad_copyMainImportBtn').addEventListener('click', (e) => {
         const txt = document.getElementById('pad_mainImportTextarea').value;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).catch(() => {});
-        }
+        navigator.clipboard?.writeText(txt).catch(() => {});
         flashBtnLabel(e.currentTarget, 'Copied!');
       });
 
@@ -5950,12 +5416,7 @@
 
       document.getElementById('pad_clearSavedBtn').addEventListener('click', () => {
         localStorage.removeItem(PAD_STORAGE_KEY);
-        padState = {
-          sets: [],
-          selectionOrderIds: [],
-          mainImportText: '',
-          mainImportManualOverride: false
-        };
+        padState = { sets: [], selectionOrderIds: [], mainImportText: '', mainImportManualOverride: false };
         closeImportConfirmBar();
         window.padRenderAll();
       });
@@ -5965,37 +5426,35 @@
     })();
   </script>
   <script>
-    // ==================== TOOL 5 (CHEAT CODES DEX) & TOOL 6 (RESOURCES) ====================
+    // =========================================================================
+    // PART 10: TOOL 5 (DEX), TOOL 6 (RESOURCES), TOOL 7 (SAMPLE SETS) & BOOT
+    // =========================================================================
     (function initTool5Dex() {
-      let ALL_CODES_DEX = [];
       let LAST_FILTERED_LIST = [];
 
-      function buildCodesDexList(codesInfoJson) {
-        const list = [];
-        if (codesInfoJson && typeof codesInfoJson === 'object') {
-          for (const [rawKey, entry] of Object.entries(codesInfoJson)) {
-            if (!entry || typeof entry !== 'object') continue;
-            const code = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
-            if (!code) continue;
-            const rawType = String(entry.type || '').toLowerCase().trim();
-            const type = rawType === 'team' ? 'TEAM' : 'MOVESET';
-            const effect = String(entry.desc || '').trim();
-            list.push({ code, codeLower: code.toLowerCase(), type, effect, effectLower: effect.toLowerCase() });
-          }
-        }
-        list.sort((a, b) => {
-          if (a.type !== b.type) return a.type === 'TEAM' ? -1 : 1;
-          return a.code.localeCompare(b.code);
-        });
-        ALL_CODES_DEX = list;
+      function getAllCodesRows() {
+        const teamRows = (window.AppStore.teamCodes || []).map(c => ({
+          code: c.code,
+          codeLower: c.code.toLowerCase(),
+          type: 'TEAM',
+          effect: c.desc || '',
+          effectLower: (c.desc || '').toLowerCase()
+        }));
+        const moveRows = (window.AppStore.moveCodes || []).map(c => ({
+          code: c.code,
+          codeLower: c.code.toLowerCase(),
+          type: 'MOVESET',
+          effect: c.desc || '',
+          effectLower: (c.desc || '').toLowerCase()
+        }));
+        return [...teamRows, ...moveRows];
       }
 
       function highlightMatch(text, query) {
         const safeText = escapeHtml(text);
         if (!query) return safeText;
         const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`(${escapedQuery})`, 'ig');
-        return safeText.replace(regex, '<strong style="color:#8aff8a;">$1</strong>');
+        return safeText.replace(new RegExp(`(${escapedQuery})`, 'ig'), '<strong style="color:#8aff8a;">$1</strong>');
       }
 
       function formatDexLine(item) {
@@ -6009,13 +5468,14 @@
         const tbody = document.getElementById('t4_tableBody');
         const statusText = document.getElementById('t4_statusText');
 
-        if (ALL_CODES_DEX.length === 0) {
+        const allCodes = getAllCodesRows();
+        if (!allCodes.length) {
           tbody.innerHTML = '';
           LAST_FILTERED_LIST = [];
           return;
         }
 
-        const filtered = ALL_CODES_DEX.filter(item => {
+        const filtered = allCodes.filter(item => {
           if (typeFilter !== 'all' && item.type !== typeFilter) return false;
           if (!query) return true;
           return item.codeLower.includes(query) || item.type.toLowerCase().includes(query) || item.effectLower.includes(query);
@@ -6024,9 +5484,9 @@
 
         const teamCount = filtered.filter(x => x.type === 'TEAM').length;
         const movesetCount = filtered.filter(x => x.type === 'MOVESET').length;
-        statusText.innerHTML = `Showing <strong>${filtered.length}</strong> of ${ALL_CODES_DEX.length} Cheat Codes (<strong>${teamCount}</strong> TEAM · <strong>${movesetCount}</strong> MOVESET)`;
+        statusText.innerHTML = `Showing <strong>${filtered.length}</strong> of ${allCodes.length} Cheat Codes (<strong>${teamCount}</strong> TEAM · <strong>${movesetCount}</strong> MOVESET)`;
 
-        if (filtered.length === 0) {
+        if (!filtered.length) {
           tbody.innerHTML = `<tr><td colspan="3" style="color:#777; text-align:center; padding:14px;">No cheat codes match "${escapeHtml(queryRaw)}".</td></tr>`;
           return;
         }
@@ -6048,25 +5508,12 @@
         tbody.querySelectorAll('.t4-effect-cell[data-fidx]').forEach(cell => {
           cell.addEventListener('click', () => {
             const item = LAST_FILTERED_LIST[Number(cell.dataset.fidx)];
-            if (!item) return;
-            flashCopyText(cell, formatDexLine(item));
+            if (item) flashCopyText(cell, formatDexLine(item));
           });
         });
       }
 
-      async function loadCodesDex(forceRefresh = false) {
-        const statusText = document.getElementById('t4_statusText');
-        statusText.textContent = 'Loading cheat codes...';
-        try {
-          const json = await fetchSharedCodesInfo(forceRefresh);
-          buildCodesDexList(withManualCodes(json));
-          renderCodesDexTable();
-        } catch (err) {
-          statusText.innerHTML = `<span style="color:#ff7777;">Failed to load cheat codes (${escapeHtml(err.message)}).</span>`;
-        }
-      }
-
-      document.getElementById('t4_searchInput').addEventListener('input', renderCodesDexTable);
+      document.getElementById('t4_searchInput').addEventListener('input', debounce(renderCodesDexTable));
       document.getElementById('t4_typeFilter').addEventListener('change', renderCodesDexTable);
       document.getElementById('t4_resetBtn').addEventListener('click', () => {
         document.getElementById('t4_searchInput').value = '';
@@ -6074,48 +5521,29 @@
         renderCodesDexTable();
         document.getElementById('t4_searchInput').focus();
       });
-      document.getElementById('t4_reloadBtn').addEventListener('click', () => loadCodesDex(true));
-      document.getElementById('t4_reloadUrlBtn').addEventListener('click', () => {
-        if (typeof window.t1ReloadData === 'function') window.t1ReloadData(true);
-        if (typeof window.t2ReloadData === 'function') window.t2ReloadData(true);
-        if (typeof window.t3ReloadData === 'function') window.t3ReloadData(true);
-        loadCodesDex(true);
+      document.getElementById('t4_reloadBtn').addEventListener('click', () => window.loadSharedAppStore(null, true));
+      document.getElementById('t4_reloadUrlBtn')?.addEventListener('click', () => {
+        window.loadSharedAppStore(document.getElementById('t4_baseUrlInput')?.value, true);
       });
       document.getElementById('t4_copyFilteredBtn').addEventListener('click', () => {
         if (!LAST_FILTERED_LIST.length) return;
-        const text = LAST_FILTERED_LIST.map(formatDexLine).join('\n');
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(() => {});
-        }
+        navigator.clipboard?.writeText(LAST_FILTERED_LIST.map(formatDexLine).join('\n')).catch(() => {});
         const btn = document.getElementById('t4_copyFilteredBtn');
         btn.textContent = 'Copied!';
         setTimeout(() => { btn.textContent = 'Copy Filtered Dex'; }, 1200);
       });
 
-      loadCodesDex(false);
+      window.onStoreReady(() => renderCodesDexTable());
     })();
 
     (function initTool6Resources() {
-      // Whole div/span click opens link anywhere inside the container
-      document.addEventListener('click', (e) => {
-        const row = e.target.closest && e.target.closest('.t5-link-row, .resource-link-box, .resource-link-span');
-        if (!row) return;
-        const href = row.dataset.href || row.querySelector('a')?.getAttribute('href');
-        if (!href) return;
-        if (e.target.tagName === 'A') return;
-        e.preventDefault();
-        window.open(href, row.dataset.target || '_blank', 'noopener,noreferrer');
-      });
-
       function extractArrayFieldFromTs(rawText, fieldName) {
-        const regex = new RegExp(`${fieldName}\\s*:\\s*\\[([\\s\\S]*?)\\]`);
-        const match = rawText.match(regex);
+        const match = rawText.match(new RegExp(`${fieldName}\\s*:\\s*\\[([\\s\\S]*?)\\]`));
         if (!match) return [];
-        const inner = match[1];
         const items = [];
         const strRegex = /(['"`])((?:\\.|(?!\1)[^\\])*)\1/g;
         let m;
-        while ((m = strRegex.exec(inner)) !== null) {
+        while ((m = strRegex.exec(match[1])) !== null) {
           items.push(m[2].replace(/\\'/g, "'").replace(/\\"/g, '"'));
         }
         return items;
@@ -6128,8 +5556,7 @@
 
         const cacheKey = `formats_ts_${FORMATS_TS_URL}`;
         try {
-          let rawText = null;
-          if (!forceRefresh) rawText = await readSharedCache(cacheKey);
+          let rawText = !forceRefresh ? await readSharedCache(cacheKey) : null;
           if (!rawText) {
             const res = await fetch(FORMATS_TS_URL);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -6151,11 +5578,11 @@
       loadFormatRulesAndBans(false);
     })();
 
-    // ==================== TOOL 7 SCRIPT (SAMPLE SETS: SHEET + HOVERABLE MINISPRITE + ORDERING) ====================
+    // =========================================================================
+    // TOOL 7: SAMPLE SETS (LATE STARTUP + SHARED SHEET CACHE + SPOOKY ORDER)
+    // =========================================================================
     (function initTool7SampleSets() {
-      const SHEET_ID = '1x1Nz2d2M9EwlcvDzFvzSOKVo_mKHxP8p35a_h7zr-Os';
-      const SHEET_GID = '1258363109';
-      const START_ROW_INDEX = 4; // starts at Row 5 (0-based index 4)
+      const START_ROW_INDEX = 4; // Row 5 (0-based index 4); skips C5:E5 header
       const COL_LETTER = 2;      // Column C: 1st Letter
       const COL_CODE = 3;        // Column D: Code
       const COL_SET = 4;         // Column E: Set
@@ -6187,112 +5614,39 @@
         }
       });
 
-      window.ssSyncPresetsFromCodes = function (codesMap) {
-        const teamList = [];
-        const moveList = [];
-        Object.values(codesMap || {}).forEach(entry => {
-          if (!entry || !entry.code) return;
-          if (entry.type === 'team') teamList.push({ code: entry.code, desc: entry.desc || '' });
-          else moveList.push({ code: entry.code, desc: entry.desc || '' });
-        });
-        teamList.sort((a, b) => a.code.localeCompare(b.code));
-        moveList.sort((a, b) => a.code.localeCompare(b.code));
-        ssTeamDd.setItems(teamList);
-        ssMoveDd.setItems(moveList);
-        const curTeam = document.getElementById('ss_teamCodeInput')?.value || '';
-        const curMove = document.getElementById('ss_moveCodeInput')?.value || '';
-        ssTeamDd.setValue(curTeam);
-        ssMoveDd.setValue(curMove);
+      function ingestSheetRows(rows) {
+        const parsed = [];
+        for (let r = START_ROW_INDEX; r < (rows || []).length; r++) {
+          const cols = rows[r] || [];
+          const firstLetter = String(cols[COL_LETTER] || '').trim().toUpperCase();
+          const code = String(cols[COL_CODE] || '').trim().toUpperCase();
+          const setText = String(cols[COL_SET] || '').replace(/\r\n/g, '\n').trim();
+          if (!setText) continue;
+
+          // Skip header row (C5:E5)
+          if (r === START_ROW_INDEX && (firstLetter === '1ST LETTER' || code === 'CODE' || setText.toUpperCase() === 'SET')) continue;
+          if (firstLetter === '1ST LETTER' && code === 'CODE') continue;
+
+          const cleanLetter = firstLetter.replace(/[^A-Z]/g, '').slice(0, 1);
+          const entry = parseShowdownPasteToEntry(setText, code);
+          parsed.push({
+            firstLetter: cleanLetter,
+            code,
+            setText,
+            ...entry
+          });
+        }
+        SS_ALL_SETS = parsed;
+        SS_LOADED = true;
+        renderSampleSets();
+      }
+
+      window.ssRefreshFromSheet = () => {
+        const rows = window.AppStore.sheetTabsCache.get(SAMPLE_SETS_GID);
+        if (rows) ingestSheetRows(rows);
       };
 
-      function extractPokemonFromSet(setText) {
-        const firstLine = String(setText || '').split(/\r?\n/)[0].trim();
-        const beforeAt = firstLine.split('@')[0].trim();
-        const noGender = beforeAt.replace(/\s*\((M|F)\)\s*$/i, '').trim();
-        const parenMatch = noGender.match(/\(([^)]+)\)\s*$/);
-        return (parenMatch ? parenMatch[1] : noGender) || 'Pokemon';
-      }
-
-      function parseCsvRows(csvText) {
-        const rows = [];
-        let row = [];
-        let cell = '';
-        let inQuotes = false;
-
-        for (let i = 0; i < csvText.length; i++) {
-          const ch = csvText[i];
-          const next = csvText[i + 1];
-          if (inQuotes) {
-            if (ch === '"' && next === '"') { cell += '"'; i++; }
-            else if (ch === '"') inQuotes = false;
-            else cell += ch;
-          } else {
-            if (ch === '"') inQuotes = true;
-            else if (ch === ',') { row.push(cell); cell = ''; }
-            else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
-            else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
-            else cell += ch;
-          }
-        }
-        if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
-        return rows;
-      }
-
-      function parsePasteIntoTeamPadEntry(item) {
-        const lines = String(item.setText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        const header = lines[0] || item.pokemon || 'Pokemon';
-        const atIdx = header.indexOf('@');
-        const namePart = (atIdx !== -1 ? header.slice(0, atIdx) : header).trim();
-        const heldItem = atIdx !== -1 ? header.slice(atIdx + 1).trim() : '';
-        const noGender = namePart.replace(/\s*\((M|F)\)\s*$/i, '').trim();
-        const parenMatch = noGender.match(/\(([^)]+)\)\s*$/);
-        const pokemon = (parenMatch ? parenMatch[1] : noGender) || item.pokemon || 'Pokemon';
-
-        let ability = 'None';
-        let nature = 'Hardy';
-        const evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-        const ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
-        const moves = [];
-        const statMap = { hp: 'hp', atk: 'atk', def: 'def', spa: 'spa', spd: 'spd', spe: 'spe' };
-
-        lines.slice(1).forEach(line => {
-          if (/^Ability:/i.test(line)) {
-            ability = line.replace(/^Ability:\s*/i, '').trim();
-          } else if (/^EVs:/i.test(line)) {
-            line.replace(/^EVs:\s*/i, '').split('/').forEach(part => {
-              const m = part.trim().match(/^(\d+)\s+([A-Za-z]+)$/);
-              if (m && statMap[m[2].toLowerCase()]) evs[statMap[m[2].toLowerCase()]] = parseInt(m[1], 10) || 0;
-            });
-          } else if (/^IVs:/i.test(line)) {
-            line.replace(/^IVs:\s*/i, '').split('/').forEach(part => {
-              const m = part.trim().match(/^(\d+)\s+([A-Za-z]+)$/);
-              if (m && statMap[m[2].toLowerCase()]) ivs[statMap[m[2].toLowerCase()]] = parseInt(m[1], 10);
-            });
-          } else if (/Nature$/i.test(line)) {
-            nature = line.replace(/\s*Nature$/i, '').trim();
-          } else if (line.startsWith('-')) {
-            const mv = line.replace(/^-\s*/, '').trim();
-            if (mv) moves.push(mv);
-          }
-        });
-
-        return {
-          sourceUid: `sample__${pokemon}__${item.code || 'SET'}__${Date.now()}`,
-          pokemon,
-          slug: item.slug || getMinispriteSlug(pokemon, pokemon),
-          code: String(item.code || '').toUpperCase(),
-          effect: window.getCodeEffectByName ? window.getCodeEffectByName(item.code) : '',
-          abilities: [ability],
-          ability,
-          item: heldItem,
-          evs,
-          nature,
-          ivs,
-          moves
-        };
-      }
-
-      async function fetchSampleSets(force = false) {
+      window.ssInitAndLoad = async function (force = false) {
         if (SS_LOADED && !force) {
           renderSampleSets();
           return;
@@ -6306,38 +5660,8 @@
         statusEl.textContent = 'Loading sample sets...';
 
         try {
-          const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/export?format=csv&gid=${encodeURIComponent(SHEET_GID)}`;
-          const res = await fetch(url);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-          const rows = parseCsvRows(await res.text());
-          const parsed = [];
-
-          for (let r = START_ROW_INDEX; r < rows.length; r++) {
-            const cols = rows[r] || [];
-            const firstLetter = String(cols[COL_LETTER] || '').trim().toUpperCase();
-            const code = String(cols[COL_CODE] || '').trim().toUpperCase();
-            const setText = String(cols[COL_SET] || '').replace(/\r\n/g, '\n').trim();
-            if (!setText) continue;
-
-            // Skip header row (C5 / D5 / E5 or literal 1st letter / code / set headers)
-            if (r === START_ROW_INDEX && (firstLetter === '1ST LETTER' || code === 'CODE' || setText.toUpperCase() === 'SET')) continue;
-            if (firstLetter === '1ST LETTER' && code === 'CODE') continue;
-
-            const cleanLetter = firstLetter.replace(/[^A-Z]/g, '').slice(0, 1);
-            const pokemon = extractPokemonFromSet(setText);
-            parsed.push({
-              firstLetter: cleanLetter,
-              code,
-              pokemon,
-              slug: getMinispriteSlug(pokemon, pokemon),
-              setText
-            });
-          }
-
-          SS_ALL_SETS = parsed;
-          SS_LOADED = true;
-          renderSampleSets();
+          const rows = await window.fetchGoogleSheetTab(SAMPLE_SETS_GID, force);
+          ingestSheetRows(rows);
         } catch (err) {
           SS_ALL_SETS = [];
           renderSampleSets();
@@ -6345,7 +5669,7 @@
           errorEl.textContent = `Could not fetch Google Sheet: ${err.message}`;
           statusEl.textContent = 'Failed to load sample sets.';
         }
-      }
+      };
 
       function renderSampleSets() {
         const letterVal = (document.getElementById('ss_letterInput')?.value || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
@@ -6353,7 +5677,7 @@
         const moveCodeVal = (document.getElementById('ss_moveCodeInput')?.value || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
         const q = (document.getElementById('ss_searchInput')?.value || '').trim().toLowerCase();
 
-        // Order sets by exact letter sequence of Team Code (e.g., SPOOKY -> S, P, O, K, Y)
+        // Order sets by exact letter sequence of Team Code (e.g. SPOOKY -> S, P, O, K, Y)
         const teamLetterOrder = new Map();
         if (teamCodeVal) {
           teamCodeVal.split('').forEach((ch) => {
@@ -6393,30 +5717,35 @@
           return;
         }
 
-        grid.innerHTML = filtered.map((item, idx) => `
-          <div class="ss-card">
-            <div class="ss-card-head">
-              <div class="ss-head-left">
-                <img src="${MINISPRITE_BASE}/${escapeHtml(item.slug)}.png" alt="${escapeHtml(item.pokemon)}" class="ss-minisprite"
-                  data-hover-poke="${escapeHtml(item.pokemon)}"
-                  data-hover-code="${escapeHtml(item.code)}"
-                  onerror="this.style.display='none'">
-                <span class="ss-mon-title">${escapeHtml(item.pokemon)}</span>
-                ${item.firstLetter ? `<span class="ss-letter-tag">${escapeHtml(item.firstLetter)}</span>` : ''}
-                ${item.code ? `<span class="ss-code-tag">${escapeHtml(item.code)}</span>` : ''}
+        grid.innerHTML = filtered.map((item, idx) => {
+          const dexMon = window.AppStore.pokemonByName[toNormId(item.pokemon)];
+          const slug = dexMon?.spriteSlug || item.slug;
+          return `
+            <div class="ss-card">
+              <div class="ss-card-head">
+                <div class="ss-head-left">
+                  <img src="${MINISPRITE_BASE}/${escapeHtml(slug)}.png" alt="${escapeHtml(item.pokemon)}" class="ss-minisprite"
+                    data-hover-poke="${escapeHtml(item.pokemon)}"
+                    data-hover-code="${escapeHtml(item.code)}"
+                    onerror="this.style.display='none'">
+                  <span class="ss-mon-title">${escapeHtml(item.pokemon)}</span>
+                  ${item.firstLetter ? `<span class="ss-letter-tag">${escapeHtml(item.firstLetter)}</span>` : ''}
+                  ${item.code ? `<span class="ss-code-tag">${escapeHtml(item.code)}</span>` : ''}
+                </div>
+                <div class="ss-card-btns">
+                  <button type="button" data-ss-teampad="${idx}">Team Pad</button>
+                  <button type="button" data-ss-copy="${idx}">Copy Set</button>
+                </div>
               </div>
-              <div class="ss-card-btns">
-                <button type="button" data-ss-teampad="${idx}">Team Pad</button>
-                <button type="button" data-ss-copy="${idx}">Copy Set</button>
-              </div>
+              <pre class="ss-paste-box">${escapeHtml(item.setText)}</pre>
             </div>
-            <pre class="ss-paste-box">${escapeHtml(item.setText)}</pre>
-          </div>
-        `).join('');
+          `;
+        }).join('');
 
         grid.querySelectorAll('.ss-minisprite').forEach(img => {
           img.addEventListener('mouseenter', (e) => {
-            window.showPokeHoverTip({
+            const dexMon = window.AppStore.pokemonByName[toNormId(img.dataset.hoverPoke)];
+            window.showPokeHoverTip(dexMon || {
               types: [],
               abilities: img.dataset.hoverCode ? [`Code: ${img.dataset.hoverCode}`] : ['Sample Set'],
               stats: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, bst: 0 }
@@ -6435,15 +5764,14 @@
           btn.addEventListener('click', () => {
             const entry = filtered[Number(btn.dataset.ssTeampad)];
             if (!entry) return;
+            const enriched = parseShowdownPasteToEntry(entry.setText, entry.code, entry.pokemon);
             if (typeof window.onTeamPadAddMoveset === 'function') {
-              window.onTeamPadAddMoveset(parsePasteIntoTeamPadEntry(entry));
+              window.onTeamPadAddMoveset({
+                ...enriched,
+                sourceUid: `sample__${enriched.pokemon}__${enriched.code || 'SET'}__${Date.now()}`
+              });
             }
-            btn.textContent = 'Added!';
-            btn.classList.add('copied');
-            setTimeout(() => {
-              btn.textContent = 'Team Pad';
-              btn.classList.remove('copied');
-            }, 1000);
+            flashBtnLabel(btn, 'Added!');
           });
         });
 
@@ -6451,23 +5779,14 @@
           btn.addEventListener('click', () => {
             const entry = filtered[Number(btn.dataset.ssCopy)];
             if (!entry) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(entry.setText).catch(() => {});
-            }
-            btn.textContent = 'Copied!';
-            btn.classList.add('copied');
-            setTimeout(() => {
-              btn.textContent = 'Copy Set';
-              btn.classList.remove('copied');
-            }, 1000);
+            navigator.clipboard?.writeText(entry.setText).catch(() => {});
+            flashBtnLabel(btn, 'Copied!');
           });
         });
       }
 
-      window.ssInitAndLoad = () => fetchSampleSets(false);
-
       document.getElementById('ss_letterInput')?.addEventListener('input', renderSampleSets);
-      document.getElementById('ss_searchInput')?.addEventListener('input', renderSampleSets);
+      document.getElementById('ss_searchInput')?.addEventListener('input', debounce(renderSampleSets));
       document.getElementById('ss_teamCodeInput')?.addEventListener('input', () => {
         const clean = document.getElementById('ss_teamCodeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
         ssTeamDd.setValue(clean);
@@ -6487,43 +5806,35 @@
         ssMoveDd.setValue('');
         renderSampleSets();
       });
-      document.getElementById('ss_reloadBtn')?.addEventListener('click', () => fetchSampleSets(true));
+      document.getElementById('ss_reloadBtn')?.addEventListener('click', () => window.ssInitAndLoad(true));
 
-      fetchSharedCodesInfo(false)
-        .then(json => {
-          const map = {};
-          Object.entries(withManualCodes(json || {})).forEach(([k, entry]) => {
-            if (!entry || typeof entry !== 'object') return;
-            const code = String(entry.name || k || '').toUpperCase().replace(/[^A-Z]/g, '');
-            if (code) map[code] = { code, type: String(entry.type || 'moveset').toLowerCase().trim(), desc: String(entry.desc || '').trim() };
-          });
-          window.ssSyncPresetsFromCodes(map);
-        })
-        .catch(() => {});
-
-      fetchSampleSets(false);
+      window.onStoreReady((store) => {
+        ssTeamDd.setItems(store.teamCodes);
+        ssMoveDd.setItems(store.moveCodes);
+        ssTeamDd.setValue(document.getElementById('ss_teamCodeInput')?.value || '');
+        ssMoveDd.setValue(document.getElementById('ss_moveCodeInput')?.value || '');
+        if (SS_LOADED) renderSampleSets();
+      });
     })();
 
-    // ==================== APPLY INITIAL URL HASH ON LOAD ====================
-    (function applyInitialHashState() {
+    // =========================================================================
+    // INITIAL HASH ROUTING & SINGLE SHARED DATA BOOT
+    // =========================================================================
+    (function bootApplication() {
       const initial = readInitialHash();
-      if (!initial) return;
-      if (initial.code) {
+      if (initial?.code) {
         if (initial.tabId === 'tool1View') {
           const el = document.getElementById('t1_codeInput');
           if (el) el.value = initial.code;
-          if (window.t1PresetDropdown) window.t1PresetDropdown.setValue(initial.code);
-          if (typeof window.t1RunSearch === 'function') window.t1RunSearch();
         } else if (initial.tabId === 'tool2View') {
           const el = document.getElementById('t2_codeInput');
           if (el) el.value = initial.code;
-          if (window.t2PresetDropdown) window.t2PresetDropdown.setValue(initial.code);
-          if (typeof window.t2RunSearch === 'function') window.t2RunSearch();
         }
       }
-      if (initial.tabId !== 'tool1View') {
+      if (initial?.tabId && initial.tabId !== 'tool1View') {
         switchToTool(initial.tabId, initial.code, true);
       }
+      window.loadSharedAppStore(null, false);
     })();
   </script>
 </body>
