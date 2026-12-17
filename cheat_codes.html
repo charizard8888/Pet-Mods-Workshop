@@ -1258,7 +1258,7 @@
       font-size: 0.74rem;
       font-weight: bold;
     }
-    .ss-code-tag {
+      .ss-code-tag {
       background: #2b2416;
       border: 1px solid #665229;
       color: #ffcc66;
@@ -1266,10 +1266,16 @@
       font-size: 0.76rem;
       font-weight: bold;
       letter-spacing: 1.2px;
+      cursor: pointer;
     }
+    .ss-code-tag:hover {
+      border-color: #ffcc66;
+      filter: brightness(1.15);
+    }
+
     .ss-card-btns { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .ss-card-btns button { padding: 2px 7px; font-size: 0.74rem; }
-    .ss-paste-box {
+          .ss-paste-box {
       margin: 0;
       padding: 7px 8px;
       background: #121417;
@@ -1277,10 +1283,20 @@
       color: #e4ebf2;
       font-family: monospace;
       font-size: 0.76rem;
+      line-height: 1.38;
+      width: 100%;
+      resize: none;
+      overflow: hidden;
       white-space: pre-wrap;
       word-break: break-word;
       flex: 1 1 auto;
     }
+
+    .ss-paste-box:focus {
+      outline: none;
+      border-color: #6fcf8b;
+    }
+
 
     /* ==================== COMPACT SNAPPY HOVER TOOLTIPS ==================== */
     .snappy-hover-tip {
@@ -3976,24 +3992,36 @@
         return backtrack(0);
       }
 
-      function getAutoPickedMoveSet(letters, byLetter) {
+            function getAutoPickedMoveSet(letters, byLetter) {
         const used = new Set();
         function backtrack(idx) {
           if (idx === letters.length) return true;
           const ch = letters[idx];
           const candidates = byLetter[ch] || [];
           for (let i = 0; i < candidates.length; i++) {
-            const mv = candidates[i];
-            if (used.has(mv)) continue;
+            const c = candidates[i];
+            const mv = (c && typeof c === 'object') ? c.id : c;
+            if (!mv || used.has(mv)) continue;
             used.add(mv);
             if (backtrack(idx + 1)) return true;
-            usedMoves.delete(mv);
+            used.delete(mv);
           }
           return false;
         }
         backtrack(0);
+        if (used.size === 0 && Array.isArray(letters)) {
+          for (let i = 0; i < letters.length; i++) {
+            const firstCand = (byLetter[letters[i]] || [])[0];
+            const firstId = (firstCand && typeof firstCand === 'object') ? firstCand.id : firstCand;
+            if (firstId) {
+              used.add(firstId);
+              break;
+            }
+          }
+        }
         return used;
       }
+
 
       function getSortedLetterCandidates(info, ch, catFilter) {
         const rawList = info.byLetter?.[ch] || [];
@@ -5728,19 +5756,35 @@
                     data-hover-poke="${escapeHtml(item.pokemon)}"
                     data-hover-code="${escapeHtml(item.code)}"
                     onerror="this.style.display='none'">
-                  <span class="ss-mon-title">${escapeHtml(item.pokemon)}</span>
-                  ${item.firstLetter ? `<span class="ss-letter-tag">${escapeHtml(item.firstLetter)}</span>` : ''}
-                  ${item.code ? `<span class="ss-code-tag">${escapeHtml(item.code)}</span>` : ''}
+                                  <span class="ss-mon-title">${escapeHtml(item.pokemon)}</span>
+                                      ${item.code ? `<span class="ss-code-tag code-pill-wrap" data-ss-jump-code="${escapeHtml(item.code)}" data-code="${escapeHtml(item.code)}" data-effect="${escapeHtml(window.getCodeEffectByName ? window.getCodeEffectByName(item.code) : '')}" title="Open ${escapeHtml(item.code)} in Moveset Code Finder">${escapeHtml(item.code)}</span>` : ''}
+
                 </div>
                 <div class="ss-card-btns">
                   <button type="button" data-ss-teampad="${idx}">Team Pad</button>
                   <button type="button" data-ss-copy="${idx}">Copy Set</button>
                 </div>
               </div>
-              <pre class="ss-paste-box">${escapeHtml(item.setText)}</pre>
+                            <textarea class="ss-paste-box" data-ss-edit="${idx}" spellcheck="false">${escapeHtml(item.editedText ?? item.setText)}</textarea>
             </div>
           `;
         }).join('');
+
+               const fitTextarea = (ta) => {
+          ta.style.height = 'auto';
+          ta.style.height = ta.scrollHeight + 'px';
+        };
+
+        grid.querySelectorAll('textarea[data-ss-edit]').forEach(ta => {
+          fitTextarea(ta);
+          ta.addEventListener('input', () => {
+            fitTextarea(ta);
+            const entry = filtered[Number(ta.dataset.ssEdit)];
+            if (entry) entry.editedText = ta.value;
+          });
+        });
+
+
 
         grid.querySelectorAll('.ss-minisprite').forEach(img => {
           img.addEventListener('mouseenter', (e) => {
@@ -5760,11 +5804,26 @@
           });
         });
 
-        grid.querySelectorAll('button[data-ss-teampad]').forEach(btn => {
+                grid.querySelectorAll('.ss-code-tag[data-ss-jump-code]').forEach(tag => {
+          tag.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (typeof window.hideSnappyTip === 'function') window.hideSnappyTip();
+            if (typeof window.hideCodeHoverPopover === 'function') window.hideCodeHoverPopover();
+            if (typeof window.jumpToCode === 'function') {
+              window.jumpToCode(tag.dataset.ssJumpCode, 'move');
+            }
+          });
+        });
+
+               grid.querySelectorAll('button[data-ss-teampad]').forEach(btn => {
           btn.addEventListener('click', () => {
-            const entry = filtered[Number(btn.dataset.ssTeampad)];
+            const idx = Number(btn.dataset.ssTeampad);
+            const entry = filtered[idx];
             if (!entry) return;
-            const enriched = parseShowdownPasteToEntry(entry.setText, entry.code, entry.pokemon);
+            const ta = grid.querySelector(`textarea[data-ss-edit="${idx}"]`);
+            const activePaste = ta ? ta.value : (entry.editedText ?? entry.setText);
+            entry.editedText = activePaste;
+            const enriched = parseShowdownPasteToEntry(activePaste, entry.code, entry.pokemon);
             if (typeof window.onTeamPadAddMoveset === 'function') {
               window.onTeamPadAddMoveset({
                 ...enriched,
@@ -5774,6 +5833,20 @@
             flashBtnLabel(btn, 'Added!');
           });
         });
+
+        grid.querySelectorAll('button[data-ss-copy]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.ssCopy);
+            const entry = filtered[idx];
+            if (!entry) return;
+            const ta = grid.querySelector(`textarea[data-ss-edit="${idx}"]`);
+            const activePaste = ta ? ta.value : (entry.editedText ?? entry.setText);
+            entry.editedText = activePaste;
+            navigator.clipboard?.writeText(activePaste).catch(() => {});
+            flashBtnLabel(btn, 'Copied!');
+          });
+        });
+
 
         grid.querySelectorAll('button[data-ss-copy]').forEach(btn => {
           btn.addEventListener('click', () => {
