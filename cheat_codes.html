@@ -4,7 +4,7 @@
   <link rel="icon" href="https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main/porygon-z.png" type="image/png" sizes="40x30">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cheat Codes</title>
+  <title>CH34T C0D3Z!</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
@@ -133,9 +133,7 @@
       max-height: 320px;
       overflow-y: auto;
     }
-    .preset-dd-menu.open {
-      display: block;
-    }
+    .preset-dd-menu.open { display: block; }
     .preset-dd-search-row {
       position: sticky;
       top: 0;
@@ -164,25 +162,16 @@
       white-space: normal;
       word-break: break-word;
     }
-    .preset-dd-item:last-child {
-      border-bottom: none;
-    }
-    .preset-dd-item:hover, .preset-dd-item.selected {
-      background: #212c38;
-    }
+    .preset-dd-item:last-child { border-bottom: none; }
+    .preset-dd-item:hover, .preset-dd-item.selected { background: #212c38; }
     .preset-dd-item-code {
       font-weight: bold;
       font-size: 0.88rem;
       letter-spacing: 1.5px;
       color: #ffcc66;
     }
-    .preset-dd-item-code.team {
-      color: #90caf9;
-    }
-    .preset-dd-item-desc {
-      font-size: 0.81rem;
-      color: #cfd6de;
-    }
+    .preset-dd-item-code.team { color: #90caf9; }
+    .preset-dd-item-desc { font-size: 0.81rem; color: #cfd6de; }
 
     /* ==================== TOOL 1 STYLES ==================== */
     .t1-wrap { width: 100%; max-width: 100%; margin: 0; }
@@ -214,7 +203,6 @@
     .t1-wrap input[type="text"].code-box { text-transform: uppercase; width: 140px; letter-spacing: 3px; font-weight: bold; }
     .t1-wrap input[type="text"].search-box { width: 300px; max-width: 100%; }
     .t1-wrap input[type="number"].stat-val { width: 70px; }
-    .t1-wrap input[type="text"].url-box { width: 100%; font-size: 0.85rem; margin-bottom: 6px; }
     .t1-wrap button {
       background: #2c2c2c;
       color: #fff;
@@ -234,13 +222,8 @@
       padding: 8px 10px;
       margin-bottom: 10px;
     }
-    .squad-box.bottom-squad {
-      margin-top: 12px;
-      display: none;
-    }
-    .squad-box.bottom-squad.revealed {
-      display: block;
-    }
+    .squad-box.bottom-squad { margin-top: 12px; display: none; }
+    .squad-box.bottom-squad.revealed { display: block; }
     .squad-header {
       display: flex;
       flex-wrap: wrap;
@@ -302,12 +285,8 @@
       line-height: 1.4;
     }
     .bbcode-preview:hover { border-color: #555; }
-    .squad-collapsible-body {
-      margin-top: 7px;
-    }
-    .squad-collapsible-body.collapsed {
-      display: none;
-    }
+    .squad-collapsible-body { margin-top: 7px; }
+    .squad-collapsible-body.collapsed { display: none; }
 
     .t1-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
     .letter-section { width: 100%; border: 1px solid #333; background: #181818; margin-bottom: 10px; }
@@ -367,10 +346,7 @@
       user-select: none;
     }
     .poke-card:hover { border-color: #555; background: #191919; }
-    .poke-card.selected {
-      background: #1a2e23;
-      border-color: #4caf50;
-    }
+    .poke-card.selected { background: #1a2e23; border-color: #4caf50; }
     .poke-card-row { display: flex; justify-content: space-between; align-items: center; gap: 5px; min-width: 0; }
     .t1-wrap .identity-group { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; min-width: 0; }
     .t1-wrap .sprite-slot { width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
@@ -401,8 +377,9 @@
       cursor: pointer;
       user-select: none;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
+      gap: 10px;
     }
     .t2-wrap h2.collapsible-h2:hover { background: #1e1e1e; border-color: #444; }
     .t2-wrap h2.plain-h2 {
@@ -489,11 +466,7 @@
       cursor: pointer;
       user-select: none;
     }
-    .tb-filter-chip.selected-chip {
-      background: #5c2323;
-      border-color: #a34343;
-      color: #ffdada;
-    }
+    .tb-filter-chip.selected-chip { background: #5c2323; border-color: #a34343; color: #ffdada; }
     .utilichart-dropdown {
       display: none;
       position: absolute;
@@ -526,16 +499,9 @@
       white-space: nowrap;
       overflow: hidden;
     }
-    .tb-sortcol.tb-col-stat,
-    .tb-sortcol.tb-col-bst {
-      text-align: right;
-    }
+    .tb-sortcol.tb-col-stat, .tb-sortcol.tb-col-bst { text-align: right; }
     .tb-sortcol.cur { color: #8aff8a !important; font-weight: bold; }
-    .utilichart-list {
-      max-height: 310px;
-      overflow-y: scroll;
-      scrollbar-gutter: stable;
-    }
+    .utilichart-list { max-height: 310px; overflow-y: scroll; scrollbar-gutter: stable; }
     .utilichart-list h3 {
       margin: 0;
       padding: 3px 8px;
@@ -570,13 +536,7 @@
     .tb-col-stat em, .tb-col-bst em { display: none; }
     @media (max-width: 768px) {
       .tb-mon-wrap { width: 100%; }
-      .utilichart-dropdown {
-        position: fixed;
-        left: 6px;
-        right: 6px;
-        width: auto;
-        max-width: calc(100vw - 12px);
-      }
+      .utilichart-dropdown { position: fixed; left: 6px; right: 6px; width: auto; max-width: calc(100vw - 12px); }
       .tb-sortrow { padding-right: 6px; }
       .tb-col-tier { width: 24px; font-size: 0.6rem; }
       .tb-col-icon { width: 24px; }
@@ -597,21 +557,8 @@
       background: #161616;
     }
     .t2-wrap details.box-details summary { cursor: pointer; font-weight: bold; font-size: 0.88rem; color: #ccc; }
-    .code-pool-heading {
-      font-size: 0.85rem;
-      font-weight: bold;
-      color: #e0e0e0;
-      margin-top: 8px;
-      margin-bottom: 4px;
-    }
-    .code-chip-pool {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      max-height: 140px;
-      overflow-y: auto;
-      padding: 4px 0;
-    }
+    .code-pool-heading { font-size: 0.85rem; font-weight: bold; color: #e0e0e0; margin-top: 8px; margin-bottom: 4px; }
+    .code-chip-pool { display: flex; flex-wrap: wrap; gap: 5px; max-height: 140px; overflow-y: auto; padding: 4px 0; }
     .code-pool-chip {
       display: inline-flex;
       align-items: center;
@@ -691,18 +638,15 @@
       letter-spacing: 1.5px;
       padding: 1px 6px;
     }
-    .jump-code-link {
-      cursor: pointer;
-    }
-    .jump-code-link:hover {
-      filter: brightness(1.2);
-      border-color: #8aff8a;
-    }
+    .jump-code-link { cursor: pointer; }
+    .jump-code-link:hover { filter: brightness(1.2); border-color: #8aff8a; }
 
+    /* Top-Aligned Grid & Hanging Indent for Tool 2 Moveset Cards */
     .code-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
+      align-items: start;
     }
     @media (max-width: 1100px) { .code-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 600px) { .code-grid { grid-template-columns: 1fr; } }
@@ -714,8 +658,8 @@
       min-width: 0;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
+      justify-content: flex-start;
+      gap: 7px;
     }
     .code-card:hover { border-color: #4a4a4a; }
     .code-card-header {
@@ -750,9 +694,29 @@
     }
     .code-effect-box:hover { background: #1a1d20; color: #fff; }
     .code-effect-box.copied-flash { background: #1a2e23; color: #8aff8a; border-left-color: #4caf50; }
-    .code-effect-box strong { color: #e0e0e0; }
-    .letter-row { margin: 3px 0; line-height: 1.45; font-size: 0.84rem; word-break: break-word; }
-    .letter-char { display: inline-block; width: 20px; font-weight: bold; color: #ffcc66; }
+    .t2-moves-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .letter-row {
+      position: relative;
+      padding-left: 24px;
+      line-height: 1.45;
+      font-size: 0.83rem;
+      word-break: break-word;
+    }
+    .letter-char {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-weight: bold;
+      color: #ffcc66;
+      white-space: nowrap;
+      line-height: 1.35;
+    }
+    .letter-mult {
+      font-size: 0.62rem;
+      color: #90caf9;
+      font-weight: normal;
+      margin-left: 1px;
+    }
     .move-list { color: #d4d4d4; }
 
     /* Selectable moves & Action buttons */
@@ -762,20 +726,9 @@
       padding: 0 2px;
       transition: background-color 0.12s ease, color 0.12s ease;
     }
-    .selectable-move:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
-    }
-    .selectable-move.selected {
-      background: #1f3b2c;
-      color: #8aff8a;
-    }
-    .card-actions-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
-    }
+    .selectable-move:hover { background: rgba(255, 255, 255, 0.1); color: #ffffff; }
+    .selectable-move.selected { background: #1f3b2c; color: #8aff8a; }
+    .card-actions-group { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .import-card-btn, .teampad-card-btn {
       background: #242b33 !important;
       border: 1px solid #475a6e !important;
@@ -792,52 +745,269 @@
       color: #ffffff !important;
     }
 
+    /* ==================== TEAM PAD STYLES (v4) ==================== */
+    .pad-shell {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pad-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #181818;
+      border: 1px solid #333;
+      padding: 8px 11px;
+    }
+    .pad-title { font-size: 1.15rem; font-weight: bold; color: #ffcc66; letter-spacing: 0.5px; }
+    .pad-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pad-shell button, .pad-shell select, .pad-shell input[type="text"], .pad-shell input[type="number"], .pad-shell textarea {
+      font-family: monospace;
+      background: #1e1e1e;
+      color: #e6e6e6;
+      border: 1px solid #444;
+      border-radius: 2px;
+    }
+    .pad-shell button {
+      background: #282e36;
+      border-color: #4a5766;
+      color: #dce8f5;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .pad-shell button:hover { background: #333c47; border-color: #6b7f96; color: #fff; }
+    .pad-shell button.copied { background: #1d3626; border-color: #4caf50; color: #8aff8a; }
+    .pad-shell button.btn-wide-copy { min-width: 186px; padding: 5px 14px; font-weight: bold; text-align: center; }
+    .pad-shell button.btn-mini { padding: 1px 5px; font-size: 0.74rem; line-height: 1.25; }
+    .pad-shell button.btn-mini.active-nature { background: #233b2b; border-color: #6fcf8b; color: #8aff8a; font-weight: bold; }
+
+    .main-import-panel {
+      background: #16191d;
+      border: 1px solid #374350;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .main-import-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .main-import-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .main-import-label { font-size: 0.92rem; font-weight: bold; color: #8aff8a; }
+    .main-import-note { font-size: 0.76rem; color: #9fb0c0; }
+    .main-import-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .main-import-area {
+      width: 100%;
+      min-height: 120px;
+      resize: vertical;
+      padding: 7px 9px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      background: #111417;
+      border-color: #2f3a45;
+      color: #e7eef5;
+    }
+
+    .code-pill-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; }
+    .code-pill {
+      background: #222a34;
+      border: 1px solid #3f5266;
+      color: #90caf9;
+      font-size: 0.74rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+      padding: 1px 6px;
+      cursor: default;
+    }
+    .code-pill-wrap:hover .code-pill { border-color: #ffcc66; color: #ffcc66; }
+
+    .squad-panel {
+      background: #171717;
+      border: 1px solid #333;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .squad-strip-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .squad-sprites-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 6px;
+      min-height: 36px;
+      padding: 3px 5px;
+      background: #121212;
+      border: 1px solid #292929;
+      flex: 1 1 320px;
+    }
+    .squad-mon-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #1f2328;
+      border: 1px solid #38414b;
+      padding: 2px 7px 2px 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 0.8rem;
+    }
+    .squad-mon-chip img { display: block; max-height: 28px; }
+    .squad-mon-remove { color: #9aa6b2; cursor: pointer; font-weight: bold; margin-left: 2px; }
+    .squad-mon-remove:hover { color: #ff7b7b; }
+    .squad-right-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .squad-mon-select { padding: 4px 7px; font-size: 0.78rem; max-width: 195px; }
+    .team-textarea {
+      width: 100%;
+      min-height: 88px;
+      resize: vertical;
+      padding: 6px 8px;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      background: #131313;
+      border-color: #323232;
+    }
+
+    .sets-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      align-items: start;
+    }
+    @media (max-width: 1420px) { .sets-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 1000px) { .sets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .sets-grid { grid-template-columns: 1fr; } }
+
+    .set-card {
+      background: #181818;
+      border: 1px solid #343434;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .set-card.marked-for-copy { border-color: #6fcf8b; box-shadow: inset 0 0 0 1px rgba(111, 207, 139, 0.25); }
+    .set-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 5px; border-bottom: 1px solid #2b2b2b; }
+    .set-mon-title { display: inline-flex; align-items: center; gap: 6px; font-weight: bold; font-size: 0.9rem; color: #ffcc66; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .set-mon-title img { display: block; max-height: 28px; flex-shrink: 0; }
+    .set-head-right { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .mark-select-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      color: #b7c8d6;
+      cursor: pointer;
+      user-select: none;
+      background: #1e242b;
+      border: 1px solid #394552;
+      padding: 1px 5px;
+    }
+    .mark-select-label input { margin: 0; cursor: pointer; }
+    .del-x-btn { background: #261b1b; border-color: #593535; color: #f0a8a8; padding: 1px 6px; font-size: 0.76rem; font-weight: bold; line-height: 1.25; }
+    .del-x-btn:hover { background: #422222; border-color: #8c4444; color: #fff; }
+
+    .confirm-del-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #291818;
+      border: 1px solid #6b3838;
+      padding: 4px 7px;
+      font-size: 0.74rem;
+      color: #ffd0d0;
+    }
+    .confirm-del-bar.open { display: flex; }
+    .confirm-del-actions { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    .btn-confirm-yes { background: #572323; border-color: #9e4242; color: #fff; padding: 1px 7px; font-size: 0.72rem; }
+    .btn-confirm-yes:hover { background: #732c2c; }
+    .btn-confirm-no { background: #23272c; border-color: #4a525c; color: #d6dee6; padding: 1px 7px; font-size: 0.72rem; }
+
+    .set-selectors { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .field-mini { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .field-mini label { font-size: 0.74rem; color: #aab6c2; }
+    .field-mini select, .field-mini input[type="text"] { width: 100%; padding: 3px 6px; font-size: 0.8rem; }
+    .item-combo-wrap { position: relative; }
+    .item-dropdown {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 2px);
+      z-index: 60;
+      max-height: 155px;
+      overflow-y: auto;
+      background: #14171a;
+      border: 1px solid #4c5a68;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75);
+    }
+    .item-dropdown.open { display: block; }
+    .item-opt { padding: 3px 6px; font-size: 0.77rem; cursor: pointer; border-bottom: 1px solid #20252a; }
+    .item-opt:hover { background: #22303e; color: #fff; }
+
+    .spread-box { background: #131517; border: 1px solid #282e34; padding: 6px 7px; display: flex; flex-direction: column; gap: 4px; }
+    .spread-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; font-size: 0.75rem; color: #b4c0cc; margin-bottom: 1px; }
+    .spread-col-headers, .ev-row {
+      display: grid;
+      grid-template-columns: 32px 54px minmax(28px, 0.45fr) 18px 18px 34px;
+      align-items: center;
+      gap: 4px;
+    }
+    .spread-col-headers { font-size: 0.69rem; color: #8f9ead; padding-bottom: 1px; }
+    .spread-col-headers .hdr-right { text-align: center; }
+    .ev-rem.over { color: #ff7b7b; font-weight: bold; }
+    .ev-rem.ok { color: #8aff8a; }
+    .ev-row { font-size: 0.8rem; }
+    .ev-stat-lbl { color: #d6e0ea; font-size: 0.78rem; font-weight: bold; }
+    .ev-num { width: 54px; padding: 2px 3px; font-size: 0.8rem; font-weight: bold; text-align: right; }
+    .ev-slider { width: 100%; height: 12px; margin: 0; accent-color: #6fcf8b; cursor: pointer; }
+    .iv-num { width: 34px; padding: 2px 2px; font-size: 0.78rem; font-weight: bold; text-align: center; background: #191d22; border-color: #46525e; color: #f0f6fc; }
+    .iv-num.iv-zero { color: #ffcc66; border-color: #6e5c32; background: #241f14; }
+    .nature-footer { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; margin-top: 3px; padding-top: 5px; border-top: 1px solid #23282e; }
+    .nature-footer select { flex: 1 1 135px; padding: 3px 5px; font-size: 0.75rem; }
+    .iv-preset-select { flex: 1 1 125px; padding: 3px 5px; font-size: 0.75rem; }
+
+    .card-paste-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .card-paste-hint { font-size: 0.7rem; color: #8c99a6; }
+    .set-paste-area {
+      width: 100%;
+      height: 168px;
+      min-height: 168px;
+      resize: vertical;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      line-height: 1.42;
+      background: #121212;
+      border-color: #303030;
+      color: #e4ebf2;
+    }
+
     /* ==================== TOOL 3 STYLES ==================== */
     .t3-wrap { width: 100%; max-width: 100%; margin: 0; }
     .t3-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
-    .t3-panel {
-      background: #181818;
-      border: 1px solid #333;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-    }
-    .t3-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 7px;
-    }
+    .t3-panel { background: #181818; border: 1px solid #333; padding: 8px 10px; margin-bottom: 10px; }
+    .t3-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 7px; }
     .t3-row:last-child { margin-bottom: 0; }
     .t3-wrap label { font-size: 0.88rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
     .t3-wrap input[type="text"], .t3-wrap input[type="number"], .t3-wrap select {
-      background: #1e1e1e;
-      color: #fff;
-      border: 1px solid #444;
-      padding: 4px 7px;
-      font-family: monospace;
-      font-size: 0.92rem;
-      max-width: 100%;
+      background: #1e1e1e; color: #fff; border: 1px solid #444; padding: 4px 7px; font-family: monospace; font-size: 0.92rem; max-width: 100%;
     }
     .t3-wrap input[type="text"].code-box { text-transform: uppercase; width: 130px; letter-spacing: 2px; font-weight: bold; }
     .t3-wrap input[type="text"].search-box { width: 300px; max-width: 100%; }
     .t3-wrap input[type="number"].stat-val { width: 70px; }
-    .t3-wrap button {
-      background: #2c2c2c;
-      color: #fff;
-      border: 1px solid #555;
-      padding: 4px 10px;
-      font-family: monospace;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
+    .t3-wrap button { background: #2c2c2c; color: #fff; border: 1px solid #555; padding: 4px 10px; font-family: monospace; font-size: 0.9rem; cursor: pointer; }
     .t3-wrap button:hover { background: #3c3c3c; }
     .t3-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
     .t3-results-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
-      align-items: stretch;
+      align-items: start;
     }
     @media (max-width: 900px) { .t3-results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 600px) { .t3-results-grid { grid-template-columns: 1fr; } }
@@ -845,253 +1015,72 @@
       border: 1px solid #333;
       background: #181818;
       padding: 9px 11px;
-      min-height: 200px;
       min-width: 0;
       display: flex;
       flex-direction: column;
+      gap: 6px;
     }
-    .t3-card-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      padding-bottom: 6px;
-      margin-bottom: 6px;
-      gap: 5px;
-      line-height: 1.3;
-    }
-    .t3-poke-hover-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: default;
-      border-radius: 2px;
-      padding: 1px 3px;
-    }
-    .t3-poke-hover-trigger:hover {
-      background: rgba(255, 255, 255, 0.05);
-    }
+    .t3-card-header { display: flex; flex-wrap: wrap; align-items: center; padding-bottom: 6px; border-bottom: 1px solid #2a2a2a; gap: 5px; line-height: 1.3; }
+    .t3-poke-hover-trigger { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border-radius: 2px; padding: 1px 3px; }
+    .t3-poke-hover-trigger:hover { background: rgba(255, 255, 255, 0.08); }
     .t3-wrap .sprite-slot { width: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
     .t3-wrap .poke-title { font-weight: normal; font-size: 0.94rem; color: #e0e0e0; }
-    .t3-wrap .tag {
-      display: inline-block;
-      background: #252525;
-      border: 1px solid #3d3d3d;
-      padding: 0 5px;
-      font-size: 0.7rem;
-      color: #ddd;
-    }
+    .t3-wrap .tag { display: inline-block; background: #252525; border: 1px solid #3d3d3d; padding: 0 5px; font-size: 0.7rem; color: #ddd; }
     .t3-wrap .tag-tier { color: #ffcf70; border-color: #5a4a28; }
-    .t3-moves-block { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
-    .t3-letter-row {
-      position: relative;
-      padding-left: 24px;
-      margin: 2px 0;
-      line-height: 1.5;
-      font-size: 0.85rem;
-      word-break: break-word;
-    }
-    .t3-letter-badge {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 20px;
-      font-weight: bold;
-      color: #ffcc66;
-    }
-    .t3-move-list { color: #e0e0e0; word-spacing: 0.08em; }
+    .t3-moves-block { display: flex; flex-direction: column; gap: 3px; }
+    .t3-letter-row { position: relative; padding-left: 24px; margin: 1px 0; line-height: 1.48; font-size: 0.85rem; word-break: break-word; }
+    .t3-letter-badge { position: absolute; left: 0; top: 0; font-weight: bold; color: #ffcc66; white-space: nowrap; }
+    .t3-move-list { color: #e0e0e0; }
 
     /* ==================== TOOL 4 STYLES (CHEAT CODES DEX) ==================== */
     .t4-wrap { width: 100%; max-width: 100%; margin: 0; }
     .t4-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
-    .t4-panel {
-      background: #181818;
-      border: 1px solid #333;
-      padding: 8px 10px;
-      margin-bottom: 10px;
-    }
-    .t4-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-bottom: 7px;
-    }
+    .t4-panel { background: #181818; border: 1px solid #333; padding: 8px 10px; margin-bottom: 10px; }
+    .t4-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 7px; }
     .t4-row:last-child { margin-bottom: 0; }
-    .t4-search-label {
-      flex: 1 1 380px;
-      min-width: 240px;
-    }
+    .t4-search-label { flex: 1 1 380px; min-width: 240px; }
     .t4-wrap label { font-size: 0.88rem; color: #ccc; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; }
-    .t4-wrap input[type="text"], .t4-wrap select {
-      background: #1e1e1e;
-      color: #fff;
-      border: 1px solid #444;
-      padding: 4px 7px;
-      font-family: monospace;
-      font-size: 0.92rem;
-      max-width: 100%;
-    }
+    .t4-wrap input[type="text"], .t4-wrap select { background: #1e1e1e; color: #fff; border: 1px solid #444; padding: 4px 7px; font-family: monospace; font-size: 0.92rem; max-width: 100%; }
     .t4-wrap input[type="text"].search-box { flex: 1; width: 100%; min-width: 220px; }
     .t4-wrap input[type="text"].url-box { flex: 1; min-width: 260px; font-size: 0.84rem; }
-    .t4-wrap button {
-      background: #2c2c2c;
-      color: #fff;
-      border: 1px solid #555;
-      padding: 4px 10px;
-      font-family: monospace;
-      font-size: 0.88rem;
-      cursor: pointer;
-    }
+    .t4-wrap button { background: #2c2c2c; color: #fff; border: 1px solid #555; padding: 4px 10px; font-family: monospace; font-size: 0.88rem; cursor: pointer; }
     .t4-wrap button:hover { background: #3c3c3c; }
     .t4-wrap .status { margin-bottom: 8px; color: #aaa; font-size: 0.9rem; }
-    .t4-table-wrap {
-      width: 100%;
-      overflow-x: auto;
-      border: 1px solid #333;
-      background: #181818;
-    }
-    .t4-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-      text-align: left;
-    }
-    .t4-table th, .t4-table td {
-      padding: 6px 9px;
-      border-bottom: 1px solid #282828;
-      vertical-align: top;
-    }
-    .t4-table th {
-      background: #1f1f1f;
-      color: #e0e0e0;
-      font-weight: bold;
-      border-bottom: 1px solid #3a3a3a;
-      white-space: nowrap;
-    }
+    .t4-table-wrap { width: 100%; overflow-x: auto; border: 1px solid #333; background: #181818; }
+    .t4-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
+    .t4-table th, .t4-table td { padding: 6px 9px; border-bottom: 1px solid #282828; vertical-align: top; }
+    .t4-table th { background: #1f1f1f; color: #e0e0e0; font-weight: bold; border-bottom: 1px solid #3a3a3a; white-space: nowrap; }
     .t4-table tr:last-child td { border-bottom: none; }
     .t4-table tbody tr:hover { background: #1d1d1d; }
     .t4-col-code { width: 150px; white-space: nowrap; }
     .t4-col-type { width: 100px; white-space: nowrap; }
-    .t4-type-tag {
-      display: inline-block;
-      padding: 1px 6px;
-      font-size: 0.76rem;
-      font-weight: bold;
-      border: 1px solid #444;
-    }
-    .t4-type-tag.team {
-      background: #1a2634;
-      border-color: #365270;
-      color: #90caf9;
-    }
-    .t4-type-tag.move {
-      background: #2b2416;
-      border-color: #665229;
-      color: #ffcc66;
-    }
-    .t4-code-jump {
-      cursor: pointer;
-      color: #e8eef5;
-      font-weight: bold;
-    }
-    .t4-code-jump:hover {
-      color: #8aff8a;
-      text-decoration: underline;
-    }
-    .t4-effect-cell {
-      color: #d4d4d4;
-      line-height: 1.4;
-      word-break: break-word;
-      cursor: pointer;
-      transition: background-color 0.12s ease, color 0.12s ease;
-    }
-    .t4-effect-cell:hover {
-      background: rgba(255, 255, 255, 0.05);
-      color: #ffffff;
-    }
-    .t4-effect-cell.copied-flash {
-      background: #1a2e23;
-      color: #8aff8a;
-    }
+    .t4-type-tag { display: inline-block; padding: 1px 6px; font-size: 0.76rem; font-weight: bold; border: 1px solid #444; }
+    .t4-type-tag.team { background: #1a2634; border-color: #365270; color: #90caf9; }
+    .t4-type-tag.move { background: #2b2416; border-color: #665229; color: #ffcc66; }
+    .t4-code-jump { cursor: pointer; color: #e8eef5; font-weight: bold; }
+    .t4-code-jump:hover { color: #8aff8a; text-decoration: underline; }
+    .t4-effect-cell { color: #d4d4d4; line-height: 1.4; word-break: break-word; cursor: pointer; transition: background-color 0.12s ease, color 0.12s ease; }
+    .t4-effect-cell:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+    .t4-effect-cell.copied-flash { background: #1a2e23; color: #8aff8a; }
     .t4-effect-cell strong { color: #8aff8a; }
 
     /* ==================== TOOL 5 STYLES (RESOURCES) ==================== */
     .t5-wrap { width: 100%; max-width: 100%; margin: 0; }
     .t5-wrap h1 { font-size: 1.25rem; border-bottom: 1px solid #333; padding-bottom: 6px; margin: 0 0 10px 0; }
-    .t5-panel {
-      background: #181818;
-      border: 1px solid #333;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-    }
-    .t5-mod-title {
-      font-size: 1.12rem;
-      font-weight: bold;
-      color: #ffcc66;
-      letter-spacing: 1px;
-      margin-bottom: 4px;
-    }
-    .t5-credits {
-      font-size: 0.92rem;
-      color: #ccc;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid #2c2c2c;
-    }
-    .t5-link-list {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      font-size: 0.92rem;
-      margin-bottom: 12px;
-    }
-    .t5-link-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 9px;
-      background: #141414;
-      border: 1px solid #2a2a2a;
-    }
-    .t5-link-row:hover {
-      border-color: #444;
-      background: #191919;
-    }
-    .t5-resource-link {
-      color: #8aff8a;
-      text-decoration: none;
-      font-weight: bold;
-    }
-    .t5-resource-link:hover {
-      color: #b4ffb4;
-      text-decoration: none;
-    }
-    .t5-format-box {
-      background: #141414;
-      border: 1px solid #2a2a2a;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 0.88rem;
-      line-height: 1.45;
-    }
-    .t5-format-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 6px;
-    }
-    .t5-format-label {
-      color: #ffcc66;
-      font-weight: bold;
-    }
-    .t5-format-val {
-      color: #e0e0e0;
-    }
+    .t5-panel { background: #181818; border: 1px solid #333; padding: 12px 14px; margin-bottom: 10px; }
+    .t5-mod-title { font-size: 1.12rem; font-weight: bold; color: #ffcc66; letter-spacing: 1px; margin-bottom: 4px; }
+    .t5-credits { font-size: 0.92rem; color: #ccc; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid #2c2c2c; }
+    .t5-link-list { display: flex; flex-direction: column; gap: 7px; font-size: 0.92rem; margin-bottom: 12px; }
+    .t5-link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 9px; background: #141414; border: 1px solid #2a2a2a; }
+    .t5-link-row:hover { border-color: #444; background: #191919; }
+    .t5-resource-link { color: #8aff8a; text-decoration: none; font-weight: bold; }
+    .t5-resource-link:hover { color: #b4ffb4; text-decoration: none; }
+    .t5-format-box { background: #141414; border: 1px solid #2a2a2a; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 0.88rem; line-height: 1.45; }
+    .t5-format-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+    .t5-format-label { color: #ffcc66; font-weight: bold; }
+    .t5-format-val { color: #e0e0e0; }
 
-    /* ==================== COMPACT HOVER TOOLTIPS ==================== */
+    /* ==================== COMPACT SNAPPY HOVER TOOLTIPS ==================== */
     .snappy-hover-tip {
       position: fixed;
       z-index: 990;
@@ -1099,87 +1088,56 @@
       pointer-events: none;
       background: #15181c;
       border: 1px solid #485460;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
-      padding: 6px 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78);
+      padding: 5px 7px;
       font-family: monospace;
-      font-size: 0.78rem;
-      line-height: 1.35;
-      color: #e2e8f0;
-      max-width: 340px;
-    }
-    .snappy-hover-tip.visible {
-      display: block;
-    }
-    .tip-poke-title {
-      font-weight: bold;
-      color: #ffcc66;
-      margin-bottom: 3px;
-      font-size: 0.82rem;
-    }
-    .tip-poke-line {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-bottom: 2px;
-      color: #cbd5e1;
-    }
-    .tip-poke-stats {
-      margin-top: 3px;
-      padding-top: 3px;
-      border-top: 1px solid #293038;
-      color: #8aff8a;
-      font-size: 0.74rem;
-    }
-    .tip-move-top {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 3px;
-      font-size: 0.75rem;
-      color: #e2e8f0;
-    }
-    .tip-cat-badge {
-      display: inline-block;
-      padding: 0 4px;
-      font-size: 0.68rem;
-      font-weight: bold;
-      border: 1px solid #444;
-      background: #20242a;
-      color: #e2e8f0;
-    }
-    .tip-cat-badge.physical { border-color: #a84a32; color: #ff9d82; }
-    .tip-cat-badge.special { border-color: #3b6ea5; color: #8ec5fc; }
-    .tip-cat-badge.status { border-color: #6b7280; color: #cbd5e1; }
-    .tip-move-meta {
-      color: #9fb0c0;
-      font-size: 0.72rem;
-      margin-bottom: 3px;
-    }
-    .tip-move-desc {
-      color: #d4dde6;
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       line-height: 1.32;
-      word-break: break-word;
+      color: #e2e8f0;
+      max-width: 310px;
     }
+    .snappy-hover-tip.visible { display: block; }
+    .tip-poke-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 2px; color: #cbd5e1; }
+    .tip-poke-stats { color: #8aff8a; font-size: 0.74rem; white-space: nowrap; }
+    .tip-move-top { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 2px; }
+    .tip-move-meta { color: #9fb0c0; font-size: 0.72rem; margin-bottom: 2px; }
+    .tip-move-desc { color: #d4dde6; font-size: 0.73rem; line-height: 1.28; word-break: break-word; }
+    .code-hover-popover {
+      display: none;
+      position: fixed;
+      z-index: 992;
+      width: 270px;
+      max-width: calc(100vw - 20px);
+      background: #15191e;
+      border: 1px solid #536273;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78);
+      padding: 6px 8px;
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: #dce6f0;
+      pointer-events: none;
+    }
+    .code-hover-popover.visible { display: block; }
+    .code-hover-head { color: #ffcc66; font-weight: bold; margin-bottom: 2px; letter-spacing: 0.8px; }
   </style>
 </head>
 <body>
   <a id="top" name="top"></a>
 
-  <!-- Five Permanent Tool Switch Buttons + Selected Squad Minisprites -->
+  <!-- Top Navigation Bar (Team Pad placed left of Moveset Codes Finder) -->
   <nav class="top-nav-bar" aria-label="Cheat Code Tools">
     <button type="button" class="tool-switch-btn active" data-target="tool1View">Team Cheat Code Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool2View">Pokemon Cheat Code Checker</button>
+    <button type="button" class="tool-switch-btn" data-target="teamPadView">Team Pad</button>
     <button type="button" class="tool-switch-btn" data-target="tool3View">Moveset Codes Finder</button>
     <button type="button" class="tool-switch-btn" data-target="tool4View">Cheat Codes Dex</button>
     <button type="button" class="tool-switch-btn" data-target="tool5View">Resources</button>
     <div id="navPastedSprites" class="nav-pasted-sprites" title="Copied Team Paste Pokémon"></div>
   </nav>
 
-  <!-- Shared Snappy Hover Tooltip -->
+  <!-- Shared Floating Hover Tooltips -->
   <div id="snappyHoverTip" class="snappy-hover-tip" aria-hidden="true"></div>
+  <div id="codeHoverPopover" class="code-hover-popover" aria-hidden="true"></div>
 
   <!-- ==================== TOOL 1: TEAM CHEAT CODE FINDER ==================== -->
   <section id="tool1View" class="tool-view active">
@@ -1285,10 +1243,10 @@
         <div class="t1-row">
           <label>Sort By:
             <select id="t1_sortBy">
+              <option value="bst-desc">BST (High → Low)</option>
               <option value="tier-asc" selected>Tier (High → Low, Uber/AG Bottom)</option>
               <option value="num-asc">Dex # (1 → 1025)</option>
               <option value="name-asc">Pokemon (A → Z)</option>
-              <option value="bst-desc">BST (High → Low)</option>
               <option value="hp-desc">HP (High → Low)</option>
               <option value="atk-desc">Attack (High → Low)</option>
               <option value="def-desc">Defense (High → Low)</option>
@@ -1421,7 +1379,7 @@
 
       <h2 id="t2_teamToggleHeading" class="collapsible-h2">
         <span>Team Cheat Codes</span>
-        <span id="t2_teamToggleArrow" style="font-size:0.82rem; color:#888;">[Expand]</span>
+        <span id="t2_teamToggleArrow" style="font-size:0.84rem; color:#8aff8a;">[Expand]</span>
       </h2>
       <div id="t2_teamCollapsibleBody" class="team-collapsible-body collapsed">
         <div class="status" id="t2_teamStatusText">Waiting for Pokemon data...</div>
@@ -1431,6 +1389,59 @@
       <h2 class="plain-h2">Moveset Cheat Codes</h2>
       <div class="status" id="t2_moveStatusText">Loading Pokédex &amp; learnsets...</div>
       <div class="code-grid" id="t2_moveResults"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TEAM PAD VIEW ==================== -->
+  <section id="teamPadView" class="tool-view">
+    <div class="pad-shell">
+      <div class="pad-topbar">
+        <div class="pad-title">Team Pad</div>
+        <div class="pad-actions">
+          <button type="button" id="pad_selectAllBtn">Select All</button>
+          <button type="button" id="pad_clearSavedBtn">Clear Saved Pad</button>
+        </div>
+      </div>
+
+      <section class="main-import-panel" aria-label="Main Import">
+        <div class="main-import-head">
+          <div class="main-import-title-group">
+            <span class="main-import-label">Main Import</span>
+            <span class="main-import-note">Tick "Select" on any set card below to add its paste here automatically.</span>
+          </div>
+          <div class="main-import-controls">
+            <button type="button" id="pad_clearMainImportBtn">Clear Selection</button>
+            <button type="button" id="pad_copyMainImportBtn" class="btn-wide-copy">Copy Main Import (0)</button>
+          </div>
+        </div>
+        <textarea
+          id="pad_mainImportTextarea"
+          class="main-import-area"
+          placeholder="Selected Pokémon sets will appear here stacked in order ready to paste into Showdown... You can also edit text directly here."
+        ></textarea>
+      </section>
+
+      <section class="squad-panel" aria-label="Squad Paste">
+        <div class="squad-strip-row">
+          <div id="pad_squadSpritesLine" class="squad-sprites-line"></div>
+          <div class="squad-right-controls">
+            <select id="pad_squadOrderSelect" class="squad-mon-select" title="Pick a team Pokémon to focus">
+              <option value="">-- Team Mons (0) --</option>
+            </select>
+            <button type="button" id="pad_copySquadBtn" class="btn-wide-copy">Copy Team</button>
+            <span id="pad_squadCodeBadge" class="code-pill-wrap" data-code="SQUAD" data-effect="Team synergy roster — active team cheat code applies to qualifying members.">
+              <span class="code-pill">SQUAD</span>
+            </span>
+          </div>
+        </div>
+        <textarea
+          id="pad_squadTextarea"
+          class="team-textarea"
+          placeholder="Team paste from Tool 1 appears here... Edit lines freely before copying."
+        ></textarea>
+      </section>
+
+      <section id="pad_setsGrid" class="sets-grid" aria-label="Added Moveset Cards"></section>
     </div>
   </section>
 
@@ -1523,10 +1534,10 @@
         <div class="t3-row">
           <label>Sort By:
             <select id="t3_sortBy">
+              <option value="bst-desc">BST (High → Low)</option>
               <option value="tier-asc" selected>Tier (High → Low, Uber/AG Bottom)</option>
               <option value="num-asc">Dex # (1 → 1025)</option>
               <option value="name-asc">Pokemon (A → Z)</option>
-              <option value="bst-desc">BST (High → Low)</option>
               <option value="hp-desc">HP (High → Low)</option>
               <option value="atk-desc">Attack (High → Low)</option>
               <option value="def-desc">Defense (High → Low)</option>
@@ -1584,7 +1595,7 @@
             <tr>
               <th class="t4-col-code">CODE</th>
               <th class="t4-col-type">TYPE</th>
-              <th>EFFECT</th>
+              <th>EFFECT (Click to copy description)</th>
             </tr>
           </thead>
           <tbody id="t4_tableBody"></tbody>
@@ -1631,27 +1642,30 @@
     </div>
   </section>
   <script>
-    // ==================== SHARED HOVER TOOLTIP ENGINE (SNAPPY + 1.5s MOVE DELAY) ====================
+    // ==================== SHARED HOVER TOOLTIP ENGINE (0.8s MOVE DELAY + COMPACT MON TIP) ====================
     (function initSnappyTooltips() {
       const tipEl = document.getElementById('snappyHoverTip');
+      const codePopEl = document.getElementById('codeHoverPopover');
       let moveTimer = null;
       let lastPointerX = 0;
       let lastPointerY = 0;
 
-      function positionTip(x, y) {
-        if (!tipEl || !tipEl.classList.contains('visible')) return;
-        const pad = 12;
-        const rect = tipEl.getBoundingClientRect();
-        let left = x + pad;
+      function placeFloatingBox(box, x, y, alignRight = false) {
+        if (!box || !box.classList.contains('visible')) return;
+        const pad = 10;
+        const rect = box.getBoundingClientRect();
+        let left = alignRight ? (x - rect.width) : (x + pad);
         let top = y + pad;
         if (left + rect.width > window.innerWidth - 8) {
-          left = Math.max(8, x - rect.width - pad);
+          left = Math.max(8, window.innerWidth - rect.width - 8);
         }
+        if (left < 8) left = 8;
         if (top + rect.height > window.innerHeight - 8) {
           top = Math.max(8, y - rect.height - pad);
         }
-        tipEl.style.left = left + 'px';
-        tipEl.style.top = top + 'px';
+        if (top < 8) top = 8;
+        box.style.left = left + 'px';
+        box.style.top = top + 'px';
       }
 
       window.hideSnappyTip = function () {
@@ -1660,8 +1674,10 @@
           moveTimer = null;
         }
         if (tipEl) tipEl.classList.remove('visible');
+        if (codePopEl) codePopEl.classList.remove('visible');
       };
 
+      // Compact Pokemon hover: Type1/Type2 icons, Ability 1 / 2 / 3, 100/100/100/100/100/100 [600]
       window.showPokeHoverTip = function (info, ev) {
         if (!tipEl || !info) return;
         if (moveTimer) {
@@ -1669,20 +1685,20 @@
           moveTimer = null;
         }
         const typeIcons = (info.types || []).map(t => buildTypeIconHtml(t, 32, 14)).join(' ');
-        const abilitiesText = (info.abilities || info.rawAbilityNames || []).filter(Boolean).join(' / ') || 'None';
+        const abilitiesLine = (info.abilities || info.rawAbilityNames || []).filter(Boolean).join(' / ') || 'None';
         const s = info.stats || { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0, bst: 0 };
         tipEl.innerHTML = `
-          <div class="tip-poke-title">${escapeHtml(info.name)}</div>
           <div class="tip-poke-line">${typeIcons}</div>
-          <div class="tip-poke-line"><span style="color:#9fb0c0;">Abilities:</span> ${escapeHtml(abilitiesText)}</div>
-          <div class="tip-poke-stats">HP ${s.hp} · Atk ${s.atk} · Def ${s.def} · SpA ${s.spa} · SpD ${s.spd} · Spe ${s.spe} · BST ${s.bst}</div>
+          <div class="tip-poke-line">${escapeHtml(abilitiesLine)}</div>
+          <div class="tip-poke-stats">${s.hp}/${s.atk}/${s.def}/${s.spa}/${s.spd}/${s.spe} [${s.bst}]</div>
         `;
         tipEl.classList.add('visible');
         lastPointerX = ev.clientX;
         lastPointerY = ev.clientY;
-        positionTip(lastPointerX, lastPointerY);
+        placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
       };
 
+      // Compact Move hover after 0.8s: Type Icon, Category Icon | BP / Acc / PP | Effect
       window.scheduleMoveHoverTip = function (moveMeta, ev) {
         window.hideSnappyTip();
         if (!tipEl || !moveMeta) return;
@@ -1690,35 +1706,63 @@
         lastPointerY = ev.clientY;
         moveTimer = setTimeout(() => {
           const cat = moveMeta.category || 'Status';
-          const catClass = cat.toLowerCase();
-          const bp = moveMeta.basePower > 0 ? moveMeta.basePower : '—';
-          const acc = moveMeta.accuracy === true ? '—' : (moveMeta.accuracy > 0 ? moveMeta.accuracy + '%' : '—');
-          const pp = moveMeta.pp > 0 ? moveMeta.pp : '—';
+          const catIcon = buildCategoryIconHtml(cat);
+          const bp = moveMeta.basePower > 0 ? `${moveMeta.basePower} BP` : '— BP';
+          const acc = moveMeta.accuracy === true ? '— Acc' : (moveMeta.accuracy > 0 ? `${moveMeta.accuracy}% Acc` : '— Acc');
+          const pp = moveMeta.pp > 0 ? `${moveMeta.pp} PP` : '— PP';
           const typeIcon = moveMeta.type ? buildTypeIconHtml(moveMeta.type, 32, 14) : '';
-          const desc = moveMeta.shortDesc || moveMeta.desc || 'No description listed.';
+          const effectText = window.getMoveShortEffect
+            ? window.getMoveShortEffect(moveMeta)
+            : (moveMeta.shortDesc || moveMeta.desc || 'No description.');
 
           tipEl.innerHTML = `
-            <div class="tip-move-top">
-              <strong>${escapeHtml(moveMeta.name || '')}</strong>
-              ${typeIcon}
-              <span class="tip-cat-badge ${escapeHtml(catClass)}">${escapeHtml(cat)}</span>
-            </div>
-            <div class="tip-move-meta">BP: ${bp} | Acc: ${acc} | PP: ${pp}</div>
-            <div class="tip-move-desc">${escapeHtml(desc)}</div>
+            <div class="tip-move-top">${typeIcon} ${catIcon}</div>
+            <div class="tip-move-meta">${bp} / ${acc} / ${pp}</div>
+            <div class="tip-move-desc">${escapeHtml(effectText)}</div>
           `;
           tipEl.classList.add('visible');
-          positionTip(lastPointerX, lastPointerY);
-        }, 1500);
+          placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
+        }, 800);
       };
 
       window.moveSnappyTip = function (ev) {
         lastPointerX = ev.clientX;
         lastPointerY = ev.clientY;
         if (tipEl && tipEl.classList.contains('visible')) {
-          positionTip(lastPointerX, lastPointerY);
+          placeFloatingBox(tipEl, lastPointerX, lastPointerY, false);
         }
       };
 
+      window.showCodeHoverPopover = function (code, desc, anchorOrEv) {
+        if (!codePopEl || !code) return;
+        const cleanCode = String(code).toUpperCase().trim();
+        const effectStr = String(desc || (window.getCodeEffectByName ? window.getCodeEffectByName(cleanCode) : '') || 'No description listed.').trim();
+        codePopEl.innerHTML = `<div class="code-hover-head">${escapeHtml(cleanCode)}</div><div>${escapeHtml(effectStr)}</div>`;
+        codePopEl.classList.add('visible');
+        if (anchorOrEv && typeof anchorOrEv.getBoundingClientRect === 'function') {
+          const r = anchorOrEv.getBoundingClientRect();
+          placeFloatingBox(codePopEl, r.right, r.bottom - 2, true);
+        } else if (anchorOrEv && typeof anchorOrEv.clientX === 'number') {
+          placeFloatingBox(codePopEl, anchorOrEv.clientX, anchorOrEv.clientY, true);
+        }
+      };
+
+      window.hideCodeHoverPopover = function () {
+        if (codePopEl) codePopEl.classList.remove('visible');
+      };
+
+      document.addEventListener('mouseover', (e) => {
+        const wrap = e.target.closest && e.target.closest('.code-pill-wrap');
+        if (wrap) {
+          window.showCodeHoverPopover(wrap.dataset.code || '', wrap.dataset.effect || '', wrap);
+        }
+      });
+      document.addEventListener('mouseout', (e) => {
+        const wrap = e.target.closest && e.target.closest('.code-pill-wrap');
+        if (wrap && (!e.relatedTarget || !wrap.contains(e.relatedTarget))) {
+          window.hideCodeHoverPopover();
+        }
+      });
       window.addEventListener('scroll', window.hideSnappyTip, { passive: true });
     })();
 
@@ -1834,7 +1878,14 @@
       if (HASH_WRITE_TIMER) clearTimeout(HASH_WRITE_TIMER);
       HASH_WRITE_TIMER = setTimeout(() => {
         const params = new URLSearchParams();
-        const tabNum = { tool1View: '1', tool2View: '2', tool3View: '3', tool4View: '4', tool5View: '5' }[tabId] || '1';
+        const tabNum = {
+          tool1View: '1',
+          tool2View: '2',
+          teamPadView: 'pad',
+          tool3View: '3',
+          tool4View: '4',
+          tool5View: '5'
+        }[tabId] || '1';
         params.set('tab', tabNum);
         const cleanCode = String(codeVal || '').toUpperCase().replace(/[^A-Z]/g, '');
         if (cleanCode) params.set('code', cleanCode);
@@ -1851,7 +1902,14 @@
       const params = new URLSearchParams(raw);
       const tabNum = params.get('tab');
       const code = String(params.get('code') || '').toUpperCase().replace(/[^A-Z]/g, '');
-      const tabMap = { '1': 'tool1View', '2': 'tool2View', '3': 'tool3View', '4': 'tool4View', '5': 'tool5View' };
+      const tabMap = {
+        '1': 'tool1View',
+        '2': 'tool2View',
+        'pad': 'teamPadView',
+        '3': 'tool3View',
+        '4': 'tool4View',
+        '5': 'tool5View'
+      };
       return { tabId: tabMap[tabNum] || 'tool1View', code };
     }
 
@@ -1867,6 +1925,9 @@
       }
       if (targetId === 'tool1View' && typeof window.t1UpdateStrips === 'function') {
         window.t1UpdateStrips();
+      }
+      if (targetId === 'teamPadView' && typeof window.padRenderAll === 'function') {
+        window.padRenderAll();
       }
       if (targetId === 'tool4View') {
         const sInput = document.getElementById('t4_searchInput');
@@ -1893,6 +1954,14 @@
       }
     };
 
+    window.jumpToPokemonChecker = function (pokeName) {
+      if (!pokeName) return;
+      switchToTool('tool2View', '', true);
+      if (typeof window.t2SelectPokemonByName === 'function') {
+        window.t2SelectPokemonByName(pokeName);
+      }
+    };
+
     (function initToolSwitcher() {
       document.querySelectorAll('.tool-switch-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -1905,15 +1974,16 @@
       });
     })();
 
-    // ==================== SHARED CONSTANTS & HELPERS ====================
+    // ==================== SHARED CONSTANTS, DATA LOADERS & MOVE/ITEM HELPERS ====================
     const DEFAULT_DEX_DATA_URL = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data';
     const FAST_JSON_URL = DEFAULT_DEX_DATA_URL;
     const GITHUB_TS_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data';
     const CODES_INFO_JSON_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/codes-info.json';
     const FORMATS_TS_URL = 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/prep/data/mods/gen9cheatcodes/formats.ts';
+    const SHOWDOWN_TEXT_MOVES_URL = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/refs/heads/master/data/text/moves.ts';
     const MINISPRITE_BASE = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main';
     const SHOWDOWN_TYPES_BASE = 'https://play.pokemonshowdown.com/sprites/types';
-    const SHARED_DB_NAME = 'PokeCheatCodeFast_v6';
+    const SHARED_DB_NAME = 'PokeCheatCodeFast_v7';
     const SHARED_STORE_NAME = 'compactData';
 
     const TIER_RANK = {
@@ -1950,6 +2020,33 @@
       'bide', 'rage', 'frustration', 'return', 'captivate', 'confide', 'secretpower', 'naturalgift', 'hiddenpower', 'round', 'echoedvoice', 'snore', 'sleeptalk', 'swagger', 'attract', 'bestow', 'fling', 'present', 'constrict', 'tackle', 'scratch', 'pound', 'cut', 'rocksmash', 'strength'
     ]);
 
+    const FALLBACK_ITEMS = [
+      'Charizardite Y', 'Charizardite X', 'Heavy-Duty Boots', 'Leftovers',
+      'Choice Specs', 'Choice Band', 'Choice Scarf', 'Life Orb',
+      'Assault Vest', 'Focus Sash', 'Rocky Helmet', 'Booster Energy',
+      'Clear Amulet', 'Covert Cloak', 'Light Clay', 'Eviolite',
+      'Safety Goggles', 'Sitrus Berry', 'Mental Herb', 'White Herb',
+      'Power Herb', 'Red Card', 'Eject Button', 'Eject Pack',
+      'Weakness Policy', 'Blunder Policy', 'Throat Spray', 'Room Service',
+      'Utility Umbrella', 'Loaded Dice', 'Mirror Herb', 'Punching Glove'
+    ];
+
+    let SHARED_ITEM_NAMES = [...FALLBACK_ITEMS];
+    let SHARED_MOVE_TEXT_MAP = {};
+    let SHARED_CODES_BY_NAME = {};
+
+    window.getCodeEffectByName = function (codeName) {
+      const clean = String(codeName || '').toUpperCase().replace(/[^A-Z]/g, '');
+      return SHARED_CODES_BY_NAME[clean]?.desc || '';
+    };
+
+    window.getMoveShortEffect = function (moveMeta) {
+      if (!moveMeta) return '';
+      const id = toNormId(moveMeta.id || moveMeta.name || '');
+      if (id && SHARED_MOVE_TEXT_MAP[id]) return SHARED_MOVE_TEXT_MAP[id];
+      return moveMeta.shortDesc || moveMeta.desc || '';
+    };
+
     function toNormId(val) {
       return String(val || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
@@ -1970,53 +2067,123 @@
     }
 
     function flashCopyText(el, textToCopy) {
-      navigator.clipboard.writeText(textToCopy);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).catch(() => {});
+      }
       el.classList.add('copied-flash');
       setTimeout(() => { el.classList.remove('copied-flash'); }, 900);
     }
 
-    // Global move ordering: STABs first -> viable moves (rank 1/2) -> less viable (rank 3/4)
+    // STABs first (ordered by Pokemon's type index, e.g. Fire then Flying for Charizard) -> viable -> less viable
     function getMoveSortPriority(moveMeta, pokeTypes) {
       const rank = moveMeta?.rank ?? 2;
       const isStatus = (moveMeta?.category || 'Status') === 'Status';
-      const isStab = !isStatus && Boolean(moveMeta?.type) && Array.isArray(pokeTypes) && pokeTypes.includes(moveMeta.type);
-      if (isStab && rank <= 2) return 0;
-      if (isStab) return 1;
-      if (rank === 1) return 2;
-      if (rank === 2) return 3;
-      return 4;
+      const typeIdx = (!isStatus && moveMeta?.type && Array.isArray(pokeTypes))
+        ? pokeTypes.indexOf(moveMeta.type)
+        : -1;
+      const isStab = typeIdx !== -1;
+
+      if (isStab && rank <= 2) return typeIdx;
+      if (isStab) return 10 + typeIdx;
+      if (rank === 1) return 20;
+      if (rank === 2) return 30;
+      return 40;
     }
 
-    function formatCardPokepaste(pokeName, cardEl) {
-      const rowEls = Array.from(cardEl.querySelectorAll('.letter-row, .t3-letter-row'));
-      const lines = [pokeName];
-      rowEls.forEach(row => {
-        const picked = Array.from(row.querySelectorAll('.selectable-move.selected'))
-          .map(el => el.dataset.moveName)
-          .filter(Boolean);
-        if (picked.length > 0) {
-          lines.push(`- ${picked.join(' / ')}`);
+    // Build ordered code letter slots (e.g. LERE -> [{letter:'L', slot:0}, {letter:'E', slot:1}, {letter:'R', slot:2}, {letter:'E', slot:3}])
+    function buildCodeSlots(code) {
+      const letters = String(code || '').toUpperCase().replace(/[^A-Z]/g, '').split('');
+      return letters.map((letter, slotIndex) => ({ letter, slotIndex }));
+    }
+
+    // Group slots by letter for single-row display (e.g. E -> [0, 1] with count 2)
+    function groupCodeSlotsByLetter(code) {
+      const slots = buildCodeSlots(code);
+      const groups = [];
+      const map = new Map();
+      slots.forEach(s => {
+        if (!map.has(s.letter)) {
+          const g = { letter: s.letter, slotIndices: [s.slotIndex] };
+          map.set(s.letter, g);
+          groups.push(g);
+        } else {
+          map.get(s.letter).slotIndices.push(s.slotIndex);
         }
       });
+      return { slots, groups };
+    }
+
+    // Collect moves strictly following the code's exact letter order (e.g. LERE -> L, E, R, E)
+    function collectOrderedMovesForCode(code, cardEl) {
+      const slots = buildCodeSlots(code);
+      const rows = Array.from(cardEl.querySelectorAll('.letter-row, .t3-letter-row'));
+      const slotMap = new Map();
+      rows.forEach(row => {
+        const sIndices = String(row.dataset.slotIndices || '')
+          .split(',')
+          .map(x => Number(x))
+          .filter(n => !isNaN(n));
+        const pickedInRow = Array.from(row.querySelectorAll('.selectable-move.selected'))
+          .map(el => el.dataset.moveName)
+          .filter(Boolean);
+        sIndices.forEach((sIdx, pos) => {
+          if (pickedInRow[pos]) {
+            slotMap.set(sIdx, pickedInRow[pos]);
+          } else if (pickedInRow[0]) {
+            slotMap.set(sIdx, pickedInRow[0]);
+          }
+        });
+      });
+
+      const orderedMoves = [];
+      slots.forEach(s => {
+        const mv = slotMap.get(s.slotIndex);
+        if (mv && !orderedMoves.includes(mv)) {
+          orderedMoves.push(mv);
+        }
+      });
+      return orderedMoves;
+    }
+
+    function formatCardPokepaste(pokeName, cardEl, code = '') {
+      const moves = collectOrderedMovesForCode(code, cardEl);
+      const lines = [pokeName];
+      moves.forEach(mv => lines.push(`- ${mv}`));
       return lines.join('\n');
     }
 
-    function bindCardMoveSelectionAndImport(cardEl, pokeName, movesMetaMap = {}) {
+    function bindCardMoveSelectionAndImport(cardEl, pokeInfo, movesMetaMap = {}, code = '') {
+      const pokeName = typeof pokeInfo === 'string' ? pokeInfo : (pokeInfo?.name || '');
+      const pokeSlug = typeof pokeInfo === 'string'
+        ? getMinispriteSlug(pokeName, pokeName)
+        : (pokeInfo?.spriteSlug || getMinispriteSlug(pokeName, pokeInfo?.pokeId));
+      const pokeAbilities = (typeof pokeInfo === 'object' && Array.isArray(pokeInfo?.abilities || pokeInfo?.rawAbilityNames))
+        ? (pokeInfo.abilities || pokeInfo.rawAbilityNames).filter(Boolean)
+        : [];
+      const pokeStats = (typeof pokeInfo === 'object' && pokeInfo?.stats)
+        ? pokeInfo.stats
+        : { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 };
+
       cardEl.querySelectorAll('.letter-row, .t3-letter-row').forEach(row => {
+        const maxPick = Math.max(1, Number(row.dataset.maxPick || 1));
         const spans = Array.from(row.querySelectorAll('.selectable-move'));
         spans.forEach(span => {
           span.addEventListener('click', (e) => {
             e.stopPropagation();
-            const alreadySelected = span.classList.contains('selected');
-            spans.forEach(s => s.classList.remove('selected'));
-            if (!alreadySelected) {
-              span.classList.add('selected');
+            if (span.classList.contains('selected')) {
+              span.classList.remove('selected');
+              return;
             }
+            const currentlySelected = row.querySelectorAll('.selectable-move.selected');
+            if (currentlySelected.length >= maxPick) {
+              currentlySelected[0].classList.remove('selected');
+            }
+            span.classList.add('selected');
           });
           span.addEventListener('mouseenter', (e) => {
             const mId = span.dataset.moveId;
             if (mId && movesMetaMap[mId]) {
-              window.scheduleMoveHoverTip(movesMetaMap[mId], e);
+              window.scheduleMoveHoverTip({ ...movesMetaMap[mId], id: mId }, e);
             }
           });
           span.addEventListener('mousemove', window.moveSnappyTip);
@@ -2028,8 +2195,10 @@
       if (importBtn) {
         importBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const formatted = formatCardPokepaste(pokeName, cardEl);
-          navigator.clipboard.writeText(formatted);
+          const formatted = formatCardPokepaste(pokeName, cardEl, code);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(formatted).catch(() => {});
+          }
           importBtn.textContent = 'Copied!';
           setTimeout(() => { importBtn.textContent = 'Import'; }, 1200);
         });
@@ -2039,9 +2208,17 @@
       if (teamPadBtn) {
         teamPadBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const formatted = formatCardPokepaste(pokeName, cardEl);
-          if (typeof window.onTeamPadAdd === 'function') {
-            window.onTeamPadAdd(pokeName, formatted);
+          const orderedMoves = collectOrderedMovesForCode(code, cardEl);
+          if (typeof window.onTeamPadAddMoveset === 'function') {
+            window.onTeamPadAddMoveset({
+              pokemon: pokeName,
+              slug: pokeSlug,
+              code: String(code || '').toUpperCase(),
+              effect: window.getCodeEffectByName ? window.getCodeEffectByName(code) : '',
+              abilities: pokeAbilities,
+              baseStats: pokeStats,
+              moves: orderedMoves
+            });
           }
           teamPadBtn.textContent = 'Added!';
           setTimeout(() => { teamPadBtn.textContent = 'Team Pad'; }, 1000);
@@ -2066,9 +2243,7 @@
     }
 
     async function readSharedCache(key) {
-      if (MEMORY_CACHE_MAP.has(key)) {
-        return MEMORY_CACHE_MAP.get(key);
-      }
+      if (MEMORY_CACHE_MAP.has(key)) return MEMORY_CACHE_MAP.get(key);
       try {
         const db = await openSharedCacheDB();
         const val = await new Promise((resolve) => {
@@ -2110,6 +2285,7 @@
       if (!forceRefresh) {
         const cached = await readSharedCache(cacheKey);
         if (cached && typeof cached === 'object' && Object.keys(cached).length > 0) {
+          indexCodesLookup(cached);
           return cached;
         }
         if (SHARED_CODES_INFO_PROMISE) return SHARED_CODES_INFO_PROMISE;
@@ -2120,6 +2296,7 @@
         if (!res.ok) throw new Error(`codes-info.json HTTP ${res.status}`);
         const rawText = await res.text();
         const json = parseLooseJson(rawText);
+        indexCodesLookup(json);
         writeSharedCache(cacheKey, json);
         return json;
       })();
@@ -2136,6 +2313,79 @@
         ...(codesJson && typeof codesJson === 'object' ? codesJson : {}),
         martyr: { name: 'MARTYR', type: 'team', desc: 'The entire team gains Supreme Overlord.' }
       };
+    }
+
+    function indexCodesLookup(codesJson) {
+      const merged = withManualCodes(codesJson || {});
+      const map = {};
+      for (const [rawKey, entry] of Object.entries(merged)) {
+        if (!entry || typeof entry !== 'object') continue;
+        const cleanCode = String(entry.name || rawKey || '').toUpperCase().replace(/[^A-Z]/g, '');
+        if (!cleanCode) continue;
+        map[cleanCode] = {
+          code: cleanCode,
+          type: String(entry.type || 'moveset').toLowerCase().trim(),
+          desc: String(entry.desc || '').trim()
+        };
+      }
+      SHARED_CODES_BY_NAME = map;
+    }
+
+    async function loadShowdownTextMovesAndItems(baseUrl, forceRefresh = false) {
+      const textCacheKey = `text_moves_v1_${SHOWDOWN_TEXT_MOVES_URL}`;
+      if (!forceRefresh) {
+        const cachedText = await readSharedCache(textCacheKey);
+        if (cachedText && typeof cachedText === 'object') {
+          SHARED_MOVE_TEXT_MAP = cachedText;
+        }
+      }
+      if (!Object.keys(SHARED_MOVE_TEXT_MAP).length || forceRefresh) {
+        try {
+          const res = await fetch(SHOWDOWN_TEXT_MOVES_URL);
+          if (res.ok) {
+            const rawTs = await res.text();
+            const parsed = {};
+            const lines = rawTs.split('\n');
+            let curId = '';
+            for (let i = 0; i < lines.length; i++) {
+              const line = lines[i];
+              if (line.charCodeAt(0) === 9 && line.charCodeAt(1) !== 9) {
+                const colonIdx = line.indexOf(':');
+                if (colonIdx > 1) curId = toNormId(line.slice(1, colonIdx).trim());
+              } else if (curId && line.includes('shortDesc:')) {
+                const m = line.match(/shortDesc:\s*['"](.+?)['"]/);
+                if (m) parsed[curId] = m[1].replace(/\\'/g, "'");
+              }
+            }
+            if (Object.keys(parsed).length > 0) {
+              SHARED_MOVE_TEXT_MAP = parsed;
+              writeSharedCache(textCacheKey, parsed);
+            }
+          }
+        } catch {}
+      }
+
+      const itemsCacheKey = `items_list_v1_${baseUrl}`;
+      if (!forceRefresh) {
+        const cachedItems = await readSharedCache(itemsCacheKey);
+        if (Array.isArray(cachedItems) && cachedItems.length > 0) {
+          SHARED_ITEM_NAMES = cachedItems;
+          return;
+        }
+      }
+      try {
+        const itemsJson = await fetchFirstOkJson([`${baseUrl}/items-main.json`, `${baseUrl}/items.json`]);
+        if (itemsJson && typeof itemsJson === 'object') {
+          const names = Object.values(itemsJson)
+            .filter(it => it && typeof it === 'object' && it.name && !it.isNonstandard)
+            .map(it => it.name)
+            .sort((a, b) => a.localeCompare(b));
+          if (names.length > 0) {
+            SHARED_ITEM_NAMES = [...new Set([...names, ...FALLBACK_ITEMS])];
+            writeSharedCache(itemsCacheKey, SHARED_ITEM_NAMES);
+          }
+        }
+      } catch {}
     }
 
     function normalizeBaseUrl(url) {
@@ -2195,6 +2445,14 @@
       return `<img src="${SHOWDOWN_TYPES_BASE}/${safe}.png" alt="${safe}" width="${w}" height="${h}" class="pixelated">`;
     }
 
+    function buildCategoryIconHtml(categoryName) {
+      const cat = String(categoryName || 'Status').trim();
+      const labelMap = { Physical: 'Phys', Special: 'Spec', Status: 'Stat' };
+      const shortLabel = labelMap[cat] || cat;
+      const cls = cat.toLowerCase();
+      return `<span class="tip-cat-badge ${escapeHtml(cls)}">${escapeHtml(shortLabel)}</span>`;
+    }
+
     function computeMoveRank(id, m) {
       if (!m) return 2;
       if (m.isNonstandard || m.isZ || m.isMax) return 4;
@@ -2214,6 +2472,7 @@
         if (!m) continue;
         const mId = toNormId(id);
         compact[mId] = {
+          id: mId,
           name: m.name || (id.charAt(0).toUpperCase() + id.slice(1)),
           rank: computeMoveRank(mId, m),
           category: m.category || 'Status',
@@ -2344,7 +2603,7 @@
           const colonIdx = line.indexOf(':');
           if (colonIdx > 1) {
             const id = toNormId(line.slice(1, colonIdx).trim());
-            cur = { name: id.charAt(0).toUpperCase() + id.slice(1), category: 'Status', type: '', basePower: 0, accuracy: true, pp: 0, shortDesc: '', desc: '' };
+            cur = { id, name: id.charAt(0).toUpperCase() + id.slice(1), category: 'Status', type: '', basePower: 0, accuracy: true, pp: 0, shortDesc: '', desc: '' };
             map[id] = cur;
           }
         } else if (cur && line.charCodeAt(0) === 9 && line.charCodeAt(1) === 9 && line.charCodeAt(2) !== 9) {
@@ -2385,6 +2644,7 @@
       const compact = {};
       for (const [id, m] of Object.entries(map)) {
         compact[id] = {
+          id,
           name: m.name,
           rank: computeMoveRank(id, m),
           category: m.category,
@@ -2440,7 +2700,6 @@
         window.t1PresetDropdown.setValue(curVal);
       }
 
-      // Reveal bottom submission copier only when scrolled near bottom
       const bottomSquadEl = document.getElementById('t1_squadBoxBottom');
       window.addEventListener('scroll', () => {
         const t1View = document.getElementById('tool1View');
@@ -2569,6 +2828,7 @@
           `<span title="${escapeHtml(p.name)}">${buildSpriteImgHtml(p, 'display:inline-block;vertical-align:middle;max-height:24px;', false)}</span>`
         ).join('');
       }
+
       function renderSquadOptions() {
         const boxes = [
           document.getElementById('t1_squadBoxTop'),
@@ -2636,19 +2896,25 @@
 
       function bindSelectButtons(slotListMap) {
         document.querySelectorAll('#t1_results .poke-card').forEach(card => {
-          card.onclick = () => {
-            const slotIdx = Number(card.dataset.slot);
-            const pokeId = card.dataset.poke;
-            if (!SELECTED_SLOTS[slotIdx]) SELECTED_SLOTS[slotIdx] = [];
+          const slotIdx = Number(card.dataset.slot);
+          const pokeId = card.dataset.poke;
+          const item = (slotListMap[slotIdx] || []).find(x => x.info.pokeId === pokeId);
 
+          const hoverEl = card.querySelector('.t1-poke-hover');
+          if (hoverEl && item) {
+            hoverEl.addEventListener('mouseenter', (e) => window.showPokeHoverTip(item.info, e));
+            hoverEl.addEventListener('mousemove', window.moveSnappyTip);
+            hoverEl.addEventListener('mouseleave', window.hideSnappyTip);
+          }
+
+          card.onclick = () => {
+            if (!SELECTED_SLOTS[slotIdx]) SELECTED_SLOTS[slotIdx] = [];
             const existsIdx = SELECTED_SLOTS[slotIdx].findIndex(p => p.pokeId === pokeId);
             if (existsIdx !== -1) {
               SELECTED_SLOTS[slotIdx].splice(existsIdx, 1);
-            } else {
-              const item = (slotListMap[slotIdx] || []).find(x => x.info.pokeId === pokeId);
-              if (item) SELECTED_SLOTS[slotIdx].push(item.info);
+            } else if (item) {
+              SELECTED_SLOTS[slotIdx].push(item.info);
             }
-
             renderSquadOptions();
             updateSelectButtonStates();
           };
@@ -2665,7 +2931,7 @@
         return `
           <div class="poke-card ${isSelected ? 'selected' : ''}" data-slot="${slotIdx}" data-poke="${info.pokeId}">
             <div class="poke-card-row">
-              <div class="identity-group">
+              <div class="identity-group t1-poke-hover" style="cursor:pointer;">
                 <div class="sprite-slot">
                   ${buildSpriteImgHtml(info)}
                 </div>
@@ -2956,11 +3222,13 @@
         const dbStatus = document.getElementById('t4_dbStatus');
         const statusText = document.getElementById('t1_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `dex_bundle_v6_${base}`;
+        const cacheKey = `dex_bundle_v7_${base}`;
 
         fetchSharedCodesInfo(forceRefresh)
           .then(json => rebuildTeamCodeLookup(json))
           .catch(() => {});
+
+        loadShowdownTextMovesAndItems(base, forceRefresh).catch(() => {});
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
@@ -3036,7 +3304,9 @@
       function copySquadBBCode() {
         const text = getSquadBBCode();
         if (!text) return;
-        navigator.clipboard.writeText(text);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
         document.querySelectorAll('#tool1View [data-role="copyBtn"]').forEach(btn => {
           btn.textContent = 'Copied!';
           setTimeout(() => { btn.textContent = 'Copy BBCode'; }, 1200);
@@ -3047,8 +3317,13 @@
         const squadMons = getSelectedSquadFlatList();
         const text = getSquadTeamPokepaste();
         renderNavPastedSprites(squadMons);
+        if (typeof window.onTeamPadSaveSquad === 'function') {
+          window.onTeamPadSaveSquad(squadMons, text, CURRENT_CODE || '', EFFECT_TEXT || '');
+        }
         if (!text) return;
-        navigator.clipboard.writeText(text);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
         document.querySelectorAll('#tool1View [data-role="copyPasteBtn"]').forEach(btn => {
           btn.textContent = 'Copied!';
           setTimeout(() => { btn.textContent = 'Copy Team Paste'; }, 1200);
@@ -3087,11 +3362,12 @@
 
       loadPokedexData();
     })();
-
-    // ==================== TOOL 2 SCRIPT ====================
+  </script>
+  <script>
+    // ==================== TOOL 2 SCRIPT (DEDUPLICATED ×2 + STRICT CODE ORDER + NO "Effect:" + LEFT EXPAND) ====================
     (function initTool2() {
-      const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v8';
-      const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v8';
+      const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v9';
+      const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v9';
       const TB_TIER_ORDER = ['OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZUBL', 'ZU', 'LC', 'NFE', 'CAP', 'CAP NFE', 'CAP LC', 'Illegal', 'Untiered', 'Uber', 'AG'];
       const TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
       const TB_PAGE_SIZE = 75;
@@ -3124,7 +3400,6 @@
         abilityIndex: []
       };
 
-      // Team codes list starts collapsed
       const teamHeading = document.getElementById('t2_teamToggleHeading');
       const teamBody = document.getElementById('t2_teamCollapsibleBody');
       const teamArrow = document.getElementById('t2_teamToggleArrow');
@@ -3282,6 +3557,7 @@
             tierRank: tbTierRank(natDexTier), types, typesLower: types.map(t => t.toLowerCase()),
             abilities, abilityIds: abilities.map(toNormId), abilitiesText: abilities.join(' / '),
             moveSet: new Set(moves), moves,
+            stats: { hp: bs.hp || 0, atk: bs.atk || 0, def: bs.def || 0, spa: bs.spa || 0, spd: bs.spd || 0, spe: bs.spe || 0, bst },
             hp: bs.hp || 0, atk: bs.atk || 0, def: bs.def || 0,
             spa: bs.spa || 0, spd: bs.spd || 0, spe: bs.spe || 0, bst
           });
@@ -3296,6 +3572,20 @@
           id: toNormId(name), name, lowerName: name.toLowerCase()
         }));
       }
+
+      window.t2SelectPokemonByName = function (pokeName) {
+        const inp = document.getElementById('t2_pokeInput');
+        if (!inp || !pokeName) return;
+        inp.value = pokeName;
+        const q = pokeName.trim().toLowerCase();
+        const exact = ALL_POKE_LIST.find(p => p.nameLower === q || p.normId === toNormId(q));
+        if (exact) {
+          SELECTED_POKE_ID = exact.pokeId;
+          evaluateSelectedPokemon();
+        } else {
+          handlePokemonInputChange();
+        }
+      };
 
       function tbRenderChips() {
         const chipsEl = document.getElementById('t2_monChips');
@@ -3678,7 +3968,7 @@
           byLetter[ch].push(mId);
         }
 
-        // Order moves: STABs first -> viable moves -> less viable, comma-separated
+        // STABs first (Fire/Flying etc. by type index) -> viable -> less viable
         for (const ch of Object.keys(byLetter)) {
           byLetter[ch].sort((mA, mB) => {
             const prioA = getMoveSortPriority(MOVES_META[mA], poke.types);
@@ -3757,7 +4047,7 @@
             item.innerHTML = `
               <div class="team-item-top">
                 <div>
-                  <span class="code-badge team-badge jump-code-link" onClick="jumpToCode('${code}', 'team')">${code}</span>
+                  <span class="code-badge team-badge jump-code-link" title="Jump to ${code}" onClick="jumpToCode('${code}', 'team')">${code}</span>
                   ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                 </div>
               </div>
@@ -3780,14 +4070,17 @@
           const moveFrag = document.createDocumentFragment();
           matchedMoveCodes.forEach(({ code, letters, effect, isCustom }) => {
             const autoPicked = getAutoPickedMoveSet(letters, byLetter);
+            const { groups } = groupCodeSlotsByLetter(code);
             const card = document.createElement('div');
             card.className = 'code-card';
             const copyText = formatCopyCodeEffect(code, 'Moveset', effect);
+
+            // Dropped "Effect:" word from moveset card description
             card.innerHTML = `
               <div>
                 <div class="code-card-header">
                   <div>
-                    <span class="code-badge jump-code-link" onClick="jumpToCode('${code}', 'move')">${code}</span>
+                    <span class="code-badge jump-code-link" title="Jump to ${code}" onClick="jumpToCode('${code}', 'move')">${code}</span>
                     ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                   </div>
                   <div class="card-actions-group">
@@ -3796,7 +4089,7 @@
                   </div>
                 </div>
                 <div class="code-effect-box" data-copy="${escapeHtml(copyText)}">
-                  <div><strong>Effect:</strong> ${escapeHtml(effect) || '<em>Not listed</em>'}</div>
+                  ${escapeHtml(effect) || '<em>Not listed</em>'}
                 </div>
               </div>
             `;
@@ -3808,10 +4101,17 @@
             });
 
             const movesContainer = document.createElement('div');
-            letters.forEach(ch => {
+            movesContainer.className = 't2-moves-wrap';
+
+            groups.forEach(group => {
+              const ch = group.letter;
+              const maxPick = group.slotIndices.length;
               const row = document.createElement('div');
               row.className = 'letter-row';
+              row.dataset.maxPick = String(maxPick);
+              row.dataset.slotIndices = group.slotIndices.join(',');
 
+              const multBadge = maxPick > 1 ? `<span class="letter-mult">×${maxPick}</span>` : '';
               const formattedMoves = byLetter[ch].map(mId => {
                 const label = formatMoveName(mId);
                 const isHighlighted = subFilter && (label.toLowerCase().includes(subFilter) || (subSlug.length > 0 && mId.includes(subSlug)));
@@ -3820,11 +4120,12 @@
                 return `<span class="selectable-move${isAutoSel ? ' selected' : ''}" data-move-id="${escapeHtml(mId)}" data-move-name="${escapeHtml(label)}">${inner}</span>`;
               }).join(', ');
 
-              row.innerHTML = `<span class="letter-char">${ch}:</span> <span class="move-list">${formattedMoves}</span>`;
+              row.innerHTML = `<span class="letter-char">${ch}${multBadge}:</span><span class="move-list">${formattedMoves}</span>`;
               movesContainer.appendChild(row);
             });
+
             card.appendChild(movesContainer);
-            bindCardMoveSelectionAndImport(card, poke.name, MOVES_META);
+            bindCardMoveSelectionAndImport(card, poke, MOVES_META, code);
             moveFrag.appendChild(card);
           });
           moveResultsDiv.appendChild(moveFrag);
@@ -3873,7 +4174,7 @@
         const dbStatus = document.getElementById('t4_dbStatus');
         const statusText = document.getElementById('t2_moveStatusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v6_${base}`;
+        const cacheKey = `compact_v7_${base}`;
 
         if (dbStatus) {
           dbStatus.style.color = '#ffcc66';
@@ -4034,8 +4335,743 @@
 
       loadAllSmogonData();
     })();
+  </script>
+  <script>
+    // ==================== TEAM PAD SCRIPT (WIRED TO LIVE DATA + COMPACT SQUAD ROW) ====================
+    (function initTeamPad() {
+      const PAD_STORAGE_KEY = 'ch34tc0d3z_team_pad_live_v1';
+      const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
+      const STAT_LABELS = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
 
-    // ==================== TOOL 3 SCRIPT (MOVESET CODES FINDER) ====================
+      const IV_PRESETS = {
+        max_all: { label: 'Max All (31/31/31/31/31/31)', ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 } },
+        min_atk: { label: '0 Atk (31/0/31/31/31/31)', ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 31 } },
+        min_atk_min_spe: { label: '0 Atk, 0 Spe (31/0/31/31/31/0)', ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 0 } },
+        min_spe: { label: '0 Spe (31/31/31/31/31/0)', ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 0 } },
+        custom: { label: 'Custom IVs', ivs: null }
+      };
+
+      const NATURES = {
+        Hardy: { plus: null, minus: null, label: 'Hardy (Neutral)' },
+        Lonely: { plus: 'atk', minus: 'def', label: 'Lonely (+Atk, -Def)' },
+        Brave: { plus: 'atk', minus: 'spe', label: 'Brave (+Atk, -Spe)' },
+        Adamant: { plus: 'atk', minus: 'spa', label: 'Adamant (+Atk, -SpA)' },
+        Naughty: { plus: 'atk', minus: 'spd', label: 'Naughty (+Atk, -SpD)' },
+        Bold: { plus: 'def', minus: 'atk', label: 'Bold (+Def, -Atk)' },
+        Relaxed: { plus: 'def', minus: 'spe', label: 'Relaxed (+Def, -Spe)' },
+        Impish: { plus: 'def', minus: 'spa', label: 'Impish (+Def, -SpA)' },
+        Lax: { plus: 'def', minus: 'spd', label: 'Lax (+Def, -SpD)' },
+        Timid: { plus: 'spe', minus: 'atk', label: 'Timid (+Spe, -Atk)' },
+        Hasty: { plus: 'spe', minus: 'def', label: 'Hasty (+Spe, -Def)' },
+        Jolly: { plus: 'spe', minus: 'spa', label: 'Jolly (+Spe, -SpA)' },
+        Naive: { plus: 'spe', minus: 'spd', label: 'Naive (+Spe, -SpD)' },
+        Modest: { plus: 'spa', minus: 'atk', label: 'Modest (+SpA, -Atk)' },
+        Mild: { plus: 'spa', minus: 'def', label: 'Mild (+SpA, -Def)' },
+        Quiet: { plus: 'spa', minus: 'spe', label: 'Quiet (+SpA, -Spe)' },
+        Rash: { plus: 'spa', minus: 'spd', label: 'Rash (+SpA, -SpD)' },
+        Calm: { plus: 'spd', minus: 'atk', label: 'Calm (+SpD, -Atk)' },
+        Gentle: { plus: 'spd', minus: 'def', label: 'Gentle (+SpD, -Def)' },
+        Sassy: { plus: 'spd', minus: 'spe', label: 'Sassy (+SpD, -Spe)' },
+        Careful: { plus: 'spd', minus: 'spa', label: 'Careful (+SpD, -SpA)' }
+      };
+
+      let padState = {
+        squadMons: [],
+        squadPaste: '',
+        squadCode: '',
+        squadEffect: '',
+        sets: [],
+        selectionOrderIds: [],
+        mainImportText: '',
+        mainImportManualOverride: false
+      };
+
+      function suggestSpread(baseStats) {
+        const bs = baseStats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 };
+        const isSpecial = (bs.spa || 0) > (bs.atk || 0);
+        const primaryOff = isSpecial ? 'spa' : 'atk';
+        const evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+        evs[primaryOff] = 252;
+        if ((bs.spe || 0) >= 85) {
+          evs.spe = 252;
+          evs.spd = 4;
+        } else {
+          evs.hp = 252;
+          evs[isSpecial ? 'def' : 'spd'] = 4;
+        }
+        const nature = isSpecial ? 'Timid' : ((bs.spe || 0) >= 90 ? 'Jolly' : 'Adamant');
+        return { evs, nature };
+      }
+
+      function normalizeState() {
+        if (!Array.isArray(padState.squadMons)) padState.squadMons = [];
+        if (!Array.isArray(padState.sets)) padState.sets = [];
+        if (!Array.isArray(padState.selectionOrderIds)) padState.selectionOrderIds = [];
+
+        padState.sets.forEach(st => {
+          if (!st.ivs || typeof st.ivs !== 'object') {
+            st.ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+          }
+          STAT_KEYS.forEach(k => {
+            if (typeof st.ivs[k] !== 'number' || isNaN(st.ivs[k])) st.ivs[k] = 31;
+          });
+          if (!st.ivPreset) st.ivPreset = 'max_all';
+          if (!Array.isArray(st.abilities) || st.abilities.length === 0) {
+            st.abilities = st.ability ? [st.ability] : ['None'];
+          }
+          if (!st.ability) st.ability = st.abilities[0];
+        });
+
+        padState.selectionOrderIds = padState.selectionOrderIds.filter(id =>
+          padState.sets.some(s => s.id === id && s.selectedForCopy)
+        );
+        padState.sets.forEach(st => {
+          if (st.selectedForCopy && !padState.selectionOrderIds.includes(st.id)) {
+            padState.selectionOrderIds.push(st.id);
+          }
+        });
+      }
+
+      function savePadState() {
+        try {
+          localStorage.setItem(PAD_STORAGE_KEY, JSON.stringify(padState));
+        } catch {}
+      }
+
+      function loadPadState() {
+        try {
+          const raw = localStorage.getItem(PAD_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              padState = { ...padState, ...parsed };
+            }
+          }
+        } catch {}
+        normalizeState();
+      }
+
+      function flashPadBtn(btn, doneText = 'Copied!') {
+        const orig = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = orig;
+        btn.textContent = doneText;
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove('copied');
+        }, 1000);
+      }
+
+      function formatEvBoxText(val, statKey, natureName) {
+        const v = Number(val) || 0;
+        const nat = NATURES[natureName] || { plus: null, minus: null };
+        if (nat.plus === statKey) return `${v}+`;
+        if (nat.minus === statKey) return `${v}-`;
+        return String(v);
+      }
+
+      function resolveNatureFromPlusMinus(plusStat, minusStat) {
+        if (!plusStat && !minusStat) return 'Hardy';
+        if (plusStat && minusStat && plusStat !== minusStat) {
+          const exact = Object.entries(NATURES).find(([, v]) => v.plus === plusStat && v.minus === minusStat);
+          if (exact) return exact[0];
+        }
+        if (plusStat) {
+          const byPlus = Object.entries(NATURES).find(([, v]) => v.plus === plusStat);
+          if (byPlus) return byPlus[0];
+        }
+        if (minusStat) {
+          const byMinus = Object.entries(NATURES).find(([, v]) => v.minus === minusStat);
+          if (byMinus) return byMinus[0];
+        }
+        return 'Hardy';
+      }
+
+      function formatIvsLine(ivs) {
+        const nonMax = STAT_KEYS
+          .filter(k => (ivs[k] ?? 31) !== 31)
+          .map(k => `${ivs[k] ?? 31} ${STAT_LABELS[k]}`);
+        return nonMax.length > 0 ? `IVs: ${nonMax.join(' / ')}` : '';
+      }
+
+      function formatSetPokepaste(st) {
+        const lines = [];
+        lines.push(st.item ? `${st.pokemon} @ ${st.item}` : st.pokemon);
+        if (st.ability) lines.push(`Ability: ${st.ability}`);
+
+        const evParts = STAT_KEYS
+          .filter(k => (st.evs[k] || 0) > 0)
+          .map(k => `${st.evs[k]} ${STAT_LABELS[k]}`);
+        if (evParts.length > 0) lines.push(`EVs: ${evParts.join(' / ')}`);
+
+        if (st.nature) lines.push(`${st.nature} Nature`);
+
+        const ivsLine = formatIvsLine(st.ivs || {});
+        if (ivsLine) lines.push(ivsLine);
+
+        (st.moves || []).filter(Boolean).forEach(mv => {
+          lines.push(`- ${mv}`);
+        });
+
+        return lines.join('\n');
+      }
+
+      function getOrderedSelectedSets() {
+        const byId = new Map(padState.sets.map(s => [s.id, s]));
+        const ordered = [];
+        padState.selectionOrderIds.forEach(id => {
+          const s = byId.get(id);
+          if (s && s.selectedForCopy) ordered.push(s);
+        });
+        padState.sets.forEach(s => {
+          if (s.selectedForCopy && !ordered.includes(s)) ordered.push(s);
+        });
+        return ordered;
+      }
+
+      function getCardCurrentPasteText(setId) {
+        const cardEl = document.querySelector(`#pad_setsGrid .set-card[data-set-id="${setId}"]`);
+        if (cardEl) {
+          const ta = cardEl.querySelector('.set-paste-area');
+          if (ta) return ta.value.trim();
+        }
+        const st = padState.sets.find(s => s.id === setId);
+        return st ? (st.customPaste != null ? st.customPaste.trim() : formatSetPokepaste(st).trim()) : '';
+      }
+
+      function syncMainImportTextarea(forceAuto = false) {
+        const ta = document.getElementById('pad_mainImportTextarea');
+        const copyBtn = document.getElementById('pad_copyMainImportBtn');
+        const selected = getOrderedSelectedSets();
+
+        if (copyBtn) {
+          copyBtn.dataset.origLabel = `Copy Main Import (${selected.length})`;
+          if (!copyBtn.classList.contains('copied')) {
+            copyBtn.textContent = `Copy Main Import (${selected.length})`;
+          }
+        }
+
+        if (forceAuto || !padState.mainImportManualOverride) {
+          padState.mainImportManualOverride = false;
+          const blocks = selected.map(s => getCardCurrentPasteText(s.id)).filter(Boolean);
+          padState.mainImportText = blocks.join('\n\n');
+          if (ta) ta.value = padState.mainImportText;
+        } else if (ta && ta.value !== padState.mainImportText) {
+          ta.value = padState.mainImportText;
+        }
+      }
+
+      function renderSquadRowOnly() {
+        const strip = document.getElementById('pad_squadSpritesLine');
+        const sel = document.getElementById('pad_squadOrderSelect');
+        const codeWrap = document.getElementById('pad_squadCodeBadge');
+        const codePill = codeWrap ? codeWrap.querySelector('.code-pill') : null;
+
+        const activeCode = (padState.squadCode || 'SQUAD').toUpperCase();
+        const activeEffect = padState.squadEffect || (window.getCodeEffectByName ? window.getCodeEffectByName(activeCode) : '') || 'Team synergy roster.';
+        if (codeWrap) {
+          codeWrap.dataset.code = activeCode;
+          codeWrap.dataset.effect = activeEffect;
+        }
+        if (codePill) codePill.textContent = activeCode;
+
+        if (!padState.squadMons.length) {
+          strip.innerHTML = `<span style="color:#777; font-size:0.78rem; padding:0 4px;">No team saved from Tool 1 yet.</span>`;
+        } else {
+          strip.innerHTML = padState.squadMons.map((m, i) => `
+            <span class="squad-mon-chip" data-sidx="${i}">
+              <img src="${MINISPRITE_BASE}/${escapeHtml(m.slug)}.png" alt="${escapeHtml(m.name)}" onerror="this.style.display='none'">
+              <span>${escapeHtml(m.name)}</span>
+              <span class="squad-mon-remove" data-idx="${i}" title="Remove">×</span>
+            </span>
+          `).join('');
+          strip.querySelectorAll('.squad-mon-remove').forEach(el => {
+            el.addEventListener('click', (e) => {
+              e.stopPropagation();
+              padState.squadMons.splice(Number(el.dataset.idx), 1);
+              savePadState();
+              renderSquadRowOnly();
+            });
+          });
+        }
+
+        if (sel) {
+          const curVal = sel.value;
+          sel.innerHTML = `<option value="">-- Team Mons (${padState.squadMons.length}) --</option>` +
+            padState.squadMons.map((m, i) => `<option value="${i}">${i + 1}. ${escapeHtml(m.name)}</option>`).join('');
+          if (curVal && Number(curVal) < padState.squadMons.length) sel.value = curVal;
+        }
+      }
+
+      function renderSetCards() {
+        const grid = document.getElementById('pad_setsGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        padState.sets.forEach((st, idx) => {
+          const isMarked = Boolean(st.selectedForCopy);
+          const card = document.createElement('div');
+          card.className = 'set-card' + (isMarked ? ' marked-for-copy' : '');
+          card.dataset.setId = st.id;
+
+          const abilityOpts = (st.abilities && st.abilities.length ? st.abilities : [st.ability || 'None'])
+            .map(ab => `<option value="${escapeHtml(ab)}"${ab === st.ability ? ' selected' : ''}>${escapeHtml(ab)}</option>`)
+            .join('');
+
+          const natureOpts = Object.entries(NATURES)
+            .map(([n, info]) => `<option value="${escapeHtml(n)}"${n === st.nature ? ' selected' : ''}>${escapeHtml(info.label)}</option>`)
+            .join('');
+
+          const ivPresetOpts = Object.entries(IV_PRESETS)
+            .map(([key, p]) => `<option value="${escapeHtml(key)}"${key === st.ivPreset ? ' selected' : ''}>${escapeHtml(p.label)}</option>`)
+            .join('');
+
+          const evRowsHtml = STAT_KEYS.map(k => {
+            const val = st.evs[k] || 0;
+            const ivVal = st.ivs[k] ?? 31;
+            return `
+              <div class="ev-row" data-stat="${k}">
+                <span class="ev-stat-lbl">${STAT_LABELS[k]}</span>
+                <input type="text" class="ev-num" value="${escapeHtml(formatEvBoxText(val, k, st.nature))}" aria-label="${STAT_LABELS[k]} EVs">
+                <input type="range" class="ev-slider" min="0" max="252" step="4" value="${val}" aria-label="${STAT_LABELS[k]} EV slider">
+                <button type="button" class="btn-mini nat-plus" title="Set nature to +${STAT_LABELS[k]}">+</button>
+                <button type="button" class="btn-mini nat-minus" title="Set nature to -${STAT_LABELS[k]}">-</button>
+                <input type="number" class="iv-num${ivVal === 0 ? ' iv-zero' : ''}" min="0" max="31" value="${ivVal}" title="${STAT_LABELS[k]} IV (0-31, default 31)" aria-label="${STAT_LABELS[k]} IVs">
+              </div>
+            `;
+          }).join('');
+
+          const codeEffect = st.effect || (window.getCodeEffectByName ? window.getCodeEffectByName(st.code) : '') || '';
+
+          card.innerHTML = `
+            <div class="set-card-head">
+              <div class="set-mon-title">
+                <img src="${MINISPRITE_BASE}/${escapeHtml(st.slug)}.png" alt="${escapeHtml(st.pokemon)}" onerror="this.style.display='none'">
+                <span>${escapeHtml(st.pokemon)}</span>
+              </div>
+              <div class="set-head-right">
+                <label class="mark-select-label" title="Add to Main Import">
+                  <input type="checkbox" class="mark-copy-chk"${isMarked ? ' checked' : ''}>
+                  <span>Select</span>
+                </label>
+                <span class="code-pill-wrap" data-code="${escapeHtml(st.code || 'SET')}" data-effect="${escapeHtml(codeEffect)}">
+                  <span class="code-pill">${escapeHtml(st.code || 'SET')}</span>
+                </span>
+                <button type="button" class="del-x-btn" data-role="openDel" title="Delete set">×</button>
+              </div>
+            </div>
+
+            <div class="confirm-del-bar" data-role="confirmBar">
+              <span>Remove ${escapeHtml(st.pokemon)}?</span>
+              <span class="confirm-del-actions">
+                <button type="button" class="btn-confirm-yes" data-role="confirmYes">Delete</button>
+                <button type="button" class="btn-confirm-no" data-role="confirmNo">Keep</button>
+              </span>
+            </div>
+
+            <div class="set-selectors">
+              <div class="field-mini">
+                <label>Ability</label>
+                <select class="ab-select">${abilityOpts}</select>
+              </div>
+              <div class="field-mini item-combo-wrap">
+                <label>Item</label>
+                <input type="text" class="item-input" value="${escapeHtml(st.item || '')}" placeholder="Type item..." autocomplete="off">
+                <div class="item-dropdown"></div>
+              </div>
+            </div>
+
+            <div class="spread-box">
+              <div class="spread-top-bar">
+                <span>EVs &amp; IVs</span>
+                <span class="ev-rem" data-role="evRem">Left: 0</span>
+              </div>
+              <div class="spread-col-headers">
+                <span>Stat</span>
+                <span>EV</span>
+                <span></span>
+                <span class="hdr-right">+</span>
+                <span class="hdr-right">-</span>
+                <span class="hdr-right">IV</span>
+              </div>
+              ${evRowsHtml}
+              <div class="nature-footer">
+                <select class="nature-select" aria-label="Nature">${natureOpts}</select>
+                <select class="iv-preset-select" aria-label="IV Spread Preset">${ivPresetOpts}</select>
+              </div>
+            </div>
+
+            <div class="card-paste-toolbar">
+              <span class="card-paste-hint">Edit text directly</span>
+              <button type="button" class="btn-mini copy-card-btn btn-wide-copy" data-role="copyCard">Copy Set</button>
+            </div>
+            <textarea class="set-paste-area" placeholder="Pokepaste lines appear here..." aria-label="Pokepaste for ${escapeHtml(st.pokemon)}"></textarea>
+          `;
+
+          const markChk = card.querySelector('.mark-copy-chk');
+          const openDelBtn = card.querySelector('[data-role="openDel"]');
+          const confirmBar = card.querySelector('[data-role="confirmBar"]');
+          const confirmYes = card.querySelector('[data-role="confirmYes"]');
+          const confirmNo = card.querySelector('[data-role="confirmNo"]');
+          const abSelect = card.querySelector('.ab-select');
+          const itemInput = card.querySelector('.item-input');
+          const itemDd = card.querySelector('.item-dropdown');
+          const natureSelect = card.querySelector('.nature-select');
+          const ivPresetSelect = card.querySelector('.iv-preset-select');
+          const remEl = card.querySelector('[data-role="evRem"]');
+          const copyCardBtn = card.querySelector('[data-role="copyCard"]');
+          const pasteArea = card.querySelector('.set-paste-area');
+
+          markChk.addEventListener('change', () => {
+            card.classList.toggle('marked-for-copy', markChk.checked);
+            st.selectedForCopy = markChk.checked;
+            if (st.selectedForCopy) {
+              if (!padState.selectionOrderIds.includes(st.id)) padState.selectionOrderIds.push(st.id);
+            } else {
+              padState.selectionOrderIds = padState.selectionOrderIds.filter(id => id !== st.id);
+            }
+            padState.mainImportManualOverride = false;
+            savePadState();
+            syncMainImportTextarea(true);
+          });
+
+          openDelBtn.addEventListener('click', () => confirmBar.classList.toggle('open'));
+          confirmNo.addEventListener('click', () => confirmBar.classList.remove('open'));
+          confirmYes.addEventListener('click', () => {
+            padState.sets.splice(idx, 1);
+            padState.selectionOrderIds = padState.selectionOrderIds.filter(id => id !== st.id);
+            padState.mainImportManualOverride = false;
+            savePadState();
+            renderSetCards();
+            syncMainImportTextarea(true);
+          });
+
+          function syncNatureButtons() {
+            const curNat = NATURES[st.nature] || { plus: null, minus: null };
+            card.querySelectorAll('.ev-row').forEach(r => {
+              const k = r.dataset.stat;
+              r.querySelector('.nat-plus').classList.toggle('active-nature', curNat.plus === k);
+              r.querySelector('.nat-minus').classList.toggle('active-nature', curNat.minus === k);
+            });
+          }
+
+          function refreshPasteFromState(forceAuto = true) {
+            if (forceAuto || st.customPaste == null) {
+              st.customPaste = null;
+              pasteArea.value = formatSetPokepaste(st);
+            } else {
+              pasteArea.value = st.customPaste;
+            }
+            if (st.selectedForCopy && !padState.mainImportManualOverride) {
+              syncMainImportTextarea(true);
+            }
+          }
+
+          function syncSpreadUi(regeneratePaste = true) {
+            const totalUsed = STAT_KEYS.reduce((acc, k) => acc + (st.evs[k] || 0), 0);
+            const rem = 508 - totalUsed;
+            remEl.textContent = `Left: ${rem}`;
+            remEl.classList.toggle('over', rem < 0);
+            remEl.classList.toggle('ok', rem === 0);
+
+            card.querySelectorAll('.ev-row').forEach(r => {
+              const k = r.dataset.stat;
+              const v = st.evs[k] || 0;
+              const ivVal = st.ivs[k] ?? 31;
+              r.querySelector('.ev-num').value = formatEvBoxText(v, k, st.nature);
+              r.querySelector('.ev-slider').value = v;
+              const ivInput = r.querySelector('.iv-num');
+              ivInput.value = ivVal;
+              ivInput.classList.toggle('iv-zero', ivVal === 0);
+            });
+
+            natureSelect.value = st.nature;
+            ivPresetSelect.value = st.ivPreset || 'max_all';
+            syncNatureButtons();
+            if (regeneratePaste) refreshPasteFromState(true);
+            savePadState();
+          }
+
+          abSelect.addEventListener('change', () => {
+            st.ability = abSelect.value;
+            refreshPasteFromState(true);
+            savePadState();
+          });
+
+          function renderItemMenu(q = '') {
+            const term = q.trim().toLowerCase();
+            const pool = SHARED_ITEM_NAMES.length ? SHARED_ITEM_NAMES : FALLBACK_ITEMS;
+            const matches = term
+              ? pool.filter(it => it.toLowerCase().includes(term))
+              : pool;
+            itemDd.innerHTML = matches.slice(0, 14).map(it =>
+              `<div class="item-opt" data-val="${escapeHtml(it)}">${escapeHtml(it)}</div>`
+            ).join('');
+            itemDd.classList.toggle('open', matches.length > 0);
+            itemDd.querySelectorAll('.item-opt').forEach(opt => {
+              opt.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                st.item = opt.dataset.val;
+                itemInput.value = st.item;
+                itemDd.classList.remove('open');
+                refreshPasteFromState(true);
+                savePadState();
+              });
+            });
+          }
+
+          itemInput.addEventListener('focus', () => renderItemMenu(itemInput.value));
+          itemInput.addEventListener('input', () => {
+            st.item = itemInput.value;
+            renderItemMenu(itemInput.value);
+            refreshPasteFromState(true);
+            savePadState();
+          });
+          itemInput.addEventListener('blur', () => {
+            setTimeout(() => itemDd.classList.remove('open'), 120);
+          });
+
+          card.querySelectorAll('.ev-row').forEach(r => {
+            const k = r.dataset.stat;
+            const numEl = r.querySelector('.ev-num');
+            const sliderEl = r.querySelector('.ev-slider');
+            const ivEl = r.querySelector('.iv-num');
+
+            function applyNumericEv(raw) {
+              let n = parseInt(raw, 10);
+              if (isNaN(n) || n < 0) n = 0;
+              if (n > 252) n = 252;
+              st.evs[k] = n;
+            }
+
+            sliderEl.addEventListener('input', () => {
+              applyNumericEv(sliderEl.value);
+              syncSpreadUi(true);
+            });
+
+            numEl.addEventListener('change', () => {
+              const rawStr = String(numEl.value || '').trim();
+              applyNumericEv(rawStr);
+              const hasPlus = rawStr.includes('+');
+              const hasMinus = rawStr.includes('-');
+              if (hasPlus || hasMinus) {
+                const curNat = NATURES[st.nature] || { plus: null, minus: null };
+                let nextPlus = curNat.plus;
+                let nextMinus = curNat.minus;
+                if (hasPlus) {
+                  nextPlus = k;
+                  if (nextMinus === k) nextMinus = null;
+                }
+                if (hasMinus) {
+                  nextMinus = k;
+                  if (nextPlus === k) nextPlus = null;
+                }
+                st.nature = resolveNatureFromPlusMinus(nextPlus, nextMinus);
+              }
+              syncSpreadUi(true);
+            });
+
+            ivEl.addEventListener('change', () => {
+              let iv = parseInt(ivEl.value, 10);
+              if (isNaN(iv) || iv < 0) iv = 0;
+              if (iv > 31) iv = 31;
+              st.ivs[k] = iv;
+              st.ivPreset = 'custom';
+              syncSpreadUi(true);
+            });
+
+            r.querySelector('.nat-plus').addEventListener('click', () => {
+              const cur = NATURES[st.nature] || { plus: null, minus: null };
+              const targetMinus = cur.minus && cur.minus !== k ? cur.minus : (k === 'atk' ? 'spa' : 'atk');
+              st.nature = resolveNatureFromPlusMinus(k, targetMinus);
+              syncSpreadUi(true);
+            });
+
+            r.querySelector('.nat-minus').addEventListener('click', () => {
+              const cur = NATURES[st.nature] || { plus: null, minus: null };
+              const targetPlus = cur.plus && cur.plus !== k ? cur.plus : (k === 'atk' ? 'spe' : 'spa');
+              st.nature = resolveNatureFromPlusMinus(targetPlus, k);
+              syncSpreadUi(true);
+            });
+          });
+
+          natureSelect.addEventListener('change', () => {
+            st.nature = natureSelect.value;
+            syncSpreadUi(true);
+          });
+
+          ivPresetSelect.addEventListener('change', () => {
+            const pKey = ivPresetSelect.value;
+            st.ivPreset = pKey;
+            const preset = IV_PRESETS[pKey];
+            if (preset && preset.ivs) {
+              st.ivs = { ...preset.ivs };
+              syncSpreadUi(true);
+            } else {
+              savePadState();
+            }
+          });
+
+          pasteArea.addEventListener('input', () => {
+            st.customPaste = pasteArea.value;
+            savePadState();
+            if (st.selectedForCopy && !padState.mainImportManualOverride) {
+              syncMainImportTextarea(true);
+            }
+          });
+
+          copyCardBtn.addEventListener('click', () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(pasteArea.value).catch(() => {});
+            }
+            flashPadBtn(copyCardBtn, 'Copied!');
+          });
+
+          syncSpreadUi(false);
+          refreshPasteFromState(false);
+          grid.appendChild(card);
+        });
+
+        syncMainImportTextarea(false);
+      }
+
+      window.padRenderAll = function () {
+        renderSquadRowOnly();
+        renderSetCards();
+        syncMainImportTextarea(false);
+      };
+
+      // Saving a team from Tool 1: only sprites + copy button + code on right with hover (no textarea below)
+      window.onTeamPadSaveSquad = function (monsList, pasteText, codeName, effectText) {
+        padState.squadMons = (monsList || []).map(m => ({
+          name: m.name,
+          slug: m.spriteSlug || getMinispriteSlug(m.name, m.pokeId)
+        }));
+        padState.squadPaste = pasteText || '';
+        padState.squadCode = String(codeName || '').toUpperCase().replace(/[^A-Z]/g, '');
+        padState.squadEffect = effectText || '';
+        savePadState();
+        renderSquadRowOnly();
+      };
+
+      window.onTeamPadAddMoveset = function (entry) {
+        const sp = suggestSpread(entry.baseStats);
+        const abilitiesList = Array.isArray(entry.abilities) && entry.abilities.length > 0
+          ? entry.abilities
+          : ['None'];
+        const newId = `pad-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        padState.sets.push({
+          id: newId,
+          pokemon: entry.pokemon || 'Pokemon',
+          slug: entry.slug || getMinispriteSlug(entry.pokemon, entry.pokemon),
+          code: String(entry.code || 'SET').toUpperCase(),
+          effect: entry.effect || '',
+          abilities: abilitiesList,
+          ability: abilitiesList[0],
+          item: '',
+          baseStats: entry.baseStats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 },
+          moves: Array.isArray(entry.moves) ? entry.moves : [],
+          evs: sp.evs,
+          nature: sp.nature,
+          ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+          ivPreset: 'max_all',
+          selectedForCopy: true,
+          customPaste: null
+        });
+        if (!padState.selectionOrderIds.includes(newId)) {
+          padState.selectionOrderIds.push(newId);
+        }
+        padState.mainImportManualOverride = false;
+        savePadState();
+        renderSetCards();
+        syncMainImportTextarea(true);
+      };
+
+      document.getElementById('pad_squadOrderSelect').addEventListener('change', (e) => {
+        const idx = Number(e.target.value);
+        if (isNaN(idx) || idx < 0 || idx >= padState.squadMons.length) return;
+        const chosen = padState.squadMons[idx];
+        const chip = document.querySelector(`#pad_squadSpritesLine .squad-mon-chip[data-sidx="${idx}"]`);
+        if (chip && chip.scrollIntoView) chip.scrollIntoView({ behavior: 'smooth', inline: 'nearest' });
+        const matchingCard = Array.from(document.querySelectorAll('#pad_setsGrid .set-card')).find(c => {
+          const title = c.querySelector('.set-mon-title span')?.textContent || '';
+          return title.toLowerCase() === chosen.name.toLowerCase();
+        });
+        if (matchingCard && matchingCard.scrollIntoView) {
+          matchingCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
+      document.getElementById('pad_copySquadBtn').addEventListener('click', (e) => {
+        const txt = padState.squadPaste || padState.squadMons.map(m => `${m.name}\n- `).join('\n\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        flashPadBtn(e.currentTarget, 'Copied!');
+      });
+
+      document.getElementById('pad_mainImportTextarea').addEventListener('input', (e) => {
+        padState.mainImportText = e.target.value;
+        padState.mainImportManualOverride = true;
+        savePadState();
+      });
+
+      document.getElementById('pad_clearMainImportBtn').addEventListener('click', () => {
+        padState.sets.forEach(s => { s.selectedForCopy = false; });
+        padState.selectionOrderIds = [];
+        padState.mainImportManualOverride = false;
+        savePadState();
+        renderSetCards();
+        syncMainImportTextarea(true);
+      });
+
+      document.getElementById('pad_copyMainImportBtn').addEventListener('click', (e) => {
+        const txt = document.getElementById('pad_mainImportTextarea').value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        flashPadBtn(e.currentTarget, 'Copied!');
+      });
+
+      document.getElementById('pad_selectAllBtn').addEventListener('click', () => {
+        if (!padState.sets.length) return;
+        const allSelected = padState.sets.every(s => Boolean(s.selectedForCopy));
+        if (allSelected) {
+          padState.sets.forEach(s => { s.selectedForCopy = false; });
+          padState.selectionOrderIds = [];
+        } else {
+          padState.selectionOrderIds = [];
+          padState.sets.forEach(s => {
+            s.selectedForCopy = true;
+            padState.selectionOrderIds.push(s.id);
+          });
+        }
+        padState.mainImportManualOverride = false;
+        savePadState();
+        renderSetCards();
+        syncMainImportTextarea(true);
+      });
+
+      document.getElementById('pad_clearSavedBtn').addEventListener('click', () => {
+        localStorage.removeItem(PAD_STORAGE_KEY);
+        padState = {
+          squadMons: [],
+          squadPaste: '',
+          squadCode: '',
+          squadEffect: '',
+          sets: [],
+          selectionOrderIds: [],
+          mainImportText: '',
+          mainImportManualOverride: false
+        };
+        window.padRenderAll();
+      });
+
+      loadPadState();
+      window.padRenderAll();
+    })();
+
+    // ==================== TOOL 3 SCRIPT (MOVESET CODES FINDER + CLICK TO TOOL 2) ====================
     (function initTool3() {
       let POKE_MOVES = {};
       let POKEDEX = {};
@@ -4104,7 +5140,6 @@
             };
           });
 
-          // STABs first -> viable -> less viable
           sortedMoveObjs.sort((a, b) => {
             if (a.sortPrio !== b.sortPrio) return a.sortPrio - b.sortPrio;
             return a.label.localeCompare(b.label);
@@ -4165,7 +5200,7 @@
         return used;
       }
 
-      function buildT3CardElement(item, uniqueLetters, rawLetters, searchQuery, searchSlug) {
+      function buildT3CardElement(item, groups, rawLetters, searchQuery, searchSlug, activeCode) {
         const { info, displayTier, byLetter } = item;
         const autoPicked = getAutoPickedMoveSet(rawLetters, byLetter);
         const card = document.createElement('div');
@@ -4176,7 +5211,7 @@
         const header = document.createElement('div');
         header.className = 't3-card-header';
         header.innerHTML = `
-          <div class="t3-poke-hover-trigger">
+          <div class="t3-poke-hover-trigger" title="Open ${escapeHtml(info.name)} in Checker">
             <div class="sprite-slot">
               ${buildSpriteImgHtml(info)}
             </div>
@@ -4190,20 +5225,32 @@
         `;
         card.appendChild(header);
 
-        const pokeHoverEl = header.querySelector('.t3-poke-hover-trigger');
-        if (pokeHoverEl) {
-          pokeHoverEl.addEventListener('mouseenter', (e) => window.showPokeHoverTip(info, e));
-          pokeHoverEl.addEventListener('mousemove', window.moveSnappyTip);
-          pokeHoverEl.addEventListener('mouseleave', window.hideSnappyTip);
+        const pokeTrigger = header.querySelector('.t3-poke-hover-trigger');
+        if (pokeTrigger) {
+          pokeTrigger.addEventListener('mouseenter', (e) => window.showPokeHoverTip(info, e));
+          pokeTrigger.addEventListener('mousemove', window.moveSnappyTip);
+          pokeTrigger.addEventListener('mouseleave', window.hideSnappyTip);
+          pokeTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.hideSnappyTip();
+            if (typeof window.jumpToPokemonChecker === 'function') {
+              window.jumpToPokemonChecker(info.name);
+            }
+          });
         }
 
         const movesBlock = document.createElement('div');
         movesBlock.className = 't3-moves-block';
 
-        uniqueLetters.forEach((ch) => {
+        groups.forEach((group) => {
+          const ch = group.letter;
+          const maxPick = group.slotIndices.length;
           const row = document.createElement('div');
           row.className = 't3-letter-row';
+          row.dataset.maxPick = String(maxPick);
+          row.dataset.slotIndices = group.slotIndices.join(',');
 
+          const multBadge = maxPick > 1 ? `<span class="letter-mult">×${maxPick}</span>` : '';
           const formattedMoves = byLetter[ch].map(mo => {
             const isHighlighted = searchQuery && (mo.lowerLabel.includes(searchQuery) || (searchSlug.length > 0 && mo.id.includes(searchSlug)));
             const isAutoSel = autoPicked.has(mo.id);
@@ -4211,12 +5258,12 @@
             return `<span class="selectable-move${isAutoSel ? ' selected' : ''}" data-move-id="${escapeHtml(mo.id)}" data-move-name="${escapeHtml(mo.label)}">${inner}</span>`;
           }).join(', ');
 
-          row.innerHTML = `<span class="t3-letter-badge">${ch}:</span> <span class="t3-move-list">${formattedMoves}</span>`;
+          row.innerHTML = `<span class="t3-letter-badge">${ch}${multBadge}:</span><span class="t3-move-list">${formattedMoves}</span>`;
           movesBlock.appendChild(row);
         });
 
         card.appendChild(movesBlock);
-        bindCardMoveSelectionAndImport(card, info.name, MOVES_META);
+        bindCardMoveSelectionAndImport(card, info, MOVES_META, activeCode);
         return card;
       }
 
@@ -4254,7 +5301,8 @@
         }
 
         const rawLetters = rawCode.split('');
-        const uniqueLetters = [...new Set(rawLetters)];
+        const { groups } = groupCodeSlotsByLetter(rawCode);
+        const uniqueLetters = groups.map(g => g.letter);
         const displayCode = uniqueLetters.join('');
         const matches = [];
 
@@ -4339,7 +5387,7 @@
         const firstFrag = document.createDocumentFragment();
         const initialCount = Math.min(FIRST_BATCH, matches.length);
         for (let i = 0; i < initialCount; i++) {
-          firstFrag.appendChild(buildT3CardElement(matches[i], uniqueLetters, rawLetters, searchQuery, searchSlug));
+          firstFrag.appendChild(buildT3CardElement(matches[i], groups, rawLetters, searchQuery, searchSlug, rawCode));
         }
         resultsDiv.appendChild(firstFrag);
 
@@ -4350,7 +5398,7 @@
             const frag = document.createDocumentFragment();
             const end = Math.min(cursor + CHUNK_SIZE, matches.length);
             for (let i = cursor; i < end; i++) {
-              frag.appendChild(buildT3CardElement(matches[i], uniqueLetters, rawLetters, searchQuery, searchSlug));
+              frag.appendChild(buildT3CardElement(matches[i], groups, rawLetters, searchQuery, searchSlug, rawCode));
             }
             resultsDiv.appendChild(frag);
             cursor = end;
@@ -4404,11 +5452,13 @@
         const dbStatus = document.getElementById('t4_dbStatus');
         const statusText = document.getElementById('t3_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v6_${base}`;
+        const cacheKey = `compact_v7_${base}`;
 
         fetchSharedCodesInfo(forceRefresh)
           .then(json => rebuildMoveCodeLookup(json))
           .catch(() => {});
+
+        loadShowdownTextMovesAndItems(base, forceRefresh).catch(() => {});
 
         if (!forceRefresh) {
           const cached = await readSharedCache(cacheKey);
@@ -4546,9 +5596,10 @@
           const typeClass = item.type === 'TEAM' ? 't4-type-tag team' : 't4-type-tag move';
           const effectDisplay = item.effect ? highlightMatch(item.effect, queryRaw) : '<em style="color:#777;">No effect listed.</em>';
           const jumpKind = item.type === 'TEAM' ? 'team' : 'move';
+          const tipText = item.type === 'TEAM' ? `Jump to Team Finder for ${item.code}` : `Jump to Moveset Finder for ${item.code}`;
           return `
             <tr>
-              <td class="t4-col-code"><span class="t4-code-jump" onClick="jumpToCode('${item.code}', '${jumpKind}')">${highlightMatch(item.code, queryRaw)}</span></td>
+              <td class="t4-col-code"><span class="t4-code-jump" title="${escapeHtml(tipText)}" onClick="jumpToCode('${item.code}', '${jumpKind}')">${highlightMatch(item.code, queryRaw)}</span></td>
               <td class="t4-col-type"><span class="${typeClass}">${item.type}</span></td>
               <td class="t4-effect-cell" data-fidx="${idx}">${effectDisplay}</td>
             </tr>
@@ -4600,7 +5651,7 @@
       document.getElementById('t4_copyFilteredBtn').addEventListener('click', () => {
         if (!LAST_FILTERED_LIST.length) return;
         const text = LAST_FILTERED_LIST.map(formatDexLine).join('\n');
-        navigator.clipboard.writeText(text);
+        navigator.clipboard.writeText(text).catch(() => {});
         const btn = document.getElementById('t4_copyFilteredBtn');
         btn.textContent = 'Copied!';
         setTimeout(() => { btn.textContent = 'Copy Filtered Dex'; }, 1200);
