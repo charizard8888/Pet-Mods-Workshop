@@ -1140,8 +1140,8 @@ input, select {
 </head>
 <body> <! –– HTML Start ––>
 <div id="fe-tooltip"></div>
-<center><a href="https://www.smogon.com/forums/threads/fusion-evolution-gen-9-slate-5-5-results-not-open-for-submissions.3717085/" target="_blank"><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/></a><br>
-Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_blank">imas</a> <br>Playable in <a href="http://petmodsdh.com/" target="_blank" style="color:green;">Dragon Heaven</a></center><br><br>
+<center><img src="https://i.imgur.com/Y64ZCvH.png" width="502" height="281" alt="Fusion Evolution" style="max-width:100%;"/><br>
+Art by imas<br>Playable in Dragon Heaven</center><br><br>
 
 
   <table>
@@ -1198,11 +1198,13 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 </tr>
 <tr>
 <td>Types</td>
-<td><input autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></input><input tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></input></td>
+<td><textarea autosuggest=true tabIndex="4" type="text" id="type" list="types" onInput="post()" style="width:67px;" placeholder="Type 1"></textarea><textarea tabIndex="5" type="text" id="type2" list="types" onInput="post()" style="width:67px;font-size:12px;" placeholder="Type 2"></textarea></td>
+
 </tr>
 <tr>
 <td style="font-size:14px;">Set / Rules</td>
 <td colspan="2"><input type="text" id="feset" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input><input type="text" id="ferestrictions" placeholder="1, 2, 3" onInput="post()" style="width:67px;height:20px;font-size:12px;"></input></td>
+  <td><button type="button" onClick="swapFusions1And2()" class="button2" style="margin-left:4px;">Swap</button></td>
 </tr></tr><table>
 <tr style="height:40px;">
 <td><button onClick="load()" class="button2">Load</button></td>
@@ -1350,19 +1352,18 @@ Art by <a href="https://www.smogon.com/forums/members/imas.237842/" target="_bla
 <br>
 <table style="max-width:100%;">
 <tr>
-<td>Phy<br> Moves</td>
 <td tabIndex="16" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="physicalmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Phy Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="phymoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="phymoves-vgc" onChange="post()">VGC</label></div><div id="phymoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
 </tr>
 <tr>
-<td>Special<br> Moves</td>
 <td tabIndex="17" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="specialmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Special Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="specialmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="specialmoves-vgc" onChange="post()">VGC</label></div><div id="specialmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
 
 </tr>
 <tr>
-<td>Status<br> Moves</td>
 <td tabIndex="18" colspan="8"><span style="display:inline-flex;align-items:flex-start;"><span class="textarea3" role="textbox" id="statusmoves" contenteditable onInput="post()"></span><span class="moves-inline-host"><details class="moves-collapse-box"><summary>Status Moves</summary><div class="moves-picker-panel"><div class="moves-filter-row"><input type="text" id="statusmoves-filter" class="moves-filter-input" placeholder="Search move..." onInput="post()"></input><label class="vgc-filter-label"><input type="checkbox" id="statusmoves-vgc" onChange="post()">VGC</label></div><div id="statusmoves-picker" class="moves-picker-box"></div></div></details></span></span></td>
 
 </tr>
+</table>
+  <table style="max-width:100%;">
 <tr>
 <td style="font-size:18px;">Intended<br> Role</td>
 <td tabIndex="19" colspan="10"><span class="textarea3" role="textbox" id="intendedrole" contenteditable onInput="post()"></span></td>
@@ -3623,6 +3624,32 @@ function mega2() {
   }
   applyMega2Forme(megas[0].name);
 }
+
+function swapFusions1And2() {
+  var inp1 = document.getElementById("fuse1");
+  var inp2 = document.getElementById("fuse2");
+  if (!inp1 || !inp2) return;
+
+  if (typeof revertMega1 === "function") revertMega1();
+  if (typeof revertMega2 === "function") revertMega2();
+
+  var tempVal = inp1.value;
+  inp1.value = inp2.value;
+  inp2.value = tempVal;
+
+  var t1El = document.getElementById("type");
+  var t2El = document.getElementById("type2");
+  if (t1El && t2El) {
+    var tempType = t1El.value;
+    t1El.value = t2El.value;
+    t2El.value = tempType;
+  }
+
+  window._lastMon1 = "";
+  window._lastMon2 = "";
+  post();
+}
+
 
 function copy() {
   let xd = document.getElementById("xd");
