@@ -788,41 +788,40 @@
       font-weight: bold;
     }
 
-    /* ==================== COMPACT BUILD PANEL (1-ROW ABILITY/ITEM/NATURE + RIGHT MOVES + WIDE COPY) ==================== */
+        /* ==================== COMPACT BUILD PANEL (1-ROW ABILITY/ITEM/NATURE + RIGHT MOVES + WIDE COPY) ==================== */
     .inline-build-box {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       flex: 1 1 auto;
-      gap: 4px;
-      font-size: 0.7rem;
+      gap: 5px;
+      font-size: 0.72rem;
       line-height: 1.24;
     }
     .inline-build-box select,
     .inline-build-box input[type="text"],
-    .inline-build-box input[type="number"],
     .inline-build-box button {
       font-family: monospace;
       background: #1d2126;
       color: #e4ebf2;
       border: 1px solid #404a54;
       border-radius: 2px;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
     }
     .ib-top-one-line {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 4px;
+      gap: 5px;
       align-items: end;
     }
-    .ib-field { display: flex; flex-direction: column; gap: 1px; min-width: 0; position: relative; }
-    .ib-field label { font-size: 0.64rem; color: #9aa8b6; }
-    .ib-field select, .ib-field input[type="text"] { width: 100%; padding: 2px 4px; font-size: 0.68rem; }
+    .ib-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; position: relative; }
+    .ib-field label { font-size: 0.66rem; color: #9aa8b6; }
+    .ib-field select, .ib-field input[type="text"] { width: 100%; padding: 2px 5px; font-size: 0.7rem; }
 
     .ib-body-split {
       display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(86px, 0.9fr);
-      gap: 5px;
+      grid-template-columns: minmax(0, 1.55fr) minmax(112px, 0.72fr);
+      gap: 6px;
       align-items: stretch;
       flex: 1 1 auto;
     }
@@ -833,41 +832,45 @@
     .ib-spread {
       background: #131619;
       border: 1px solid #262c32;
-      padding: 4px 5px;
+      padding: 5px 6px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 2px;
+      gap: 3px;
+      min-width: 0;
     }
     .ib-spread-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.65rem;
+      font-size: 0.68rem;
       color: #aab7c4;
+      margin-bottom: 1px;
     }
     .ib-ev-row {
       display: grid;
-      grid-template-columns: 24px 36px minmax(18px, 0.38fr) 14px 14px 30px;
+      grid-template-columns: 28px 40px minmax(0, 1fr) 16px 16px 32px;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
+      width: 100%;
     }
-    .ib-stat-lbl { font-size: 0.66rem; font-weight: bold; color: #cfd8e3; }
-    .ib-ev-num { width: 36px; padding: 1px 2px; font-size: 0.67rem; text-align: right; }
-    .ib-ev-slider { width: 100%; height: 10px; margin: 0; accent-color: #6fcf8b; cursor: pointer; }
-    .ib-nat-btn { padding: 0 !important; font-size: 0.65rem !important; line-height: 1.15 !important; text-align: center; }
+    .ib-stat-lbl { font-size: 0.68rem; font-weight: bold; color: #cfd8e3; }
+    .ib-ev-num { width: 40px; padding: 1px 3px; font-size: 0.68rem; text-align: right; }
+    .ib-ev-slider { display: block; width: 100%; max-width: 100%; min-width: 0; height: 11px; margin: 0; padding: 0; accent-color: #6fcf8b; cursor: pointer; }
+    .ib-nat-btn { padding: 0 !important; width: 16px; height: 16px; font-size: 0.66rem !important; line-height: 1 !important; text-align: center; }
     .ib-nat-btn.active-nature { background: #233b2b !important; border-color: #6fcf8b !important; color: #8aff8a !important; }
-    .ib-iv-num { width: 30px; padding: 1px 2px; font-size: 0.67rem; text-align: center; }
+    .ib-iv-num { width: 32px; padding: 1px 2px; font-size: 0.68rem; text-align: center; }
     .ib-iv-num.iv-zero { color: #ffcc66; border-color: #6e5c32; }
 
     .ib-right-moves-col {
       background: #131619;
       border: 1px solid #262c32;
-      padding: 4px 5px;
+      padding: 5px 6px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 4px;
+      gap: 5px;
+      min-width: 0;
     }
     .ib-moves-stack {
       display: flex;
@@ -877,21 +880,27 @@
     }
     .ib-move-edit-input {
       width: 100%;
+      min-width: 0;
       padding: 2px 4px;
-      font-size: 0.68rem;
-      line-height: 1.2;
+      font-size: 0.62rem;
+      line-height: 1.22;
       background: #191e24 !important;
       color: #8aff8a !important;
       border-color: #364552 !important;
     }
     .ib-wide-copy-btn {
       width: 100%;
-      padding: 3px 6px !important;
+      min-width: 0;
+      padding: 4px 6px !important;
       font-size: 0.7rem !important;
       font-weight: bold;
       text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .ib-wide-copy-btn.copied { background: #1d3626 !important; border-color: #4caf50 !important; color: #8aff8a !important; }
+
 
     /* ==================== TOOL 4: TEAM PAD STYLES ==================== */
     .pad-shell { width: 100%; display: flex; flex-direction: column; gap: 12px; }
@@ -1742,7 +1751,7 @@
             : (moveMeta.shortDesc || moveMeta.desc || 'No description.');
 
           tipEl.innerHTML = `
-            <div class="tip-move-top">${typeIcon} ${catIcon}</div>
+            <div class="tip-move-top">${typeIcon}${catIcon}</div>
             <div class="tip-move-meta">${bp} / ${acc} / ${pp}</div>
             <div class="tip-move-desc">${escapeHtml(effectText)}</div>
           `;
@@ -2324,7 +2333,8 @@
             <input type="range" class="ib-ev-slider" min="0" max="252" step="4" value="${val}">
             <button type="button" class="ib-nat-btn nat-plus" title="+${PAD_STAT_LABELS[k]}">+</button>
             <button type="button" class="ib-nat-btn nat-minus" title="-${PAD_STAT_LABELS[k]}">-</button>
-            <input type="number" class="ib-iv-num${ivVal === 0 ? ' iv-zero' : ''}" min="0" max="31" value="${ivVal}">
+            <input type="text" class="ib-iv-num${ivVal === 0 ? ' iv-zero' : ''}" value="${ivVal}">
+
           </div>
         `;
       }).join('');
@@ -2519,13 +2529,15 @@
           }
           syncBuilderUi(true);
         });
-        ivEl.addEventListener('change', () => {
-          let iv = parseInt(ivEl.value, 10);
-          if (isNaN(iv) || iv < 0) iv = 0;
+               ivEl.addEventListener('change', () => {
+          let iv = parseInt(String(ivEl.value || '').trim(), 10);
+          if (isNaN(iv)) iv = 31;
+          if (iv < 0) iv = 0;
           if (iv > 31) iv = 31;
           bState.ivs[k] = iv;
           syncBuilderUi(true);
         });
+
         r.querySelector('.nat-plus').addEventListener('click', () => {
           const cur = PAD_NATURES[bState.nature] || { plus: null, minus: null };
           const targetMinus = cur.minus && cur.minus !== k ? cur.minus : (k === 'atk' ? 'spa' : 'atk');
@@ -4003,11 +4015,11 @@
             <span class="poke-title">${info.name}</span>
           </div>
           ${tierHtml}
-          <div class="card-actions-group">
-            <button type="button" class="import-card-btn">Import</button>
-            <button type="button" class="teampad-card-btn">Team Pad</button>
+                   <div class="card-actions-group">
             <button type="button" class="build-card-btn">Build</button>
+            <button type="button" class="teampad-card-btn">Team Pad</button>
           </div>
+
         `;
         card.appendChild(header);
 
@@ -5029,11 +5041,12 @@
                     <span class="code-badge jump-code-link" title="Jump to ${code}" onClick="jumpToCode('${code}', 'move')">${code}</span>
                     ${isCustom ? '<span class="custom-tag">Custom</span>' : ''}
                   </div>
-                  <div class="card-actions-group">
-                    <button type="button" class="import-card-btn">Import</button>
-                    <button type="button" class="teampad-card-btn">Team Pad</button>
+                     <div class="card-actions-group">
                     <button type="button" class="build-card-btn">Build</button>
+                    <button type="button" class="teampad-card-btn">Team Pad</button>
                   </div>
+
+
                 </div>
                 <div class="code-effect-box" data-copy="${escapeHtml(copyText)}">
                   ${escapeHtml(effect) || '<em>Not listed</em>'}
