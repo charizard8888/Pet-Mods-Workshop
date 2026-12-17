@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cheat Codes Replay ZIP Analyzer — Standalone</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: monospace;
+      margin: 0;
+      padding: 12px;
+      background: #121212;
+      color: #e0e0e0;
+      line-height: 1.38;
+    }
+    h1 {
+      font-size: 1.15rem;
+      margin: 0 0 10px 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #333;
+      color: #ffcc66;
+    }
+    .panel {
+      background: #181818;
+      border: 1px solid #333;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    label {
+      font-size: 0.8rem;
+      color: #ccc;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    input[type="file"] {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #cfd8e3;
+      background: #14171a;
+      border: 1px solid #404a54;
+      padding: 3px 6px;
+    }
+    input[type="text"], select {
+      background: #1e1e1e;
+      color: #fff;
+      border: 1px solid #444;
+      padding: 4px 7px;
+      font-family: monospace;
+      font-size: 0.8rem;
+    }
+    input.search-box { width: 220px; max-width: 100%; }
+    button {
+      font-family: monospace;
+      background: #242b33;
+      color: #dce8f5;
+      border: 1px solid #4a5a6c;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    button:hover { background: #303a45; color: #fff; }
+    button.tab-btn.active {
+      background: #1f3b2c;
+      border-color: #6fcf8b;
+      color: #8aff8a;
+      font-weight: bold;
+    }
+    .status { font-size: 0.8rem; color: #9fb0c0; }
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 0.8rem;
+      padding: 6px 8px;
+      background: #131619;
+      border: 1px solid #262c32;
+    }
+    .summary-bar strong { color: #ffcc66; }
+
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 460px;
+      overflow-y: auto;
+      border: 1px solid #2a2f36;
+      background: #121417;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+    }
+    th, td {
+      padding: 5px 7px;
+      border-bottom: 1px solid #22272e;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #1c2128;
+      color: #ffcc66;
+      border-bottom: 1px solid #3c4652;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #1a2028; }
+    .num { text-align: right; white-space: nowrap; }
+    .win-hi { color: #8aff8a; font-weight: bold; }
+    .win-lo { color: #ff8a8a; }
+    .code-tag {
+      background: #2b2416;
+      border: 1px solid #665229;
+      color: #ffcc66;
+      padding: 0 5px;
+      font-size: 0.72rem;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+    .move-chip {
+      display: inline-block;
+      color: #8aff8a;
+      margin-right: 6px;
+      font-size: 0.72rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Cheat Codes Replay ZIP Analyzer</h1>
+
+  <div class="panel">
+    <div class="row">
+      <label>Replay ZIP / .log.json:
+        <input type="file" id="zipInput" accept=".zip,.json" multiple>
+      </label>
+      <label>Optional codes-info.json:
+        <input type="file" id="codesInput" accept=".json">
+      </label>
+      <button type="button" id="clearBtn">Clear</button>
+    </div>
+    <div class="row">
+      <label>Format:
+        <select id="formatFilter">
+          <option value="all">All Formats</option>
+        </select>
+      </label>
+      <label>Search:
+        <input type="text" id="searchInput" class="search-box" placeholder="Pokemon, code, player, move...">
+      </label>
+      <span class="status" id="statusText">Upload cheatcodes-replays.zip to analyze battles and codes.</span>
+    </div>
+  </div>
+
+  <div class="panel" id="resultsPanel" style="display:none;">
+    <div class="summary-bar" id="summaryBar"></div>
+    <div class="tab-bar">
+      <button type="button" class="tab-btn active" data-tab="codes">Codes Usage</button>
+      <button type="button" class="tab-btn" data-tab="mons">Pokémon Usage</button>
+      <button type="button" class="tab-btn" data-tab="players">Players</button>
+      <button type="button" class="tab-btn" data-tab="replays">Replays</button>
+    </div>
+    <div class="table-wrap" id="tableContainer"></div>
+  </div>
+
+  <script>
+    let ALL_REPLAYS = [];
+    let KNOWN_CODES = new Set(); // uppercase codes from optional codes-info.json
+    let ACTIVE_TAB = 'codes';
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Parse a single Showdown .log.json payload
+    function parseLogJson(rawJson, filename) {
+      const data = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+      const logLines = Array.isArray(data.log)
+        ? data.log
+        : String(data.log || '').split(/\r?\n/);
+
+      const pathParts = String(filename || '').split('/');
+      const formatFromPath = pathParts.find(p => /^gen\d+/i.test(p)) || '';
+      const dateFromPath = pathParts.find(p => /^\d{4}-\d{2}-\d{2}$/.test(p)) || '';
+      const format = String(data.format || data.formatid || formatFromPath || 'unknown').toLowerCase();
+      const id = String(data.id || pathParts[pathParts.length - 1] || filename).replace(/\.log\.json$/i, '');
+
+      const players = { p1: data.p1 || 'Player 1', p2: data.p2 || 'Player 2' };
+      const teams = { p1: {}, p2: {} }; // species -> { moves: Set, ko: bool }
+      const nickToSpecies = { p1: {}, p2: {} };
+      const detectedCodes = new Set();
+      let winner = data.winner || '';
+      let turns = Number(data.turns) || 0;
+
+      function ensureMon(side, rawName) {
+        const clean = String(rawName || '').split(',')[0].trim();
+        if (!clean || (side !== 'p1' && side !== 'p2')) return null;
+        if (!teams[side][clean]) teams[side][clean] = { name: clean, moves: new Set(), ko: false };
+        return teams[side][clean];
+      }
+
+      // Regex to spot ALL-CAPS cheat code tokens inside chat/raw/rule/activate lines (3-8 chars)
+      const codeTokenRe = /\b([A-Z]{3,8})\b/g;
+
+      for (const line of logLines) {
+        if (!line || typeof line !== 'string') continue;
+        if (!line.startsWith('|')) continue;
+        const parts = line.split('|');
+        const cmd = parts[1];
+
+        if (cmd === 'player' && (parts[2] === 'p1' || parts[2] === 'p2') && parts[3]) {
+          players[parts[2]] = parts[3].trim();
+        } else if (cmd === 'poke' && (parts[2] === 'p1' || parts[2] === 'p2')) {
+          ensureMon(parts[2], parts[3]);
+        } else if ((cmd === 'switch' || cmd === 'drag' || cmd === 'replace') && parts[2] && parts[3]) {
+          const side = parts[2].slice(0, 2);
+          const nick = parts[2].split(':').slice(1).join(':').trim();
+          const species = parts[3].split(',')[0].trim();
+          if (side === 'p1' || side === 'p2') {
+            nickToSpecies[side][nick] = species;
+            ensureMon(side, species);
+          }
+        } else if (cmd === 'move' && parts[2] && parts[3]) {
+          const side = parts[2].slice(0, 2);
+          const nick = parts[2].split(':').slice(1).join(':').trim();
+          const species = nickToSpecies[side]?.[nick] || nick;
+          const mon = ensureMon(side, species);
+          if (mon) mon.moves.add(parts[3].trim());
+        } else if (cmd === 'faint' && parts[2]) {
+          const side = parts[2].slice(0, 2);
+          const nick = parts[2].split(':').slice(1).join(':').trim();
+          const species = nickToSpecies[side]?.[nick] || nick;
+          const mon = ensureMon(side, species);
+          if (mon) mon.ko = true;
+        } else if (cmd === 'turn') {
+          const n = parseInt(parts[2], 10);
+          if (!Number.isNaN(n) && n > turns) turns = n;
+        } else if (cmd === 'win') {
+          winner = (parts[2] || '').trim();
+        } else if (cmd === 'rule' || cmd === 'c' || cmd === 'raw' || cmd === '-message' || cmd === '-activate' || cmd === '-hint') {
+          const text = parts.slice(2).join(' ');
+          let m;
+          codeTokenRe.lastIndex = 0;
+          while ((m = codeTokenRe.exec(text)) !== null) {
+            const tok = m[1];
+            if (KNOWN_CODES.size > 0) {
+              if (KNOWN_CODES.has(tok)) detectedCodes.add(tok);
+            } else {
+              // Filter out common non-code uppercase words in logs
+              if (!/^(THE|AND|FOR|NOT|YES|YOU|OUT|ALL|HAS|WAS|ARE|BUT|CAN|USE|HIT|HP|PP|KO|EV|IV|MOD|BOT|LOG|DIV|IMG|SRC|PNG|GIF|CSS|HTML)$/.test(tok)) {
+                detectedCodes.add(tok);
+              }
+            }
+          }
+        }
+      }
+
+      // Check explicit team arrays if present in log.json
+      if (data.p1team && Array.isArray(data.p1team)) {
+        data.p1team.forEach(m => ensureMon('p1', m.species || m.name));
+      }
+      if (data.p2team && Array.isArray(data.p2team)) {
+        data.p2team.forEach(m => ensureMon('p2', m.species || m.name));
+      }
+
+      return {
+        id,
+        format,
+        date: dateFromPath,
+        players,
+        winner,
+        turns,
+        teams,
+        codes: Array.from(detectedCodes).sort()
+      };
+    }
+
+    function getFilteredReplays() {
+      const fmt = document.getElementById('formatFilter').value;
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      return ALL_REPLAYS.filter(r => {
+        if (fmt !== 'all' && r.format !== fmt) return false;
+        if (q) {
+          const monNames = [...Object.keys(r.teams.p1), ...Object.keys(r.teams.p2)].join(' ');
+          const moves = [
+            ...Object.values(r.teams.p1).flatMap(m => Array.from(m.moves)),
+            ...Object.values(r.teams.p2).flatMap(m => Array.from(m.moves))
+          ].join(' ');
+          const hay = `${r.id} ${r.format} ${r.date} ${r.players.p1} ${r.players.p2} ${r.winner} ${r.codes.join(' ')} ${monNames} ${moves}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const panel = document.getElementById('resultsPanel');
+      const statusEl = document.getElementById('statusText');
+      if (!ALL_REPLAYS.length) {
+        panel.style.display = 'none';
+        return;
+      }
+
+      const list = getFilteredReplays();
+      const totalTurns = list.reduce((s, r) => s + r.turns, 0);
+      const avgTurns = list.length ? (totalTurns / list.length).toFixed(1) : '0';
+      const dates = list.map(r => r.date).filter(Boolean).sort();
+      const dateRange = dates.length ? `${dates[0]} → ${dates[dates.length - 1]}` : '—';
+
+      const uniquePlayers = new Set();
+      list.forEach(r => { uniquePlayers.add(r.players.p1); uniquePlayers.add(r.players.p2); });
+
+      document.getElementById('summaryBar').innerHTML = `
+        <span><strong>Replays:</strong> ${list.length} / ${ALL_REPLAYS.length}</span>
+        <span><strong>Avg Turns:</strong> ${avgTurns}</span>
+        <span><strong>Players:</strong> ${uniquePlayers.size}</span>
+        <span><strong>Dates:</strong> ${escapeHtml(dateRange)}</span>
+        <span><strong>Code Dict:</strong> ${KNOWN_CODES.size ? `${KNOWN_CODES.size} loaded` : 'Auto-detect'}</span>
+      `;
+      statusEl.textContent = `Showing ${list.length} replays.`;
+      panel.style.display = 'flex';
+
+      const container = document.getElementById('tableContainer');
+
+      if (ACTIVE_TAB === 'codes') {
+        const map = {};
+        list.forEach(r => {
+          r.codes.forEach(code => {
+            if (!map[code]) map[code] = { code, count: 0, replays: [] };
+            map[code].count++;
+            if (map[code].replays.length < 3) map[code].replays.push(r.id);
+          });
+        });
+        const rows = Object.values(map).sort((a, b) => b.count - a.count);
+        container.innerHTML = `
+          <table>
+            <thead><tr><th>Code Token</th><th class="num">Replays</th><th class="num">% of Battles</th><th>Sample IDs</th></tr></thead>
+            <tbody>
+              ${rows.map(c => `
+                <tr>
+                  <td><span class="code-tag">${escapeHtml(c.code)}</span></td>
+                  <td class="num">${c.count}</td>
+                  <td class="num">${list.length ? ((c.count / list.length) * 100).toFixed(1) : '0.0'}%</td>
+                  <td>${escapeHtml(c.replays.join(', '))}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="4" style="color:#777;">No code tokens detected. Try uploading codes-info.json for exact matching.</td></tr>'}
+            </tbody>
+          </table>
+        `;
+      } else if (ACTIVE_TAB === 'mons') {
+        const map = {};
+        list.forEach(r => {
+          ['p1', 'p2'].forEach(side => {
+            const won = r.winner && r.winner === r.players[side];
+            Object.values(r.teams[side]).forEach(m => {
+              if (!map[m.name]) map[m.name] = { name: m.name, apps: 0, wins: 0, kos: 0, moves: {} };
+              const entry = map[m.name];
+              entry.apps++;
+              if (won) entry.wins++;
+              if (m.ko) entry.kos++;
+              m.moves.forEach(mv => { entry.moves[mv] = (entry.moves[mv] || 0) + 1; });
+            });
+          });
+        });
+        const rows = Object.values(map).sort((a, b) => b.apps - a.apps);
+        container.innerHTML = `
+          <table>
+            <thead><tr><th>Pokémon</th><th class="num">Apps</th><th class="num">Wins</th><th class="num">Win %</th><th class="num">KO'd</th><th>Top Revealed Moves</th></tr></thead>
+            <tbody>
+              ${rows.map(m => {
+                const wr = m.apps ? (m.wins / m.apps) * 100 : 0;
+                const topMoves = Object.entries(m.moves).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([mv, cnt]) => `<span class="move-chip">${escapeHtml(mv)} (${cnt})</span>`).join('');
+                return `
+                  <tr>
+                    <td><strong>${escapeHtml(m.name)}</strong></td>
+                    <td class="num">${m.apps}</td>
+                    <td class="num">${m.wins}</td>
+                    <td class="num ${wr >= 50 ? 'win-hi' : 'win-lo'}">${wr.toFixed(1)}%</td>
+                    <td class="num">${m.kos}</td>
+                    <td>${topMoves || '<span style="color:#666;">—</span>'}</td>
+                  </tr>
+                `;
+              }).join('') || '<tr><td colspan="6" style="color:#777;">No Pokémon data found.</td></tr>'}
+            </tbody>
+          </table>
+        `;
+      } else if (ACTIVE_TAB === 'players') {
+        const map = {};
+        list.forEach(r => {
+          ['p1', 'p2'].forEach(side => {
+            const name = r.players[side];
+            if (!map[name]) map[name] = { name, games: 0, wins: 0 };
+            map[name].games++;
+            if (r.winner && r.winner === name) map[name].wins++;
+          });
+        });
+        const rows = Object.values(map).sort((a, b) => b.games - a.games || b.wins - a.wins);
+        container.innerHTML = `
+          <table>
+            <thead><tr><th>Player</th><th class="num">Games</th><th class="num">Wins</th><th class="num">Win %</th></tr></thead>
+            <tbody>
+              ${rows.map(p => {
+                const wr = p.games ? (p.wins / p.games) * 100 : 0;
+                return `
+                  <tr>
+                    <td><strong>${escapeHtml(p.name)}</strong></td>
+                    <td class="num">${p.games}</td>
+                    <td class="num">${p.wins}</td>
+                    <td class="num ${wr >= 50 ? 'win-hi' : 'win-lo'}">${wr.toFixed(1)}%</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        container.innerHTML = `
+          <table>
+            <thead><tr><th>Replay ID</th><th>Date</th><th>Format</th><th>Players</th><th>Winner</th><th class="num">Turns</th><th>Codes</th></tr></thead>
+            <tbody>
+              ${list.map(r => `
+                <tr>
+                  <td>${escapeHtml(r.id)}</td>
+                  <td>${escapeHtml(r.date || '—')}</td>
+                  <td>${escapeHtml(r.format)}</td>
+                  <td>${escapeHtml(r.players.p1)} vs ${escapeHtml(r.players.p2)}</td>
+                  <td class="win-hi">${escapeHtml(r.winner || '—')}</td>
+                  <td class="num">${r.turns}</td>
+                  <td>${r.codes.slice(0, 6).map(c => `<span class="code-tag">${escapeHtml(c)}</span>`).join(' ') || '—'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    function populateFormats() {
+      const sel = document.getElementById('formatFilter');
+      const fmts = [...new Set(ALL_REPLAYS.map(r => r.format))].sort();
+      sel.innerHTML = `<option value="all">All Formats (${fmts.length})</option>` +
+        fmts.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+    }
+
+    document.getElementById('codesInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const json = JSON.parse(await file.text());
+        const next = new Set();
+        const collect = (obj) => {
+          if (!obj) return;
+          if (Array.isArray(obj)) obj.forEach(collect);
+          else if (typeof obj === 'object') {
+            Object.entries(obj).forEach(([k, v]) => {
+              if (/^[A-Z]{2,10}$/.test(k)) next.add(k);
+              if (typeof v === 'object') collect(v);
+            });
+          }
+        };
+        collect(json);
+        KNOWN_CODES = next;
+        renderAll();
+      } catch (err) {
+        alert('Invalid codes-info.json: ' + err.message);
+      }
+    });
+
+    document.getElementById('zipInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const statusEl = document.getElementById('statusText');
+      statusEl.textContent = 'Parsing replay archive...';
+      const parsed = [];
+
+      for (const file of files) {
+        if (/\.zip$/i.test(file.name)) {
+          const zip = await JSZip.loadAsync(file);
+          const entries = Object.values(zip.files).filter(f => !f.dir && /\.log\.json$/i.test(f.name));
+          for (const entry of entries) {
+            try {
+              const text = await entry.async('string');
+              parsed.push(parseLogJson(text, entry.name));
+            } catch (_) {}
+          }
+        } else if (/\.json$/i.test(file.name)) {
+          try {
+            parsed.push(parseLogJson(await file.text(), file.name));
+          } catch (_) {}
+        }
+      }
+
+      ALL_REPLAYS = parsed;
+      populateFormats();
+      renderAll();
+    });
+
+    document.getElementById('formatFilter').addEventListener('change', renderAll);
+    document.getElementById('searchInput').addEventListener('input', renderAll);
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      ALL_REPLAYS = [];
+      document.getElementById('zipInput').value = '';
+      document.getElementById('searchInput').value = '';
+      populateFormats();
+      document.getElementById('resultsPanel').style.display = 'none';
+      document.getElementById('statusText').textContent = 'Upload cheatcodes-replays.zip to analyze battles and codes.';
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ACTIVE_TAB = btn.dataset.tab;
+        renderAll();
+      });
+    });
+  </script>
+</body>
+</html>
