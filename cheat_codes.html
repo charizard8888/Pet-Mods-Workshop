@@ -340,6 +340,7 @@
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
       gap: 6px;
+      align-items: stretch;
     }
     @media (max-width: 1400px) { .poke-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (max-width: 900px) { .poke-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -350,9 +351,10 @@
       border: 1px solid #2c2c2c;
       padding: 6px 7px;
       min-width: 0;
+      height: 100%;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      justify-content: space-between;
       gap: 4px;
       cursor: pointer;
       user-select: none;
@@ -651,12 +653,12 @@
     .jump-code-link { cursor: pointer; }
     .jump-code-link:hover { filter: brightness(1.2); border-color: #8aff8a; }
 
-    /* Top-Aligned Grid & Hanging Indent for Moveset Cards */
+    /* Top-aligned cards stretched to tallest card in row */
     .t2-results-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
-      align-items: start;
+      align-items: stretch;
     }
     @media (max-width: 960px) { .t2-results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 600px) { .t2-results-grid { grid-template-columns: 1fr; } }
@@ -665,7 +667,7 @@
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
-      align-items: start;
+      align-items: stretch;
     }
     @media (max-width: 1180px) { .code-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 600px) { .code-grid { grid-template-columns: 1fr; } }
@@ -675,6 +677,7 @@
       background: #181818;
       padding: 8px 10px;
       min-width: 0;
+      height: 100%;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
@@ -722,7 +725,13 @@
     .code-effect-box:hover { background: #1a1d20; color: #fff; }
     .code-effect-box.copied-flash { background: #1a2e23; color: #8aff8a; border-left-color: #4caf50; }
 
-    .t2-moves-wrap, .t3-moves-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .t2-moves-wrap, .t3-moves-wrap {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
+      gap: 3px;
+    }
     .letter-row {
       position: relative;
       padding-left: 24px;
@@ -779,18 +788,19 @@
       font-weight: bold;
     }
 
-    /* ==================== COMPACT INLINE BUILD PANEL (FITS SNUGLY INSIDE CARD) ==================== */
+    /* ==================== COMPACT BUILD PANEL (1-ROW ABILITY/ITEM/NATURE + RIGHT MOVES + WIDE COPY) ==================== */
     .inline-build-box {
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
+      flex: 1 1 auto;
       gap: 4px;
       font-size: 0.7rem;
-      line-height: 1.22;
+      line-height: 1.24;
     }
     .inline-build-box select,
     .inline-build-box input[type="text"],
     .inline-build-box input[type="number"],
-    .inline-build-box textarea,
     .inline-build-box button {
       font-family: monospace;
       background: #1d2126;
@@ -799,14 +809,26 @@
       border-radius: 2px;
       font-size: 0.7rem;
     }
-    .ib-selectors {
+    .ib-top-one-line {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 4px;
+      align-items: end;
     }
-    .ib-field { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-    .ib-field label { font-size: 0.65rem; color: #9aa8b6; }
-    .ib-field select, .ib-field input[type="text"] { width: 100%; padding: 2px 4px; font-size: 0.7rem; }
+    .ib-field { display: flex; flex-direction: column; gap: 1px; min-width: 0; position: relative; }
+    .ib-field label { font-size: 0.64rem; color: #9aa8b6; }
+    .ib-field select, .ib-field input[type="text"] { width: 100%; padding: 2px 4px; font-size: 0.68rem; }
+
+    .ib-body-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(86px, 0.9fr);
+      gap: 5px;
+      align-items: stretch;
+      flex: 1 1 auto;
+    }
+    @media (max-width: 480px) {
+      .ib-top-one-line, .ib-body-split { grid-template-columns: 1fr; }
+    }
 
     .ib-spread {
       background: #131619;
@@ -814,64 +836,62 @@
       padding: 4px 5px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       gap: 2px;
     }
     .ib-spread-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.66rem;
+      font-size: 0.65rem;
       color: #aab7c4;
     }
     .ib-ev-row {
       display: grid;
-      grid-template-columns: 24px 38px minmax(22px, 0.42fr) 15px 15px 26px;
+      grid-template-columns: 24px 36px minmax(18px, 0.38fr) 14px 14px 30px;
       align-items: center;
       gap: 3px;
     }
-    .ib-stat-lbl { font-size: 0.67rem; font-weight: bold; color: #cfd8e3; }
-    .ib-ev-num { width: 38px; padding: 1px 2px; font-size: 0.68rem; text-align: right; }
+    .ib-stat-lbl { font-size: 0.66rem; font-weight: bold; color: #cfd8e3; }
+    .ib-ev-num { width: 36px; padding: 1px 2px; font-size: 0.67rem; text-align: right; }
     .ib-ev-slider { width: 100%; height: 10px; margin: 0; accent-color: #6fcf8b; cursor: pointer; }
-    .ib-nat-btn { padding: 0 !important; font-size: 0.66rem !important; line-height: 1.15 !important; text-align: center; }
+    .ib-nat-btn { padding: 0 !important; font-size: 0.65rem !important; line-height: 1.15 !important; text-align: center; }
     .ib-nat-btn.active-nature { background: #233b2b !important; border-color: #6fcf8b !important; color: #8aff8a !important; }
-    .ib-iv-num { width: 26px; padding: 1px; font-size: 0.67rem; text-align: center; }
+    .ib-iv-num { width: 30px; padding: 1px 2px; font-size: 0.67rem; text-align: center; }
     .ib-iv-num.iv-zero { color: #ffcc66; border-color: #6e5c32; }
 
-    .ib-footer-row {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      margin-top: 2px;
-    }
-    .ib-footer-row select { flex: 1 1 90px; padding: 1px 3px; font-size: 0.67rem; min-width: 0; }
-
-    .ib-moves-line {
-      background: #14171a;
-      border: 1px solid #252b31;
-      padding: 3px 5px;
-      font-size: 0.68rem;
-      color: #cfd8e3;
-      word-break: break-word;
-    }
-    .ib-paste-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 4px;
-    }
-    .ib-copy-btn { padding: 1px 6px !important; font-size: 0.68rem !important; font-weight: bold; }
-    .ib-copy-btn.copied { background: #1d3626 !important; border-color: #4caf50 !important; color: #8aff8a !important; }
-    .ib-paste-area {
-      width: 100%;
-      height: 82px;
-      min-height: 76px;
-      resize: vertical;
+    .ib-right-moves-col {
+      background: #131619;
+      border: 1px solid #262c32;
       padding: 4px 5px;
-      font-size: 0.7rem;
-      line-height: 1.28;
-      background: #111315 !important;
-      color: #e4ebf2 !important;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
     }
+    .ib-moves-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1 1 auto;
+    }
+    .ib-move-edit-input {
+      width: 100%;
+      padding: 2px 4px;
+      font-size: 0.68rem;
+      line-height: 1.2;
+      background: #191e24 !important;
+      color: #8aff8a !important;
+      border-color: #364552 !important;
+    }
+    .ib-wide-copy-btn {
+      width: 100%;
+      padding: 3px 6px !important;
+      font-size: 0.7rem !important;
+      font-weight: bold;
+      text-align: center;
+    }
+    .ib-wide-copy-btn.copied { background: #1d3626 !important; border-color: #4caf50 !important; color: #8aff8a !important; }
 
     /* ==================== TOOL 4: TEAM PAD STYLES ==================== */
     .pad-shell { width: 100%; display: flex; flex-direction: column; gap: 12px; }
@@ -945,6 +965,14 @@
     .import-drag-chip:active { cursor: grabbing; }
     .import-drag-chip.drag-over { border-color: #8aff8a; background: #1d3326; }
     .import-drag-chip img { display: block; max-height: 26px; pointer-events: none; }
+    .import-chip-x {
+      color: #9fb0c0;
+      cursor: pointer;
+      font-weight: bold;
+      padding: 0 2px;
+      margin-left: 2px;
+    }
+    .import-chip-x:hover { color: #ff7b7b; }
     .main-import-area {
       width: 100%;
       height: 180px;
@@ -971,51 +999,11 @@
     }
     .code-pill-wrap:hover .code-pill { border-color: #ffcc66; color: #ffcc66; }
 
-    .squad-panel {
-      background: #171717;
-      border: 1px solid #333;
-      padding: 9px 11px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .squad-strip-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .squad-sprites-line {
-      display: flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      gap: 6px;
-      min-height: 36px;
-      padding: 3px 5px;
-      background: #121212;
-      border: 1px solid #292929;
-      flex: 1 1 320px;
-    }
-    .squad-mon-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      background: #1f2328;
-      border: 1px solid #38414b;
-      padding: 2px 7px 2px 4px;
-      white-space: nowrap;
-      flex-shrink: 0;
-      font-size: 0.8rem;
-      cursor: pointer;
-    }
-    .squad-mon-chip:hover { border-color: #6fcf8b; }
-    .squad-mon-chip img { display: block; max-height: 28px; }
-    .squad-mon-remove { color: #9aa6b2; cursor: pointer; font-weight: bold; margin-left: 2px; }
-    .squad-mon-remove:hover { color: #ff7b7b; }
-    .squad-right-controls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-    .squad-mon-select { padding: 4px 7px; font-size: 0.78rem; max-width: 195px; }
-
     .sets-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
-      align-items: start;
+      align-items: stretch;
     }
     @media (max-width: 1420px) { .sets-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 1000px) { .sets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1027,8 +1015,10 @@
       padding: 8px 9px;
       display: flex;
       flex-direction: column;
+      justify-content: space-between;
       gap: 6px;
       min-width: 0;
+      height: 100%;
     }
     .set-card.marked-for-copy { border-color: #6fcf8b; box-shadow: inset 0 0 0 1px rgba(111, 207, 139, 0.25); }
     .set-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 5px; border-bottom: 1px solid #2b2b2b; }
@@ -1068,11 +1058,6 @@
     .btn-confirm-yes:hover { background: #732c2c; }
     .btn-confirm-no { background: #23272c; border-color: #4a525c; color: #d6dee6; padding: 1px 7px; font-size: 0.72rem; }
 
-    .set-selectors { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .field-mini { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .field-mini label { font-size: 0.74rem; color: #aab6c2; }
-    .field-mini select, .field-mini input[type="text"] { width: 100%; padding: 3px 6px; font-size: 0.8rem; }
-    .item-combo-wrap { position: relative; }
     .item-dropdown {
       display: none;
       position: absolute;
@@ -1087,45 +1072,8 @@
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.78);
     }
     .item-dropdown.open { display: block; }
-    .item-opt { padding: 3px 6px; font-size: 0.77rem; cursor: pointer; border-bottom: 1px solid #20252a; }
+    .item-opt { padding: 3px 6px; font-size: 0.74rem; cursor: pointer; border-bottom: 1px solid #20252a; }
     .item-opt:hover, .item-opt.kb-active { background: #22303e; color: #8aff8a; }
-
-    .spread-box { background: #131517; border: 1px solid #282e34; padding: 6px 7px; display: flex; flex-direction: column; gap: 4px; }
-    .spread-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; font-size: 0.75rem; color: #b4c0cc; margin-bottom: 1px; }
-    .spread-col-headers, .ev-row {
-      display: grid;
-      grid-template-columns: 32px 54px minmax(28px, 0.45fr) 18px 18px 34px;
-      align-items: center;
-      gap: 4px;
-    }
-    .spread-col-headers { font-size: 0.69rem; color: #8f9ead; padding-bottom: 1px; }
-    .spread-col-headers .hdr-right { text-align: center; }
-    .ev-rem.over { color: #ff7b7b; font-weight: bold; }
-    .ev-rem.ok { color: #8aff8a; }
-    .ev-row { font-size: 0.8rem; }
-    .ev-stat-lbl { color: #d6e0ea; font-size: 0.78rem; font-weight: bold; }
-    .ev-num { width: 54px; padding: 2px 3px; font-size: 0.8rem; font-weight: bold; text-align: right; }
-    .ev-slider { width: 100%; height: 12px; margin: 0; accent-color: #6fcf8b; cursor: pointer; }
-    .iv-num { width: 34px; padding: 2px 2px; font-size: 0.78rem; font-weight: bold; text-align: center; background: #191d22; border-color: #46525e; color: #f0f6fc; }
-    .iv-num.iv-zero { color: #ffcc66; border-color: #6e5c32; background: #241f14; }
-    .nature-footer { display: flex; align-items: center; justify-content: space-between; gap: 5px; flex-wrap: wrap; margin-top: 3px; padding-top: 5px; border-top: 1px solid #23282e; }
-    .nature-footer select { flex: 1 1 135px; padding: 3px 5px; font-size: 0.75rem; }
-    .iv-preset-select { flex: 1 1 125px; padding: 3px 5px; font-size: 0.75rem; }
-
-    .card-paste-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .card-paste-hint { font-size: 0.7rem; color: #8c99a6; }
-    .set-paste-area {
-      width: 100%;
-      height: 168px;
-      min-height: 168px;
-      resize: vertical;
-      padding: 6px 8px;
-      font-size: 0.8rem;
-      line-height: 1.42;
-      background: #121212;
-      border-color: #303030;
-      color: #e4ebf2;
-    }
 
     /* ==================== TOOL 5 (CHEAT CODES DEX) & TOOL 6 (RESOURCES) ==================== */
     .t4-wrap, .t5-wrap { width: 100%; max-width: 100%; margin: 0; }
@@ -1594,7 +1542,7 @@
     </div>
   </section>
 
-  <!-- ==================== TOOL 4: TEAM PAD ==================== -->
+  <!-- ==================== TOOL 4: TEAM PAD (NO TOOL 1 SQUAD BLOCK + INLINE CONFIRM ON MAIN IMPORT SPRITE ×) ==================== -->
   <section id="tool4View" class="tool-view">
     <div class="pad-shell">
       <div class="pad-topbar">
@@ -1617,26 +1565,18 @@
           </div>
         </div>
         <div id="pad_importSpritesStrip" class="import-order-strip" title="Drag Pokémon sprites to reorder sets in Main Import"></div>
+        <div id="pad_importConfirmBar" class="confirm-del-bar" data-role="importConfirmBar">
+          <span data-role="importConfirmMsg">Remove from Main Import?</span>
+          <span class="confirm-del-actions">
+            <button type="button" class="btn-confirm-yes" data-role="importConfirmYes">Remove</button>
+            <button type="button" class="btn-confirm-no" data-role="importConfirmNo">Keep</button>
+          </span>
+        </div>
         <textarea
           id="pad_mainImportTextarea"
           class="main-import-area"
           placeholder="Selected Pokémon sets will appear here stacked in order ready to paste into Showdown... You can also edit text directly here."
         ></textarea>
-      </section>
-
-      <section class="squad-panel" aria-label="Squad Paste">
-        <div class="squad-strip-row">
-          <div id="pad_squadSpritesLine" class="squad-sprites-line"></div>
-          <div class="squad-right-controls">
-            <select id="pad_squadOrderSelect" class="squad-mon-select" title="Pick a team Pokémon">
-              <option value="">-- Team Mons (0) --</option>
-            </select>
-            <button type="button" id="pad_copySquadBtn" class="btn-wide-copy">Copy Team</button>
-            <span id="pad_squadCodeBadge" class="code-pill-wrap" data-code="SQUAD" data-effect="Team synergy roster — active team cheat code applies to qualifying members.">
-              <span class="code-pill">SQUAD</span>
-            </span>
-          </div>
-        </div>
       </section>
 
       <section id="pad_setsGrid" class="sets-grid" aria-label="Added Moveset Cards"></section>
@@ -1730,7 +1670,7 @@
     </div>
   </section>
   <script>
-    // ==================== SHARED HOVER TOOLTIP ENGINE (0.8s MOVE DELAY + SHOWDOWN TYPE/CAT ICONS) ====================
+    // ==================== SHARED HOVER TOOLTIP ENGINE (0.8s MOVE DELAY + TYPE & CATEGORY ICONS) ====================
     (function initSnappyTooltips() {
       const tipEl = document.getElementById('snappyHoverTip');
       const codePopEl = document.getElementById('codeHoverPopover');
@@ -2040,7 +1980,6 @@
       }
     };
 
-    // Spawn Pokemon directly in Tool 3 (Pokemon Code Finder)
     window.spawnPokemonInTool3 = function (pokeName) {
       if (!pokeName) return;
       switchToTool('tool3View', '', true);
@@ -2071,7 +2010,7 @@
     const MINISPRITE_BASE = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main';
     const SHOWDOWN_TYPES_BASE = 'https://play.pokemonshowdown.com/sprites/types';
     const SHOWDOWN_CATS_BASE = 'https://play.pokemonshowdown.com/sprites/categories';
-    const SHARED_DB_NAME = 'PokeCheatCodeFast_v9';
+    const SHARED_DB_NAME = 'PokeCheatCodeFast_v10';
     const SHARED_STORE_NAME = 'compactData';
 
     const TIER_RANK = {
@@ -2121,13 +2060,6 @@
 
     const PAD_STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
     const PAD_STAT_LABELS = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
-    const PAD_IV_PRESETS = {
-      max_all: { label: '31 All', ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 } },
-      min_atk: { label: '0 Atk', ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 31 } },
-      min_atk_min_spe: { label: '0 Atk/Spe', ivs: { hp: 31, atk: 0, def: 31, spa: 31, spd: 31, spe: 0 } },
-      min_spe: { label: '0 Spe', ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 0 } },
-      custom: { label: 'Custom', ivs: null }
-    };
     const PAD_NATURES = {
       Hardy: { plus: null, minus: null, label: 'Hardy (Neutral)' },
       Lonely: { plus: 'atk', minus: 'def', label: 'Lonely (+Atk, -Def)' },
@@ -2335,12 +2267,20 @@
         .filter(k => (bState.ivs[k] ?? 31) !== 31)
         .map(k => `${bState.ivs[k] ?? 31} ${PAD_STAT_LABELS[k]}`);
       if (nonMaxIvs.length > 0) lines.push(`IVs: ${nonMaxIvs.join(' / ')}`);
-      (bState.moves || []).filter(Boolean).forEach(mv => lines.push(`- ${mv}`));
+      (bState.moves || []).map(m => String(m || '').trim()).filter(Boolean).forEach(mv => lines.push(`- ${mv}`));
       return lines.join('\n');
     }
 
-    // Compact inline teambuilder panel fitting snugly inside existing cards
-    function buildInlineTeambuilderPanel(pokeInfo, code, initialMoves, movesMetaMap, onStateChange) {
+    function updateNatureSelectDisplayMode(sel, showOnlyName) {
+      if (!sel) return;
+      Array.from(sel.options).forEach(opt => {
+        if (!opt.dataset.fullLabel) opt.dataset.fullLabel = opt.textContent;
+        opt.textContent = showOnlyName ? opt.value : opt.dataset.fullLabel;
+      });
+    }
+
+    // Compact Builder: 1-row Ability/Item/Nature + EV/IV left + stacked editable moves & wide Copy button right
+    function buildInlineTeambuilderPanel(pokeInfo, code, initialMoves, movesMetaMap, onStateChange, initialSeed = null) {
       const pokeName = typeof pokeInfo === 'string' ? pokeInfo : (pokeInfo?.name || '');
       const abilities = (typeof pokeInfo === 'object' && Array.isArray(pokeInfo?.abilities || pokeInfo?.rawAbilityNames))
         ? (pokeInfo.abilities || pokeInfo.rawAbilityNames).filter(Boolean)
@@ -2354,14 +2294,14 @@
         pokemon: pokeName,
         code: String(code || '').toUpperCase(),
         abilities: abilities.length ? abilities : ['None'],
-        ability: abilities[0] || 'None',
-        item: '',
-        evs: { ...sp.evs },
-        nature: sp.nature,
-        ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
-        ivPreset: 'max_all',
-        moves: Array.isArray(initialMoves) ? [...initialMoves] : [],
-        customPaste: null
+        ability: initialSeed?.ability || abilities[0] || 'None',
+        item: initialSeed?.item || '',
+        evs: initialSeed?.evs ? { ...initialSeed.evs } : { ...sp.evs },
+        nature: initialSeed?.nature || sp.nature,
+        ivs: initialSeed?.ivs ? { ...initialSeed.ivs } : { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
+        moves: Array.isArray(initialSeed?.moves)
+          ? [...initialSeed.moves]
+          : (Array.isArray(initialMoves) ? [...initialMoves] : [])
       };
 
       const wrap = document.createElement('div');
@@ -2372,9 +2312,6 @@
         .join('');
       const natOpts = Object.entries(PAD_NATURES)
         .map(([n, info]) => `<option value="${escapeHtml(n)}"${n === bState.nature ? ' selected' : ''}>${escapeHtml(info.label)}</option>`)
-        .join('');
-      const ivOpts = Object.entries(PAD_IV_PRESETS)
-        .map(([k, p]) => `<option value="${escapeHtml(k)}"${k === bState.ivPreset ? ' selected' : ''}>${escapeHtml(p.label)}</option>`)
         .join('');
 
       const evRowsHtml = PAD_STAT_KEYS.map(k => {
@@ -2392,53 +2329,54 @@
         `;
       }).join('');
 
-      const movesHtml = (bState.moves || []).map(mv => {
-        const mId = toNormId(mv);
-        return `<span class="selectable-move selected" data-move-id="${escapeHtml(mId)}" data-move-name="${escapeHtml(mv)}">${escapeHtml(mv)}</span>`;
-      }).join(', ');
+      const moveInputsHtml = (bState.moves.length ? bState.moves : ['']).map((mv, idx) =>
+        `<input type="text" class="ib-move-edit-input" data-midx="${idx}" value="${escapeHtml(mv)}" placeholder="Move ${idx + 1}..." autocomplete="off">`
+      ).join('');
 
       wrap.innerHTML = `
-        <div class="ib-selectors">
+        <div class="ib-top-one-line">
           <div class="ib-field">
             <label>Ability</label>
             <select class="ab-select">${abOpts}</select>
           </div>
           <div class="ib-field item-combo-wrap">
             <label>Item</label>
-            <input type="text" class="item-input" placeholder="Item..." autocomplete="off">
+            <input type="text" class="item-input" value="${escapeHtml(bState.item)}" placeholder="Item..." autocomplete="off">
             <div class="item-dropdown"></div>
           </div>
-        </div>
-        <div class="ib-spread">
-          <div class="ib-spread-head">
-            <span>EVs / IVs</span>
-            <span class="ev-rem" data-role="evRem">Left: 0</span>
-          </div>
-          ${evRowsHtml}
-          <div class="ib-footer-row">
+          <div class="ib-field">
+            <label>Nature</label>
             <select class="nature-select">${natOpts}</select>
-            <select class="iv-preset-select">${ivOpts}</select>
           </div>
         </div>
-        ${movesHtml ? `<div class="ib-moves-line">${movesHtml}</div>` : ''}
-        <div class="ib-paste-bar">
-          <span style="color:#8c99a6;font-size:0.65rem;">Paste</span>
-          <button type="button" class="ib-copy-btn" data-role="copyBuilder">Copy</button>
+        <div class="ib-body-split">
+          <div class="ib-spread">
+            <div class="ib-spread-head">
+              <span>EVs / IVs</span>
+              <span class="ev-rem" data-role="evRem">Left: 0</span>
+            </div>
+            ${evRowsHtml}
+          </div>
+          <div class="ib-right-moves-col">
+            <div class="ib-moves-stack">${moveInputsHtml}</div>
+            <button type="button" class="ib-wide-copy-btn" data-role="copyBuilder">Copy Set</button>
+          </div>
         </div>
-        <textarea class="ib-paste-area"></textarea>
       `;
 
       const abSelect = wrap.querySelector('.ab-select');
       const itemInput = wrap.querySelector('.item-input');
       const itemDd = wrap.querySelector('.item-dropdown');
       const natureSelect = wrap.querySelector('.nature-select');
-      const ivPresetSelect = wrap.querySelector('.iv-preset-select');
       const remEl = wrap.querySelector('[data-role="evRem"]');
       const copyBtn = wrap.querySelector('[data-role="copyBuilder"]');
-      const pasteArea = wrap.querySelector('.ib-paste-area');
       let kbIdx = -1;
 
-      function emitSync(currentPasteStr) {
+      function currentPasteText() {
+        return formatBuilderPaste(bState);
+      }
+
+      function emitSync() {
         if (typeof onStateChange === 'function') {
           onStateChange({
             pokemon: bState.pokemon,
@@ -2449,9 +2387,8 @@
             evs: { ...bState.evs },
             nature: bState.nature,
             ivs: { ...bState.ivs },
-            ivPreset: bState.ivPreset,
             moves: [...bState.moves],
-            pasteText: currentPasteStr
+            pasteText: currentPasteText()
           });
         }
       }
@@ -2465,7 +2402,7 @@
         });
       }
 
-      function syncBuilderUi(forcePaste = true) {
+      function syncBuilderUi(shouldEmit = true) {
         const used = PAD_STAT_KEYS.reduce((a, k) => a + (bState.evs[k] || 0), 0);
         const rem = 508 - used;
         remEl.textContent = `Left: ${rem}`;
@@ -2483,16 +2420,9 @@
           ivEl.classList.toggle('iv-zero', ivv === 0);
         });
         natureSelect.value = bState.nature;
-        ivPresetSelect.value = bState.ivPreset;
+        updateNatureSelectDisplayMode(natureSelect, document.activeElement !== natureSelect);
         syncNatBtns();
-
-        if (forcePaste || bState.customPaste == null) {
-          bState.customPaste = null;
-          pasteArea.value = formatBuilderPaste(bState);
-        } else {
-          pasteArea.value = bState.customPaste;
-        }
-        emitSync(pasteArea.value);
+        if (shouldEmit) emitSync();
       }
 
       function renderItemOpts(q = '') {
@@ -2594,7 +2524,6 @@
           if (isNaN(iv) || iv < 0) iv = 0;
           if (iv > 31) iv = 31;
           bState.ivs[k] = iv;
-          bState.ivPreset = 'custom';
           syncBuilderUi(true);
         });
         r.querySelector('.nat-plus').addEventListener('click', () => {
@@ -2611,38 +2540,34 @@
         });
       });
 
+      natureSelect.addEventListener('focus', () => updateNatureSelectDisplayMode(natureSelect, false));
       natureSelect.addEventListener('change', () => {
         bState.nature = natureSelect.value;
+        updateNatureSelectDisplayMode(natureSelect, true);
         syncBuilderUi(true);
       });
-      ivPresetSelect.addEventListener('change', () => {
-        bState.ivPreset = ivPresetSelect.value;
-        const pr = PAD_IV_PRESETS[bState.ivPreset];
-        if (pr && pr.ivs) {
-          bState.ivs = { ...pr.ivs };
-          syncBuilderUi(true);
-        }
-      });
+      natureSelect.addEventListener('blur', () => updateNatureSelectDisplayMode(natureSelect, true));
 
-      wrap.querySelectorAll('.ib-moves-line .selectable-move').forEach(span => {
-        span.addEventListener('mouseenter', (e) => {
-          const mId = span.dataset.moveId;
+      wrap.querySelectorAll('.ib-move-edit-input').forEach(inp => {
+        const idx = Number(inp.dataset.midx);
+        inp.addEventListener('input', () => {
+          bState.moves[idx] = inp.value;
+          emitSync();
+        });
+        inp.addEventListener('mouseenter', (e) => {
+          const mId = toNormId(inp.value);
           if (mId && movesMetaMap && movesMetaMap[mId]) {
             window.scheduleMoveHoverTip({ ...movesMetaMap[mId], id: mId }, e);
           }
         });
-        span.addEventListener('mousemove', window.moveSnappyTip);
-        span.addEventListener('mouseleave', window.hideSnappyTip);
-      });
-
-      pasteArea.addEventListener('input', () => {
-        bState.customPaste = pasteArea.value;
-        emitSync(pasteArea.value);
+        inp.addEventListener('mousemove', window.moveSnappyTip);
+        inp.addEventListener('mouseleave', window.hideSnappyTip);
       });
 
       copyBtn.addEventListener('click', () => {
+        const txt = currentPasteText();
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(pasteArea.value).catch(() => {});
+          navigator.clipboard.writeText(txt).catch(() => {});
         }
         flashBtnLabel(copyBtn, 'Copied!');
       });
@@ -2651,7 +2576,7 @@
 
       return {
         element: wrap,
-        getCurrentPaste: () => pasteArea.value
+        getCurrentPaste: currentPasteText
       };
     }
 
@@ -3209,7 +3134,7 @@
       return compact;
     }
 
-    // ==================== TOOL 1 SCRIPT (TEAM CODE FINDER) ====================
+    // ==================== TOOL 1 SCRIPT (TEAM CODE FINDER + MON HOVER + NAV SPAWN IN TOOL 3) ====================
     (function initTool1() {
       const PREVIEW_LIMIT = 21;
       let ALL_POKEMON = [];
@@ -3422,7 +3347,7 @@
             row.className = 'squad-letter-row';
 
             const chipsHtml = picked.map(p => `
-              <span class="squad-chip">
+              <span class="squad-chip" data-chip-poke="${p.pokeId}">
                 ${buildSpriteImgHtml(p, 'display:block;', false)}
                 <span>${p.name}</span>
                 <span class="squad-chip-remove" data-slot="${idx}" data-poke="${p.pokeId}" title="Remove">×</span>
@@ -3433,8 +3358,19 @@
             rowsDiv.appendChild(row);
           });
 
+          rowsDiv.querySelectorAll('.squad-chip').forEach(chip => {
+            const pokeId = chip.dataset.chipPoke;
+            const monObj = ALL_POKEMON.find(x => x.pokeId === pokeId);
+            if (monObj) {
+              chip.addEventListener('mouseenter', (e) => window.showPokeHoverTip(monObj, e));
+              chip.addEventListener('mousemove', window.moveSnappyTip);
+              chip.addEventListener('mouseleave', window.hideSnappyTip);
+            }
+          });
+
           rowsDiv.querySelectorAll('.squad-chip-remove').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
               const slotIdx = Number(btn.dataset.slot);
               const pokeId = btn.dataset.poke;
               SELECTED_SLOTS[slotIdx] = (SELECTED_SLOTS[slotIdx] || []).filter(p => p.pokeId !== pokeId);
@@ -3460,11 +3396,10 @@
           const pokeId = card.dataset.poke;
           const item = (slotListMap[slotIdx] || []).find(x => x.info.pokeId === pokeId);
 
-          const hoverEl = card.querySelector('.t1-poke-hover');
-          if (hoverEl && item) {
-            hoverEl.addEventListener('mouseenter', (e) => window.showPokeHoverTip(item.info, e));
-            hoverEl.addEventListener('mousemove', window.moveSnappyTip);
-            hoverEl.addEventListener('mouseleave', window.hideSnappyTip);
+          if (item) {
+            card.addEventListener('mouseenter', (e) => window.showPokeHoverTip(item.info, e));
+            card.addEventListener('mousemove', window.moveSnappyTip);
+            card.addEventListener('mouseleave', window.hideSnappyTip);
           }
 
           card.onclick = () => {
@@ -3782,7 +3717,7 @@
         const dbStatus = document.getElementById('t4_dbStatus');
         const statusText = document.getElementById('t1_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `dex_bundle_v9_${base}`;
+        const cacheKey = `dex_bundle_v10_${base}`;
 
         fetchSharedCodesInfo(forceRefresh)
           .then(json => rebuildTeamCodeLookup(json))
@@ -3877,9 +3812,6 @@
         const squadMons = getSelectedSquadFlatList();
         const text = getSquadTeamPokepaste();
         renderNavPastedSprites(squadMons);
-        if (typeof window.onTeamPadSaveSquad === 'function') {
-          window.onTeamPadSaveSquad(squadMons, text, CURRENT_CODE || '', EFFECT_TEXT || '');
-        }
         if (!text) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).catch(() => {});
@@ -3923,7 +3855,7 @@
       loadPokedexData();
     })();
   </script>
-    <script>
+  <script>
     // ==================== TOOL 2 SCRIPT (MOVESET CODE FINDER: t2_* -> tool2View) ====================
     (function initTool2MovesetFinder() {
       let POKE_MOVES = {};
@@ -4306,7 +4238,7 @@
         const dbStatus = document.getElementById('t4_dbStatus');
         const statusText = document.getElementById('t2_statusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v9_${base}`;
+        const cacheKey = `compact_v10_${base}`;
 
         fetchSharedCodesInfo(forceRefresh)
           .then(json => rebuildMoveCodeLookup(json))
@@ -4382,8 +4314,8 @@
 
     // ==================== TOOL 3 SCRIPT (POKEMON CODE FINDER: t3_* -> tool3View) ====================
     (function initTool3PokemonChecker() {
-      const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v11';
-      const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v11';
+      const STORAGE_MOVE_CODES_KEY = 'ch34tc0d3z_move_codes_v12';
+      const STORAGE_TEAM_CODES_KEY = 'ch34tc0d3z_team_codes_v12';
       const TB_TIER_ORDER = ['OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZUBL', 'ZU', 'LC', 'NFE', 'CAP', 'CAP NFE', 'CAP LC', 'Illegal', 'Untiered', 'Uber', 'AG'];
       const TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
       const TB_PAGE_SIZE = 75;
@@ -5189,7 +5121,7 @@
         const dbStatus = document.getElementById('t4_dbStatus');
         const statusText = document.getElementById('t3_moveStatusText');
         const base = normalizeBaseUrl(customBaseUrl || FAST_JSON_URL);
-        const cacheKey = `compact_v9_${base}`;
+        const cacheKey = `compact_v10_${base}`;
 
         if (dbStatus) {
           dbStatus.style.color = '#ffcc66';
@@ -5351,16 +5283,13 @@
       loadAllSmogonData();
     })();
 
-    // ==================== TOOL 4 SCRIPT (TEAM PAD: pad_* -> tool4View) ====================
+    // ==================== TOOL 4 SCRIPT (TEAM PAD: SAME COMPACT BUILD STRUCTURE + SPRITE × CONFIRM) ====================
     (function initTeamPad() {
-      const PAD_STORAGE_KEY = 'ch34tc0d3z_team_pad_live_v3';
+      const PAD_STORAGE_KEY = 'ch34tc0d3z_team_pad_live_v4';
       let dragSrcSetId = null;
+      let pendingRemoveImportId = null;
 
       let padState = {
-        squadMons: [],
-        squadPaste: '',
-        squadCode: '',
-        squadEffect: '',
         sets: [],
         selectionOrderIds: [],
         mainImportText: '',
@@ -5368,7 +5297,6 @@
       };
 
       function normalizeState() {
-        if (!Array.isArray(padState.squadMons)) padState.squadMons = [];
         if (!Array.isArray(padState.sets)) padState.sets = [];
         if (!Array.isArray(padState.selectionOrderIds)) padState.selectionOrderIds = [];
 
@@ -5379,11 +5307,11 @@
           PAD_STAT_KEYS.forEach(k => {
             if (typeof st.ivs[k] !== 'number' || isNaN(st.ivs[k])) st.ivs[k] = 31;
           });
-          if (!st.ivPreset) st.ivPreset = 'max_all';
           if (!Array.isArray(st.abilities) || st.abilities.length === 0) {
             st.abilities = st.ability ? [st.ability] : ['None'];
           }
           if (!st.ability) st.ability = st.abilities[0];
+          if (!Array.isArray(st.moves)) st.moves = [];
         });
 
         padState.selectionOrderIds = padState.selectionOrderIds.filter(id =>
@@ -5424,14 +5352,19 @@
         return ordered;
       }
 
-      function getCardCurrentPasteText(setId) {
-        const cardEl = document.querySelector(`#pad_setsGrid .set-card[data-set-id="${setId}"]`);
-        if (cardEl) {
-          const ta = cardEl.querySelector('.set-paste-area');
-          if (ta) return ta.value.trim();
-        }
-        const st = padState.sets.find(s => s.id === setId);
-        return st ? (st.customPaste != null ? st.customPaste.trim() : formatBuilderPaste(st).trim()) : '';
+      function openImportConfirmBar(setId, pokeName) {
+        const bar = document.getElementById('pad_importConfirmBar');
+        const msg = bar ? bar.querySelector('[data-role="importConfirmMsg"]') : null;
+        if (!bar || !msg) return;
+        pendingRemoveImportId = setId;
+        msg.textContent = `Remove ${pokeName} from Main Import?`;
+        bar.classList.add('open');
+      }
+
+      function closeImportConfirmBar() {
+        pendingRemoveImportId = null;
+        const bar = document.getElementById('pad_importConfirmBar');
+        if (bar) bar.classList.remove('open');
       }
 
       function renderImportSpritesStrip() {
@@ -5440,14 +5373,23 @@
         const selected = getOrderedSelectedSets();
         if (!selected.length) {
           strip.innerHTML = `<span style="color:#777; font-size:0.76rem; padding:0 4px;">No sets selected yet.</span>`;
+          closeImportConfirmBar();
           return;
         }
         strip.innerHTML = selected.map(st => `
           <span class="import-drag-chip" draggable="true" data-set-id="${escapeHtml(st.id)}" title="Drag to reorder ${escapeHtml(st.pokemon)} in Main Import">
             <img src="${MINISPRITE_BASE}/${escapeHtml(st.slug)}.png" alt="${escapeHtml(st.pokemon)}" onerror="this.style.display='none'">
             <span>${escapeHtml(st.pokemon)}</span>
+            <span class="import-chip-x" data-remove-id="${escapeHtml(st.id)}" data-poke="${escapeHtml(st.pokemon)}" title="Remove ${escapeHtml(st.pokemon)} from Main Import">×</span>
           </span>
         `).join('');
+
+        strip.querySelectorAll('.import-chip-x').forEach(xBtn => {
+          xBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openImportConfirmBar(xBtn.dataset.removeId, xBtn.dataset.poke || 'this Pokémon');
+          });
+        });
 
         strip.querySelectorAll('.import-drag-chip').forEach(chip => {
           chip.addEventListener('dragstart', (e) => {
@@ -5498,62 +5440,11 @@
 
         if (forceAuto || !padState.mainImportManualOverride) {
           padState.mainImportManualOverride = false;
-          const blocks = selected.map(s => getCardCurrentPasteText(s.id)).filter(Boolean);
+          const blocks = selected.map(s => (s.customPaste != null ? s.customPaste.trim() : formatBuilderPaste(s).trim())).filter(Boolean);
           padState.mainImportText = blocks.join('\n\n');
           if (ta) ta.value = padState.mainImportText;
         } else if (ta && ta.value !== padState.mainImportText) {
           ta.value = padState.mainImportText;
-        }
-      }
-
-      function renderSquadRowOnly() {
-        const strip = document.getElementById('pad_squadSpritesLine');
-        const sel = document.getElementById('pad_squadOrderSelect');
-        const codeWrap = document.getElementById('pad_squadCodeBadge');
-        const codePill = codeWrap ? codeWrap.querySelector('.code-pill') : null;
-
-        const activeCode = (padState.squadCode || 'SQUAD').toUpperCase();
-        const activeEffect = padState.squadEffect || (window.getCodeEffectByName ? window.getCodeEffectByName(activeCode) : '') || 'Team synergy roster.';
-        if (codeWrap) {
-          codeWrap.dataset.code = activeCode;
-          codeWrap.dataset.effect = activeEffect;
-        }
-        if (codePill) codePill.textContent = activeCode;
-
-        if (!padState.squadMons.length) {
-          strip.innerHTML = `<span style="color:#777; font-size:0.78rem; padding:0 4px;">No team saved from Tool 1 yet.</span>`;
-        } else {
-          strip.innerHTML = padState.squadMons.map((m, i) => `
-            <span class="squad-mon-chip" data-sidx="${i}" title="Click to open ${escapeHtml(m.name)} in Pokemon Code Finder">
-              <img src="${MINISPRITE_BASE}/${escapeHtml(m.slug)}.png" alt="${escapeHtml(m.name)}" onerror="this.style.display='none'">
-              <span>${escapeHtml(m.name)}</span>
-              <span class="squad-mon-remove" data-idx="${i}" title="Remove">×</span>
-            </span>
-          `).join('');
-          strip.querySelectorAll('.squad-mon-chip').forEach(chip => {
-            const idx = Number(chip.dataset.sidx);
-            const mon = padState.squadMons[idx];
-            chip.addEventListener('click', () => {
-              if (mon && typeof window.spawnPokemonInTool3 === 'function') {
-                window.spawnPokemonInTool3(mon.name);
-              }
-            });
-          });
-          strip.querySelectorAll('.squad-mon-remove').forEach(el => {
-            el.addEventListener('click', (e) => {
-              e.stopPropagation();
-              padState.squadMons.splice(Number(el.dataset.idx), 1);
-              savePadState();
-              renderSquadRowOnly();
-            });
-          });
-        }
-
-        if (sel) {
-          const curVal = sel.value;
-          sel.innerHTML = `<option value="">-- Team Mons (${padState.squadMons.length}) --</option>` +
-            padState.squadMons.map((m, i) => `<option value="${i}">${i + 1}. ${escapeHtml(m.name)}</option>`).join('');
-          if (curVal && Number(curVal) < padState.squadMons.length) sel.value = curVal;
         }
       }
 
@@ -5567,33 +5458,6 @@
           const card = document.createElement('div');
           card.className = 'set-card' + (isMarked ? ' marked-for-copy' : '');
           card.dataset.setId = st.id;
-
-          const abilityOpts = (st.abilities && st.abilities.length ? st.abilities : [st.ability || 'None'])
-            .map(ab => `<option value="${escapeHtml(ab)}"${ab === st.ability ? ' selected' : ''}>${escapeHtml(ab)}</option>`)
-            .join('');
-
-          const natureOpts = Object.entries(PAD_NATURES)
-            .map(([n, info]) => `<option value="${escapeHtml(n)}"${n === st.nature ? ' selected' : ''}>${escapeHtml(info.label)}</option>`)
-            .join('');
-
-          const ivPresetOpts = Object.entries(PAD_IV_PRESETS)
-            .map(([key, p]) => `<option value="${escapeHtml(key)}"${key === st.ivPreset ? ' selected' : ''}>${escapeHtml(p.label)}</option>`)
-            .join('');
-
-          const evRowsHtml = PAD_STAT_KEYS.map(k => {
-            const val = st.evs[k] || 0;
-            const ivVal = st.ivs[k] ?? 31;
-            return `
-              <div class="ev-row" data-stat="${k}">
-                <span class="ev-stat-lbl">${PAD_STAT_LABELS[k]}</span>
-                <input type="text" class="ev-num" value="${escapeHtml(formatBuilderEvBox(val, k, st.nature))}" aria-label="${PAD_STAT_LABELS[k]} EVs">
-                <input type="range" class="ev-slider" min="0" max="252" step="4" value="${val}" aria-label="${PAD_STAT_LABELS[k]} EV slider">
-                <button type="button" class="btn-mini nat-plus" title="Set nature to +${PAD_STAT_LABELS[k]}">+</button>
-                <button type="button" class="btn-mini nat-minus" title="Set nature to -${PAD_STAT_LABELS[k]}">-</button>
-                <input type="number" class="iv-num${ivVal === 0 ? ' iv-zero' : ''}" min="0" max="31" value="${ivVal}" title="${PAD_STAT_LABELS[k]} IV (0-31, default 31)" aria-label="${PAD_STAT_LABELS[k]} IVs">
-              </div>
-            `;
-          }).join('');
 
           const codeEffect = st.effect || (window.getCodeEffectByName ? window.getCodeEffectByName(st.code) : '') || '';
 
@@ -5622,40 +5486,6 @@
                 <button type="button" class="btn-confirm-no" data-role="confirmNo">Keep</button>
               </span>
             </div>
-
-            <div class="set-selectors">
-              <div class="field-mini">
-                <label>Ability</label>
-                <select class="ab-select">${abilityOpts}</select>
-              </div>
-              <div class="field-mini item-combo-wrap">
-                <label>Item</label>
-                <input type="text" class="item-input" value="${escapeHtml(st.item || '')}" placeholder="Type item..." autocomplete="off">
-                <div class="item-dropdown"></div>
-              </div>
-            </div>
-
-            <div class="spread-box">
-              <div class="spread-top-bar">
-                <span>EVs &amp; IVs</span>
-                <span class="ev-rem" data-role="evRem">Left: 0</span>
-              </div>
-              <div class="spread-col-headers">
-                <span>Stat</span><span>EV</span><span></span>
-                <span class="hdr-right">+</span><span class="hdr-right">-</span><span class="hdr-right">IV</span>
-              </div>
-              ${evRowsHtml}
-              <div class="nature-footer">
-                <select class="nature-select" aria-label="Nature">${natureOpts}</select>
-                <select class="iv-preset-select" aria-label="IV Spread Preset">${ivPresetOpts}</select>
-              </div>
-            </div>
-
-            <div class="card-paste-toolbar">
-              <span class="card-paste-hint">Edit text directly</span>
-              <button type="button" class="btn-mini copy-card-btn btn-wide-copy" data-role="copyCard">Copy Set</button>
-            </div>
-            <textarea class="set-paste-area" placeholder="Pokepaste lines appear here..." aria-label="Pokepaste for ${escapeHtml(st.pokemon)}"></textarea>
           `;
 
           const monTitleEl = card.querySelector('.set-mon-title');
@@ -5676,15 +5506,6 @@
           const confirmBar = card.querySelector('[data-role="confirmBar"]');
           const confirmYes = card.querySelector('[data-role="confirmYes"]');
           const confirmNo = card.querySelector('[data-role="confirmNo"]');
-          const abSelect = card.querySelector('.ab-select');
-          const itemInput = card.querySelector('.item-input');
-          const itemDd = card.querySelector('.item-dropdown');
-          const natureSelect = card.querySelector('.nature-select');
-          const ivPresetSelect = card.querySelector('.iv-preset-select');
-          const remEl = card.querySelector('[data-role="evRem"]');
-          const copyCardBtn = card.querySelector('[data-role="copyCard"]');
-          const pasteArea = card.querySelector('.set-paste-area');
-          let kbIdx = -1;
 
           markChk.addEventListener('change', () => {
             card.classList.toggle('marked-for-copy', markChk.checked);
@@ -5710,203 +5531,41 @@
             syncMainImportTextarea(true);
           });
 
-          function syncNatureButtons() {
-            const curNat = PAD_NATURES[st.nature] || { plus: null, minus: null };
-            card.querySelectorAll('.ev-row').forEach(r => {
-              const k = r.dataset.stat;
-              r.querySelector('.nat-plus').classList.toggle('active-nature', curNat.plus === k);
-              r.querySelector('.nat-minus').classList.toggle('active-nature', curNat.minus === k);
-            });
-          }
-
-          function refreshPasteFromState(forceAuto = true) {
-            if (forceAuto || st.customPaste == null) {
-              st.customPaste = null;
-              pasteArea.value = formatBuilderPaste(st);
-            } else {
-              pasteArea.value = st.customPaste;
-            }
-            if (st.selectedForCopy && !padState.mainImportManualOverride) {
-              syncMainImportTextarea(true);
-            }
-          }
-
-          function syncSpreadUi(regeneratePaste = true) {
-            const totalUsed = PAD_STAT_KEYS.reduce((acc, k) => acc + (st.evs[k] || 0), 0);
-            const rem = 508 - totalUsed;
-            remEl.textContent = `Left: ${rem}`;
-            remEl.classList.toggle('over', rem < 0);
-            remEl.classList.toggle('ok', rem === 0);
-
-            card.querySelectorAll('.ev-row').forEach(r => {
-              const k = r.dataset.stat;
-              const v = st.evs[k] || 0;
-              const ivVal = st.ivs[k] ?? 31;
-              r.querySelector('.ev-num').value = formatBuilderEvBox(v, k, st.nature);
-              r.querySelector('.ev-slider').value = v;
-              const ivInput = r.querySelector('.iv-num');
-              ivInput.value = ivVal;
-              ivInput.classList.toggle('iv-zero', ivVal === 0);
-            });
-
-            natureSelect.value = st.nature;
-            ivPresetSelect.value = st.ivPreset || 'max_all';
-            syncNatureButtons();
-            if (regeneratePaste) refreshPasteFromState(true);
-            savePadState();
-          }
-
-          abSelect.addEventListener('change', () => {
-            st.ability = abSelect.value;
-            refreshPasteFromState(true);
-            savePadState();
-          });
-
-          function renderItemMenu(q = '') {
-            const term = q.trim().toLowerCase();
-            const pool = SHARED_ITEM_NAMES.length ? SHARED_ITEM_NAMES : FALLBACK_ITEMS;
-            const matches = (term ? pool.filter(it => it.toLowerCase().includes(term)) : pool).slice(0, 14);
-            kbIdx = -1;
-            itemDd.innerHTML = matches.map((it, i) =>
-              `<div class="item-opt" data-idx="${i}" data-val="${escapeHtml(it)}">${escapeHtml(it)}</div>`
-            ).join('');
-            itemDd.classList.toggle('open', matches.length > 0);
-            itemDd.querySelectorAll('.item-opt').forEach(opt => {
-              opt.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                st.item = opt.dataset.val;
-                itemInput.value = st.item;
-                itemDd.classList.remove('open');
-                refreshPasteFromState(true);
-                savePadState();
-              });
-            });
-          }
-
-          function highlightKbItem() {
-            const opts = itemDd.querySelectorAll('.item-opt');
-            opts.forEach((o, i) => o.classList.toggle('kb-active', i === kbIdx));
-            if (kbIdx >= 0 && opts[kbIdx] && opts[kbIdx].scrollIntoView) {
-              opts[kbIdx].scrollIntoView({ block: 'nearest' });
-            }
-          }
-
-          itemInput.addEventListener('focus', () => renderItemMenu(itemInput.value));
-          itemInput.addEventListener('input', () => {
-            st.item = itemInput.value;
-            renderItemMenu(itemInput.value);
-            refreshPasteFromState(true);
-            savePadState();
-          });
-          itemInput.addEventListener('keydown', (e) => {
-            const opts = itemDd.querySelectorAll('.item-opt');
-            if (!itemDd.classList.contains('open') || !opts.length) return;
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              kbIdx = (kbIdx + 1) % opts.length;
-              highlightKbItem();
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              kbIdx = (kbIdx - 1 + opts.length) % opts.length;
-              highlightKbItem();
-            } else if (e.key === 'Enter' && kbIdx >= 0) {
-              e.preventDefault();
-              st.item = opts[kbIdx].dataset.val;
-              itemInput.value = st.item;
-              itemDd.classList.remove('open');
-              refreshPasteFromState(true);
+          // Reuse exact same compact Builder structure as Build mode
+          const builder = buildInlineTeambuilderPanel(
+            {
+              name: st.pokemon,
+              abilities: st.abilities,
+              stats: st.baseStats,
+              types: st.types
+            },
+            st.code,
+            st.moves,
+            {},
+            (builtData) => {
+              st.ability = builtData.ability;
+              st.item = builtData.item;
+              st.evs = { ...builtData.evs };
+              st.nature = builtData.nature;
+              st.ivs = { ...builtData.ivs };
+              st.moves = [...builtData.moves];
+              st.customPaste = builtData.pasteText;
               savePadState();
-            } else if (e.key === 'Escape') {
-              itemDd.classList.remove('open');
-            }
-          });
-          itemInput.addEventListener('blur', () => setTimeout(() => itemDd.classList.remove('open'), 120));
-
-          card.querySelectorAll('.ev-row').forEach(r => {
-            const k = r.dataset.stat;
-            const numEl = r.querySelector('.ev-num');
-            const sliderEl = r.querySelector('.ev-slider');
-            const ivEl = r.querySelector('.iv-num');
-
-            function applyNumericEv(raw) {
-              let n = parseInt(raw, 10);
-              if (isNaN(n) || n < 0) n = 0;
-              if (n > 252) n = 252;
-              st.evs[k] = n;
-            }
-
-            sliderEl.addEventListener('input', () => {
-              applyNumericEv(sliderEl.value);
-              syncSpreadUi(true);
-            });
-            numEl.addEventListener('change', () => {
-              const rawStr = String(numEl.value || '').trim();
-              applyNumericEv(rawStr);
-              const hasPlus = rawStr.includes('+');
-              const hasMinus = rawStr.includes('-');
-              if (hasPlus || hasMinus) {
-                const curNat = PAD_NATURES[st.nature] || { plus: null, minus: null };
-                let nextPlus = curNat.plus;
-                let nextMinus = curNat.minus;
-                if (hasPlus) { nextPlus = k; if (nextMinus === k) nextMinus = null; }
-                if (hasMinus) { nextMinus = k; if (nextPlus === k) nextPlus = null; }
-                st.nature = resolveBuilderNature(nextPlus, nextMinus);
+              if (st.selectedForCopy && !padState.mainImportManualOverride) {
+                syncMainImportTextarea(true);
               }
-              syncSpreadUi(true);
-            });
-            ivEl.addEventListener('change', () => {
-              let iv = parseInt(ivEl.value, 10);
-              if (isNaN(iv) || iv < 0) iv = 0;
-              if (iv > 31) iv = 31;
-              st.ivs[k] = iv;
-              st.ivPreset = 'custom';
-              syncSpreadUi(true);
-            });
-            r.querySelector('.nat-plus').addEventListener('click', () => {
-              const cur = PAD_NATURES[st.nature] || { plus: null, minus: null };
-              const targetMinus = cur.minus && cur.minus !== k ? cur.minus : (k === 'atk' ? 'spa' : 'atk');
-              st.nature = resolveBuilderNature(k, targetMinus);
-              syncSpreadUi(true);
-            });
-            r.querySelector('.nat-minus').addEventListener('click', () => {
-              const cur = PAD_NATURES[st.nature] || { plus: null, minus: null };
-              const targetPlus = cur.plus && cur.plus !== k ? cur.plus : (k === 'atk' ? 'spe' : 'spa');
-              st.nature = resolveBuilderNature(targetPlus, k);
-              syncSpreadUi(true);
-            });
-          });
+            },
+            {
+              ability: st.ability,
+              item: st.item,
+              evs: st.evs,
+              nature: st.nature,
+              ivs: st.ivs,
+              moves: st.moves
+            }
+          );
 
-          natureSelect.addEventListener('change', () => {
-            st.nature = natureSelect.value;
-            syncSpreadUi(true);
-          });
-          ivPresetSelect.addEventListener('change', () => {
-            const pKey = ivPresetSelect.value;
-            st.ivPreset = pKey;
-            const preset = PAD_IV_PRESETS[pKey];
-            if (preset && preset.ivs) {
-              st.ivs = { ...preset.ivs };
-              syncSpreadUi(true);
-            } else {
-              savePadState();
-            }
-          });
-          pasteArea.addEventListener('input', () => {
-            st.customPaste = pasteArea.value;
-            savePadState();
-            if (st.selectedForCopy && !padState.mainImportManualOverride) {
-              syncMainImportTextarea(true);
-            }
-          });
-          copyCardBtn.addEventListener('click', () => {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(pasteArea.value).catch(() => {});
-            }
-            flashBtnLabel(copyCardBtn, 'Copied!');
-          });
-
-          syncSpreadUi(false);
-          refreshPasteFromState(false);
+          card.appendChild(builder.element);
           grid.appendChild(card);
         });
 
@@ -5914,21 +5573,8 @@
       }
 
       window.padRenderAll = function () {
-        renderSquadRowOnly();
         renderSetCards();
         syncMainImportTextarea(false);
-      };
-
-      window.onTeamPadSaveSquad = function (monsList, pasteText, codeName, effectText) {
-        padState.squadMons = (monsList || []).map(m => ({
-          name: m.name,
-          slug: m.spriteSlug || getMinispriteSlug(m.name, m.pokeId)
-        }));
-        padState.squadPaste = pasteText || '';
-        padState.squadCode = String(codeName || '').toUpperCase().replace(/[^A-Z]/g, '');
-        padState.squadEffect = effectText || '';
-        savePadState();
-        renderSquadRowOnly();
       };
 
       window.onTeamPadAddMoveset = function (entry) {
@@ -5951,7 +5597,6 @@
           evs: sp.evs,
           nature: sp.nature,
           ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
-          ivPreset: 'max_all',
           selectedForCopy: true,
           customPaste: null
         });
@@ -5970,7 +5615,7 @@
         target.evs = { ...builtData.evs };
         target.nature = builtData.nature;
         target.ivs = { ...builtData.ivs };
-        target.ivPreset = builtData.ivPreset;
+        target.moves = [...builtData.moves];
         target.customPaste = builtData.pasteText;
         savePadState();
         if (document.getElementById('tool4View')?.classList.contains('active')) {
@@ -5990,28 +5635,21 @@
         }
       };
 
-      document.getElementById('pad_squadOrderSelect').addEventListener('change', (e) => {
-        const idx = Number(e.target.value);
-        if (isNaN(idx) || idx < 0 || idx >= padState.squadMons.length) return;
-        const chosen = padState.squadMons[idx];
-        const chip = document.querySelector(`#pad_squadSpritesLine .squad-mon-chip[data-sidx="${idx}"]`);
-        if (chip && chip.scrollIntoView) chip.scrollIntoView({ behavior: 'smooth', inline: 'nearest' });
-        const matchingCard = Array.from(document.querySelectorAll('#pad_setsGrid .set-card')).find(c => {
-          const title = c.querySelector('.set-mon-title span')?.textContent || '';
-          return title.toLowerCase() === chosen.name.toLowerCase();
+      const importBar = document.getElementById('pad_importConfirmBar');
+      if (importBar) {
+        importBar.querySelector('[data-role="importConfirmNo"]').addEventListener('click', closeImportConfirmBar);
+        importBar.querySelector('[data-role="importConfirmYes"]').addEventListener('click', () => {
+          if (!pendingRemoveImportId) return;
+          const target = padState.sets.find(s => s.id === pendingRemoveImportId);
+          if (target) target.selectedForCopy = false;
+          padState.selectionOrderIds = padState.selectionOrderIds.filter(id => id !== pendingRemoveImportId);
+          padState.mainImportManualOverride = false;
+          closeImportConfirmBar();
+          savePadState();
+          renderSetCards();
+          syncMainImportTextarea(true);
         });
-        if (matchingCard && matchingCard.scrollIntoView) {
-          matchingCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      });
-
-      document.getElementById('pad_copySquadBtn').addEventListener('click', (e) => {
-        const txt = padState.squadPaste || padState.squadMons.map(m => `${m.name}\n- `).join('\n\n');
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(txt).catch(() => {});
-        }
-        flashBtnLabel(e.currentTarget, 'Copied!');
-      });
+      }
 
       document.getElementById('pad_mainImportTextarea').addEventListener('input', (e) => {
         padState.mainImportText = e.target.value;
@@ -6023,6 +5661,7 @@
         padState.sets.forEach(s => { s.selectedForCopy = false; });
         padState.selectionOrderIds = [];
         padState.mainImportManualOverride = false;
+        closeImportConfirmBar();
         savePadState();
         renderSetCards();
         syncMainImportTextarea(true);
@@ -6058,15 +5697,12 @@
       document.getElementById('pad_clearSavedBtn').addEventListener('click', () => {
         localStorage.removeItem(PAD_STORAGE_KEY);
         padState = {
-          squadMons: [],
-          squadPaste: '',
-          squadCode: '',
-          squadEffect: '',
           sets: [],
           selectionOrderIds: [],
           mainImportText: '',
           mainImportManualOverride: false
         };
+        closeImportConfirmBar();
         window.padRenderAll();
       });
 
@@ -6274,4 +5910,3 @@
   </script>
 </body>
 </html>
-
