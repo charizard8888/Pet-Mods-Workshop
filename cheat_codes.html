@@ -2909,33 +2909,7 @@
       }
     });
 
-    const TAB_TO_HASH = { tool1View: '1', tool2View: '2', tool3View: '3', tool4View: '4', tool5View: '5', tool6View: '6', tool7View: '7' };
-    const HASH_TO_TAB = { '1': 'tool1View', '2': 'tool2View', '3': 'tool3View', '4': 'tool4View', '5': 'tool5View', '6': 'tool6View', '7': 'tool7View' };
-    let HASH_WRITE_TIMER = null;
-
-    function scheduleHashUpdate(tabId, codeVal = '') {
-      if (HASH_WRITE_TIMER) clearTimeout(HASH_WRITE_TIMER);
-      HASH_WRITE_TIMER = setTimeout(() => {
-        const params = new URLSearchParams();
-        params.set('tab', TAB_TO_HASH[tabId] || '1');
-        const cleanCode = String(codeVal || '').toUpperCase().replace(/[^A-Z]/g, '');
-        if (cleanCode) params.set('code', cleanCode);
-        const nextHash = '#' + params.toString();
-        if (window.location.hash !== nextHash) history.replaceState(null, '', nextHash);
-      }, 220);
-    }
-
-    function readInitialHash() {
-      const raw = (window.location.hash || '').replace(/^#/, '');
-      if (!raw) return null;
-      const params = new URLSearchParams(raw);
-      return {
-        tabId: HASH_TO_TAB[params.get('tab')] || 'tool1View',
-        code: String(params.get('code') || '').toUpperCase().replace(/[^A-Z]/g, '')
-      };
-    }
-
-    function switchToTool(targetId, codeForHash = '', scrollToTop = true) {
+       function switchToTool(targetId, _codeForHash = '', scrollToTop = true) {
       if (typeof window.hideSnappyTip === 'function') window.hideSnappyTip();
       document.querySelectorAll('.tool-switch-btn').forEach(b => b.classList.toggle('active', b.dataset.target === targetId));
       document.querySelectorAll('.tool-view').forEach(v => v.classList.toggle('active', v.id === targetId));
@@ -2944,8 +2918,8 @@
       if (targetId === 'tool4View' && typeof window.padRenderAll === 'function') window.padRenderAll();
       if (targetId === 'tool5View') document.getElementById('t4_searchInput')?.focus();
       if (targetId === 'tool7View' && typeof window.ssInitAndLoad === 'function') window.ssInitAndLoad();
-      scheduleHashUpdate(targetId, codeForHash);
     }
+
 
     window.jumpToCode = function (code, kind) {
       const clean = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -3697,10 +3671,8 @@
       window.addEventListener('resize', updateHeaderSpriteStrips);
 
       function runSearch() {
-        const rawCode = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-        if (document.getElementById('tool1View')?.classList.contains('active')) {
-          scheduleHashUpdate('tool1View', rawCode);
-        }
+                const rawCode = document.getElementById('t1_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+
 
         const searchQuery = document.getElementById('t1_searchFilter').value.trim().toLowerCase();
         const searchSlug = searchQuery.replace(/[^a-z0-9]/g, '');
@@ -4118,10 +4090,8 @@
 
       function runSearch() {
         const renderGen = ++T2_RENDER_GEN;
-        const rawCode = document.getElementById('t2_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
-        if (document.getElementById('tool2View')?.classList.contains('active')) {
-          scheduleHashUpdate('tool2View', rawCode);
-        }
+                const rawCode = document.getElementById('t2_codeInput').value.toUpperCase().replace(/[^A-Z]/g, '');
+
 
         const searchQuery = document.getElementById('t2_searchFilter').value.trim().toLowerCase();
         const searchSlug = searchQuery.replace(/[^a-z0-9]/g, '');
@@ -5893,22 +5863,13 @@
     // =========================================================================
     // INITIAL HASH ROUTING & SINGLE SHARED DATA BOOT
     // =========================================================================
-    (function bootApplication() {
-      const initial = readInitialHash();
-      if (initial?.code) {
-        if (initial.tabId === 'tool1View') {
-          const el = document.getElementById('t1_codeInput');
-          if (el) el.value = initial.code;
-        } else if (initial.tabId === 'tool2View') {
-          const el = document.getElementById('t2_codeInput');
-          if (el) el.value = initial.code;
-        }
-      }
-      if (initial?.tabId && initial.tabId !== 'tool1View') {
-        switchToTool(initial.tabId, initial.code, true);
+       (function bootApplication() {
+      if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
       }
       window.loadSharedAppStore(null, false);
     })();
+
   </script>
 </body>
 </html>
