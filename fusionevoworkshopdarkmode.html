@@ -1156,7 +1156,7 @@ Art by imas<br>Playable in Dragon Heaven</center><br><br>
   <tr>
 <td style="font-size:17px;">Pkmn 1</td>
 <td><div class="mon-search-wrap" id="fuse1-wrap"><div class="tb-input-shell" id="fuse1-shell"><span id="fuse1-chips" class="tb-filter-chips"></span><input tabIndex="1" placeholder="Click to select →" type="text" id="fuse1" name="fuse1" class="tb-search-input" autocomplete="off" autofocus></input></div><div id="fuse1-menu" class="utilichart-dropdown"></div></div></td>
-<td><span id="type1area1" onClick='selectTypeFromParent(1, pk1t1)'></span><span id="type2area1" onClick='selectTypeFromParent(1, pk1t2)'></span></td>
+<td><span id="type1area1" onClick='selectTypeFromParent(1, 1)'></span><span id="type2area1" onClick='selectTypeFromParent(1, 2)'></span></td>
 <td><button onClick="mega()" class="button2">Mega</button><div id="mega1-picker"></div></td>
 <td><button id="randomize" onClick="randomize()" class="button2">Random</button></td>
 <td>Pokedex</td>
@@ -1166,7 +1166,7 @@ Art by imas<br>Playable in Dragon Heaven</center><br><br>
 <tr>
 <td style="font-size:17px;">Pkmn 2</td>
 <td><div class="mon-search-wrap" id="fuse2-wrap"><div class="tb-input-shell" id="fuse2-shell"><span id="fuse2-chips" class="tb-filter-chips"></span><input tabIndex="2" placeholder="Click to select →" type="text" id="fuse2" class="tb-search-input" autocomplete="off"></input></div><div id="fuse2-menu" class="utilichart-dropdown"></div></div></td>
-<td><span id="type1area2" onClick='selectTypeFromParent(2, pk2t1)'></span><span id="type2area2" onClick='selectTypeFromParent(2, pk2t2)'></span></td>
+<td><span id="type1area2" onClick='selectTypeFromParent(2, 1)'></span><span id="type2area2" onClick='selectTypeFromParent(2, 2)'></span></td>
 <td colspan=2><button onClick="mega2()" class="button2">Mega</button><div id="mega2-picker"></div></td>
 
 <td>Sheet</td>
@@ -2480,42 +2480,48 @@ function getMegaFormesFor(monName) {
   });
 }
 
-function selectTypeFromParent(slot, clickedType) {
-  var chosen = String(clickedType || '').trim();
+function getCurrentParentType(slot, typeIndex) {
+  var fuseVal = document.getElementById(slot === 1 ? 'fuse1' : 'fuse2')?.value || '';
+  var rec = typeof resolveMonRecord === 'function' ? resolveMonRecord(fuseVal) : null;
+  if (rec && Array.isArray(rec.types)) {
+    return String(rec.types[typeIndex - 1] || '').trim();
+  }
+  if (slot === 1) {
+    return String((typeIndex === 1 ? window.pk1t1 : window.pk1t2) || '').trim();
+  }
+  return String((typeIndex === 1 ? window.pk2t1 : window.pk2t2) || '').trim();
+}
+
+function selectTypeFromParent(slot, clickedTypeOrIndex) {
+  var chosen = (clickedTypeOrIndex === 1 || clickedTypeOrIndex === 2)
+    ? getCurrentParentType(slot, clickedTypeOrIndex)
+    : String(clickedTypeOrIndex || '').trim();
   if (!chosen) return;
+
   var t1El = document.getElementById('type');
   var t2El = document.getElementById('type2');
-  var parentTypes = slot === 1
-    ? [window.pk1t1, window.pk1t2]
-    : [window.pk2t1, window.pk2t2];
+  if (!t1El || !t2El) return;
 
-  var cur1 = t1El ? t1El.value.trim() : '';
-  var cur2 = t2El ? t2El.value.trim() : '';
+  var cur1 = t1El.value.trim();
+  var cur2 = t2El.value.trim();
+  var chosenLower = chosen.toLowerCase();
 
-  if (cur1.toLowerCase() === chosen.toLowerCase()) {
-    post();
-    return;
-  }
-  if (cur2.toLowerCase() === chosen.toLowerCase()) {
-    post();
-    return;
-  }
-
-  var cur1FromThisParent = cur1 && parentTypes.some(function (pt) { return pt && pt.toLowerCase() === cur1.toLowerCase(); });
-  var cur2FromThisParent = cur2 && parentTypes.some(function (pt) { return pt && pt.toLowerCase() === cur2.toLowerCase(); });
-
-  if (cur1FromThisParent) {
-    if (t1El) t1El.value = chosen;
-  } else if (cur2FromThisParent) {
-    if (t2El) t2El.value = chosen;
-  } else if (!cur1) {
-    if (t1El) t1El.value = chosen;
-  } else if (!cur2) {
-    if (t2El) t2El.value = chosen;
+  if (slot === 1) {
+    if (cur1.toLowerCase() === chosenLower || cur2.toLowerCase() === chosenLower) return;
+    t1El.value = chosen;
   } else {
-    if (t2El) t2El.value = chosen;
+    if (cur2.toLowerCase() === chosenLower || cur1.toLowerCase() === chosenLower) return;
+    t2El.value = chosen;
   }
-  post();
+
+  var ft1 = document.getElementById('ft1');
+  var ft2 = document.getElementById('ft2');
+  if (ft1) ft1.innerHTML = t1El.value ? `<img src=https://play.pokemonshowdown.com/sprites/types/${t1El.value}.png>` : '';
+  if (ft2) ft2.innerHTML = t2El.value ? `<img src=https://play.pokemonshowdown.com/sprites/types/${t2El.value}.png>` : '';
+
+  requestAnimationFrame(function () {
+    if (typeof post === 'function') post();
+  });
 }
 
 function computeWeightMoveBp(wtVal) {
@@ -3277,9 +3283,10 @@ function post() {
     document.getElementById("type1area2").innerHTML = `<img src=https://play.pokemonshowdown.com/sprites/types/${pk2t1}.png>`;
     if (pk2t2) {
       document.getElementById("type2area2").innerHTML = `<img src=https://play.pokemonshowdown.com/sprites/types/${pk2t2}.png>`;
-    } else {
+   } else {
       document.getElementById("type2area2").innerHTML = ``;
-      if (monChanged && pk2t1 !== pk1t1 && !document.getElementById("type2").value) {
+      var curType1 = document.getElementById("type").value.trim().toLowerCase();
+      if (monChanged && pk2t1.toLowerCase() !== curType1 && !document.getElementById("type2").value) {
         document.getElementById("type2").value = `${pk2t1}`;
       }
     }
