@@ -1814,7 +1814,7 @@ window._draftJsonMode = 'import';
 window._scrollStepAccum = {};
 window.activeFuseAbilityCount = 1;
 
-var TB_TIER_ORDER = ['AG', 'Uber', 'OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'LC', 'NFE', 'Illegal', 'Untiered'];
+var TB_TIER_ORDER = ['OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'AG', 'Uber', 'LC', 'NFE', 'Illegal', 'Untiered'];
 var TB_ALL_TYPES = ['Normal', 'Fire', 'Water', 'Electric', 'Grass', 'Ice', 'Fighting', 'Poison', 'Ground', 'Flying', 'Psychic', 'Bug', 'Rock', 'Ghost', 'Dragon', 'Dark', 'Steel', 'Fairy'];
 var TB_PAGE_SIZE = 80;
 
@@ -2360,8 +2360,7 @@ function tbRenderDropdown(slotId, preserveScroll) {
     if (matchingMons.length > shownMons.length) {
       var remaining = matchingMons.length - shownMons.length;
       listHtml += '<a class="result-item filter-row-item" onmousedown="event.preventDefault(); tbShowMore(\'' + slotId + '\')">' +
-        '<span class="filter-row-left"><span>Show more (' + remaining + ' remaining)</span></span>' +
-        '<span class="filter-pill-btn">More</span></a>';
+        '<span class="filter-row-left"><span>Show more (' + remaining + ' remaining)</span></span>';
     }
   }
 
