@@ -1772,33 +1772,13 @@ body.is-resizing-split iframe {
       </tr>
     </table>
     <br>
-    <center><img src="https://play.pokemonshowdown.com/sprites/ani/gallade-mega.gif" width="64" height="99"><img src="https://play.pokemonshowdown.com/sprites/ani-shiny/serperior.gif" width="90" height="108"></center>
-    <br>
+  
     <div id="copybutton1"><button id="smogsub" tabIndex="22" onClick="smogsub();post();copy();document.getElementById('zzz').focus();">Copy Submission</button><br>For posting on Smogon<span id="zzz"></span><br><br></div>
-    <button id="discordshare" tabIndex="23" onClick="discordshare();post();copy2()">Copy Fusion Idea</button><br>For sharing on <a href="https://discord.gg/Mcx6BdKbzq" target="_blank" style="text-decoration:none;">Discord</a><br><br>
+    <button id="discordshare" tabIndex="23" onClick="discordshare();post();copy2()">Copy Fusion Idea</button><br>For sharing on <br><br>
     <button id="devcopy" tabIndex="24" onClick="devcopy();post();copy3();" style="font-size:25px;">Copy Fusion Code</button><br>For Developers&nbsp;&nbsp;&nbsp;&nbsp;<br><br>
     <datalist id="types">
       <option value="Fire"><option value="Water"><option value="Grass"><option value="Electric"><option value="Ground"><option value="Bug"><option value="Poison"><option value="Fighting"><option value="Steel"><option value="Dark"><option value="Flying"><option value="Dragon"><option value="Ice"><option value="Rock"><option value="Ghost"><option value="Psychic"><option value="Normal"><option value="Fairy">
     </datalist>
-    <table>
-      <tr>
-        <td>252+ Atk <span id="fname1"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ Def Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-        <td><span id="phycalc" onInput="post()"></span></td>
-      </tr>
-      <tr>
-        <td>252+ SpA <span id="fname2"></span> (100 BP Neutral STAB) Vs 252 HP / 252+ SpD Metagon &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-        <td><span id="specialcalc" onInput="post()"></span></td>
-      </tr>
-      <tr>
-        <td>252+ Atk (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ Def <span id="fname3"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-        <td><span id="defcalc" onInput="post()"></span></td>
-      </tr>
-      <tr>
-        <td>252+ SpA (100 BP Neutral STAB) Arceus Vs 252 HP / 252+ SpD <span id="fname4"></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
-        <td><span id="spdcalc" onInput="post()"></span></td>
-      </tr>
-    </table>
-    <br><br>
   </div>
 
   <div class="fe-split-divider" id="feSplitDivider" title="Drag to resize split width"></div>
@@ -3925,7 +3905,7 @@ function post() {
 
   document.getElementById("xd3").innerHTML = "" + mon + ": {\n\tnum: ###, \n\t\/\/fusion: [&quot;" + outFuse1 + "&quot;, &quot;" + outFuse2 + "&quot;],\n\tname: &quot;" + fusion + "&quot;, \n\ttypes: [&quot;" + type + "&quot;" + t2Code + "],\n\tbaseStats: {hp: " + hp + ", atk: " + atk + ", def: " + def + ", spa: " + spa + ", spd: " + spd + ", spe: " + spe + "}, \n\tabilities: {0: &quot;" + primaryAbName + "&quot;}, \n\tweightkg: " + wt + ",\n },";
 
-  if (atk != 0) {
+ /* if (atk != 0) {
     document.getElementById("phycalc").innerHTML = `${atkcalc}`;
     document.getElementById("fname1").innerHTML = `${fusion}`;
   }
@@ -3943,7 +3923,7 @@ function post() {
   if (spd != 0) {
     document.getElementById("spdcalc").innerHTML = `${spdcalc}`;
     document.getElementById("fname4").innerHTML = `${fusion}`;
-  }
+  }*/
 
   setStatBox("phybulk", phybulk);
   setStatBox("specialbulk", specialbulk);
