@@ -934,14 +934,14 @@ input:focus, select:focus {
   font-size: 12px;
 }
 
-/* Direct-Click Move Category Boxes (max 715px wide) */
+/* Standalone 2-Column Move Picker Look (No STAB tint, larger typography) */
 .move-cat-card {
   width: 100%;
-  max-width: 715px;
+  max-width: 780px;
   background-color: #14191d;
   border: 1px solid #355e4e;
   border-radius: 4px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   overflow: hidden;
 }
 .move-cat-header {
@@ -949,12 +949,12 @@ input:focus, select:focus {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 5px 10px;
+  padding: 7px 12px;
   background-color: #192025;
   border-bottom: 1px solid #2b3a36;
 }
 .move-cat-title {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: bold;
   color: #8cc4ab;
 }
@@ -964,20 +964,20 @@ input:focus, select:focus {
   gap: 8px;
 }
 .move-count-badge {
-  font-size: 11px;
+  font-size: 12px;
   color: #a9c7b8;
   background-color: #232a30;
   border: 1px solid #355e4e;
   border-radius: 3px;
-  padding: 1px 6px;
+  padding: 2px 8px;
 }
 .move-clear-btn {
   background-color: #181e22;
   color: #c2cbc2;
   border: 1px solid #435059;
   border-radius: 3px;
-  font-size: 11px;
-  padding: 1px 7px;
+  font-size: 12px;
+  padding: 2px 9px;
   cursor: pointer;
 }
 .move-clear-btn:hover {
@@ -990,22 +990,22 @@ input:focus, select:focus {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding: 6px 10px;
+  gap: 8px;
+  padding: 7px 12px;
   background-color: #14191d;
   border-bottom: 1px solid #263138;
 }
 .move-filter-input {
-  width: 100%;
-  flex: 1 1 100%;
+  flex: 1 1 240px;
+  min-width: 180px;
   box-sizing: border-box;
-  height: 24px;
+  height: 28px;
   background-color: #232a30;
   color: #d1d6c9;
   border: 1px solid #435059;
   border-radius: 3px;
-  padding: 0 7px;
-  font-size: 12px;
+  padding: 0 9px;
+  font-size: 13px;
   outline: none;
 }
 .move-filter-input:focus {
@@ -1014,12 +1014,12 @@ input:focus, select:focus {
 .move-filter-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
+  gap: 5px;
+  font-size: 12px;
   color: #a9c7b8;
   cursor: pointer;
   user-select: none;
-  padding: 2px 6px;
+  padding: 3px 8px;
   border: 1px solid #2f3c42;
   border-radius: 3px;
   background-color: #1b2227;
@@ -1031,71 +1031,112 @@ input:focus, select:focus {
   accent-color: #8cc4ab;
   cursor: pointer;
 }
-.move-chip-scroll {
-  height: 220px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: 8px 10px;
-  background-color: #14191d;
-  scrollbar-width: thin;
-  scrollbar-color: #355e4e #14191d;
-}
-.move-chip-scroll::-webkit-scrollbar {
-  width: 8px;
-}
-.move-chip-scroll::-webkit-scrollbar-track {
-  background: #14191d;
-}
-.move-chip-scroll::-webkit-scrollbar-thumb {
-  background-color: #355e4e;
-  border-radius: 4px;
-  border: 2px solid #14191d;
-}
-.move-donor-group {
-  margin-bottom: 8px;
-}
-.move-donor-group:last-child {
-  margin-bottom: 0;
-}
-.move-donor-label {
-  display: block;
-  font-size: 12px;
-  font-weight: bold;
-  color: #8cc4ab;
-  margin-bottom: 4px;
-}
-.move-chip-grid {
+.move-selected-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
+  min-height: 32px;
+  max-height: 74px;
+  overflow-y: auto;
+  padding: 6px 12px;
+  background-color: #111619;
+  border-bottom: 1px solid #263138;
+  scrollbar-width: thin;
+  scrollbar-color: #3a5449 #111619;
 }
-
+.move-selected-empty {
+  font-size: 12px;
+  color: #7c8c96;
+  font-style: italic;
+}
+.move-selected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: #214536;
+  color: #d6f5e6;
+  border: 1px solid #679480;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.move-selected-pill:hover {
+  background-color: #332222;
+  border-color: #9e6262;
+  color: #f5dede;
+}
+.move-2col-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  background-color: #14191d;
+}
+.move-donor-col {
+  background-color: #171d22;
+  border: 1px solid #2b3840;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+.move-donor-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  background-color: #1d252b;
+  border-bottom: 1px solid #2b3840;
+  font-size: 13px;
+  font-weight: bold;
+  color: #8cc4ab;
+}
+.move-donor-count {
+  font-size: 11px;
+  font-weight: normal;
+  color: #9aa7b2;
+}
+.move-donor-scroll {
+  height: 240px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: #3a5449 #171d22;
+}
+.move-donor-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+.move-donor-scroll::-webkit-scrollbar-track {
+  background: #171d22;
+}
+.move-donor-scroll::-webkit-scrollbar-thumb {
+  background-color: #3a5449;
+  border-radius: 4px;
+  border: 2px solid #171d22;
+}
 .move-chip {
   display: inline-block;
   background-color: #232a30;
   color: #d1d6c9;
   border: 1px solid #435059;
   border-radius: 3px;
-  padding: 3px 7px;
+  padding: 4px 8px;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.25;
   user-select: none;
 }
 .move-chip:hover {
   background-color: #244236;
   color: #e9f5ef;
   border-color: #559479;
-}
-/* Golden STAB Tint */
-.move-chip.stab-move {
-  background-color: #362f18;
-  color: #f3df98;
-  border-color: #9e8640;
-}
-.move-chip.stab-move:hover {
-  background-color: #473d1e;
-  border-color: #c7aa52;
-  color: #fff0b8;
 }
 .move-chip.selected-move {
   background-color: #214536;
@@ -1356,12 +1397,14 @@ body.is-resizing-split iframe {
     width: 92vw;
     max-width: 550px;
   }
-  .move-filter-input {
-    width: 100%;
+  .move-2col-grid {
+    grid-template-columns: 1fr;
   }
-  .move-chip-scroll {
-    height: 200px;
+  .move-donor-scroll {
+    height: 180px;
   }
+
+
   .mon-search-wrap,
   .tb-input-shell {
     width: 100%;
@@ -1673,7 +1716,8 @@ body.is-resizing-split iframe {
               <label class="move-filter-toggle"><input type="checkbox" id="phymoves-vgc" onChange="post()"> VGC</label>
               <label class="move-filter-toggle"><input type="checkbox" id="phymoves-stab" onChange="post()"> STAB</label>
             </div>
-            <div id="phymoves-picker" class="move-chip-scroll"></div>
+             <div id="phymoves-picker" class="move-2col-grid"></div>
+
           </section>
 
           <section class="move-cat-card">
@@ -1689,7 +1733,7 @@ body.is-resizing-split iframe {
               <label class="move-filter-toggle"><input type="checkbox" id="specialmoves-vgc" onChange="post()"> VGC</label>
               <label class="move-filter-toggle"><input type="checkbox" id="specialmoves-stab" onChange="post()"> STAB</label>
             </div>
-            <div id="specialmoves-picker" class="move-chip-scroll"></div>
+            <div id="specialmoves-picker" class="move-2col-grid"></div>
           </section>
 
           <section class="move-cat-card">
@@ -1705,7 +1749,7 @@ body.is-resizing-split iframe {
               <label class="move-filter-toggle"><input type="checkbox" id="statusmoves-vgc" onChange="post()"> VGC</label>
               <label class="move-filter-toggle"><input type="checkbox" id="statusmoves-stab" onChange="post()"> STAB</label>
             </div>
-            <div id="statusmoves-picker" class="move-chip-scroll"></div>
+            <div id="statusmoves-picker" class="move-2col-grid"></div>
           </section>
         </td>
       </tr>
@@ -3411,12 +3455,10 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
       return true;
     });
 
-    mvIds.sort(function (a, b) {
+      mvIds.sort(function (a, b) {
       var aStab = isMoveStabForTypes(a, monTypes) ? 0 : 1;
       var bStab = isMoveStabForTypes(b, monTypes) ? 0 : 1;
       if (aStab !== bStab) return aStab - bStab;
-      var rankDiff = getMovePriorityRank(a, monTypes) - getMovePriorityRank(b, monTypes);
-      if (rankDiff !== 0) return rankDiff;
       return formatMoveDisplayName(a).localeCompare(formatMoveDisplayName(b));
     });
 
@@ -3431,27 +3473,31 @@ function renderGroupedMovesForCategory(targetId, pickerId, filterId, vgcId, cate
   });
 
   if (!groups.length || !hasLearnsets) {
-    picker.innerHTML = '<span style="opacity:0.65;">Select Pokémon to load ' + categoryName + ' moves</span>';
+    picker.innerHTML = '<span style="opacity:0.65;grid-column:1/-1;">Select Pokémon to load ' + categoryName + ' moves</span>';
     return;
   }
 
   picker.innerHTML = groups.map(function (grp) {
-    if (!grp.moves.length) {
-      return '<div class="move-donor-group"><span class="move-donor-label">' + grp.label + '</span><span style="opacity:0.6;">None</span></div>';
-    }
-    var chips = grp.moves.map(function (item) {
-      var mvName = item.name;
-      var safeMv = mvName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
-      var isSel = Boolean(selectedSet[toMonId(mvName)]);
-      var classes = ['move-chip'];
-      if (isSel) {
-        classes.push('selected-move');
-      } else if (item.stab) {
-        classes.push('stab-move');
-      }
-      return '<span class="' + classes.join(' ') + '" data-move-id="' + String(item.id).replace(/"/g, '&quot;') + '" onClick="toggleMoveInTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
-    }).join('');
-    return '<div class="move-donor-group"><span class="move-donor-label">' + grp.label + '</span><div class="move-chip-grid">' + chips + '</div></div>';
+    var chips = grp.moves.length
+      ? grp.moves.map(function (item) {
+          var mvName = item.name;
+          var safeMv = mvName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+          var isSel = Boolean(selectedSet[toMonId(mvName)]);
+          var classes = ['move-chip'];
+          if (isSel) classes.push('selected-move');
+          return '<span class="' + classes.join(' ') + '" data-move-id="' + String(item.id).replace(/"/g, '&quot;') + '" onClick="toggleMoveInTarget(\'' + targetId + '\', \'' + safeMv + '\')">' + mvName + '</span>';
+        }).join('')
+      : '<span style="opacity:0.6;">None</span>';
+
+    return (
+      '<div class="move-donor-col">' +
+        '<div class="move-donor-head">' +
+          '<span>' + grp.label + '</span>' +
+          '<span class="move-donor-count">' + grp.moves.length + ' moves</span>' +
+        '</div>' +
+        '<div class="move-donor-scroll">' + chips + '</div>' +
+      '</div>'
+    );
   }).join('');
 }
 
