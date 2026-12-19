@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>pcalc.ts Standalone Runner &amp; Preview</title>
+  <script src="https://unpkg.com/typescript@5.6.3/lib/typescript.js"></script>
+  <style>
+    body {
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 12px;
+      margin: 16px;
+      background: #f3f5f8;
+      color: #222;
+    }
+    body.dark {
+      background: #1d2024;
+      color: #e6e6e6;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 280px;
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+    }
+    textarea {
+      width: 100%;
+      height: 210px;
+      padding: 8px;
+      box-sizing: border-box;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      border: 1px solid #bbb;
+      border-radius: 4px;
+    }
+    body.dark input[type="text"],
+    body.dark textarea {
+      background: #262a30;
+      color: #e6e6e6;
+      border-color: #444;
+    }
+    button {
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .status {
+      margin: 8px 0 12px;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 11px;
+      white-space: pre-wrap;
+    }
+    .status.ok {
+      background: #e6f4ea;
+      color: #137333;
+      border: 1px solid #a8dab5;
+    }
+    .status.err {
+      background: #fce8e6;
+      color: #c5221f;
+      border: 1px solid #f5c6cb;
+    }
+    .ps-stage {
+      max-width: 720px;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    body.dark .ps-stage {
+      background: #2b2f36;
+      border-color: #444;
+    }
+    .notice {
+      background: rgba(128, 128, 128, 0.06);
+      border: 1px solid #d0d0d0;
+      padding: 6px 8px;
+      border-radius: 3px;
+    }
+    body.dark .notice {
+      border-color: #555;
+    }
+    .gray {
+      color: #777;
+    }
+    .picon {
+      display: inline-block;
+      width: 40px;
+      height: 30px;
+      vertical-align: middle;
+    }
+    pre#rawOut {
+      max-width: 720px;
+      overflow-x: auto;
+      background: #111;
+      color: #d8dee9;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 10.5px;
+    }
+  </style>
+</head>
+<body>
+  <h3 style="margin: 0 0 8px">pcalc.ts Standalone Preview</h3>
+
+  <div class="row">
+    <label for="calcInput"><b>Test Input:</b></label>
+    <input id="calcInput" type="text" value="deltamon, 252+ SpA Toriel Cleansing Flame vs. 252 HP / 0 SpD Aerokota" />
+    <button id="runBtn" type="button"><b>Run pcalc.ts</b></button>
+    <button id="themeBtn" type="button">Dark Mode</button>
+    <button id="openBtn" type="button">Expand All</button>
+  </div>
+
+  <textarea id="tsInput" placeholder="Paste your full pcalc.ts file here..."></textarea>
+  <div id="status" class="status ok">Paste pcalc.ts above and click Run pcalc.ts</div>
+  <div id="preview" class="ps-stage"></div>
+
+  <details style="margin-top: 10px; max-width: 720px">
+    <summary><b>Raw HTML Output</b></summary>
+    <pre id="rawOut"></pre>
+  </details>
+
+  <script>
+    const tsInput = document.getElementById('tsInput');
+    const calcInput = document.getElementById('calcInput');
+    const statusEl = document.getElementById('status');
+    const previewEl = document.getElementById('preview');
+    const rawOutEl = document.getElementById('rawOut');
+
+    function checkBalance(html) {
+      const tags = ['div', 'details', 'table', 'marquee', 'form'];
+      const stack = [];
+      const re = new RegExp(`<(\\/?)(${tags.join('|')})\\b[^>]*>`, 'gi');
+      for (const m of html.matchAll(re)) {
+        const isClose = m[1] === '/';
+        const name = m[2].toLowerCase();
+        if (!isClose) {
+          stack.push(name);
+        } else {
+          const top = stack.pop();
+          if (top !== name) {
+            return `Mismatch: expected </${top || 'none'}>, got </${name}>`;
+          }
+        }
+      }
+      if (stack.length) return `Unclosed tags: ${stack.join(', ')}`;
+      return null;
+    }
+
+    async function runPcalc() {
+      const source = tsInput.value.trim();
+      if (!source) {
+        statusEl.className = 'status err';
+        statusEl.textContent = 'Paste your pcalc.ts code into the textarea first.';
+        return;
+      }
+
+      statusEl.className = 'status ok';
+      statusEl.textContent = 'Transpiling & fetching mod/dex data...';
+
+      try {
+        // Transpile TypeScript to CommonJS in-browser
+        const transpiled = ts.transpileModule(source, {
+          compilerOptions: {
+            module: ts.ModuleKind.CommonJS,
+            target: ts.ScriptTarget.ES2022,
+          },
+        }).outputText;
+
+        // Provide lightweight browser stubs for Node / repo imports used by pcalc.ts
+        class ChatError extends Error {}
+        const fakeRequire = (spec) => {
+          if (spec === 'node:fs' || spec === 'fs') {
+            return {
+              readFileSync: () => '{}', // No local pcalc-aliases.json in browser
+            };
+          }
+          if (spec === 'node:path' || spec === 'path') {
+            return {
+              join: (...parts) => parts.join('/'),
+            };
+          }
+          if (spec === '@swc/core') {
+            return {
+              transformSync: (code) => ({
+                code: ts.transpileModule(code, {
+                  compilerOptions: {
+                    module: ts.ModuleKind.CommonJS,
+                    target: ts.ScriptTarget.ES2022,
+                  },
+                }).outputText,
+              }),
+            };
+          }
+          if (spec === '@/utils/chatError') {
+            return { ChatError };
+          }
+          return {};
+        };
+
+        const fakeProcess = { cwd: () => '' };
+        const modExports = {};
+        const modObj = { exports: modExports };
+
+        // Expose resolveCalcHtml from the pasted module so we can call it directly
+        const runner = new Function(
+          'exports',
+          'require',
+          'module',
+          'process',
+          `${transpiled}\nreturn typeof resolveCalcHtml === 'function' ? resolveCalcHtml : (exports.resolveCalcHtml || null);`
+        );
+
+        const resolveCalcHtml = runner(modExports, fakeRequire, modObj, fakeProcess);
+        if (typeof resolveCalcHtml !== 'function') {
+          throw new Error('Could not find resolveCalcHtml() in the pasted pcalc.ts.');
+        }
+
+        const html = await resolveCalcHtml(calcInput.value.trim());
+        const balErr = checkBalance(html);
+
+        previewEl.innerHTML = html;
+        rawOutEl.textContent = html;
+
+        if (balErr) {
+          statusEl.className = 'status err';
+          statusEl.textContent = `Rendered with Tag Balance Error — ${balErr} (${html.length} chars)`;
+        } else {
+          statusEl.className = 'status ok';
+          statusEl.textContent = `OK — Tag balance clean (${html.length} chars)`;
+        }
+      } catch (err) {
+        statusEl.className = 'status err';
+        statusEl.textContent = `Error: ${err && err.message ? err.message : String(err)}`;
+      }
+    }
+
+    document.getElementById('runBtn').addEventListener('click', runPcalc);
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+    });
+    document.getElementById('openBtn').addEventListener('click', () => {
+      previewEl.querySelectorAll('details').forEach(d => { d.open = true; });
+    });
+  </script>
+</body>
+</html>
