@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BBCode → Pokémon - Author Extractor</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: Verdana, Tahoma, Arial, sans-serif;
+      font-size: 12px;
+      background: #1e1e1e;
+      color: #d8d8d8;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 15px; margin: 0 0 10px; color: #f0f0f0; }
+    .panel {
+      background: #282828;
+      border: 1px solid #444;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    textarea {
+      width: 100%;
+      background: #181818;
+      color: #e2e2e2;
+      border: 1px solid #555;
+      padding: 8px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    #rawInput { height: 220px; }
+    #output { height: 260px; }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    button {
+      background: #3b3b3b;
+      color: #eaeaea;
+      border: 1px solid #5c5c5c;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #4a4a4a; }
+    button.primary {
+      background: #3f436b;
+      border-color: #6b70a3;
+      color: #fff;
+      font-weight: bold;
+    }
+    .stats { margin-left: auto; font-size: 11px; color: #aaa; }
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: #ccc;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>BBCode → Pokémon - Author</h1>
+
+    <div class="panel">
+      <textarea id="rawInput" placeholder="Paste your Smogon BBCode posts here..."></textarea>
+      <div class="controls">
+        <button id="convertBtn" class="primary" type="button">Convert</button>
+        <label><input type="checkbox" id="dedupe" />Remove duplicate lines</label>
+        <label><input type="checkbox" id="sortAlpha" />Sort A–Z by Pokémon</label>
+        <span class="stats" id="stats">0 entries</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="controls" style="margin-top:0; margin-bottom:6px;">
+        <b style="margin-right:auto;">Output</b>
+        <button id="copyBtn" class="primary" type="button">Copy</button>
+        <button id="downloadBtn" type="button">Download .txt</button>
+      </div>
+      <textarea id="output" readonly placeholder="Sableye - is Angy&#10;Octillery - is Angy&#10;..."></textarea>
+    </div>
+  </div>
+
+  <script>
+    let results = [];
+
+    function stripOuterBold(s) {
+      return String(s || '')
+        .replace(/^\s*\[b\]\s*/i, '')
+        .replace(/\s*\[\/b\]\s*$/i, '')
+        .trim();
+    }
+
+    function cleanMonLine(line) {
+      return line
+        .replace(/\[\/?(?:b|i|u|s|color[^\]]*|size[^\]]*)\]/gi, '')
+        .replace(/:[a-z0-9_\/\- '’]+:/gi, '')
+        .replace(/^[-*•]\s*/, '')
+        .trim();
+    }
+
+    function parseInput(raw) {
+      const text = raw.replace(/\r\n?/g, '\n');
+      const authorRe =
+        /^(?:\[b\])?([^\n([]+?)(?:\[\/b\])?\s*\(\s*(?:\[url=(?:"[^"]*"|'[^']*'|[^\]]*)\])?\s*Post Link #\d+\s*(?:\[\/url\])?\s*\)\s*$/gim;
+
+      const markers = [];
+      let m;
+      while ((m = authorRe.exec(text)) !== null) {
+        markers.push({
+          author: stripOuterBold(m[1]),
+          start: m.index,
+          bodyStart: m.index + m[0].length,
+        });
+      }
+
+      const out = [];
+      for (let i = 0; i < markers.length; i++) {
+        const cur = markers[i];
+        const end = i + 1 < markers.length ? markers[i + 1].start : text.length;
+        const body = text.slice(cur.bodyStart, end);
+
+        const lines = body.split('\n');
+        for (const rawLine of lines) {
+          const t = rawLine.trim();
+          // Skip blank lines and separator lines like ===========
+          if (!t || /^[=\-_~*]{3,}$/.test(t)) continue;
+
+          // Strip [HIDE]/[SPOILER] tags if any appear around a mon name
+          const stripped = cleanMonLine(
+            t.replace(/\[\/?(?:hide|spoiler)(?:=[^\]]*)?\]/gi, '')
+          );
+          if (!stripped) continue;
+
+          out.push({ mon: stripped, author: cur.author });
+        }
+      }
+
+      results = out;
+      render();
+    }
+
+    function render() {
+      let list = results.slice();
+
+      if (document.getElementById('dedupe').checked) {
+        const seen = new Set();
+        list = list.filter(item => {
+          const key = `${item.mon.toLowerCase()}||${item.author.toLowerCase()}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+      }
+
+      if (document.getElementById('sortAlpha').checked) {
+        list.sort((a, b) => a.mon.localeCompare(b.mon));
+      }
+
+      const text = list.map(item => `${item.mon} - ${item.author}`).join('\n');
+      document.getElementById('output').value = text;
+      document.getElementById('stats').textContent = `${list.length} entries`;
+    }
+
+    document.getElementById('convertBtn').addEventListener('click', () => {
+      parseInput(document.getElementById('rawInput').value);
+    });
+    document.getElementById('dedupe').addEventListener('change', render);
+    document.getElementById('sortAlpha').addEventListener('change', render);
+
+    document.getElementById('copyBtn').addEventListener('click', async e => {
+      const txt = document.getElementById('output').value;
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch {
+        const ta = document.getElementById('output');
+        ta.select();
+        document.execCommand('copy');
+      }
+      const old = e.target.textContent;
+      e.target.textContent = 'Copied!';
+      setTimeout(() => (e.target.textContent = old), 1200);
+    });
+
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const txt = document.getElementById('output').value;
+      if (!txt) return;
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'mon_authors.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
