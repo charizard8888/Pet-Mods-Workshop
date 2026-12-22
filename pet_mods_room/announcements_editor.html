@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pet Mods Announcement Visual Editor</title>
+  <title>Pet Mods Announcement & Roomintro Visual Editor</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -106,6 +106,24 @@
     }
     button.danger:hover { background: #633030; }
     button.sm { padding: 2px 6px; font-size: 11px; }
+    .mode-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #202020;
+      border: 1px solid #4d4d4d;
+      padding: 4px 10px;
+      border-radius: 3px;
+    }
+    .mode-box label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 11.5px;
+      color: #e6e6e6;
+      margin: 0;
+    }
     .global-grid {
       display: flex;
       gap: 10px;
@@ -142,9 +160,9 @@
       background: #1a1a1a;
       border: 1px solid #333;
     }
-    .item-row .grow { flex: 1; min-width: 140px; }
-    .item-row .url { flex: 1; min-width: 150px; }
-    .item-row .mon { width: 115px; }
+    .item-row .grow { flex: 1; min-width: 130px; }
+    .item-row .url { flex: 1; min-width: 140px; }
+    .item-row .mon { width: 110px; }
     .chk { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; cursor: pointer; }
     .picon {
       display: inline-block;
@@ -176,6 +194,14 @@
       font-family: Verdana, sans-serif;
       font-size: 10pt;
     }
+    .infobox {
+      border: 1px solid #9bb1cc;
+      background: #eef3f8;
+      color: #111;
+      font-family: Verdana, sans-serif;
+      font-size: 10pt;
+    }
+    .infobox-limited { max-height: 320px; overflow: auto; }
     .muted { color: #999; font-size: 11px; }
     .badge {
       font-size: 10.5px;
@@ -193,18 +219,13 @@
       border: 1px solid #3f3f3f;
       padding: 8px;
     }
-
-    /* Left-right workspace */
     .workspace {
       display: grid;
       grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
       gap: 12px;
       align-items: start;
     }
-    .right-col {
-      position: sticky;
-      top: 12px;
-    }
+    .right-col { position: sticky; top: 12px; }
     @media (max-width: 980px) {
       .workspace { grid-template-columns: 1fr; }
       .right-col { position: static; }
@@ -215,6 +236,10 @@
   <div class="wrap">
     <div class="title-bar">
       <h1>Pet Mods Announcement Visual Editor</h1>
+      <div class="mode-box" role="group" aria-label="Editor mode">
+        <label><input type="radio" name="editorMode" id="modeAnnouncement" value="announcement" checked /> Announcement</label>
+        <label><input type="radio" name="editorMode" id="modeRoomintro" value="roomintro" /> Roomintro</label>
+      </div>
       <a id="bookmarkletLink" class="bookmarklet-btn" href="#" title="Drag this to your bookmarks bar, or click the copy button next to it">Drag: Copy PS Announcement</a>
       <button id="copyBookmarkletBtn" class="sm" type="button" title="Copy the bookmarklet URL to clipboard">Copy Bookmarklet URL</button>
     </div>
@@ -225,11 +250,11 @@
     <!-- NON-COLLAPSIBLE PASTE INPUT -->
     <div class="panel">
       <div class="panel-header">
-        <b>Paste / Import HTML Input</b>
+        <b id="inputTitle">Paste / Import Announcement HTML</b>
         <span id="inputModeBadge" class="badge">Ready</span>
         <button id="loadBtn" class="primary" type="button">Load Visually</button>
       </div>
-      <textarea id="rawInput" placeholder="Paste either Inspect Element HTML (<div class=&quot;broadcast-blue&quot;>...) or /announcement htmledit <section ...> here..."></textarea>
+      <textarea id="rawInput" placeholder="Paste Announcement or Roomintro HTML here..."></textarea>
     </div>
 
     <!-- DRAFTS BAR -->
@@ -251,41 +276,53 @@
     <div class="workspace">
       <div class="panel" style="margin-bottom:0;">
         <div class="panel-header">
-          <b>Visual Editor</b>
-          <button id="addSectionBtn" class="primary" type="button">+ Add Heading / Section</button>
+          <b id="editorTitle">Visual Editor</b>
+          <span id="annEditorActions">
+            <button id="addSectionBtn" class="primary" type="button">+ Add Heading / Section</button>
+          </span>
+          <span id="riEditorActions" style="display:none;">
+            <button id="addLeftBtn" class="sm primary" type="button">+ Left Entry</button>
+            <button id="addRightBtn" class="sm primary" type="button">+ Right Entry</button>
+            <button id="addTickerBtn" class="sm" type="button">+ Ticker Item</button>
+          </span>
         </div>
 
-        <div class="global-grid" id="globalControls">
-          <div class="g-item">
-            <span>BG:</span>
-            <input type="color" id="bgColor" />
+        <!-- ANNOUNCEMENT EDITOR -->
+        <div id="announcementEditor">
+          <div class="global-grid">
+            <div class="g-item"><span>BG:</span><input type="color" id="bgColor" /></div>
+            <div class="g-item"><span>Banner:</span><input type="text" id="bannerText" style="width:190px;" /></div>
+            <div class="g-item">
+              <input type="color" id="bannerColor" title="Banner text color" />
+              <input type="color" id="bannerBg" title="Banner background color" />
+            </div>
+            <div class="g-item"><label class="chk"><input type="checkbox" id="showMarquee" checked /> Marquee</label></div>
           </div>
-          <div class="g-item">
-            <span>Banner:</span>
-            <input type="text" id="bannerText" style="width:190px;" />
-          </div>
-          <div class="g-item">
-            <input type="color" id="bannerColor" title="Banner text color" />
-            <input type="color" id="bannerBg" title="Banner background color" />
-          </div>
-          <div class="g-item">
-            <label class="chk"><input type="checkbox" id="showMarquee" checked /> Marquee</label>
+          <div id="sectionsContainer"></div>
+          <div class="global-grid" style="margin-top:8px;margin-bottom:0;">
+            <div class="g-item" style="flex:1;min-width:240px;"><span>Footer:</span><input type="text" id="footerText" style="flex:1;" /><input type="color" id="footerColor" /></div>
+            <div class="g-item" style="flex:1;min-width:220px;"><span>Credit:</span><input type="text" id="creditText" style="flex:1;" /><input type="color" id="creditColor" /></div>
           </div>
         </div>
 
-        <div id="sectionsContainer"></div>
-
-        <div class="global-grid" style="margin-top:8px;margin-bottom:0;">
-          <div class="g-item" style="flex:1;min-width:240px;">
-            <span>Footer:</span>
-            <input type="text" id="footerText" style="flex:1;" />
-            <input type="color" id="footerColor" />
+        <!-- ROOMINTRO EDITOR -->
+        <div id="roomintroEditor" style="display:none;">
+          <div class="global-grid">
+            <div class="g-item"><span>BG:</span><input type="color" id="riBgColor" /></div>
+            <div class="g-item"><span>Text Color:</span><input type="color" id="riTextColor" /></div>
+            <div class="g-item" style="flex:1;min-width:220px;"><span>BG Image URL:</span><input type="text" id="riBgImage" style="flex:1;" /></div>
           </div>
-          <div class="g-item" style="flex:1;min-width:220px;">
-            <span>Credit:</span>
-            <input type="text" id="creditText" style="flex:1;" />
-            <input type="color" id="creditColor" />
+          <div class="global-grid">
+            <div class="g-item" style="flex:1;min-width:220px;"><span>Center Logo URL:</span><input type="text" id="riLogoUrl" style="flex:1;" /></div>
+            <div class="g-item" style="flex:1;min-width:200px;"><span>Center Link:</span><input type="text" id="riLogoLink" style="flex:1;" /></div>
+            <div class="g-item"><span>Size:</span><input type="number" id="riLogoSize" style="width:62px;" min="40" max="320" /></div>
           </div>
+          <div class="global-grid">
+            <div class="g-item"><span>Ticker BG:</span><input type="color" id="riTickerBg" /></div>
+            <div class="g-item"><span>Ticker Color:</span><input type="color" id="riTickerColor" /></div>
+            <div class="g-item"><label class="chk"><input type="checkbox" id="riShowTicker" checked /> Ticker</label></div>
+          </div>
+          <div id="riColumnsContainer"></div>
         </div>
       </div>
 
@@ -293,14 +330,14 @@
         <div class="panel">
           <div class="panel-header">
             <b>Live Preview</b>
-            <span class="muted"><code>broadcast-blue</code></span>
+            <span id="previewBadge" class="muted"><code>broadcast-blue</code></span>
           </div>
           <div id="previewWrap"></div>
         </div>
 
         <div class="panel" style="margin-bottom:0;">
           <div class="panel-header">
-            <b>Output (<code>/announcement htmledit</code>)</b>
+            <b id="outputTitle">Output (<code>/announcement htmledit</code>)</b>
             <button id="copyBtn" class="primary" type="button">Copy Command</button>
           </div>
           <textarea id="htmlOutput" readonly></textarea>
@@ -310,32 +347,26 @@
   </div>
 
   <script>
-    const DRAFTS_KEY = 'petmods_announcement_drafts_v1';
+    const DRAFTS_KEY = 'petmods_announcement_drafts_v2';
     const PICON_URL = 'https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png?v23';
 
     const BOOKMARKLET_CODE = `javascript:void((function(){const MAP={'0,-1200':'uxie','-40,-3360':'sableye-mega','-200,-240':'electrode','-40,-3420':'diancie-mega','-200,-2010':'melmetal','-200,-330':'porygon','-240,-3390':'rayquaza-mega','-280,-2400':'cyclizar','-200,-1770':'avalugg','-80,-2220':'eternatus','-360,-2100':'toxtricity','-360,-3570':'rayquaza-mega','-440,-3300':'gardevoir'};const tip=document.createElement('div');tip.textContent='Click any announcement box to copy /announcement htmledit (Esc to cancel)';tip.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:999999;background:#222;color:#fff;border:1px solid #6b70a3;padding:6px 12px;border-radius:4px;font:12px Verdana,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.5);';document.body.appendChild(tip);function clean(el){const sec=el.querySelector('section')||el;const clone=sec.cloneNode(true);const strong=clone.querySelector(':scope > strong');if(strong){while(strong.firstChild)clone.insertBefore(strong.firstChild,strong);strong.remove();}clone.querySelectorAll('span.picon').forEach(sp=>{const st=sp.getAttribute('style')||'';const m=st.match(/(-?\\d+)px\\s+(-?\\d+)px/);const x=m?Number(m[1]):0,y=m?Number(m[2]):0;const mon=MAP[\`\${x},\${y}\`];if(mon){sp.replaceWith(document.createTextNode(\`<psicon pokemon="\${mon}">\`));}});clone.querySelectorAll('a').forEach(a=>{a.removeAttribute('target');a.removeAttribute('rel');});let out=clone.outerHTML.replace(/&lt;psicon pokemon="([^"]+)"&gt;/g,'<psicon pokemon="$1">').replace(/\\s*;\\s*/g,';').replace(/\\r?\\n/g,'&#10;');return\`/announcement htmledit \${out}\`;}function done(){document.removeEventListener('click',onClick,true);document.removeEventListener('keydown',onKey,true);tip.remove();}function onKey(e){if(e.key==='Escape')done();}async function onClick(e){const box=e.target.closest('.broadcast-blue');if(!box)return;e.preventDefault();e.stopPropagation();const cmd=clean(box);try{await navigator.clipboard.writeText(cmd);}catch{const ta=document.createElement('textarea');ta.value=cmd;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}tip.textContent='Copied /announcement htmledit!';setTimeout(done,900);}document.addEventListener('click',onClick,true);document.addEventListener('keydown',onKey,true);})());`;
 
     const COORD_TO_POKEMON = {
-      '0,-1200': 'uxie',
-      '-40,-3360': 'sableye-mega',
-      '-200,-240': 'electrode',
-      '-40,-3420': 'diancie-mega',
-      '-200,-2010': 'melmetal',
-      '-200,-330': 'porygon',
-      '-240,-3390': 'rayquaza-mega',
-      '-280,-2400': 'cyclizar',
-      '-200,-1770': 'avalugg',
-      '-80,-2220': 'eternatus',
-      '-360,-2100': 'toxtricity',
-      '-360,-3570': 'rayquaza-mega',
+      '0,-1200': 'uxie', '-40,-3360': 'sableye-mega', '-200,-240': 'electrode',
+      '-40,-3420': 'diancie-mega', '-200,-2010': 'melmetal', '-200,-330': 'porygon',
+      '-240,-3390': 'rayquaza-mega', '-280,-2400': 'cyclizar', '-200,-1770': 'avalugg',
+      '-80,-2220': 'eternatus', '-360,-2100': 'toxtricity', '-360,-3570': 'rayquaza-mega',
       '-440,-3300': 'gardevoir'
     };
 
-    const DEFAULT_RAW = `Paste teh current version here, Drag that button at the blue button at the top to your Bookmarks bar, then go to the room, then click the Bookmark then click the announcement to copy.`;
+    const DEFAULT_ANN_RAW = `Paste teh current version here, Drag that button at the blue button at the top to your Bookmarks bar, then go to the room, then click the Bookmark then click the announcement to copy.`;
+    const DEFAULT_RI_RAW = `Paste /roomintro html here`;
+    const MARQUEE_DEFAULT = `<marquee direction="right" behaviour="alternate"><marquee direction="down" behaviour="alternate" width="100" height="30"><center><sup><span style="color:#E81828">c</span></sup><small><span style="color:#E3931B;font-size=50%">e</span></small><sub><span style="color:#ffeb3b">n</span></sub><sup><span style="color:#5CEC6C">t</span></sup><small><span style="color:#77DDED;font-size=50%">e</span></small><sub><span style="color:#B434D4">r</span></sub></center></marquee></marquee>`;
 
-    const MARQUEE_DEFAULT = `Woo hoo`;
+    let mode = 'announcement';
 
-    let state = {
+    let annState = {
       bgColor: '#0d6d06',
       showMarquee: true,
       marqueeHtml: MARQUEE_DEFAULT,
@@ -349,512 +380,460 @@
       creditColor: '#0d6d06'
     };
 
+    let riState = {
+      bgColor: '#74a117',
+      textColor: '#b8bec4',
+      bgImage: '',
+      logoUrl: '',
+      logoLink: '',
+      logoSize: 170,
+      showTicker: true,
+      tickerBg: '#000000',
+      tickerColor: '#ffffff',
+      leftItems: [],
+      rightItems: [],
+      tickerSegments: []
+    };
+
     document.getElementById('bookmarkletLink').setAttribute('href', BOOKMARKLET_CODE);
     document.getElementById('bookmarkletLink').addEventListener('click', e => {
       e.preventDefault();
       alert('Drag this button to your bookmarks bar, or click "Copy Bookmarklet URL" next to it.');
     });
     document.getElementById('copyBookmarkletBtn').addEventListener('click', async e => {
-      try {
-        await navigator.clipboard.writeText(BOOKMARKLET_CODE);
-      } catch {
-        const ta = document.createElement('textarea');
-        ta.value = BOOKMARKLET_CODE;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
-      const old = e.target.textContent;
-      e.target.textContent = 'Copied!';
-      setTimeout(() => (e.target.textContent = old), 1200);
+      try { await navigator.clipboard.writeText(BOOKMARKLET_CODE); }
+      catch { const ta = document.createElement('textarea'); ta.value = BOOKMARKLET_CODE; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      const old = e.target.textContent; e.target.textContent = 'Copied!'; setTimeout(() => (e.target.textContent = old), 1200);
     });
 
     function readDrafts() {
-      try {
-        const parsed = JSON.parse(localStorage.getItem(DRAFTS_KEY) || '[]');
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
+      try { const p = JSON.parse(localStorage.getItem(DRAFTS_KEY) || '[]'); return Array.isArray(p) ? p : []; }
+      catch { return []; }
     }
-
-    function writeDrafts(list) {
-      localStorage.setItem(DRAFTS_KEY, JSON.stringify(list));
-    }
-
-    function setDraftStatus(msg) {
-      document.getElementById('draftStatus').textContent = msg;
-    }
+    function writeDrafts(list) { localStorage.setItem(DRAFTS_KEY, JSON.stringify(list)); }
+    function setDraftStatus(msg) { document.getElementById('draftStatus').textContent = msg; }
 
     function renderDraftList(selectedId = '') {
       const sel = document.getElementById('draftSelect');
-      const drafts = readDrafts();
+      const drafts = readDrafts().filter(d => (d.mode || 'announcement') === mode);
       sel.innerHTML = '';
       if (!drafts.length) {
-        const opt = document.createElement('option');
-        opt.value = '';
-        opt.textContent = 'No saved drafts yet';
-        sel.appendChild(opt);
-        return;
+        const opt = document.createElement('option'); opt.value = ''; opt.textContent = `No saved ${mode} drafts yet`; sel.appendChild(opt); return;
       }
       drafts.forEach(d => {
-        const opt = document.createElement('option');
-        opt.value = d.id;
-        opt.textContent = d.name;
+        const opt = document.createElement('option'); opt.value = d.id; opt.textContent = d.name;
         if (d.id === selectedId) opt.selected = true;
         sel.appendChild(opt);
       });
     }
 
     function formatDefaultDraftName() {
-      return new Date().toLocaleString(undefined, {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false
-      });
+      return new Date().toLocaleString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
     }
 
-    function normMon(s) {
-      return String(s || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
-    }
-
-    function miniIconUrl(mon) {
-      const slug = normMon(mon);
-      return slug ? `https://play.pokemonshowdown.com/sprites/dex/${encodeURIComponent(slug)}.png` : '';
-    }
-
+    function normMon(s) { return String(s || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, ''); }
+    function miniIconUrl(mon) { const slug = normMon(mon); return slug ? `https://play.pokemonshowdown.com/sprites/dex/${encodeURIComponent(slug)}.png` : ''; }
     function toHex(color, fallback = '#ffffff') {
       if (!color) return fallback;
-      const c = color.trim().toLowerCase();
-      if (c === 'white') return '#ffffff';
-      if (c === 'black') return '#000000';
+      const c = String(color).trim().toLowerCase();
+      if (c === 'white') return '#ffffff'; if (c === 'black') return '#000000';
       if (/^#[0-9a-f]{6}$/.test(c)) return c;
-      if (/^#[0-9a-f]{3}$/.test(c)) {
-        return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
-      }
+      if (/^#[0-9a-f]{3}$/.test(c)) return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
       const rgb = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      if (rgb) {
-        return '#' + [rgb[1], rgb[2], rgb[3]]
-          .map(n => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0'))
-          .join('');
-      }
-      return fallback;
+      return rgb ? '#' + [rgb[1], rgb[2], rgb[3]].map(n => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0')).join('') : fallback;
     }
-
     function esc(s) {
-      return String(s ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    function normalizeInputHtml(raw) {
-      let s = String(raw || '').trim();
-      let mode = 'Raw HTML';
-      if (/^\/announcement\s+htmledit\s+/i.test(s)) {
-        s = s.replace(/^\/announcement\s+htmledit\s+/i, '');
-        mode = 'Raw /announcement htmledit';
-      } else if (/class=["']?broadcast-blue/i.test(s) || /class=["']?picon/i.test(s)) {
-        mode = 'Inspect Element HTML (auto-converted)';
-      }
-      s = s.replace(/&#10;/g, '\n');
-      s = s.replace(/<psicon\s+pokemon=["']?([^"'>\s]+)["']?\s*\/?>/gi, '<span data-psicon="$1"></span>');
-      document.getElementById('inputModeBadge').textContent = mode;
+    // --- ANNOUNCEMENT PARSER & GENERATOR ---
+    function normalizeAnnInput(raw) {
+      let s = String(raw || '').trim(), badge = 'Raw HTML';
+      if (/^\/announcement\s+htmledit\s+/i.test(s)) { s = s.replace(/^\/announcement\s+htmledit\s+/i, ''); badge = 'Raw /announcement htmledit'; }
+      else if (/class=["']?broadcast-blue/i.test(s) || /class=["']?picon/i.test(s)) { badge = 'Inspect Element HTML (auto-converted)'; }
+      s = s.replace(/&#10;/g, '\n').replace(/<psicon\s+pokemon=["']?([^"'>\s]+)["']?\s*\/?>/gi, '<span data-psicon="$1"></span>');
+      document.getElementById('inputModeBadge').textContent = badge;
       return s;
     }
 
-    function parseIconFromLi(li) {
-      const psSpan = li.querySelector('span[data-psicon]');
-      if (psSpan) {
-        return { hasIcon: true, pokemon: normMon(psSpan.getAttribute('data-psicon') || ''), x: 0, y: 0 };
-      }
-      const piconSpan = li.querySelector('span.picon');
-      if (piconSpan) {
-        const st = piconSpan.getAttribute('style') || '';
-        const m = st.match(/(-?\d+)px\s+(-?\d+)px/);
-        const x = m ? Number(m[1]) : 0;
-        const y = m ? Number(m[2]) : 0;
-        return { hasIcon: true, pokemon: COORD_TO_POKEMON[`${x},${y}`] || '', x, y };
-      }
-      return { hasIcon: false, pokemon: '', x: 0, y: 0 };
-    }
-
-    function parseHtmlToState(raw) {
-      const html = normalizeInputHtml(raw);
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(html, 'text/html');
+    function parseAnnHtml(raw) {
+      const doc = new DOMParser().parseFromString(normalizeAnnInput(raw), 'text/html');
       const sec = doc.querySelector('section') || doc.body;
       const root = sec.querySelector(':scope > strong') || sec;
-
-      const secStyle = sec.getAttribute('style') || '';
-      const bgMatch = secStyle.match(/background\s*:\s*([^;]+)/i);
-      state.bgColor = bgMatch ? toHex(bgMatch[1], '#0d6d06') : '#0d6d06';
-
+      const bgM = (sec.getAttribute('style') || '').match(/background\s*:\s*([^;]+)/i);
+      annState.bgColor = bgM ? toHex(bgM[1], '#0d6d06') : '#0d6d06';
       const marq = sec.querySelector('marquee');
-      if (marq) {
-        state.showMarquee = true;
-        state.marqueeHtml = marq.outerHTML;
-      } else {
-        state.showMarquee = false;
-        state.marqueeHtml = MARQUEE_DEFAULT;
-      }
+      annState.showMarquee = !!marq;
+      annState.marqueeHtml = marq ? marq.outerHTML : MARQUEE_DEFAULT;
 
       const centers = Array.from(root.querySelectorAll('center'));
-      const bannerEl = centers.find(c => {
-        const b = c.querySelector('b');
-        return b && (b.getAttribute('style') || '').includes('background');
-      });
+      const bannerEl = centers.find(c => { const b = c.querySelector('b'); return b && (b.getAttribute('style') || '').includes('background'); });
       if (bannerEl) {
         const b = bannerEl.querySelector('b');
-        state.bannerText = b.textContent.trim();
-        state.bannerColor = toHex(b.style.color, '#ffffff');
-        state.bannerBg = toHex(b.style.background || b.style.backgroundColor, '#e81828');
+        annState.bannerText = b.textContent.trim();
+        annState.bannerColor = toHex(b.style.color, '#ffffff');
+        annState.bannerBg = toHex(b.style.background || b.style.backgroundColor, '#e81828');
       }
 
-      const sections = [];
-      const children = Array.from(root.children);
-      for (let i = 0; i < children.length; i++) {
-        const el = children[i];
-        const sum = el.tagName === 'CENTER' ? el.querySelector('summary') : (el.tagName === 'SUMMARY' ? el : null);
-        if (sum) {
-          const b = sum.querySelector('b') || sum;
-          const bStyle = b.getAttribute('style') || '';
-          const sizeM = bStyle.match(/font-size\s*:\s*([^;]+)/i);
-          const colorM = bStyle.match(/color\s*:\s*([^;]+)/i);
-          const heading = {
-            title: b.textContent.trim(),
-            color: colorM ? toHex(colorM[1], '#f2dd2f') : '#f2dd2f',
-            fontSize: sizeM ? sizeM[1].trim() : '130%',
-            items: []
-          };
-
-          let j = i + 1;
-          while (j < children.length && children[j].tagName !== 'UL' && children[j].tagName !== 'HR') {
-            if (children[j].querySelector && children[j].querySelector('summary')) break;
-            j++;
-          }
-          if (j < children.length && children[j].tagName === 'UL') {
-            Array.from(children[j].querySelectorAll('li')).forEach(li => {
-              const icon = parseIconFromLi(li);
-              const a = li.querySelector('a');
-              const aStyle = a ? (a.getAttribute('style') || '') : '';
-              const liStyle = li.getAttribute('style') || '';
-              const colM = aStyle.match(/color\s*:\s*([^;]+)/i) || liStyle.match(/color\s*:\s*([^;]+)/i);
-              const mono = /monospace/i.test(aStyle);
-              const fsM = aStyle.match(/font-size\s*:\s*([^;]+)/i);
-              heading.items.push({
-                text: a ? a.textContent.trim() : li.textContent.trim(),
-                url: a ? (a.getAttribute('href') || '') : '',
-                color: colM ? toHex(colM[1], '#5cec6c') : '#5cec6c',
-                hasIcon: icon.hasIcon,
-                pokemon: icon.pokemon,
-                x: icon.x,
-                y: icon.y,
-                mono,
-                fontSize: fsM ? fsM[1].trim() : ''
-              });
-            });
-            i = j;
-          }
-          sections.push(heading);
+      const sections = [], ch = Array.from(root.children);
+      for (let i = 0; i < ch.length; i++) {
+        const sum = ch[i].tagName === 'CENTER' ? ch[i].querySelector('summary') : (ch[i].tagName === 'SUMMARY' ? ch[i] : null);
+        if (!sum) continue;
+        const b = sum.querySelector('b') || sum, bs = b.getAttribute('style') || '';
+        const heading = { title: b.textContent.trim(), color: toHex((bs.match(/color\s*:\s*([^;]+)/i) || [])[1], '#f2dd2f'), fontSize: ((bs.match(/font-size\s*:\s*([^;]+)/i) || [])[1] || '130%').trim(), items: [] };
+        let j = i + 1;
+        while (j < ch.length && ch[j].tagName !== 'UL' && ch[j].tagName !== 'HR') { if (ch[j].querySelector && ch[j].querySelector('summary')) break; j++; }
+        if (j < ch.length && ch[j].tagName === 'UL') {
+          Array.from(ch[j].querySelectorAll('li')).forEach(li => {
+            const ps = li.querySelector('span[data-psicon]'), p = li.querySelector('span.picon');
+            let hasIcon = false, pokemon = '', x = 0, y = 0;
+            if (ps) { hasIcon = true; pokemon = normMon(ps.getAttribute('data-psicon') || ''); }
+            else if (p) { hasIcon = true; const m = (p.getAttribute('style') || '').match(/(-?\d+)px\s+(-?\d+)px/); x = m ? Number(m[1]) : 0; y = m ? Number(m[2]) : 0; pokemon = COORD_TO_POKEMON[`${x},${y}`] || ''; }
+            const a = li.querySelector('a'), as = a ? (a.getAttribute('style') || '') : '', ls = li.getAttribute('style') || '';
+            const colM = as.match(/color\s*:\s*([^;]+)/i) || ls.match(/color\s*:\s*([^;]+)/i);
+            heading.items.push({ text: a ? a.textContent.trim() : li.textContent.trim(), url: a ? (a.getAttribute('href') || '') : '', color: colM ? toHex(colM[1], '#5cec6c') : '#5cec6c', hasIcon, pokemon, x, y, mono: /monospace/i.test(as), fontSize: ((as.match(/font-size\s*:\s*([^;]+)/i) || [])[1] || '').trim() });
+          });
+          i = j;
         }
+        sections.push(heading);
       }
-      state.sections = sections;
+      annState.sections = sections;
 
-      const footerEl = centers.find(c => c.querySelector('b i'));
-      if (footerEl) {
-        const b = footerEl.querySelector('b');
-        state.footerText = b.textContent.trim();
-        state.footerColor = toHex(b.style.color, '#eeffee');
-      }
-      const creditEl = centers.find(c => {
-        const st = c.getAttribute('style') || '';
-        return /font-size\s*:\s*25%/i.test(st) || /brought to you/i.test(c.textContent);
-      });
-      if (creditEl) {
-        state.creditText = creditEl.textContent.trim();
-        state.creditColor = toHex(creditEl.style.color, state.bgColor);
-      }
+      const foot = centers.find(c => c.querySelector('b i'));
+      if (foot) { const b = foot.querySelector('b'); annState.footerText = b.textContent.trim(); annState.footerColor = toHex(b.style.color, '#eeffee'); }
+      const cred = centers.find(c => /font-size\s*:\s*25%/i.test(c.getAttribute('style') || '') || /brought to you/i.test(c.textContent));
+      if (cred) { annState.creditText = cred.textContent.trim(); annState.creditColor = toHex(cred.style.color, annState.bgColor); }
     }
 
-    function generateAnnouncementCommand() {
-      const lines = [];
-      lines.push(`<section style="background:${state.bgColor};margin:-4px;margin-bottom:-15px;margin-top:-7px">`);
-      if (state.showMarquee) lines.push(state.marqueeHtml);
-      lines.push(`<center><b style="font-size:140%;color:${state.bannerColor};background:${state.bannerBg};padding:4px;display:block;margin-bottom:6px">${esc(state.bannerText)}</b></center>`);
-      lines.push(`<hr>`);
-
-      state.sections.forEach(sec => {
-        lines.push(`<center><summary style="margin-bottom:10px"><b style="font-size:${esc(sec.fontSize || '130%')};color:${sec.color}">${esc(sec.title)}</b></summary></center>`);
-        lines.push(`<ul style="margin-top:0;padding-left:30px">`);
-        sec.items.forEach(item => {
-          const iconHtml = (item.hasIcon && item.pokemon) ? `<psicon pokemon="${esc(normMon(item.pokemon))}"> ` : '';
-          let aStyle = `color:${item.color}`;
-          if (item.mono) aStyle += `;font-family:monospace`;
-          if (item.fontSize) aStyle += `;font-size:${item.fontSize}`;
-          lines.push(`<li style="margin-bottom:8px;color:${item.color}">${iconHtml}<a style="${aStyle}" href="${esc(item.url)}"><b>${esc(item.text)}</b></a></li>`);
+    function genAnnCommand() {
+      const lines = [`<section style="background:${annState.bgColor};margin:-4px;margin-bottom:-15px;margin-top:-7px">`];
+      if (annState.showMarquee) lines.push(annState.marqueeHtml);
+      lines.push(`<center><b style="font-size:140%;color:${annState.bannerColor};background:${annState.bannerBg};padding:4px;display:block;margin-bottom:6px">${esc(annState.bannerText)}</b></center><hr>`);
+      annState.sections.forEach(sec => {
+        lines.push(`<center><summary style="margin-bottom:10px"><b style="font-size:${esc(sec.fontSize || '130%')};color:${sec.color}">${esc(sec.title)}</b></summary></center><ul style="margin-top:0;padding-left:30px">`);
+        sec.items.forEach(it => {
+          const ic = (it.hasIcon && it.pokemon) ? `<psicon pokemon="${esc(normMon(it.pokemon))}"> ` : '';
+          let st = `color:${it.color}`; if (it.mono) st += ';font-family:monospace'; if (it.fontSize) st += `;font-size:${it.fontSize}`;
+          lines.push(`<li style="margin-bottom:8px;color:${it.color}">${ic}<a style="${st}" href="${esc(it.url)}"><b>${esc(it.text)}</b></a></li>`);
         });
-        lines.push(`</ul>`);
-        lines.push(`<hr>`);
+        lines.push(`</ul><hr>`);
       });
-
-      if (state.footerText.trim()) {
-        lines.push(`<center style="padding:3px"><b style="font-size:90%;color:${state.footerColor}"><i>${esc(state.footerText)}</i></b></center>`);
-      }
-      if (state.creditText.trim()) {
-        lines.push(`<center style="color:${state.creditColor};font-size:25%">${esc(state.creditText)}</center>`);
-      }
+      if (annState.footerText.trim()) lines.push(`<center style="padding:3px"><b style="font-size:90%;color:${annState.footerColor}"><i>${esc(annState.footerText)}</i></b></center>`);
+      if (annState.creditText.trim()) lines.push(`<center style="color:${annState.creditColor};font-size:25%">${esc(annState.creditText)}</center>`);
       lines.push(`<hr></section>`);
       return `/announcement htmledit ${lines.join('&#10;')}`;
     }
 
-    function generatePreviewHtml() {
-      const lines = [];
-      lines.push(`<div class="broadcast-blue"><section style="background:${state.bgColor};margin:-4px;margin-bottom:-15px;margin-top:-7px"><strong style="font-size:11pt">`);
-      if (state.showMarquee) lines.push(state.marqueeHtml);
-      lines.push(`<center><b style="font-size:140%;color:${state.bannerColor};background:${state.bannerBg};padding:4px;display:block;margin-bottom:6px">${esc(state.bannerText)}</b></center>`);
-      lines.push(`<hr>`);
-
-      state.sections.forEach(sec => {
-        lines.push(`<center><summary style="margin-bottom:10px"><b style="font-size:${esc(sec.fontSize || '130%')};color:${sec.color}">${esc(sec.title)}</b></summary></center>`);
-        lines.push(`<ul style="margin-top:0;padding-left:30px">`);
-        sec.items.forEach(item => {
-          let iconHtml = '';
-          if (item.hasIcon) {
-            iconHtml = item.pokemon
-              ? `<img class="picon-img" src="${esc(miniIconUrl(item.pokemon))}" alt="${esc(item.pokemon)}" onerror="this.style.display='none'" /> `
-              : `<span class="picon" style="background:transparent url(${PICON_URL}) no-repeat scroll ${item.x}px ${item.y}px"></span> `;
-          }
-          let aStyle = `color:${item.color}`;
-          if (item.mono) aStyle += `;font-family:monospace`;
-          if (item.fontSize) aStyle += `;font-size:${item.fontSize}`;
-          lines.push(`<li style="margin-bottom:8px;color:${item.color}">${iconHtml}<a style="${aStyle}" href="${esc(item.url)}" target="_blank" rel="noopener"><b>${esc(item.text)}</b></a></li>`);
+    function genAnnPreview() {
+      const lines = [`<div class="broadcast-blue"><section style="background:${annState.bgColor};margin:-4px;margin-bottom:-15px;margin-top:-7px"><strong style="font-size:11pt">`];
+      if (annState.showMarquee) lines.push(annState.marqueeHtml);
+      lines.push(`<center><b style="font-size:140%;color:${annState.bannerColor};background:${annState.bannerBg};padding:4px;display:block;margin-bottom:6px">${esc(annState.bannerText)}</b></center><hr>`);
+      annState.sections.forEach(sec => {
+        lines.push(`<center><summary style="margin-bottom:10px"><b style="font-size:${esc(sec.fontSize || '130%')};color:${sec.color}">${esc(sec.title)}</b></summary></center><ul style="margin-top:0;padding-left:30px">`);
+        sec.items.forEach(it => {
+          const ic = it.hasIcon ? (it.pokemon ? `<img class="picon-img" src="${esc(miniIconUrl(it.pokemon))}" alt="${esc(it.pokemon)}" onerror="this.style.display='none'" /> ` : `<span class="picon" style="background:transparent url(${PICON_URL}) no-repeat scroll ${it.x}px ${it.y}px"></span> `) : '';
+          let st = `color:${it.color}`; if (it.mono) st += ';font-family:monospace'; if (it.fontSize) st += `;font-size:${it.fontSize}`;
+          lines.push(`<li style="margin-bottom:8px;color:${it.color}">${ic}<a style="${st}" href="${esc(it.url)}" target="_blank" rel="noopener"><b>${esc(it.text)}</b></a></li>`);
         });
-        lines.push(`</ul>`);
-        lines.push(`<hr>`);
+        lines.push(`</ul><hr>`);
       });
-
-      if (state.footerText.trim()) {
-        lines.push(`<center style="padding:3px"><b style="font-size:90%;color:${state.footerColor}"><i>${esc(state.footerText)}</i></b></center>`);
-      }
-      if (state.creditText.trim()) {
-        lines.push(`<center style="color:${state.creditColor};font-size:25%">${esc(state.creditText)}</center>`);
-      }
+      if (annState.footerText.trim()) lines.push(`<center style="padding:3px"><b style="font-size:90%;color:${annState.footerColor}"><i>${esc(annState.footerText)}</i></b></center>`);
+      if (annState.creditText.trim()) lines.push(`<center style="color:${annState.creditColor};font-size:25%">${esc(annState.creditText)}</center>`);
       lines.push(`<hr></strong></section></div>`);
       return lines.join('\n');
     }
 
-    function syncOutputs() {
-      document.getElementById('htmlOutput').value = generateAnnouncementCommand();
-      document.getElementById('previewWrap').innerHTML = generatePreviewHtml();
+    // --- ROOMINTRO PARSER & GENERATOR ---
+    function parseRiHtml(raw) {
+      let s = String(raw || '').trim(), badge = 'Roomintro HTML';
+      if (/^\/roomintro\s+/i.test(s)) { s = s.replace(/^\/roomintro\s+/i, ''); badge = 'Raw /roomintro'; }
+      document.getElementById('inputModeBadge').textContent = badge;
+      const doc = new DOMParser().parseFromString(s, 'text/html');
+      const bgDiv = doc.querySelector('.infobox-limited > div[style]') || doc.querySelector('div[style*="background"]');
+      const st = bgDiv ? (bgDiv.getAttribute('style') || '') : '';
+      const colM = st.match(/background-color\s*:\s*([^;]+)/i);
+      riState.bgColor = colM ? toHex(colM[1], '#74a117') : '#74a117';
+      const imgM = st.match(/background-image\s*:\s*url\((&quot;|"|')?([^)"']+)(&quot;|"|')?\)/i);
+      riState.bgImage = imgM ? imgM[2].trim() : '';
+
+      const tds = Array.from(doc.querySelectorAll('table td'));
+      const parseCol = td => !td ? [] : Array.from(td.children).filter(d => d.tagName === 'DIV').map(d => {
+        const btn = d.querySelector('button[name="send"]');
+        const a = d.querySelector('a');
+        const col = btn ? toHex(btn.style.color, riState.textColor) : (a ? toHex(a.style.color, riState.textColor) : riState.textColor);
+        return btn
+          ? { type: 'cmd', label: btn.textContent.trim(), value: btn.getAttribute('value') || '', color: col }
+          : { type: 'link', label: (a ? a.textContent : d.textContent).replace(/\u00a0/g, ' ').trim(), value: a ? (a.getAttribute('href') || '') : '', color: col };
+      });
+
+      riState.leftItems = parseCol(tds[0]);
+      riState.rightItems = parseCol(tds[2]);
+
+      const centerImg = tds[1]?.querySelector('img');
+      const centerA = tds[1]?.querySelector('a');
+      riState.logoUrl = centerImg ? (centerImg.getAttribute('src') || '') : '';
+      riState.logoLink = centerA ? (centerA.getAttribute('href') || '') : '';
+      riState.logoSize = centerImg ? (Number(centerImg.getAttribute('height') || centerImg.getAttribute('width') || 170) || 170) : 170;
+
+      const marq = doc.querySelector('marquee');
+      riState.showTicker = !!marq;
+      const tickerWrap = marq?.closest('div[style*="background"]');
+      riState.tickerBg = tickerWrap ? toHex(tickerWrap.style.background || tickerWrap.style.backgroundColor, '#000000') : '#000000';
+      riState.tickerColor = tickerWrap ? toHex(tickerWrap.style.color, '#ffffff') : '#ffffff';
+
+      const segs = [];
+      if (marq) {
+        const strong = marq.querySelector('strong') || marq;
+        let buf = '';
+        const flush = () => { const t = buf.trim(); if (t) segs.push({ type: 'text', text: t, value: '' }); buf = ''; };
+        Array.from(strong.childNodes).forEach(n => {
+          if (n.nodeType === 3) buf += n.textContent;
+          else if (n.nodeName === 'BUTTON') { flush(); segs.push({ type: 'cmd', text: n.textContent.trim(), value: n.getAttribute('value') || '' }); }
+          else if (n.nodeName === 'A') { flush(); segs.push({ type: 'link', text: n.textContent.trim(), value: n.getAttribute('href') || '' }); }
+        });
+        flush();
+      }
+      riState.tickerSegments = segs;
     }
 
+    function genRiInnerHtml(forPreview) {
+      const targetAttr = forPreview ? ' target="_blank" rel="noopener"' : '';
+      const bgStyle = `background-color:${riState.bgColor};` + (riState.bgImage ? `background-image:url("${esc(riState.bgImage)}");background-repeat:no-repeat;background-size:100%` : '');
+      const renderSide = (items, align) => items.map(it => {
+        const col = it.color || riState.textColor;
+        const inner = it.type === 'cmd'
+          ? `<button name="send" value="${esc(it.value)}" style="width:100%;height:20px;padding:0;background:transparent;border:none;font-size:1.1em;color:${col};cursor:pointer"><strong>${esc(it.label)}</strong></button>`
+          : `<a style="text-decoration:none;color:${col};background:none" href="${esc(it.value)}"${targetAttr}><strong>${esc(it.label)}</strong></a>`;
+        return `<div style="margin-top:15px;width:150px;letter-spacing:1pt;display:block;height:20px;padding-right:16px;border-radius:50px;background:none;text-align:${align}">${inner}</div>`;
+      }).join('');
+
+      const logoImg = riState.logoUrl ? `<img src="${esc(riState.logoUrl)}" height="${Number(riState.logoSize) || 170}" width="${Number(riState.logoSize) || 170}">` : '';
+      const centerCell = riState.logoLink ? `<a href="${esc(riState.logoLink)}"${targetAttr}>${logoImg}</a>` : logoImg;
+
+      const tickerHtml = riState.showTicker ? `<div style="background:${riState.tickerBg};color:${riState.tickerColor};width:100%"><center><marquee><strong>${
+        riState.tickerSegments.map(seg => {
+          if (seg.type === 'cmd') return `<button style="color:${riState.tickerColor};background:none;border:none;text-decoration:none" name="send" value="${esc(seg.value)}"><u>${esc(seg.text)}</u></button>`;
+          if (seg.type === 'link') return `<a style="color:${riState.tickerColor}" href="${esc(seg.value)}"${targetAttr}>${esc(seg.text)}</a>`;
+          return esc(seg.text);
+        }).join('')
+      }</strong></marquee></center></div>` : '';
+
+      return `<div class="infobox infobox-roomintro"><div class="infobox-limited"><div style="${bgStyle}"><br><table style="width:100%;font-size:1.1em"><tbody><tr><td style="vertical-align:middle;text-align:left;padding-left:12px">${renderSide(riState.leftItems, 'right')}</td><td style="background:none;border:none;border-radius:50px;opacity:0.99;width:62px;height:70px;padding-left:104px;vertical-align:middle;text-align:center">${centerCell}</td><td style="vertical-align:middle;text-align:right;padding-right:12px">${renderSide(riState.rightItems, 'right')}</td></tr></tbody></table><br></div>${tickerHtml}</div></div>`;
+    }
+
+    function genRiCommand() {
+      return `/roomintro ${genRiInnerHtml(false).replace(/\r?\n/g, '')}`;
+    }
+
+    // --- UI RENDERERS ---
     function syncGlobalsToInputs() {
-      document.getElementById('bgColor').value = toHex(state.bgColor, '#0d6d06');
-      document.getElementById('bannerText').value = state.bannerText;
-      document.getElementById('bannerColor').value = toHex(state.bannerColor, '#ffffff');
-      document.getElementById('bannerBg').value = toHex(state.bannerBg, '#e81828');
-      document.getElementById('showMarquee').checked = state.showMarquee;
-      document.getElementById('footerText').value = state.footerText;
-      document.getElementById('footerColor').value = toHex(state.footerColor, '#eeffee');
-      document.getElementById('creditText').value = state.creditText;
-      document.getElementById('creditColor').value = toHex(state.creditColor, '#0d6d06');
+      document.getElementById('bgColor').value = toHex(annState.bgColor, '#0d6d06');
+      document.getElementById('bannerText').value = annState.bannerText;
+      document.getElementById('bannerColor').value = toHex(annState.bannerColor, '#ffffff');
+      document.getElementById('bannerBg').value = toHex(annState.bannerBg, '#e81828');
+      document.getElementById('showMarquee').checked = annState.showMarquee;
+      document.getElementById('footerText').value = annState.footerText;
+      document.getElementById('footerColor').value = toHex(annState.footerColor, '#eeffee');
+      document.getElementById('creditText').value = annState.creditText;
+      document.getElementById('creditColor').value = toHex(annState.creditColor, '#0d6d06');
+
+      document.getElementById('riBgColor').value = toHex(riState.bgColor, '#74a117');
+      document.getElementById('riTextColor').value = toHex(riState.textColor, '#b8bec4');
+      document.getElementById('riBgImage').value = riState.bgImage;
+      document.getElementById('riLogoUrl').value = riState.logoUrl;
+      document.getElementById('riLogoLink').value = riState.logoLink;
+      document.getElementById('riLogoSize').value = riState.logoSize;
+      document.getElementById('riShowTicker').checked = riState.showTicker;
+      document.getElementById('riTickerBg').value = toHex(riState.tickerBg, '#000000');
+      document.getElementById('riTickerColor').value = toHex(riState.tickerColor, '#ffffff');
     }
 
     function renderIconPreviewSpan(item) {
       if (!item.hasIcon) return `<span class="picon" style="display:none;"></span>`;
-      if (item.pokemon) {
-        return `<img class="picon-img" src="${esc(miniIconUrl(item.pokemon))}" alt="${esc(item.pokemon)}" onerror="this.style.opacity='0.25'" />`;
-      }
-      return `<span class="picon" style="background:transparent url(${PICON_URL}) no-repeat scroll ${item.x}px ${item.y}px" title="Unmapped sprite (${item.x}px ${item.y}px) — type Pokémon name"></span>`;
+      if (item.pokemon) return `<img class="picon-img" src="${esc(miniIconUrl(item.pokemon))}" alt="${esc(item.pokemon)}" onerror="this.style.opacity='0.25'" />`;
+      return `<span class="picon" style="background:transparent url(${PICON_URL}) no-repeat scroll ${item.x}px ${item.y}px"></span>`;
     }
 
-    function renderEditor() {
+    function renderAnnEditor() {
       const container = document.getElementById('sectionsContainer');
       container.innerHTML = '';
-
-      state.sections.forEach((sec, sIdx) => {
-        const card = document.createElement('div');
-        card.className = 'section-card';
-
-        const head = document.createElement('div');
-        head.className = 'section-head';
-        head.innerHTML = `
-          <input type="color" title="Heading color" value="${toHex(sec.color, '#f2dd2f')}" />
-          <input type="text" value="${esc(sec.title)}" placeholder="Section heading" style="flex:1;min-width:150px;font-weight:bold;" />
-          <input type="text" value="${esc(sec.fontSize || '130%')}" title="Font size" style="width:58px;" />
-          <button type="button" class="sm" data-act="up" title="Move up">↑</button>
-          <button type="button" class="sm" data-act="down" title="Move down">↓</button>
-          <button type="button" class="sm primary" data-act="addItem">+ Line</button>
-          <button type="button" class="sm danger" data-act="delSec">✕</button>
-        `;
-
+      annState.sections.forEach((sec, sIdx) => {
+        const card = document.createElement('div'); card.className = 'section-card';
+        const head = document.createElement('div'); head.className = 'section-head';
+        head.innerHTML = `<input type="color" value="${toHex(sec.color, '#f2dd2f')}"><input type="text" value="${esc(sec.title)}" style="flex:1;min-width:150px;font-weight:bold;"><input type="text" value="${esc(sec.fontSize || '130%')}" style="width:58px;"><button type="button" class="sm" data-act="up">↑</button><button type="button" class="sm" data-act="down">↓</button><button type="button" class="sm primary" data-act="addItem">+ Line</button><button type="button" class="sm danger" data-act="delSec">✕</button>`;
         const [hColor, hTitle, hSize] = head.querySelectorAll('input');
-        hColor.addEventListener('input', e => { sec.color = e.target.value; syncOutputs(); });
-        hTitle.addEventListener('input', e => { sec.title = e.target.value; syncOutputs(); });
-        hSize.addEventListener('input', e => { sec.fontSize = e.target.value; syncOutputs(); });
-
-        head.querySelector('[data-act="up"]').addEventListener('click', () => {
-          if (sIdx === 0) return;
-          [state.sections[sIdx - 1], state.sections[sIdx]] = [state.sections[sIdx], state.sections[sIdx - 1]];
-          renderEditor(); syncOutputs();
-        });
-        head.querySelector('[data-act="down"]').addEventListener('click', () => {
-          if (sIdx === state.sections.length - 1) return;
-          [state.sections[sIdx + 1], state.sections[sIdx]] = [state.sections[sIdx], state.sections[sIdx + 1]];
-          renderEditor(); syncOutputs();
-        });
-        head.querySelector('[data-act="addItem"]').addEventListener('click', () => {
-          sec.items.push({ text: 'New Announcement!', url: 'https://www.smogon.com/forums/', color: '#5cec6c', hasIcon: true, pokemon: 'pikachu', x: 0, y: 0, mono: false, fontSize: '' });
-          renderEditor(); syncOutputs();
-        });
-        head.querySelector('[data-act="delSec"]').addEventListener('click', () => {
-          state.sections.splice(sIdx, 1);
-          renderEditor(); syncOutputs();
-        });
-
+        hColor.oninput = e => { sec.color = e.target.value; syncOutputs(); };
+        hTitle.oninput = e => { sec.title = e.target.value; syncOutputs(); };
+        hSize.oninput = e => { sec.fontSize = e.target.value; syncOutputs(); };
+        head.querySelector('[data-act="up"]').onclick = () => { if (sIdx > 0) { [annState.sections[sIdx - 1], annState.sections[sIdx]] = [annState.sections[sIdx], annState.sections[sIdx - 1]]; renderAnnEditor(); syncOutputs(); } };
+        head.querySelector('[data-act="down"]').onclick = () => { if (sIdx < annState.sections.length - 1) { [annState.sections[sIdx + 1], annState.sections[sIdx]] = [annState.sections[sIdx], annState.sections[sIdx + 1]]; renderAnnEditor(); syncOutputs(); } };
+        head.querySelector('[data-act="addItem"]').onclick = () => { sec.items.push({ text: 'New Announcement!', url: 'https://www.smogon.com/forums/', color: '#5cec6c', hasIcon: true, pokemon: 'pikachu', x: 0, y: 0, mono: false, fontSize: '' }); renderAnnEditor(); syncOutputs(); };
+        head.querySelector('[data-act="delSec"]').onclick = () => { annState.sections.splice(sIdx, 1); renderAnnEditor(); syncOutputs(); };
         card.appendChild(head);
 
         sec.items.forEach((item, iIdx) => {
-          const row = document.createElement('div');
-          row.className = 'item-row';
-          row.innerHTML = `
-            <span class="icon-slot">${renderIconPreviewSpan(item)}</span>
-            <input type="color" title="Line color" value="${toHex(item.color, '#5cec6c')}" />
-            <input type="text" class="grow" value="${esc(item.text)}" placeholder="Link text" />
-            <input type="text" class="url" value="${esc(item.url)}" placeholder="https://..." />
-            <label class="chk"><input type="checkbox" ${item.hasIcon ? 'checked' : ''} />Icon</label>
-            <input type="text" class="mon" value="${esc(item.pokemon)}" placeholder="pokemon" />
-            <label class="chk"><input type="checkbox" ${item.mono ? 'checked' : ''} />Mono</label>
-            <button type="button" class="sm" data-act="up">↑</button>
-            <button type="button" class="sm" data-act="down">↓</button>
-            <button type="button" class="sm danger" data-act="del">✕</button>
-          `;
-
+          const row = document.createElement('div'); row.className = 'item-row';
+          row.innerHTML = `<span class="icon-slot">${renderIconPreviewSpan(item)}</span><input type="color" value="${toHex(item.color, '#5cec6c')}"><input type="text" class="grow" value="${esc(item.text)}"><input type="text" class="url" value="${esc(item.url)}"><label class="chk"><input type="checkbox" ${item.hasIcon ? 'checked' : ''}>Icon</label><input type="text" class="mon" value="${esc(item.pokemon)}" placeholder="pokemon"><label class="chk"><input type="checkbox" ${item.mono ? 'checked' : ''}>Mono</label><button type="button" class="sm" data-act="up">↑</button><button type="button" class="sm" data-act="down">↓</button><button type="button" class="sm danger" data-act="del">✕</button>`;
           const iconSlot = row.querySelector('.icon-slot');
           const [iColor, iText, iUrl, iHasIcon, iMon, iMono] = row.querySelectorAll('input');
-
-          iColor.addEventListener('input', e => { item.color = e.target.value; syncOutputs(); });
-          iText.addEventListener('input', e => { item.text = e.target.value; syncOutputs(); });
-          iUrl.addEventListener('input', e => { item.url = e.target.value; syncOutputs(); });
-          iHasIcon.addEventListener('change', e => { item.hasIcon = e.target.checked; iconSlot.innerHTML = renderIconPreviewSpan(item); syncOutputs(); });
-          iMon.addEventListener('input', e => { item.pokemon = normMon(e.target.value); iconSlot.innerHTML = renderIconPreviewSpan(item); syncOutputs(); });
-          iMono.addEventListener('change', e => { item.mono = e.target.checked; syncOutputs(); });
-
-          row.querySelector('[data-act="up"]').addEventListener('click', () => {
-            if (iIdx === 0) return;
-            [sec.items[iIdx - 1], sec.items[iIdx]] = [sec.items[iIdx], sec.items[iIdx - 1]];
-            renderEditor(); syncOutputs();
-          });
-          row.querySelector('[data-act="down"]').addEventListener('click', () => {
-            if (iIdx === sec.items.length - 1) return;
-            [sec.items[iIdx + 1], sec.items[iIdx]] = [sec.items[iIdx], sec.items[iIdx + 1]];
-            renderEditor(); syncOutputs();
-          });
-          row.querySelector('[data-act="del"]').addEventListener('click', () => {
-            sec.items.splice(iIdx, 1);
-            renderEditor(); syncOutputs();
-          });
-
+          iColor.oninput = e => { item.color = e.target.value; syncOutputs(); };
+          iText.oninput = e => { item.text = e.target.value; syncOutputs(); };
+          iUrl.oninput = e => { item.url = e.target.value; syncOutputs(); };
+          iHasIcon.onchange = e => { item.hasIcon = e.target.checked; iconSlot.innerHTML = renderIconPreviewSpan(item); syncOutputs(); };
+          iMon.oninput = e => { item.pokemon = normMon(e.target.value); iconSlot.innerHTML = renderIconPreviewSpan(item); syncOutputs(); };
+          iMono.onchange = e => { item.mono = e.target.checked; syncOutputs(); };
+          row.querySelector('[data-act="up"]').onclick = () => { if (iIdx > 0) { [sec.items[iIdx - 1], sec.items[iIdx]] = [sec.items[iIdx], sec.items[iIdx - 1]]; renderAnnEditor(); syncOutputs(); } };
+          row.querySelector('[data-act="down"]').onclick = () => { if (iIdx < sec.items.length - 1) { [sec.items[iIdx + 1], sec.items[iIdx]] = [sec.items[iIdx], sec.items[iIdx + 1]]; renderAnnEditor(); syncOutputs(); } };
+          row.querySelector('[data-act="del"]').onclick = () => { sec.items.splice(iIdx, 1); renderAnnEditor(); syncOutputs(); };
           card.appendChild(row);
         });
-
         container.appendChild(card);
       });
     }
 
-    // Draft controls
-    document.getElementById('saveDraftBtn').addEventListener('click', () => {
+    function renderRiEditor() {
+      const container = document.getElementById('riColumnsContainer');
+      container.innerHTML = '';
+
+      const renderSideCard = (title, list) => {
+        const card = document.createElement('div'); card.className = 'section-card';
+        card.innerHTML = `<div class="section-head"><b>${esc(title)}</b></div>`;
+        list.forEach((it, idx) => {
+          const row = document.createElement('div'); row.className = 'item-row';
+          row.innerHTML = `<select><option value="link" ${it.type === 'link' ? 'selected' : ''}>Link</option><option value="cmd" ${it.type === 'cmd' ? 'selected' : ''}>Command</option></select><input type="color" value="${toHex(it.color, riState.textColor)}"><input type="text" class="grow" value="${esc(it.label)}" placeholder="Label"><input type="text" class="url" value="${esc(it.value)}" placeholder="URL or /command"><button type="button" class="sm danger">✕</button>`;
+          const sel = row.querySelector('select');
+          const [col, lbl, val] = row.querySelectorAll('input');
+          sel.onchange = e => { it.type = e.target.value; syncOutputs(); };
+          col.oninput = e => { it.color = e.target.value; syncOutputs(); };
+          lbl.oninput = e => { it.label = e.target.value; syncOutputs(); };
+          val.oninput = e => { it.value = e.target.value; syncOutputs(); };
+          row.querySelector('button').onclick = () => { list.splice(idx, 1); renderRiEditor(); syncOutputs(); };
+          card.appendChild(row);
+        });
+        container.appendChild(card);
+      };
+
+      renderSideCard('Left Column', riState.leftItems);
+      renderSideCard('Right Column', riState.rightItems);
+
+      const tCard = document.createElement('div'); tCard.className = 'section-card';
+      tCard.innerHTML = `<div class="section-head"><b>Marquee Ticker Segments</b></div>`;
+      riState.tickerSegments.forEach((seg, idx) => {
+        const row = document.createElement('div'); row.className = 'item-row';
+        row.innerHTML = `<select><option value="text" ${seg.type === 'text' ? 'selected' : ''}>Text</option><option value="link" ${seg.type === 'link' ? 'selected' : ''}>Link</option><option value="cmd" ${seg.type === 'cmd' ? 'selected' : ''}>Command</option></select><input type="text" class="grow" value="${esc(seg.text)}" placeholder="Text"><input type="text" class="url" value="${esc(seg.value)}" placeholder="URL or /command"><button type="button" class="sm danger">✕</button>`;
+        const sel = row.querySelector('select');
+        const [txt, val] = row.querySelectorAll('input');
+        sel.onchange = e => { seg.type = e.target.value; syncOutputs(); };
+        txt.oninput = e => { seg.text = e.target.value; syncOutputs(); };
+        val.oninput = e => { seg.value = e.target.value; syncOutputs(); };
+        row.querySelector('button').onclick = () => { riState.tickerSegments.splice(idx, 1); renderRiEditor(); syncOutputs(); };
+        tCard.appendChild(row);
+      });
+      container.appendChild(tCard);
+    }
+
+    function syncOutputs() {
+      if (mode === 'announcement') {
+        document.getElementById('htmlOutput').value = genAnnCommand();
+        document.getElementById('previewWrap').innerHTML = genAnnPreview();
+      } else {
+        document.getElementById('htmlOutput').value = genRiCommand();
+        document.getElementById('previewWrap').innerHTML = genRiInnerHtml(true);
+      }
+    }
+
+    function applyModeUI() {
+      const isAnn = mode === 'announcement';
+      document.getElementById('modeAnnouncement').checked = isAnn;
+      document.getElementById('modeRoomintro').checked = !isAnn;
+      document.getElementById('announcementEditor').style.display = isAnn ? '' : 'none';
+      document.getElementById('roomintroEditor').style.display = isAnn ? 'none' : '';
+      document.getElementById('annEditorActions').style.display = isAnn ? '' : 'none';
+      document.getElementById('riEditorActions').style.display = isAnn ? 'none' : '';
+      document.getElementById('inputTitle').textContent = isAnn ? 'Paste / Import Announcement HTML' : 'Paste / Import Roomintro HTML';
+      document.getElementById('previewBadge').innerHTML = isAnn ? '<code>broadcast-blue</code>' : '<code>infobox-roomintro</code>';
+      document.getElementById('outputTitle').innerHTML = isAnn ? 'Output (<code>/announcement htmledit</code>)' : 'Output (<code>/roomintro</code>)';
+      document.getElementById('rawInput').value = isAnn ? DEFAULT_ANN_RAW : DEFAULT_RI_RAW;
+      if (isAnn) parseAnnHtml(DEFAULT_ANN_RAW); else parseRiHtml(DEFAULT_RI_RAW);
+      syncGlobalsToInputs();
+      renderAnnEditor();
+      renderRiEditor();
+      syncOutputs();
+      renderDraftList();
+    }
+
+    document.querySelectorAll('input[name="editorMode"]').forEach(r => {
+      r.onchange = e => { mode = e.target.value; applyModeUI(); };
+    });
+
+    // Drafts
+    document.getElementById('saveDraftBtn').onclick = () => {
       const nameInput = document.getElementById('draftNameInput');
       const name = nameInput.value.trim() || formatDefaultDraftName();
-      const drafts = readDrafts();
-      const id = String(Date.now());
+      const drafts = readDrafts(), id = String(Date.now());
       drafts.unshift({
-        id,
-        name,
-        savedAt: new Date().toISOString(),
-        command: generateAnnouncementCommand(),
-        state: JSON.parse(JSON.stringify(state))
+        id, mode, name, savedAt: new Date().toISOString(),
+        command: mode === 'announcement' ? genAnnCommand() : genRiCommand(),
+        state: JSON.parse(JSON.stringify(mode === 'announcement' ? annState : riState))
       });
-      writeDrafts(drafts);
-      renderDraftList(id);
-      nameInput.value = '';
-      setDraftStatus(`Saved "${name}"`);
-    });
-
-    document.getElementById('loadDraftBtn').addEventListener('click', () => {
-      const id = document.getElementById('draftSelect').value;
-      if (!id) return;
-      const draft = readDrafts().find(d => d.id === id);
-      if (!draft) return;
-      if (draft.state) state = JSON.parse(JSON.stringify(draft.state));
-      else if (draft.command) parseHtmlToState(draft.command);
-      document.getElementById('rawInput').value = draft.command || generateAnnouncementCommand();
-      syncGlobalsToInputs();
-      renderEditor();
-      syncOutputs();
-      setDraftStatus(`Loaded "${draft.name}"`);
-    });
-
-    document.getElementById('deleteDraftBtn').addEventListener('click', () => {
-      const id = document.getElementById('draftSelect').value;
-      if (!id) return;
-      const drafts = readDrafts();
-      const target = drafts.find(d => d.id === id);
-      writeDrafts(drafts.filter(d => d.id !== id));
-      renderDraftList();
+      writeDrafts(drafts); renderDraftList(id); nameInput.value = ''; setDraftStatus(`Saved "${name}"`);
+    };
+    document.getElementById('loadDraftBtn').onclick = () => {
+      const id = document.getElementById('draftSelect').value; if (!id) return;
+      const d = readDrafts().find(x => x.id === id); if (!d) return;
+      if (d.mode === 'roomintro') { riState = JSON.parse(JSON.stringify(d.state)); }
+      else { annState = JSON.parse(JSON.stringify(d.state)); }
+      document.getElementById('rawInput').value = d.command || '';
+      syncGlobalsToInputs(); renderAnnEditor(); renderRiEditor(); syncOutputs(); setDraftStatus(`Loaded "${d.name}"`);
+    };
+    document.getElementById('deleteDraftBtn').onclick = () => {
+      const id = document.getElementById('draftSelect').value; if (!id) return;
+      const drafts = readDrafts(), target = drafts.find(x => x.id === id);
+      writeDrafts(drafts.filter(x => x.id !== id)); renderDraftList();
       if (target) setDraftStatus(`Deleted "${target.name}"`);
-    });
+    };
 
-    // Global controls
-    document.getElementById('bgColor').addEventListener('input', e => { state.bgColor = e.target.value; syncOutputs(); });
-    document.getElementById('bannerText').addEventListener('input', e => { state.bannerText = e.target.value; syncOutputs(); });
-    document.getElementById('bannerColor').addEventListener('input', e => { state.bannerColor = e.target.value; syncOutputs(); });
-    document.getElementById('bannerBg').addEventListener('input', e => { state.bannerBg = e.target.value; syncOutputs(); });
-    document.getElementById('showMarquee').addEventListener('change', e => { state.showMarquee = e.target.checked; syncOutputs(); });
-    document.getElementById('footerText').addEventListener('input', e => { state.footerText = e.target.value; syncOutputs(); });
-    document.getElementById('footerColor').addEventListener('input', e => { state.footerColor = e.target.value; syncOutputs(); });
-    document.getElementById('creditText').addEventListener('input', e => { state.creditText = e.target.value; syncOutputs(); });
-    document.getElementById('creditColor').addEventListener('input', e => { state.creditColor = e.target.value; syncOutputs(); });
+    // Announcement bindings
+    document.getElementById('bgColor').oninput = e => { annState.bgColor = e.target.value; syncOutputs(); };
+    document.getElementById('bannerText').oninput = e => { annState.bannerText = e.target.value; syncOutputs(); };
+    document.getElementById('bannerColor').oninput = e => { annState.bannerColor = e.target.value; syncOutputs(); };
+    document.getElementById('bannerBg').oninput = e => { annState.bannerBg = e.target.value; syncOutputs(); };
+    document.getElementById('showMarquee').onchange = e => { annState.showMarquee = e.target.checked; syncOutputs(); };
+    document.getElementById('footerText').oninput = e => { annState.footerText = e.target.value; syncOutputs(); };
+    document.getElementById('footerColor').oninput = e => { annState.footerColor = e.target.value; syncOutputs(); };
+    document.getElementById('creditText').oninput = e => { annState.creditText = e.target.value; syncOutputs(); };
+    document.getElementById('creditColor').oninput = e => { annState.creditColor = e.target.value; syncOutputs(); };
+    document.getElementById('addSectionBtn').onclick = () => { annState.sections.push({ title: 'New Section Heading', color: '#f2dd2f', fontSize: '130%', items: [{ text: 'New Announcement!', url: 'https://www.smogon.com/forums/', color: '#5cec6c', hasIcon: true, pokemon: 'pikachu', x: 0, y: 0, mono: false, fontSize: '' }] }); renderAnnEditor(); syncOutputs(); };
 
-    document.getElementById('addSectionBtn').addEventListener('click', () => {
-      state.sections.push({
-        title: 'New Section Heading',
-        color: '#f2dd2f',
-        fontSize: '130%',
-        items: [{ text: 'New Announcement!', url: 'https://www.smogon.com/forums/', color: '#5cec6c', hasIcon: true, pokemon: 'pikachu', x: 0, y: 0, mono: false, fontSize: '' }]
-      });
-      renderEditor(); syncOutputs();
-    });
+    // Roomintro bindings
+    document.getElementById('riBgColor').oninput = e => { riState.bgColor = e.target.value; syncOutputs(); };
+    document.getElementById('riTextColor').oninput = e => { riState.textColor = e.target.value; syncOutputs(); };
+    document.getElementById('riBgImage').oninput = e => { riState.bgImage = e.target.value; syncOutputs(); };
+    document.getElementById('riLogoUrl').oninput = e => { riState.logoUrl = e.target.value; syncOutputs(); };
+    document.getElementById('riLogoLink').oninput = e => { riState.logoLink = e.target.value; syncOutputs(); };
+    document.getElementById('riLogoSize').oninput = e => { riState.logoSize = Number(e.target.value) || 170; syncOutputs(); };
+    document.getElementById('riShowTicker').onchange = e => { riState.showTicker = e.target.checked; syncOutputs(); };
+    document.getElementById('riTickerBg').oninput = e => { riState.tickerBg = e.target.value; syncOutputs(); };
+    document.getElementById('riTickerColor').oninput = e => { riState.tickerColor = e.target.value; syncOutputs(); };
+    document.getElementById('addLeftBtn').onclick = () => { riState.leftItems.push({ type: 'link', label: 'New Link', value: 'https://www.smogon.com/forums/', color: riState.textColor }); renderRiEditor(); syncOutputs(); };
+    document.getElementById('addRightBtn').onclick = () => { riState.rightItems.push({ type: 'link', label: 'New Link', value: 'https://www.smogon.com/forums/', color: riState.textColor }); renderRiEditor(); syncOutputs(); };
+    document.getElementById('addTickerBtn').onclick = () => { riState.tickerSegments.push({ type: 'text', text: ' | New update', value: '' }); renderRiEditor(); syncOutputs(); };
 
-    document.getElementById('loadBtn').addEventListener('click', () => {
-      parseHtmlToState(document.getElementById('rawInput').value);
-      syncGlobalsToInputs(); renderEditor(); syncOutputs();
-    });
+    document.getElementById('loadBtn').onclick = () => {
+      const raw = document.getElementById('rawInput').value;
+      if (mode === 'announcement') { parseAnnHtml(raw); renderAnnEditor(); }
+      else { parseRiHtml(raw); renderRiEditor(); }
+      syncGlobalsToInputs(); syncOutputs();
+    };
 
-    document.getElementById('copyBtn').addEventListener('click', async e => {
-      const txt = document.getElementById('htmlOutput').value;
-      if (!txt) return;
+    document.getElementById('copyBtn').onclick = async e => {
+      const txt = document.getElementById('htmlOutput').value; if (!txt) return;
       try { await navigator.clipboard.writeText(txt); }
       catch { const ta = document.getElementById('htmlOutput'); ta.select(); document.execCommand('copy'); }
-      const old = e.target.textContent;
-      e.target.textContent = 'Copied!';
-      setTimeout(() => (e.target.textContent = old), 1200);
-    });
+      const old = e.target.textContent; e.target.textContent = 'Copied!'; setTimeout(() => (e.target.textContent = old), 1200);
+    };
 
-    // Init
-    document.getElementById('rawInput').value = DEFAULT_RAW;
-    parseHtmlToState(DEFAULT_RAW);
-    syncGlobalsToInputs();
-    renderEditor();
-    syncOutputs();
-    renderDraftList();
+    applyModeUI();
   </script>
 </body>
 </html>
