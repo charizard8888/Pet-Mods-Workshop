@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pet Mods Central
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.14
+// @version      1.0.15
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, /dt cards, and Showdown Tools
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
@@ -288,6 +288,7 @@
 			'toxicariados': 'https://iili.io/ox18faf.jpg',
 			'icejaw': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
 			'pechanerd': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
+            'iforgetwhyimhere': 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/refs/heads/prep/config/avatars/iforgetwhyimhere.png',
 		};
 
 		const toAvKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
