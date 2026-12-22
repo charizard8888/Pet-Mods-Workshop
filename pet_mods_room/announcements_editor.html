@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pet Mods Announcement Visual Editor</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      font-family: Verdana, Tahoma, Arial, sans-serif;
+      font-size: 12px;
+      background: #1e1e1e;
+      color: #d8d8d8;
+      line-height: 1.4;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; }
+    .title-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    h1 { font-size: 16px; margin: 0; color: #f0f0f0; }
+    .bookmarklet-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #3f436b;
+      border: 1px solid #6b70a3;
+      color: #fff;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 9px;
+      border-radius: 3px;
+      cursor: grab;
+    }
+    .bookmarklet-btn:hover { background: #4d5285; }
+    .sub { font-size: 11px; color: #9a9a9a; margin-bottom: 10px; }
+    .panel {
+      background: #282828;
+      border: 1px solid #444;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .panel-header b { margin-right: auto; font-size: 13px; color: #f0f0f0; }
+    textarea {
+      width: 100%;
+      background: #181818;
+      color: #e2e2e2;
+      border: 1px solid #555;
+      padding: 8px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 11px;
+      resize: vertical;
+    }
+    #rawInput { height: 112px; }
+    #htmlOutput { height: 185px; }
+    input[type="text"], input[type="number"], select {
+      background: #181818;
+      color: #e6e6e6;
+      border: 1px solid #555;
+      padding: 4px 6px;
+      font-size: 11.5px;
+      font-family: inherit;
+    }
+    input[type="color"] {
+      width: 28px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid #666;
+      background: #181818;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    button {
+      background: #3b3b3b;
+      color: #eaeaea;
+      border: 1px solid #5c5c5c;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    button:hover { background: #4a4a4a; }
+    button.primary {
+      background: #3f436b;
+      border-color: #6b70a3;
+      color: #fff;
+      font-weight: bold;
+    }
+    button.danger {
+      background: #4e2626;
+      border-color: #824444;
+      color: #ffd5d5;
+    }
+    button.danger:hover { background: #633030; }
+    button.sm { padding: 2px 6px; font-size: 11px; }
+    .global-grid {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: #202020;
+      border: 1px solid #3f3f3f;
+    }
+    .g-item { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .section-card {
+      background: #202020;
+      border: 1px solid #4d4d4d;
+      padding: 8px;
+      margin-bottom: 8px;
+    }
+    .section-head {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #383838;
+    }
+    .item-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 5px;
+      margin-bottom: 4px;
+      background: #1a1a1a;
+      border: 1px solid #333;
+    }
+    .item-row .grow { flex: 1; min-width: 140px; }
+    .item-row .url { flex: 1; min-width: 150px; }
+    .item-row .mon { width: 115px; }
+    .chk { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; cursor: pointer; }
+    .picon {
+      display: inline-block;
+      width: 40px;
+      height: 30px;
+      image-rendering: pixelated;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .picon-img {
+      width: 40px;
+      height: 30px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    #previewWrap {
+      background: #f2f5f9;
+      color: #111;
+      padding: 12px;
+      border: 1px solid #555;
+      overflow-x: auto;
+    }
+    .broadcast-blue {
+      background: #dbe6f4;
+      border: 1px solid #9bb1cc;
+      padding: 4px;
+      font-family: Verdana, sans-serif;
+      font-size: 10pt;
+    }
+    .muted { color: #999; font-size: 11px; }
+    .badge {
+      font-size: 10.5px;
+      padding: 2px 6px;
+      background: #333;
+      border: 1px solid #555;
+      color: #cfcfcf;
+    }
+    .draft-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #202020;
+      border: 1px solid #3f3f3f;
+      padding: 8px;
+    }
+
+    /* Left-right workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 12px;
+      align-items: start;
+    }
+    .right-col {
+      position: sticky;
+      top: 12px;
+    }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .right-col { position: static; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title-bar">
+      <h1>Pet Mods Announcement Visual Editor</h1>
+      <a id="bookmarkletLink" class="bookmarklet-btn" href="#" title="Drag this to your bookmarks bar, or click the copy button next to it">Drag: Copy PS Announcement</a>
+      <button id="copyBookmarkletBtn" class="sm" type="button" title="Copy the bookmarklet URL to clipboard">Copy Bookmarklet URL</button>
+    </div>
+    <div class="sub">
+      Works with both <b>Inspect Element HTML</b> and raw <b><code>/announcement htmledit</code></b> pastes. Use the danke Bookmarklet to copy in one click. Images look a bit weird here.
+    </div>
+
+    <!-- NON-COLLAPSIBLE PASTE INPUT -->
+    <div class="panel">
+      <div class="panel-header">
+        <b>Paste / Import HTML Input</b>
+        <span id="inputModeBadge" class="badge">Ready</span>
+        <button id="loadBtn" class="primary" type="button">Load Visually</button>
+      </div>
+      <textarea id="rawInput" placeholder="Paste either Inspect Element HTML (<div class=&quot;broadcast-blue&quot;>...) or /announcement htmledit <section ...> here..."></textarea>
+    </div>
+
+    <!-- DRAFTS BAR -->
+    <div class="panel">
+      <div class="panel-header" style="margin-bottom:6px;">
+        <b>Saved Drafts</b>
+        <span id="draftStatus" class="badge">Stored locally in browser</span>
+      </div>
+      <div class="draft-bar">
+        <input type="text" id="draftNameInput" placeholder="Draft name (leave blank for date & time)" style="flex:1;min-width:200px;" />
+        <button id="saveDraftBtn" class="primary" type="button">Save Draft</button>
+        <select id="draftSelect" style="flex:1;min-width:200px;"></select>
+        <button id="loadDraftBtn" type="button">Load Draft</button>
+        <button id="deleteDraftBtn" class="danger" type="button">Delete</button>
+      </div>
+    </div>
+
+    <!-- LEFT: VISUAL EDITOR | RIGHT: LIVE PREVIEW + OUTPUT -->
+    <div class="workspace">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="panel-header">
+          <b>Visual Editor</b>
+          <button id="addSectionBtn" class="primary" type="button">+ Add Heading / Section</button>
+        </div>
+
+        <div class="global-grid" id="globalControls">
+          <div class="g-item">
+            <span>BG:</span>
+            <input type="color" id="bgColor" />
+          </div>
+          <div class="g-item">
+            <span>Banner:</span>
+            <input type="text" id="bannerText" style="width:190px;" />
+          </div>
+          <div class="g-item">
+            <input type="color" id="bannerColor" title="Banner text color" />
+            <input type="color" id="bannerBg" title="Banner background color" />
+          </div>
+          <div class="g-item">
+            <label class="chk"><input type="checkbox" id="showMarquee" checked /> Marquee</label>
+          </div>
+        </div>
+
+        <div id="sectionsContainer"></div>
+
+        <div class="global-grid" style="margin-top:8px;margin-bottom:0;">
+          <div class="g-item" style="flex:1;min-width:240px;">
+            <span>Footer:</span>
+            <input type="text" id="footerText" style="flex:1;" />
+            <input type="color" id="footerColor" />
+          </div>
+          <div class="g-item" style="flex:1;min-width:220px;">
+            <span>Credit:</span>
+            <input type="text" id="creditText" style="flex:1;" />
+            <input type="color" id="creditColor" />
+          </div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="panel">
+          <div class="panel-header">
+            <b>Live Preview</b>
+            <span class="muted"><code>broadcast-blue</code></span>
+          </div>
+          <div id="previewWrap"></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:0;">
+          <div class="panel-header">
+            <b>Output (<code>/announcement htmledit</code>)</b>
+            <button id="copyBtn" class="primary" type="button">Copy Command</button>
+          </div>
+          <textarea id="htmlOutput" readonly></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DRAFTS_KEY = 'petmods_announcement_drafts_v1';
+    const PICON_URL = 'https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png?v23';
+
+    const BOOKMARKLET_CODE = `javascript:void((function(){const MAP={'0,-1200':'uxie','-40,-3360':'sableye-mega','-200,-240':'electrode','-40,-3420':'diancie-mega','-200,-2010':'melmetal','-200,-330':'porygon','-240,-3390':'rayquaza-mega','-280,-2400':'cyclizar','-200,-1770':'avalugg','-80,-2220':'eternatus','-360,-2100':'toxtricity','-360,-3570':'rayquaza-mega','-440,-3300':'gardevoir'};const tip=document.createElement('div');tip.textContent='Click any announcement box to copy /announcement htmledit (Esc to cancel)';tip.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:999999;background:#222;color:#fff;border:1px solid #6b70a3;padding:6px 12px;border-radius:4px;font:12px Verdana,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.5);';document.body.appendChild(tip);function clean(el){const sec=el.querySelector('section')||el;const clone=sec.cloneNode(true);const strong=clone.querySelector(':scope > strong');if(strong){while(strong.firstChild)clone.insertBefore(strong.firstChild,strong);strong.remove();}clone.querySelectorAll('span.picon').forEach(sp=>{const st=sp.getAttribute('style')||'';const m=st.match(/(-?\\d+)px\\s+(-?\\d+)px/);const x=m?Number(m[1]):0,y=m?Number(m[2]):0;const mon=MAP[\`\${x},\${y}\`];if(mon){sp.replaceWith(document.createTextNode(\`<psicon pokemon="\${mon}">\`));}});clone.querySelectorAll('a').forEach(a=>{a.removeAttribute('target');a.removeAttribute('rel');});let out=clone.outerHTML.replace(/&lt;psicon pokemon="([^"]+)"&gt;/g,'<psicon pokemon="$1">').replace(/\\s*;\\s*/g,';').replace(/\\r?\\n/g,'&#10;');return\`/announcement htmledit \${out}\`;}function done(){document.removeEventListener('click',onClick,true);document.removeEventListener('keydown',onKey,true);tip.remove();}function onKey(e){if(e.key==='Escape')done();}async function onClick(e){const box=e.target.closest('.broadcast-blue');if(!box)return;e.preventDefault();e.stopPropagation();const cmd=clean(box);try{await navigator.clipboard.writeText(cmd);}catch{const ta=document.createElement('textarea');ta.value=cmd;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}tip.textContent='Copied /announcement htmledit!';setTimeout(done,900);}document.addEventListener('click',onClick,true);document.addEventListener('keydown',onKey,true);})());`;
+
+    const COORD_TO_POKEMON = {
+      '0,-1200': 'uxie',
+      '-40,-3360': 'sableye-mega',
+      '-200,-240': 'electrode',
+      '-40,-3420': 'diancie-mega',
+      '-200,-2010': 'melmetal',
+      '-200,-330': 'porygon',
+      '-240,-3390': 'rayquaza-mega',
+      '-280,-2400': 'cyclizar',
+      '-200,-1770': 'avalugg',
+      '-80,-2220': 'eternatus',
+      '-360,-2100': 'toxtricity',
+      '-360,-3570': 'rayquaza-mega',
+      '-440,-3300': 'gardevoir'
+    };
+
+    const DEFAULT_RAW = `/announcement htmledit <section style="background:#0D6D06;margin:-4px;margin-bottom:-15px;margin-top:-7px">&#10;<marquee direction="right" behaviour="alternate"><marquee direction="down" behaviour="alternate" width="100" height="30"><center><sup><span style="color:#E81828">c</span></sup><small><span style="color:#E3931B;font-size=50%">e</span></small><sub><span style="color:#ffeb3b">n</span></sub><sup><span style="color:#5CEC6C">t</span></sup><small><span style="color:#77DDED;font-size=50%">e</span></small><sub><span style="color:#B434D4">r</span></sub></center></marquee></marquee>&#10;<center><b style="font-size:140%;color:white;background:#E81828;padding:4px;display:block;margin-bottom:6px">🎄Pet Mods Announcements🎄</b></center>&#10;<hr>&#10;<center><summary style="margin-bottom:10px"><b style="font-size:130%;color:#F2DD2F">CCAPM2027</b></summary></center>&#10;<ul style="margin-top:0;padding-left:30px">&#10;<li style="margin-bottom:8px;color:#5CEC6C"><psicon pokemon="uxie"> <a style="color:#5CEC6C" href="https://www.smogon.com/forums/threads/community-create-a-pet-mod-2026-ccapm26.3792696/post-11225075"><b>CCAPM Winners</b></a></li>&#10;</ul>&#10;<hr>&#10;<center><summary style="margin-bottom:10px"><b style="font-size:130%;color:#ED3EAF">Pet Mods News</b></summary></center>&#10;<ul style="margin-top:0;padding-left:30px">&#10;<li style="margin-bottom:8px;color:#350047"><psicon pokemon="sableye-mega"><a style="color:#350047" href="https://www.smogon.com/forums/threads/community-create-a-pet-mod-2026-ccapm26.3792696/"><b>Community Create A Pet Mod 2026 </b></a></li>&#10;<li style="margin-bottom:8px;color:#CC147C"><psicon pokemon="electrode"><a style="color:#CC147C" href="https://www.smogon.com/forums/threads/baseball-premier-league-manager-signups-custom-avatar-prize.3792490/"><b>Baseball Premier League Player Signups</b></a></li>&#10;<li style="margin-bottom:8px;color:#F567DB"><psicon pokemon="diancie-mega"> <a style="color:#F567DB" href="https://www.smogon.com/forums/threads/touhoumons-v5.3773598/"><b>Touhoumons is December’s PMotM!</b></a></li>&#10;<li style="margin-bottom:8px;color:#FF73C9"><psicon pokemon="melmetal"><a style="color:#FF73C9" href="https://www.smogon.com/forums/threads/the-crabs-pick-the-bucket-ps-ladder-spotlight.3793178/"><b>Iron Fist Ladder!?!?</b></a></li>&#10; <li style="margin-bottom:8px;color:#E81828"><psicon pokemon="porygon"><a style="color:#E81828;font-family:monospace;font-size:110%" href="https://ps-iforgetwhyimhere-dev.psim.us/"><b>PL@Y CH34T C0D3$ H3R3!</b></a></li>&#10;</ul>&#10;<hr>&#10;<center><summary style="margin-bottom:10px"><b style="font-size:125%;color:#E3931B">Ongoing Pet Mods Slates</b></summary></center>&#10;<ul style="margin-top:0;padding-left:30px">&#10;<li style="margin-bottom:8px;color:#F2DD2F"><psicon pokemon="rayquaza-mega"> <a style="color:#F2DD2F" href="https://www.smogon.com/forums/threads/mega-revolution-slate-27-latias-latios-heatran.3778769/post-11219585"><b>Mega Revolution Slate 28 </b></a></li>&#10;<li style="margin-bottom:8px;color:#5CEC6C"><psicon pokemon="cyclizar"> <a style="color:#5CEC6C" href="https://www.smogon.com/forums/threads/fusion-evolution-restrictions-slate-11-open-for-submissions.3770550/post-11217979"><b>Fusion Evolution Restrictions is Back!</b></a></li>&#10;<li style="margin-bottom:8px;color:#77DDED"><psicon pokemon="avalugg"> <a style="color:#77DDED" href="https://www.smogon.com/forums/threads/crossover-chaos-expanded-returns-gen-9-slate-8-hazard-control-submission-phase.3784483/post-11217308"><b>Crossover Chaos Expanded Returns Slate 8</b></a></li><li style="margin-bottom:8px;color:#B434D4"><psicon pokemon="eternatus"> <a style="color:#B434D4" href="https://www.smogon.com/forums/threads/secret-santa-tournament.3792716/"><b>Secret Santa Tournament Signups!</b></a></li>
+<li style="margin-bottom:8px;color:#740B8C"><psicon pokemon="toxtricity"> <a style="color:#740B8C" href="https://www.smogon.com/forums/threads/random-tandem-submissions-slate-18.3775975/post-11225382"><b>Random Tandem Slate 18</b></a></li>
+</ul>&#10;<center style="padding:3px"><b style="font-size:90%;color:#EFE"><i>Please make sure you are familiar with the Submission Rules and Guidelines found on the linked posts before submitting for a slate.</i></b></center>&#10;<center style="color:#0D6D06;font-size:25%">this announcement brought to you by PQRDG</center>&#10;<hr>&#10;</section>`;
+
+    const MARQUEE_DEFAULT = `<marquee direction="right" behaviour="alternate"><marquee direction="down" behaviour="alternate" width="100" height="30"><center><sup><span style="color:#E81828">c</span></sup><small><span style="color:#E3931B;font-size=50%">e</span></small><sub><span style="color:#ffeb3b">n</span></sub><sup><span style="color:#5CEC6C">t</span></sup><small><span style="color:#77DDED;font-size=50%">e</span></small><sub><span style="color:#B434D4">r</span></sub></center></marquee></marquee>`;
+
+    let state = {
+      bgColor: '#0d6d06',
+      showMarquee: true,
+      marqueeHtml: MARQUEE_DEFAULT,
+      bannerText: '🎄Pet Mods Announcements🎄',
+      bannerColor: '#ffffff',
+      bannerBg: '#e81828',
+      sections: [],
+      footerText: 'Please make sure you are familiar with the Submission Rules and Guidelines found on the linked posts before submitting for a slate.',
+      footerColor: '#eeffee',
+      creditText: 'this announcement brought to you by PQRDG',
+      creditColor: '#0d6d06'
+    };
+
+    document.getElementById('bookmarkletLink').setAttribute('href', BOOKMARKLET_CODE);
+    document.getElementById('bookmarkletLink').addEventListener('click', e => {
+      e.preventDefault();
+      alert('Drag this button to your bookmarks bar, or click "Copy Bookmarklet URL" next to it.');
+    });
+    document.getElementById('copyBookmarkletBtn').addEventListener('click', async e => {
+      try {
+        await navigator.clipboard.writeText(BOOKMARKLET_CODE);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = BOOKMARKLET_CODE;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const old = e.target.textContent;
+      e.target.textContent = 'Copied!';
+      setTimeout(() => (e.target.textContent = old), 1200);
+    });
+
+    function readDrafts() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(DRAFTS_KEY) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function writeDrafts(list) {
+      localStorage.setItem(DRAFTS_KEY, JSON.stringify(list));
+    }
+
+    function setDraftStatus(msg) {
+      document.getElementById('draftStatus').textContent = msg;
+    }
+
+    function renderDraftList(selectedId = '') {
+      const sel = document.getElementById('draftSelect');
+      const drafts = readDrafts();
+      sel.innerHTML = '';
+      if (!drafts.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No saved drafts yet';
+        sel.appendChild(opt);
+        return;
+      }
+      drafts.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = d.name;
+        if (d.id === selectedId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function formatDefaultDraftName() {
+      return new Date().toLocaleString(undefined, {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+    }
+
+    function normMon(s) {
+      return String(s || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+
+    function miniIconUrl(mon) {
+      const slug = normMon(mon);
+      return slug ? `https://play.pokemonshowdown.com/sprites/dex/${encodeURIComponent(slug)}.png` : '';
+    }
+
+    function toHex(color, fallback = '#ffffff') {
+      if (!color) return fallback;
+      const c = color.trim().toLowerCase();
+      if (c === 'white') return '#ffffff';
+      if (c === 'black') return '#000000';
+      if (/^#[0-9a-f]{6}$/.test(c)) return c;
+      if (/^#[0-9a-f]{3}$/.test(c)) {
+        return '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3];
+      }
+      const rgb = c.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (rgb) {
+        return '#' + [rgb[1], rgb[2], rgb[3]]
+          .map(n => Math.max(0, Math.min(255, Number(n))).toString(16).padStart(2, '0'))
+          .join('');
+      }
+      return fallback;
+    }
+
+    function esc(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeInputHtml(raw) {
+      let s = String(raw || '').trim();
+      let mode = 'Raw HTML';
+      if (/^\/announcement\s+htmledit\s+/i.test(s)) {
+        s = s.replace(/^\/announcement\s+htmledit\s+/i, '');
+        mode = 'Raw /announcement htmledit';
+      } else if (/class=["']?broadcast-blue/i.test(s) || /class=["']?picon/i.test(s)) {
+        mode = 'Inspect Element HTML (auto-converted)';
+      }
+      s = s.replace(/&#10;/g, '\n');
+      s = s.replace(/<psicon\s+pokemon=["']?([^"'>\s]+)["']?\s*\/?>/gi, '<span data-psicon="$1"></span>');
+      document.getElementById('inputModeBadge').textContent = mode;
+      return s;
+    }
+
+    function parseIconFromLi(li) {
+      const psSpan = li.querySelector('span[data-psicon]');
+      if (psSpan) {
+        return { hasIcon: true, pokemon: normMon(psSpan.getAttribute('data-psicon') || ''), x: 0, y: 0 };
+      }
+      const piconSpan = li.querySelector('span.picon');
+      if (piconSpan) {
+        const st = piconSpan.getAttribute('style') || '';
+        const m = st.match(/(-?\d+)px\s+(-?\d+)px/);
+        const x = m ? Number(m[1]) : 0;
+        const y = m ? Number(m[2]) : 0;
+        return { hasIcon: true, pokemon: COORD_TO_POKEMON[`${x},${y}`] || '', x, y };
+      }
+      return { hasIcon: false, pokemon: '', x: 0, y: 0 };
+    }
+
+    function parseHtmlToState(raw) {
+      const html = normalizeInputHtml(raw);
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      const sec = doc.querySelector('section') || doc.body;
+      const root = sec.querySelector(':scope > strong') || sec;
+
+      const secStyle = sec.getAttribute('style') || '';
+      const bgMatch = secStyle.match(/background\s*:\s*([^;]+)/i);
+      state.bgColor = bgMatch ? toHex(bgMatch[1], '#0d6d06') : '#0d6d06';
+
+      const marq = sec.querySelector('marquee');
+      if (marq) {
+        state.showMarquee = true;
+        state.marqueeHtml = marq.outerHTML;
+      } else {
+        state.showMarquee = false;
+        state.marqueeHtml = MARQUEE_DEFAULT;
+      }
+
+      const centers = Array.from(root.querySelectorAll('center'));
+      const bannerEl = centers.find(c => {
+        const b = c.querySelector('b');
+        return b && (b.getAttribute('style') || '').includes('background');
+      });
+      if (bannerEl) {
+        const b = bannerEl.querySelector('b');
+        state.bannerText = b.textContent.trim();
+        state.bannerColor = toHex(b.style.color, '#ffffff');
+        state.bannerBg = toHex(b.style.background || b.style.backgroundColor, '#e81828');
+      }
+
+      const sections = [];
+      const children = Array.from(root.children);
+      for (let i = 0; i < children.length; i++) {
+        const el = children[i];
+        const sum = el.tagName === 'CENTER' ? el.querySelector('summary') : (el.tagName === 'SUMMARY' ? el : null);
+        if (sum) {
+          const b = sum.querySelector('b') || sum;
+          const bStyle = b.getAttribute('style') || '';
+          const sizeM = bStyle.match(/font-size\s*:\s*([^;]+)/i);
+          const colorM = bStyle.match(/color\s*:\s*([^;]+)/i);
+          const heading = {
+            title: b.textContent.trim(),
+            color: colorM ? toHex(colorM[1], '#f2dd2f') : '#f2dd2f',
+            fontSize: sizeM ? sizeM[1].trim() : '130%',
+            items: []
+          };
+
+          let j = i + 1;
+          while (j < children.length && children[j].tagName !== 'UL' && children[j].tagName !== 'HR') {
+            if (children[j].querySelector && children[j].querySelector('summary')) break;
+            j++;
+          }
+          if (j < children.length && children[j].tagName === 'UL') {
+            Array.from(children[j].querySelectorAll('li')).forEach(li => {
+              const icon = parseIconFromLi(li);
+              const a = li.querySelector('a');
+              const aStyle = a ? (a.getAttribute('style') || '') : '';
+              const liStyle = li.getAttribute('style') || '';
+              const colM = aStyle.match(/color\s*:\s*([^;]+)/i) || liStyle.match(/color\s*:\s*([^;]+)/i);
+              const mono = /monospace/i.test(aStyle);
+              const fsM = aStyle.match(/font-size\s*:\s*([^;]+)/i);
+              heading.items.push({
+                text: a ? a.textContent.trim() : li.textContent.trim(),
+                url: a ? (a.getAttribute('href') || '') : '',
+                color: colM ? toHex(colM[1], '#5cec6c') : '#5cec6c',
+                hasIcon: icon.hasIcon,
+                pokemon: icon.pokemon,
+                x: icon.x,
+                y: icon.y,
+                mono,
+                fontSize: fsM ? fsM[1].trim() : ''
+              });
+            });
+            i = j;
+          }
+          sections.push(heading);
+        }
+      }
+      state.sections = sections;
+
+      const footerEl = centers.find(c => c.querySelector('b i'));
+      if (footerEl) {
+        const b = footerEl.querySelector('b');
+        state.footerText = b.textContent.trim();
+        state.footerColor = toHex(b.style.color, '#eeffee');
+      }
+      const creditEl = centers.find(c => {
+        const st = c.getAttribute('style') || '';
+        return /font-size\s*:\s*25%/i.test(st) || /brought to you/i.test(c.textContent);
+      });
+      if (creditEl) {
+        state.creditText = creditEl.textContent.trim();
+        state.creditColor = toHex(creditEl.style.color, state.bgColor);
+      }
+    }
+
+    function generateAnnouncementCommand() {
+      const lines = [];
+      lines.push(`<section style="background:${state.bgColor};margin:-4px;margin-bottom:-15px;margin-top:-7px">`);
+      if (state.showMarquee) lines.push(state.marqueeHtml);
+      lines.push(`<center><b style="font-size:140%;color:${state.bannerColor};background:${state.bannerBg};padding:4px;display:block;margin-bottom:6px">${esc(state.bannerText)}</b></center>`);
+      lines.push(`<hr>`);
+
+      state.sections.forEach(sec => {
+        lines.push(`<center><summary style="margin-bottom:10px"><b style="font-size:${esc(sec.fontSize || '130%')};color:${sec.color}">${esc(sec.title)}</b></summary></center>`);
+        lines.push(`<ul style="margin-top:0;padding-left:30px">`);
+        sec.items.forEach(item => {
+          const iconHtml = (item.hasIcon && item.pokemon) ? `<psicon pokemon="${esc(normMon(item.pokemon))}"> ` : '';
+          let aStyle = `color:${item.color}`;
+          if (item.mono) aStyle += `;font-family:monospace`;
+          if (item.fontSize) aStyle += `;font-size:${item.fontSize}`;
+          lines.push(`<li style="margin-bottom:8px;color:${item.color}">${iconHtml}<a style="${aStyle}" href="${esc(item.url)}"><b>${esc(item.text)}</b></a></li>`);
+        });
+        lines.push(`</ul>`);
+        lines.push(`<hr>`);
+      });
+
+      if (state.footerText.trim()) {
+        lines.push(`<center style="padding:3px"><b style="font-size:90%;color:${state.footerColor}"><i>${esc(state.footerText)}</i></b></center>`);
+      }
+      if (state.creditText.trim()) {
+        lines.push(`<center style="color:${state.creditColor};font-size:25%">${esc(state.creditText)}</center>`);
+      }
+      lines.push(`<hr></section>`);
+      return `/announcement htmledit ${lines.join('&#10;')}`;
+    }
+
+    function generatePreviewHtml() {
+      const lines = [];
+      lines.push(`<div class="broadcast-blue"><section style="background:${state.bgColor};margin:-4px;margin-bottom:-15px;margin-top:-7px"><strong style="font-size:11pt">`);
+      if (state.showMarquee) lines.push(state.marqueeHtml);
+      lines.push(`<center><b style="font-size:140%;color:${state.bannerColor};background:${state.bannerBg};padding:4px;display:block;margin-bottom:6px">${esc(state.bannerText)}</b></center>`);
+      lines.push(`<hr>`);
+
+      state.sections.forEach(sec => {
+        lines.push(`<center><summary style="margin-bottom:10px"><b style="font-size:${esc(sec.fontSize || '130%')};color:${sec.color}">${esc(sec.title)}</b></summary></center>`);
+        lines.push(`<ul style="margin-top:0;padding-left:30px">`);
+        sec.items.forEach(item => {
+          let iconHtml = '';
+          if (item.hasIcon) {
+            iconHtml = item.pokemon
+              ? `<img class="picon-img" src="${esc(miniIconUrl(item.pokemon))}" alt="${esc(item.pokemon)}" onerror="this.style.display='none'" /> `
+              : `<span class="picon" style="background:transparent url(${PICON_URL}) no-repeat scroll ${item.x}px ${item.y}px"></span> `;
+          }
+          let aStyle = `color:${item.color}`;
+          if (item.mono) aStyle += `;font-family:monospace`;
+          if (item.fontSize) aStyle += `;font-size:${item.fontSize}`;
+          lines.push(`<li style="margin-bottom:8px;color:${item.color}">${iconHtml}<a style="${aStyle}" href="${esc(item.url)}" target="_blank" rel="noopener"><b>${esc(item.text)}</b></a></li>`);
+        });
+        lines.push(`</ul>`);
+        lines.push(`<hr>`);
+      });
+
+      if (state.footerText.trim()) {
+        lines.push(`<center style="padding:3px"><b style="font-size:90%;color:${state.footerColor}"><i>${esc(state.footerText)}</i></b></center>`);
+      }
+      if (state.creditText.trim()) {
+        lines.push(`<center style="color:${state.creditColor};font-size:25%">${esc(state.creditText)}</center>`);
+      }
+      lines.push(`<hr></strong></section></div>`);
+      return lines.join('\n');
+    }
+
+    function syncOutputs() {
+      document.getElementById('htmlOutput').value = generateAnnouncementCommand();
+      document.getElementById('previewWrap').innerHTML = generatePreviewHtml();
+    }
+
+    function syncGlobalsToInputs() {
+      document.getElementById('bgColor').value = toHex(state.bgColor, '#0d6d06');
+      document.getElementById('bannerText').value = state.bannerText;
+      document.getElementById('bannerColor').value = toHex(state.bannerColor, '#ffffff');
+      document.getElementById('bannerBg').value = toHex(state.bannerBg, '#e81828');
+      document.getElementById('showMarquee').checked = state.showMarquee;
+      document.getElementById('footerText').value = state.footerText;
+      document.getElementById('footerColor').value = toHex(state.footerColor, '#eeffee');
+      document.getElementById('creditText').value = state.creditText;
+      document.getElementById('creditColor').value = toHex(state.creditColor, '#0d6d06');
+    }
+
+    function renderIconPreviewSpan(item) {
+      if (!item.hasIcon) return `<span class="picon" style="display:none;"></span>`;
+      if (item.pokemon) {
+        return `<img class="picon-img" src="${esc(miniIconUrl(item.pokemon))}" alt="${esc(item.pokemon)}" onerror="this.style.opacity='0.25'" />`;
+      }
+      return `<span class="picon" style="background:transparent url(${PICON_URL}) no-repeat scroll ${item.x}px ${item.y}px" title="Unmapped sprite (${item.x}px ${item.y}px) — type Pokémon name"></span>`;
+    }
+
+    function renderEditor() {
+      const container = document.getElementById('sectionsContainer');
+      container.innerHTML = '';
+
+      state.sections.forEach((sec, sIdx) => {
+        const card = document.createElement('div');
+        card.className = 'section-card';
+
+        const head = document.createElement('div');
+        head.className = 'section-head';
+        head.innerHTML = `
+          <input type="color" title="Heading color" value="${toHex(sec.color, '#f2dd2f')}" />
+          <input type="text" value="${esc(sec.title)}" placeholder="Section heading" style="flex:1;min-width:150px;font-weight:bold;" />
+          <input type="text" value="${esc(sec.fontSize || '130%')}" title="Font size" style="width:58px;" />
+          <button type="button" class="sm" data-act="up" title="Move up">↑</button>
+          <button type="button" class="sm" data-act="down" title="Move down">↓</button>
+          <button type="button" class="sm primary" data-act="addItem">+ Line</button>
+          <button type="button" class="sm danger" data-act="delSec">✕</button>
+        `;
+
+        const [hColor, hTitle, hSize] = head.querySelectorAll('input');
+        hColor.addEventListener('input', e => { sec.color = e.target.value; syncOutputs(); });
+        hTitle.addEventListener('input', e => { sec.title = e.target.value; syncOutputs(); });
+        hSize.addEventListener('input', e => { sec.fontSize = e.target.value; syncOutputs(); });
+
+        head.querySelector('[data-act="up"]').addEventListener('click', () => {
+          if (sIdx === 0) return;
+          [state.sections[sIdx - 1], state.sections[sIdx]] = [state.sections[sIdx], state.sections[sIdx - 1]];
+          renderEditor(); syncOutputs();
+        });
+        head.querySelector('[data-act="down"]').addEventListener('click', () => {
+          if (sIdx === state.sections.length - 1) return;
+          [state.sections[sIdx + 1], state.sections[sIdx]] = [state.sections[sIdx], state.sections[sIdx + 1]];
+          renderEditor(); syncOutputs();
+        });
+        head.querySelector('[data-act="addItem"]').addEventListener('click', () => {
+          sec.items.push({ text: 'New Announcement!', url: 'https://www.smogon.com/forums/', color: '#5cec6c', hasIcon: true, pokemon: 'pikachu', x: 0, y: 0, mono: false, fontSize: '' });
+          renderEditor(); syncOutputs();
+        });
+        head.querySelector('[data-act="delSec"]').addEventListener('click', () => {
+          state.sections.splice(sIdx, 1);
+          renderEditor(); syncOutputs();
+        });
+
+        card.appendChild(head);
+
+        sec.items.forEach((item, iIdx) => {
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.innerHTML = `
+            <span class="icon-slot">${renderIconPreviewSpan(item)}</span>
+            <input type="color" title="Line color" value="${toHex(item.color, '#5cec6c')}" />
+            <input type="text" class="grow" value="${esc(item.text)}" placeholder="Link text" />
+            <input type="text" class="url" value="${esc(item.url)}" placeholder="https://..." />
+            <label class="chk"><input type="checkbox" ${item.hasIcon ? 'checked' : ''} />Icon</label>
+            <input type="text" class="mon" value="${esc(item.pokemon)}" placeholder="pokemon" />
+            <label class="chk"><input type="checkbox" ${item.mono ? 'checked' : ''} />Mono</label>
+            <button type="button" class="sm" data-act="up">↑</button>
+            <button type="button" class="sm" data-act="down">↓</button>
+            <button type="button" class="sm danger" data-act="del">✕</button>
+          `;
+
+          const iconSlot = row.querySelector('.icon-slot');
+          const [iColor, iText, iUrl, iHasIcon, iMon, iMono] = row.querySelectorAll('input');
+
+          iColor.addEventListener('input', e => { item.color = e.target.value; syncOutputs(); });
+          iText.addEventListener('input', e => { item.text = e.target.value; syncOutputs(); });
+          iUrl.addEventListener('input', e => { item.url = e.target.value; syncOutputs(); });
+          iHasIcon.addEventListener('change', e => { item.hasIcon = e.target.checked; iconSlot.innerHTML = renderIconPreviewSpan(item); syncOutputs(); });
+          iMon.addEventListener('input', e => { item.pokemon = normMon(e.target.value); iconSlot.innerHTML = renderIconPreviewSpan(item); syncOutputs(); });
+          iMono.addEventListener('change', e => { item.mono = e.target.checked; syncOutputs(); });
+
+          row.querySelector('[data-act="up"]').addEventListener('click', () => {
+            if (iIdx === 0) return;
+            [sec.items[iIdx - 1], sec.items[iIdx]] = [sec.items[iIdx], sec.items[iIdx - 1]];
+            renderEditor(); syncOutputs();
+          });
+          row.querySelector('[data-act="down"]').addEventListener('click', () => {
+            if (iIdx === sec.items.length - 1) return;
+            [sec.items[iIdx + 1], sec.items[iIdx]] = [sec.items[iIdx], sec.items[iIdx + 1]];
+            renderEditor(); syncOutputs();
+          });
+          row.querySelector('[data-act="del"]').addEventListener('click', () => {
+            sec.items.splice(iIdx, 1);
+            renderEditor(); syncOutputs();
+          });
+
+          card.appendChild(row);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // Draft controls
+    document.getElementById('saveDraftBtn').addEventListener('click', () => {
+      const nameInput = document.getElementById('draftNameInput');
+      const name = nameInput.value.trim() || formatDefaultDraftName();
+      const drafts = readDrafts();
+      const id = String(Date.now());
+      drafts.unshift({
+        id,
+        name,
+        savedAt: new Date().toISOString(),
+        command: generateAnnouncementCommand(),
+        state: JSON.parse(JSON.stringify(state))
+      });
+      writeDrafts(drafts);
+      renderDraftList(id);
+      nameInput.value = '';
+      setDraftStatus(`Saved "${name}"`);
+    });
+
+    document.getElementById('loadDraftBtn').addEventListener('click', () => {
+      const id = document.getElementById('draftSelect').value;
+      if (!id) return;
+      const draft = readDrafts().find(d => d.id === id);
+      if (!draft) return;
+      if (draft.state) state = JSON.parse(JSON.stringify(draft.state));
+      else if (draft.command) parseHtmlToState(draft.command);
+      document.getElementById('rawInput').value = draft.command || generateAnnouncementCommand();
+      syncGlobalsToInputs();
+      renderEditor();
+      syncOutputs();
+      setDraftStatus(`Loaded "${draft.name}"`);
+    });
+
+    document.getElementById('deleteDraftBtn').addEventListener('click', () => {
+      const id = document.getElementById('draftSelect').value;
+      if (!id) return;
+      const drafts = readDrafts();
+      const target = drafts.find(d => d.id === id);
+      writeDrafts(drafts.filter(d => d.id !== id));
+      renderDraftList();
+      if (target) setDraftStatus(`Deleted "${target.name}"`);
+    });
+
+    // Global controls
+    document.getElementById('bgColor').addEventListener('input', e => { state.bgColor = e.target.value; syncOutputs(); });
+    document.getElementById('bannerText').addEventListener('input', e => { state.bannerText = e.target.value; syncOutputs(); });
+    document.getElementById('bannerColor').addEventListener('input', e => { state.bannerColor = e.target.value; syncOutputs(); });
+    document.getElementById('bannerBg').addEventListener('input', e => { state.bannerBg = e.target.value; syncOutputs(); });
+    document.getElementById('showMarquee').addEventListener('change', e => { state.showMarquee = e.target.checked; syncOutputs(); });
+    document.getElementById('footerText').addEventListener('input', e => { state.footerText = e.target.value; syncOutputs(); });
+    document.getElementById('footerColor').addEventListener('input', e => { state.footerColor = e.target.value; syncOutputs(); });
+    document.getElementById('creditText').addEventListener('input', e => { state.creditText = e.target.value; syncOutputs(); });
+    document.getElementById('creditColor').addEventListener('input', e => { state.creditColor = e.target.value; syncOutputs(); });
+
+    document.getElementById('addSectionBtn').addEventListener('click', () => {
+      state.sections.push({
+        title: 'New Section Heading',
+        color: '#f2dd2f',
+        fontSize: '130%',
+        items: [{ text: 'New Announcement!', url: 'https://www.smogon.com/forums/', color: '#5cec6c', hasIcon: true, pokemon: 'pikachu', x: 0, y: 0, mono: false, fontSize: '' }]
+      });
+      renderEditor(); syncOutputs();
+    });
+
+    document.getElementById('loadBtn').addEventListener('click', () => {
+      parseHtmlToState(document.getElementById('rawInput').value);
+      syncGlobalsToInputs(); renderEditor(); syncOutputs();
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async e => {
+      const txt = document.getElementById('htmlOutput').value;
+      if (!txt) return;
+      try { await navigator.clipboard.writeText(txt); }
+      catch { const ta = document.getElementById('htmlOutput'); ta.select(); document.execCommand('copy'); }
+      const old = e.target.textContent;
+      e.target.textContent = 'Copied!';
+      setTimeout(() => (e.target.textContent = old), 1200);
+    });
+
+    // Init
+    document.getElementById('rawInput').value = DEFAULT_RAW;
+    parseHtmlToState(DEFAULT_RAW);
+    syncGlobalsToInputs();
+    renderEditor();
+    syncOutputs();
+    renderDraftList();
+  </script>
+</body>
+</html>
