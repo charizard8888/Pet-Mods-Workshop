@@ -1,1570 +1,1092 @@
 // ==UserScript==
-// @name         Universal Calc Unleash Z Yo!
-// @namespace    https://charizard8888.github.io/universal-damage-calc/
-// @version      3.5.0
-// @description  PC dock for Universal Calc still a WIP as of now
-// @match        *://*.psim.us/*
-// @match        *://petmodsdh.com/*
-// @match        *://*.petmodsdh.com/*
-// @match        *://charizard8888.github.io/universal-damage-calc/*
-// @grant        unsafeWindow
+// @name         Universal Damage Calc
+// @namespace    https://pokemonshowdown.com/
+// @version      3.2.0
+// @description  Resizable draggable Universal Damage Calc overlay for Pokémon Showdown & Pet Mods (DH2)
+// @match        https://play.pokemonshowdown.com/*
+// @match        http://play.pokemonshowdown.com/*
+// @match        https://*.psim.us/*
+// @match        https://petmodsdh.com/*
+// @match        https://smogon.com/*
+// @match        https://www.smogon.com/*
+// @match        https://replay.pokemonshowdown.com/*
+// @grant        none
 // @run-at       document-idle
 // ==/UserScript==
 
 (function () {
-  'use strict';
-
-  const CALC_ORIGIN = 'https://charizard8888.github.io';
-  const CALC_URL = 'https://charizard8888.github.io/universal-damage-calc/';
-  const MOD_STORAGE_KEY = 'u2_calc_mod_folder';
-  const HEIGHT_STORAGE_KEY = 'u2_pc_dock_height_vh';
-  const MODE_STORAGE_KEY = 'u2_pc_dock_mode';
-  const CROP_STORAGE_KEY = 'u2_pc_dock_crop_top';
-  const SIDE_WIDTH_STORAGE_KEY = 'u2_pc_side_width_vw';
-  const DEBOUNCE_MS = 220;
-  const IS_CALC_FRAME =
-    location.origin === CALC_ORIGIN && location.pathname.includes('universal-damage-calc');
-
-  // =========================================================================
-  // PART 1: DEBOUNCED, FOCUS-SAFE DRIVER INSIDE UNIVERSAL CALC
-  // =========================================================================
-  if (IS_CALC_FRAME) {
-    const calcWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-    let lastMyHash = '';
-    let lastOppSpecies = '';
-    let modFolder = (localStorage.getItem(MOD_STORAGE_KEY) || '').trim();
-    let pendingPayload = null;
-    let debounceTimer = null;
-    let rafId = null;
-
-    try {
-      const style = document.createElement('style');
-      style.textContent = `
-        html, body {
-          max-width: 100% !important;
-          overflow-x: auto !important;
-        }
-        [data-u2-stat-fit="1"] {
-          background: rgba(234, 179, 8, 0.07) !important;
-          border-bottom: 1px solid rgba(234, 179, 8, 0.55) !important;
-          color: #f5e59b !important;
-        }
-        [data-u2-stat-fit="approx"] {
-          background: rgba(234, 179, 8, 0.035) !important;
-          border-bottom: 1px dashed rgba(234, 179, 8, 0.28) !important;
-          color: #dfd59e !important;
-        }
-        .u2-live-col-head {
-          display: inline-block;
-          margin-left: 6px;
-          padding-left: 6px;
-          border-left: 1px solid #2b2b34;
-          color: #9ca3af;
-          font-size: 11px;
-          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-          text-align: right;
-          min-width: 44px;
-        }
-        .u2-live-stat {
-          display: inline-block;
-          margin-left: 6px;
-          padding: 1px 5px;
-          border-left: 1px solid #2b2b34;
-          border-radius: 2px;
-          color: #9ca3af;
-          font-size: 12px;
-          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-          font-variant-numeric: tabular-nums;
-          text-align: right;
-          min-width: 44px;
-          vertical-align: middle;
-        }
-        .u2-live-stat[data-diff="1"] {
-          color: #fde047;
-          background: rgba(234, 179, 8, 0.07);
-        }
-      `;
-      (document.head || document.documentElement).appendChild(style);
-    } catch {}
-
-    const origAlert = calcWin.alert ? calcWin.alert.bind(calcWin) : window.alert.bind(window);
-    const silentAlert = msg => {
-      if (typeof msg === 'string' && /import|set/i.test(msg)) return;
-      origAlert(msg);
-    };
-    try {
-      calcWin.alert = silentAlert;
-      window.alert = silentAlert;
-    } catch {}
-
-    function normId(s) {
-      return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    }
-
-    function toTitleCaseWords(s) {
-      return String(s || '')
-        .trim()
-        .replace(/\s+/g, ' ')
-        .replace(/\b\w/g, c => c.toUpperCase());
-    }
-
-    function stripModTokens(s) {
-      let out = String(s || '').trim();
-      if (modFolder) {
-        const esc = modFolder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        out = out.replace(new RegExp(`^${esc}\\s+|\\s+${esc}$`, 'gi'), '').trim();
-      }
-      return out.replace(/\s*\([^)]*\)\s*$/g, '').trim();
-    }
-
-    function notifyChangeQuiet(el) {
-      if (!el) return;
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      try {
-        const $ = calcWin.jQuery || calcWin.$;
-        if ($) $(el).trigger('change');
-      } catch {}
-    }
-
-    function setSelectValueQuiet(selectEl, val, displayLabel) {
-      if (!selectEl) return false;
-      if (document.activeElement === selectEl) return false;
-      const changed = selectEl.value !== val;
-      selectEl.value = val;
-      try {
-        const $ = calcWin.jQuery || calcWin.$;
-        if ($) {
-          const $el = $(selectEl);
-          if (typeof $el.select2 === 'function' && $el.data('select2')) {
-            try {
-              $el.select2('val', val, true);
-            } catch {
-              $el.val(val).trigger('change');
-            }
-          } else if (changed) {
-            $el.val(val).trigger('change');
-          }
-        }
-      } catch {}
-      if (changed) notifyChangeQuiet(selectEl);
-
-      if (displayLabel) {
-        const parent = selectEl.parentElement || document;
-        const rendered =
-          parent.querySelector('.select2-chosen, .select2-selection__rendered') ||
-          selectEl.nextElementSibling?.querySelector('.select2-chosen, .select2-selection__rendered');
-        if (rendered && rendered.textContent.trim() !== displayLabel) {
-          rendered.textContent = displayLabel;
-          rendered.title = displayLabel;
-        }
-      }
-      return true;
-    }
-
-    function setSelectByTextQuiet(selectEl, targetText) {
-      if (!selectEl || !targetText) return false;
-      const needle = targetText.trim().toLowerCase();
-      const needleNorm = normId(targetText);
-      const opts = Array.from(selectEl.options || []);
-
-      let match = opts.find(
-        o => o.text.trim().toLowerCase() === needle || o.value.trim().toLowerCase() === needle
-      );
-
-      if (!match) {
-        match =
-          opts.find(o => o.text.trim().toLowerCase().startsWith(needle + ' (')) ||
-          opts.find(o => o.value.trim().toLowerCase().startsWith(needle + ' ('));
-      }
-
-      if (!match) {
-        match = opts.find(o => normId(o.text) === needleNorm || normId(o.value) === needleNorm);
-      }
-
-      if (!match) {
-        match = opts.find(o => o.text.trim().toLowerCase().startsWith(needle));
-      }
-
-      if (!match) return false;
-      return setSelectValueQuiet(selectEl, match.value, match.text.trim());
-    }
-
-    function setInputValQuiet(el, val) {
-      if (!el || val === undefined || val === null) return;
-      if (document.activeElement === el) return;
-      const str = String(val);
-      if (el.value !== str) {
-        el.value = str;
-        notifyChangeQuiet(el);
-      }
-    }
-
-    function getSpeciesCandidates(speciesName) {
-      const clean = String(speciesName || '').trim();
-      if (!clean) return [];
-      const base = toTitleCaseWords(stripModTokens(clean));
-      const suffix = (modFolder || '').trim().toLowerCase();
-      const titledClean = toTitleCaseWords(clean);
-      if (!suffix) return [...new Set([titledClean, base, clean].filter(Boolean))];
-      return [
-        ...new Set([`${base} ${suffix}`, `${base} ${toTitleCaseWords(suffix)}`, titledClean, base, clean].filter(Boolean))
-      ];
-    }
-
-    function syncFormeSelectQuiet(panel, speciesName, candidates) {
-      if (!panel) return false;
-      const formeSel = panel.querySelector('select.forme, .forme select');
-      if (!formeSel) return false;
-      for (const cand of candidates) {
-        if (setSelectByTextQuiet(formeSel, cand)) return true;
-      }
-      const base = toTitleCaseWords(stripModTokens(speciesName));
-      return setSelectByTextQuiet(formeSel, base);
-    }
-
-    function selectMonInPanelQuiet(panelId, speciesName) {
-      if (!speciesName) return false;
-      const panel = document.getElementById(panelId);
-      if (!panel) return false;
-
-      const candidates = getSpeciesCandidates(speciesName);
-      const chosenLabel = candidates[0] || toTitleCaseWords(speciesName);
-      let matched = false;
-
-      const primarySel =
-        panel.querySelector('select.set-selector') ||
-        panel.querySelector('.set-selector select') ||
-        Array.from(panel.querySelectorAll('select')).find(
-          s =>
-            !s.matches(
-              '.forme, .gender, .nature, .ability, .item, .status, .type1, .type2, .teraType, .boost, .move-selector'
-            ) && s.options.length > 25
-        );
-
-      let matchedOpt = null;
-      if (primarySel) {
-        const opts = Array.from(primarySel.options || []);
-        for (const cand of candidates) {
-          const needle = cand.trim().toLowerCase();
-          const nId = normId(cand);
-          matchedOpt =
-            opts.find(o => o.text.trim().toLowerCase() === needle || o.value.trim().toLowerCase() === needle) ||
-            opts.find(o => o.text.trim().toLowerCase().startsWith(needle + ' (')) ||
-            opts.find(o => normId(stripModTokens(o.text)) === nId || normId(stripModTokens(o.value)) === nId) ||
-            opts.find(o => normId(o.text).startsWith(nId) || normId(o.value).startsWith(nId));
-          if (matchedOpt) break;
-        }
-      }
-
-      if (primarySel && matchedOpt) {
-        const changed = primarySel.value !== matchedOpt.value;
-        primarySel.value = matchedOpt.value;
-        try {
-          const $ = calcWin.jQuery || calcWin.$;
-          if ($) {
-            const $el = $(primarySel);
-            if (typeof $el.select2 === 'function') {
-              if ($el.data('select2')) {
-                try { $el.val(matchedOpt.value).trigger('change.select2'); } catch {}
-                try { $el.select2('val', matchedOpt.value, true); } catch {}
-              }
-              $el.trigger({
-                type: 'select2:select',
-                params: { data: { id: matchedOpt.value, text: matchedOpt.text } }
-              });
-            }
-            if (changed) $el.trigger('change');
-          }
-        } catch {}
-        if (changed) notifyChangeQuiet(primarySel);
-        matched = true;
-      }
-
-      const hiddenInput = panel.querySelector('input.set-selector');
-      if (hiddenInput && document.activeElement !== hiddenInput) {
-        const finalVal = `${chosenLabel} (Blank Set)`;
-        if (hiddenInput.value !== finalVal) {
-          hiddenInput.value = finalVal;
-          try {
-            const $ = calcWin.jQuery || calcWin.$;
-            if ($) {
-              const $h = $(hiddenInput);
-              if (typeof $h.select2 === 'function' && $h.data('select2')) {
-                $h.select2('data', { id: finalVal, text: finalVal }, true);
-              }
-              $h.trigger('change');
-            }
-          } catch {}
-          notifyChangeQuiet(hiddenInput);
-        }
-        matched = true;
-
-        const visibleDisplay = panel.querySelector(
-          '.select2-choice .select2-chosen, .select2-selection__rendered'
-        );
-        if (visibleDisplay && visibleDisplay.textContent.trim() !== finalVal) {
-          visibleDisplay.textContent = finalVal;
-        }
-      }
-
-      const formeMatched = syncFormeSelectQuiet(panel, speciesName, candidates);
-      return matched || formeMatched;
-    }
-
-    function applyBaseStatsQuiet(panelId, baseStats) {
-      if (!baseStats) return;
-      const statMap = { hp: 'hp', atk: 'at', def: 'df', spa: 'sa', spd: 'sd', spe: 'sp' };
-      for (const [k, cls] of Object.entries(statMap)) {
-        if (baseStats[k] === undefined || baseStats[k] === null || Number(baseStats[k]) <= 0) continue;
-        const baseInput =
-          document.querySelector(`#${panelId} .${cls} .base`) ||
-          document.querySelector(`#${panelId} input.base[data-stat="${k}"]`);
-        if (baseInput) setInputValQuiet(baseInput, baseStats[k]);
-      }
-    }
-
-    function applyNatureQuiet(panelId, nature) {
-      if (!nature) return;
-      const panel = document.getElementById(panelId);
-      if (!panel) return;
-      const natSel =
-        panel.querySelector('select.nature') ||
-        panel.querySelector('.nature select') ||
-        panel.querySelector('select[name="nature"]');
-      if (natSel) {
-        setSelectByTextQuiet(natSel, nature);
-      }
-    }
-
-    function applyEvsAndIvsQuiet(panelId, evs, ivs) {
-      const statMap = { hp: 'hp', atk: 'at', def: 'df', spa: 'sa', spd: 'sd', spe: 'sp' };
-      for (const [k, cls] of Object.entries(statMap)) {
-        if (ivs && ivs[k] !== undefined && ivs[k] !== null) {
-          const ivInput =
-            document.querySelector(`#${panelId} .${cls} .ivs`) ||
-            document.querySelector(`#${panelId} input.ivs[data-stat="${k}"]`);
-          setInputValQuiet(ivInput, ivs[k]);
-        }
-        if (evs && evs[k] !== undefined && evs[k] !== null) {
-          const evInput =
-            document.querySelector(`#${panelId} .${cls} .evs`) ||
-            document.querySelector(`#${panelId} input.evs[data-stat="${k}"]`);
-          setInputValQuiet(evInput, evs[k]);
-        }
-      }
-    }
-
-    function applyTypesQuiet(panelId, types) {
-      if (!Array.isArray(types) || !types.length) return;
-      const t1 = document.querySelector(`#${panelId} select.type1, #${panelId} .type1`);
-      if (t1 && t1.tagName === 'SELECT') setSelectByTextQuiet(t1, types[0]);
-      const t2 = document.querySelector(`#${panelId} select.type2, #${panelId} .type2`);
-      if (t2 && t2.tagName === 'SELECT') {
-        setSelectByTextQuiet(t2, types[1] || '(None)');
-      }
-    }
-
-    function applyMovesQuiet(panelId, moves, monChanged) {
-      if (!Array.isArray(moves) || !moves.length) return;
-      moves.forEach((mv, idx) => {
-        if (!mv) return;
-        const slot = document.querySelector(`#${panelId} .move${idx + 1}`);
-        const mvSel =
-          (slot && (slot.querySelector('select.move-selector') || slot.querySelector('select'))) ||
-          document.querySelector(`#${panelId} .move${idx + 1} select.move-selector, #${panelId} .move${idx + 1} select`);
-        if (mvSel) {
-          const ok = setSelectByTextQuiet(mvSel, mv);
-          if (!ok && slot) {
-            const mvInput = slot.querySelector('input.move-selector, input[type="text"]');
-            if (mvInput) setInputValQuiet(mvInput, mv);
-          }
-        }
-      });
-      if (monChanged) {
-        const radio = document.querySelector(
-          `#${panelId} .move1 input.move-radio, #${panelId} .move1 input[type="radio"]`
-        );
-        if (radio && !radio.checked) {
-          radio.checked = true;
-          notifyChangeQuiet(radio);
-        }
-      }
-    }
-
-    function applyBoostsQuiet(panelId, boosts) {
-      if (!boosts) return;
-      const map = { atk: 'at', def: 'df', spa: 'sa', spd: 'sd', spe: 'sp' };
-      for (const [stat, shortKey] of Object.entries(map)) {
-        const val = boosts[stat] ?? 0;
-        const sel =
-          document.querySelector(`#${panelId} .${shortKey} .boost`) ||
-          document.querySelector(`#${panelId} select.boost[data-stat="${shortKey}"]`) ||
-          document.querySelector(`#${panelId} .${stat} select.boost`);
-        if (sel) setSelectByTextQuiet(sel, String(val));
-      }
-    }
-
-    function applyHpAndStatusQuiet(panelId, hpPct, status, teraType, isTerastallized) {
-      if (typeof hpPct === 'number' && hpPct >= 0) {
-        const pctInput = document.querySelector(`#${panelId} .percent-hp`);
-        if (pctInput) setInputValQuiet(pctInput, Math.max(1, Math.round(hpPct)));
-      }
-      const statusSel = document.querySelector(`#${panelId} .status`);
-      if (statusSel) {
-        const statusMap = {
-          brn: 'Burned',
-          par: 'Paralyzed',
-          psn: 'Poisoned',
-          tox: 'Badly Poisoned',
-          slp: 'Asleep',
-          frz: 'Frozen'
-        };
-        setSelectByTextQuiet(statusSel, statusMap[status] || 'Healthy');
-      }
-      if (teraType) {
-        const teraSel = document.querySelector(`#${panelId} .teraType`);
-        if (teraSel) setSelectByTextQuiet(teraSel, teraType);
-      }
-      const teraChk = document.querySelector(`#${panelId} .teraToggle`);
-      if (teraChk && typeof isTerastallized === 'boolean' && teraChk.checked !== isTerastallized) {
-        teraChk.checked = isTerastallized;
-        notifyChangeQuiet(teraChk);
-      }
-    }
-
-    function setCheckboxQuiet(selectors, checked) {
-      if (typeof checked !== 'boolean') return;
-      for (const sel of selectors) {
-        const el = document.querySelector(sel);
-        if (el && el.type === 'checkbox' && el.checked !== checked) {
-          el.checked = checked;
-          notifyChangeQuiet(el);
-        }
-      }
-    }
-
-    function applySideConditionsQuiet(sideId, conds) {
-      if (!conds) return;
-      const prefix = `#${sideId}`;
-      setCheckboxQuiet([`${prefix} .reflect`, `#reflect`], Boolean(conds.reflect));
-      setCheckboxQuiet([`${prefix} .lightScreen`, `#lightScreen`], Boolean(conds.lightScreen));
-      setCheckboxQuiet([`${prefix} .auroraVeil`, `#auroraVeil`], Boolean(conds.auroraVeil));
-      setCheckboxQuiet([`${prefix} .tailwind`, `#tailwind`], Boolean(conds.tailwind));
-      setCheckboxQuiet([`${prefix} .stealthRock`, `#stealthRock`], Boolean(conds.stealthRock));
-      setCheckboxQuiet([`${prefix} .helpingHand`, `#helpingHand`], Boolean(conds.helpingHand));
-      setCheckboxQuiet([`${prefix} .leechSeed`, `#leechSeed`], Boolean(conds.leechSeed));
-      setCheckboxQuiet([`${prefix} .friendGuard`, `#friendGuard`], Boolean(conds.friendGuard));
-      setCheckboxQuiet([`${prefix} .battery`, `#battery`], Boolean(conds.battery));
-      setCheckboxQuiet([`${prefix} .powerSpot`, `#powerSpot`], Boolean(conds.powerSpot));
-      setCheckboxQuiet([`${prefix} .steelySpirit`, `#steelySpirit`], Boolean(conds.steelySpirit));
-
-      const spikesVal = Number(conds.spikes || 0);
-      const spikesRadio = document.querySelector(`input[name="spikes"][value="${spikesVal}"]`);
-      if (spikesRadio && !spikesRadio.checked) {
-        spikesRadio.checked = true;
-        notifyChangeQuiet(spikesRadio);
-      }
-      const spikesSel = document.querySelector(`${prefix} select.spikes`);
-      if (spikesSel) setSelectByTextQuiet(spikesSel, String(spikesVal));
-    }
-
-    function applyFieldQuiet(field) {
-      if (!field) return;
-      const weatherMap = {
-        SunnyDay: 'Sun',
-        DesolateLand: 'Harsh Sunshine',
-        RainDance: 'Rain',
-        PrimordialSea: 'Heavy Rain',
-        Sandstorm: 'Sand',
-        Hail: 'Hail',
-        Snow: 'Snow',
-        Snowscape: 'Snow'
-      };
-      const wLabel = weatherMap[field.weather] || 'None';
-      const wRadio = [...document.querySelectorAll('input[name="weather"]')].find(
-        r => (r.value || '').toLowerCase() === wLabel.toLowerCase()
-      );
-      if (wRadio && !wRadio.checked) {
-        wRadio.checked = true;
-        notifyChangeQuiet(wRadio);
-      }
-
-      const terrainMap = {
-        ElectricTerrain: 'Electric',
-        GrassyTerrain: 'Grassy',
-        MistyTerrain: 'Misty',
-        PsychicTerrain: 'Psychic'
-      };
-      const tLabel = terrainMap[field.terrain] || 'None';
-      const tRadio = [...document.querySelectorAll('input[name="terrain"]')].find(
-        r => (r.value || '').toLowerCase() === tLabel.toLowerCase()
-      );
-      if (tRadio && !tRadio.checked) {
-        tRadio.checked = true;
-        notifyChangeQuiet(tRadio);
-      }
-
-      setCheckboxQuiet(['#trickRoom', 'input[name="trickRoom"]'], Boolean(field.trickRoom));
-      setCheckboxQuiet(['#gravity', 'input[name="gravity"]'], Boolean(field.gravity));
-      setCheckboxQuiet(['#magicRoom', 'input[name="magicRoom"]'], Boolean(field.magicRoom));
-      setCheckboxQuiet(['#wonderRoom', 'input[name="wonderRoom"]'], Boolean(field.wonderRoom));
-      setCheckboxQuiet(['#fairyAura', 'input[name="fairyAura"]'], Boolean(field.fairyAura));
-      setCheckboxQuiet(['#darkAura', 'input[name="darkAura"]'], Boolean(field.darkAura));
-      setCheckboxQuiet(['#auraBreak', 'input[name="auraBreak"]'], Boolean(field.auraBreak));
-      setCheckboxQuiet(['#ruinSword', 'input[name="ruinSword"]'], Boolean(field.ruinSword));
-      setCheckboxQuiet(['#ruinTablets', 'input[name="ruinTablets"]'], Boolean(field.ruinTablets));
-      setCheckboxQuiet(['#ruinVessel', 'input[name="ruinVessel"]'], Boolean(field.ruinVessel));
-      setCheckboxQuiet(['#ruinBeads', 'input[name="ruinBeads"]'], Boolean(field.ruinBeads));
-
-      applySideConditionsQuiet('p1', field.mySide);
-      applySideConditionsQuiet('p2', field.oppSide);
-    }
-
-    function clearStatHighlights(panelId) {
-      const panel = document.getElementById(panelId);
-      if (!panel) return;
-      panel.querySelectorAll('[data-u2-stat-fit]').forEach(el => {
-        el.removeAttribute('data-u2-stat-fit');
-      });
-      panel.querySelectorAll('.u2-live-stat').forEach(el => {
-        el.textContent = '—';
-        el.removeAttribute('data-diff');
-      });
-    }
-
-    function findRowReadout(panel, cls, targetVal) {
-      const row = panel.querySelector(`.${cls}`);
-      if (!row) return null;
-      const candidates = Array.from(
-        row.querySelectorAll('.total, .stat-total, .num, span, div')
-      ).filter(el => {
-        if (el.matches('input, select, textarea')) return false;
-        if (el.classList.contains('u2-live-stat') || el.classList.contains('u2-live-col-head')) return false;
-        if (el.closest('.evs, .ivs, .base, .boost, .select2-container')) return false;
-        const txt = (el.textContent || '').trim();
-        return /^\d+$/.test(txt);
-      });
-      return (
-        (Number.isFinite(targetVal) && candidates.find(el => Number(el.textContent.trim()) === targetVal)) ||
-        candidates[candidates.length - 1] ||
-        null
-      );
-    }
-
-    function ensureLiveColumn(panelId, mon) {
-      const panel = document.getElementById(panelId);
-      if (!panel) return;
-
-      const headerRow = panel.querySelector('.stats-header, thead tr, .evs-header');
-      if (headerRow && !headerRow.querySelector('.u2-live-col-head')) {
-        const th = document.createElement('span');
-        th.className = 'u2-live-col-head';
-        th.textContent = 'Live';
-        headerRow.appendChild(th);
-      }
-
-      const rawStats = (mon && mon.rawStats) || {};
-      const maxHp = mon && Number(mon.maxHp) > 0 ? Number(mon.maxHp) : null;
-      const statEntries = [
-        { key: 'hp', cls: 'hp', liveVal: maxHp },
-        { key: 'atk', cls: 'at', liveVal: Number.isFinite(Number(rawStats.atk)) && Number(rawStats.atk) > 0 ? Number(rawStats.atk) : null },
-        { key: 'def', cls: 'df', liveVal: Number.isFinite(Number(rawStats.def)) && Number(rawStats.def) > 0 ? Number(rawStats.def) : null },
-        { key: 'spa', cls: 'sa', liveVal: Number.isFinite(Number(rawStats.spa)) && Number(rawStats.spa) > 0 ? Number(rawStats.spa) : null },
-        { key: 'spd', cls: 'sd', liveVal: Number.isFinite(Number(rawStats.spd)) && Number(rawStats.spd) > 0 ? Number(rawStats.spd) : null },
-        { key: 'spe', cls: 'sp', liveVal: Number.isFinite(Number(rawStats.spe)) && Number(rawStats.spe) > 0 ? Number(rawStats.spe) : null }
-      ];
-
-      for (const item of statEntries) {
-        const row = panel.querySelector(`.${item.cls}`);
-        if (!row) continue;
-
-        const existingCells = Array.from(row.querySelectorAll('.u2-live-stat'));
-        let liveCell = existingCells[0] || null;
-        for (let i = 1; i < existingCells.length; i++) existingCells[i].remove();
-
-        if (!liveCell) {
-          liveCell = document.createElement('span');
-          liveCell.className = 'u2-live-stat';
-          const boostEl = row.querySelector('.boost, select.boost');
-          const anchor = (boostEl && boostEl.parentElement && boostEl.parentElement !== row ? boostEl.parentElement : boostEl) || row.lastElementChild;
-          if (anchor && anchor.parentElement === row) {
-            anchor.insertAdjacentElement('afterend', liveCell);
-          } else {
-            row.appendChild(liveCell);
-          }
-        }
-
-        if (item.liveVal === null) {
-          liveCell.textContent = '—';
-          liveCell.removeAttribute('data-diff');
-          continue;
-        }
-
-        liveCell.textContent = String(item.liveVal);
-        const readout = findRowReadout(panel, item.cls, item.liveVal);
-        const calcVal = readout ? Number((readout.textContent || '').trim()) : NaN;
-        if (Number.isFinite(calcVal) && calcVal !== item.liveVal) {
-          liveCell.setAttribute('data-diff', '1');
-        } else {
-          liveCell.removeAttribute('data-diff');
-        }
-      }
-    }
-
-    function applyRawStatFitHighlights(panelId, mon) {
-      const panel = document.getElementById(panelId);
-      if (!panel) return;
-
-      panel.querySelectorAll('[data-u2-stat-fit]').forEach(el => {
-        el.removeAttribute('data-u2-stat-fit');
-      });
-
-      ensureLiveColumn(panelId, mon);
-
-      if (!mon || mon.spreadSource === 'request') return;
-
-      const rawStats = mon.rawStats || {};
-      const hpReadout = findRowReadout(panel, 'hp', Number(mon.maxHp));
-      if (hpReadout && document.activeElement !== hpReadout) {
-        const hpMode = Number(mon.maxHp) > 0 && mon.spreadSource === 'solved' ? '1' : 'approx';
-        hpReadout.setAttribute('data-u2-stat-fit', hpMode);
-      }
-
-      const statKeys = ['atk', 'def', 'spa', 'spd', 'spe'];
-      const clsMap = { atk: 'at', def: 'df', spa: 'sa', spd: 'sd', spe: 'sp' };
-      for (const k of statKeys) {
-        const target = Number(rawStats[k]);
-        const readout = findRowReadout(panel, clsMap[k], target);
-        if (readout && document.activeElement !== readout) {
-          readout.setAttribute('data-u2-stat-fit', Number.isFinite(target) && target > 0 ? '1' : 'approx');
-        }
-      }
-    }
-
-    function applyPriorityFields(panelId, mon) {
-      if (!mon) return;
-      setInputValQuiet(document.querySelector(`#${panelId} .level`), mon.level || 100);
-      applyEvsAndIvsQuiet(panelId, mon.evs, mon.ivs);
-      applyNatureQuiet(panelId, mon.nature);
-      if (mon.ability) setSelectByTextQuiet(document.querySelector(`#${panelId} .ability`), mon.ability);
-      if (mon.item) setSelectByTextQuiet(document.querySelector(`#${panelId} .item`), mon.item);
-      if (Array.isArray(mon.types)) applyTypesQuiet(panelId, mon.types);
-    }
-
-    function applyPayloadSinglePass(payload) {
-      if (!payload) return;
-
-      if (payload.me) {
-        const me = payload.me;
-        const monChanged = Boolean(me.setHash && me.setHash !== lastMyHash);
-        let matched = true;
-        if (monChanged) {
-          lastMyHash = me.setHash;
-          matched = selectMonInPanelQuiet('p1', me.species);
-        }
-        if (!matched && me.baseStats) {
-          applyBaseStatsQuiet('p1', me.baseStats);
-        }
-        applyPriorityFields('p1', me);
-        applyMovesQuiet('p1', me.moves, monChanged);
-        applyBoostsQuiet('p1', me.boosts);
-        applyHpAndStatusQuiet('p1', me.hpPct, me.status, me.teraType, me.terastallized);
-        applyRawStatFitHighlights('p1', me);
-      }
-
-      if (payload.opp) {
-        const opp = payload.opp;
-        const oppChanged = Boolean(opp.species && opp.species !== lastOppSpecies);
-        let matched = true;
-        if (oppChanged) {
-          lastOppSpecies = opp.species;
-          matched = selectMonInPanelQuiet('p2', opp.species);
-        }
-        if (!matched && opp.baseStats) {
-          applyBaseStatsQuiet('p2', opp.baseStats);
-        }
-        applyPriorityFields('p2', opp);
-        applyMovesQuiet('p2', opp.moves, oppChanged);
-        applyBoostsQuiet('p2', opp.boosts);
-        applyHpAndStatusQuiet('p2', opp.hpPct, opp.status, opp.teraType, opp.terastallized);
-        applyRawStatFitHighlights('p2', opp);
-      }
-
-      applyFieldQuiet(payload.field);
-    }
-
-    function scheduleDebouncedSync(payload) {
-      pendingPayload = payload;
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        debounceTimer = null;
-        if (rafId) cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(() => {
-          rafId = null;
-          const next = pendingPayload;
-          pendingPayload = null;
-          applyPayloadSinglePass(next);
-        });
-      }, DEBOUNCE_MS);
-    }
-
-    window.addEventListener('message', event => {
-      if (!event.data) return;
-      if (event.data.type === 'UNIVERSAL2_SET_MOD') {
-        modFolder = String(event.data.modFolder || '').trim();
-        try {
-          localStorage.setItem(MOD_STORAGE_KEY, modFolder);
-        } catch {}
-        lastMyHash = '';
-        lastOppSpecies = '';
-        if (event.data.payload) scheduleDebouncedSync(event.data.payload);
-      } else if (event.data.type === 'UNIVERSAL2_FORCE_RESET') {
-        lastMyHash = '';
-        lastOppSpecies = '';
-        clearStatHighlights('p1');
-        clearStatHighlights('p2');
-        scheduleDebouncedSync(event.data.payload);
-      } else if (event.data.type === 'UNIVERSAL2_CALC_SYNC') {
-        scheduleDebouncedSync(event.data.payload);
-      }
-    });
-
-    return;
-  }
-
-  // =========================================================================
-  // PART 2: SHOWDOWN / DRAGON HEAVEN BATTLE HOOK + MULTI-MODE DOCK UI
-  // =========================================================================
-  const pageWin = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-  let calcIframe = null;
-  let popupWin = null;
-  let lastBroadcastStr = '';
-  let collapsed = false;
-  let dockMode = localStorage.getItem(MODE_STORAGE_KEY) || 'bottom';
-  if (dockMode === 'crop') dockMode = 'top';
-  let cropTopOnly = localStorage.getItem(CROP_STORAGE_KEY) === '1';
-  let dockHeightVh = clampHeightVh(Number(localStorage.getItem(HEIGHT_STORAGE_KEY)) || 46);
-  let sideWidthVw = clampSideWidthVw(Number(localStorage.getItem(SIDE_WIDTH_STORAGE_KEY)) || 44);
-  let modFolder = (localStorage.getItem(MOD_STORAGE_KEY) || '').trim();
-  let sendDebounce = null;
-  let isResizing = false;
-  let resizeAxis = 'y';
-  let resizeStartCoord = 0;
-  let resizeStartSizePx = 0;
-  let resizeOverlay = null;
-
-  const NATURES_TABLE = [
-    { name: 'Hardy', plus: null, minus: null },
-    { name: 'Lonely', plus: 'atk', minus: 'def' },
-    { name: 'Brave', plus: 'atk', minus: 'spe' },
-    { name: 'Adamant', plus: 'atk', minus: 'spa' },
-    { name: 'Naughty', plus: 'atk', minus: 'spd' },
-    { name: 'Bold', plus: 'def', minus: 'atk' },
-    { name: 'Relaxed', plus: 'def', minus: 'spe' },
-    { name: 'Impish', plus: 'def', minus: 'spa' },
-    { name: 'Lax', plus: 'def', minus: 'spd' },
-    { name: 'Timid', plus: 'spe', minus: 'atk' },
-    { name: 'Hasty', plus: 'spe', minus: 'def' },
-    { name: 'Jolly', plus: 'spe', minus: 'spa' },
-    { name: 'Naive', plus: 'spe', minus: 'spd' },
-    { name: 'Modest', plus: 'spa', minus: 'atk' },
-    { name: 'Mild', plus: 'spa', minus: 'def' },
-    { name: 'Quiet', plus: 'spa', minus: 'spe' },
-    { name: 'Rash', plus: 'spa', minus: 'spd' },
-    { name: 'Calm', plus: 'spd', minus: 'atk' },
-    { name: 'Gentle', plus: 'spd', minus: 'def' },
-    { name: 'Sassy', plus: 'spd', minus: 'spe' },
-    { name: 'Careful', plus: 'spd', minus: 'spa' }
-  ];
-
-  function clampHeightVh(vh) {
-    if (!Number.isFinite(vh)) return 46;
-    return Math.max(18, Math.min(82, Math.round(vh)));
-  }
-
-  function clampSideWidthVw(vw) {
-    if (!Number.isFinite(vw)) return 44;
-    return Math.max(24, Math.min(72, Math.round(vw)));
-  }
-
-  function toTitle(s) {
-    return String(s || '')
-      .replace(/([a-z])([A-Z])/g, '$1 $2')
-      .replace(/[-_]+/g, ' ')
-      .replace(/\b\w/g, c => c.toUpperCase())
-      .trim();
-  }
-
-  function resolveName(dexBucket, id) {
-    if (!id) return '';
-    try {
-      if (pageWin.Dex && pageWin.Dex[dexBucket]) {
-        const entry = pageWin.Dex[dexBucket].get(id);
-        if (entry && entry.name) return entry.name;
-      }
-    } catch {}
-    return toTitle(id);
-  }
-
-  function getSpeciesData(speciesName, battle) {
-    const dexSources = [];
-    if (battle && battle.dex && battle.dex.species) dexSources.push(battle.dex.species);
-    if (pageWin.Dex && pageWin.Dex.species) dexSources.push(pageWin.Dex.species);
-
-    for (const spDex of dexSources) {
-      try {
-        const entry = spDex.get(speciesName);
-        if (entry && entry.exists !== false && entry.baseStats) {
-          const sum = Object.values(entry.baseStats).reduce((a, b) => a + (Number(b) || 0), 0);
-          if (sum > 0) return entry;
-        }
-      } catch {}
-    }
-    return null;
-  }
-
-  function calcHpStat(base, iv, ev, level) {
-    if (base === 1) return 1;
-    return Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + level + 10;
-  }
-
-  function calcOtherStat(base, iv, ev, level, natureMult) {
-    const raw = Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + 5;
-    return Math.floor(raw * natureMult);
-  }
-
-  function solveSpreadFromVisibleStats(speciesName, level, maxHp, visibleStats, battle) {
-    const sp = getSpeciesData(speciesName, battle);
-    const bs = sp && sp.baseStats;
-    if (!bs || !visibleStats) {
-      return {
-        evs: { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 },
-        ivs: { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 },
-        nature: 'Hardy',
-        spreadSource: 'fallback'
-      };
-    }
-
-    const evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-    const ivs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
-
-    if (maxHp > 0 && bs.hp) {
-      let foundHp = false;
-      for (let ev = 0; ev <= 252; ev += 4) {
-        if (calcHpStat(bs.hp, 31, ev, level) === maxHp) {
-          evs.hp = ev;
-          foundHp = true;
-          break;
-        }
-      }
-      if (!foundHp) {
-        for (let iv = 31; iv >= 0; iv--) {
-          if (calcHpStat(bs.hp, iv, 0, level) === maxHp) {
-            ivs.hp = iv;
-            break;
-          }
-        }
-      }
-    }
-
-    const statKeys = ['atk', 'def', 'spa', 'spd', 'spe'];
-    const isSpecialHeavy =
-      Number(visibleStats.spa || 0) > Number(visibleStats.atk || 0) + 60 ||
-      Number(bs.spa || 0) > Number(bs.atk || 0) + 30;
-    const atkIvCandidates = isSpecialHeavy ? [0, 31] : [31, 0];
-
-    let bestSolution = null;
-    let bestScore = Infinity;
-
-    for (const atkIv of atkIvCandidates) {
-      for (const nat of NATURES_TABLE) {
-        let score = 0;
-        let exactMatches = 0;
-        let totalEvUsed = evs.hp;
-        const candEvs = { ...evs };
-        const candIvs = { ...ivs, atk: atkIv };
-
-        for (const k of statKeys) {
-          const target = Number(visibleStats[k]);
-          if (!Number.isFinite(target) || !bs[k]) continue;
-          const mult = nat.plus === k ? 1.1 : nat.minus === k ? 0.9 : 1.0;
-          const iv = k === 'atk' ? atkIv : 31;
-
-          let bestEv = 0;
-          let bestDiff = Infinity;
-          for (let ev = 0; ev <= 252; ev += 4) {
-            const diff = Math.abs(calcOtherStat(bs[k], iv, ev, level, mult) - target);
-            if (diff < bestDiff) {
-              bestDiff = diff;
-              bestEv = ev;
-              if (diff === 0) break;
-            }
-          }
-          candEvs[k] = bestEv;
-          totalEvUsed += bestEv;
-          score += bestDiff * 100 + bestEv * 0.01;
-          if (bestDiff === 0) exactMatches++;
-        }
-
-        if (totalEvUsed > 510) score += (totalEvUsed - 510) * 50;
-        if (atkIv === 0 && isSpecialHeavy) score -= 2;
-        if (exactMatches === statKeys.length && totalEvUsed <= 510) score -= 500;
-
-        if (score < bestScore) {
-          bestScore = score;
-          bestSolution = {
-            evs: candEvs,
-            ivs: candIvs,
-            nature: nat.name,
-            spreadSource: exactMatches >= 4 ? 'solved' : 'approx'
-          };
-        }
-      }
-    }
-
-    return (
-      bestSolution || {
-        evs,
-        ivs,
-        nature: 'Hardy',
-        spreadSource: 'fallback'
-      }
-    );
-  }
-
-  function normalizeStatBlock(rawObj, defaultVal) {
-    const keys = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
-    const out = {};
-    for (const k of keys) {
-      const v = rawObj && rawObj[k] !== undefined ? Number(rawObj[k]) : defaultVal;
-      out[k] = Number.isFinite(v) ? v : defaultVal;
-    }
-    return out;
-  }
-
-  function parseCondition(cond) {
-    if (!cond) return { hpPct: 100, status: '', maxHp: 0 };
-    const parts = String(cond).trim().split(/\s+/);
-    const hpPart = parts[0] || '100/100';
-    const status = parts[1] || '';
-    if (hpPart === '0' || hpPart.startsWith('0/')) return { hpPct: 0, status: 'fnt', maxHp: 0 };
-    const [cur, max] = hpPart.split('/').map(Number);
-    const hpPct = max > 0 ? (cur / max) * 100 : 100;
-    return { hpPct, status, maxHp: max || 0 };
-  }
-
-  function extractSideConditions(sideObj) {
-    const sw = (sideObj && sideObj.sideConditions) || {};
-    const hasKey = k => Boolean(sw[k] || sw[k.toLowerCase()]);
-    return {
-      reflect: hasKey('reflect'),
-      lightScreen: hasKey('lightscreen'),
-      auroraVeil: hasKey('auroraveil'),
-      tailwind: hasKey('tailwind'),
-      stealthRock: hasKey('stealthrock'),
-      spikes: Number(sw.spikes || 0)
-    };
-  }
-
-  function extractBattleSnapshot() {
-    const app = pageWin.app;
-    const room = app && app.curRoom;
-    const battle = room && room.battle;
-    if (!battle) return null;
-
-    const req = (battle.mySide && battle.mySide.request) || room.request;
-    const reqSide = req && req.side;
-    const myReqMon =
-      reqSide && reqSide.pokemon && (reqSide.pokemon.find(p => p.active) || reqSide.pokemon[0]);
-    const myActive = battle.nearSide && battle.nearSide.active && battle.nearSide.active[0];
-    const oppActive = battle.farSide && battle.farSide.active && battle.farSide.active[0];
-
-    let me = null;
-    if (myReqMon || myActive) {
-      const details = (myReqMon && myReqMon.details) || (myActive && myActive.details) || '';
-      const rawSpecies =
-        details.split(',')[0].trim() || (myActive && (myActive.speciesForme || myActive.name)) || '';
-      const species = resolveName('species', rawSpecies) || rawSpecies;
-      const lvlMatch = details.match(/,\s*L(\d+)/);
-      const level = lvlMatch ? Number(lvlMatch[1]) : 100;
-      const item = resolveName('items', (myReqMon && myReqMon.item) || (myActive && myActive.item));
-      const ability = resolveName(
-        'abilities',
-        (myReqMon && (myReqMon.ability || myReqMon.baseAbility)) || (myActive && myActive.ability)
-      );
-      const teraType = resolveName(
-        'types',
-        (myActive && myActive.terastallized) || (myReqMon && myReqMon.teraType)
-      );
-      const cond = parseCondition((myActive && myActive.condition) || (myReqMon && myReqMon.condition));
-      const spData = getSpeciesData(species, battle);
-      const types = (spData && Array.isArray(spData.types) && spData.types) || [];
-      const baseStats = (spData && spData.baseStats) || null;
-      const rawStats = (myReqMon && myReqMon.stats) || null;
-
-      let evs, ivs, nature, spreadSource;
-      if (myReqMon && myReqMon.evs && myReqMon.nature) {
-        evs = normalizeStatBlock(myReqMon.evs, 0);
-        ivs = normalizeStatBlock(myReqMon.ivs, 31);
-        nature = toTitle(myReqMon.nature);
-        spreadSource = 'request';
-      } else {
-        const solved = solveSpreadFromVisibleStats(species, level, cond.maxHp, rawStats, battle);
-        evs = myReqMon && myReqMon.evs ? normalizeStatBlock(myReqMon.evs, 0) : solved.evs;
-        ivs = myReqMon && myReqMon.ivs ? normalizeStatBlock(myReqMon.ivs, 31) : solved.ivs;
-        nature = myReqMon && myReqMon.nature ? toTitle(myReqMon.nature) : solved.nature;
-        spreadSource = solved.spreadSource;
-      }
-
-      const moves = ((myReqMon && myReqMon.moves) || []).map(m => resolveName('moves', m));
-      const setHash = JSON.stringify({
-        species,
-        level,
-        item,
-        ability,
-        evs,
-        ivs,
-        nature,
-        spreadSource,
-        maxHp: cond.maxHp,
-        moves,
-        modFolder
-      });
-
-      me = {
-        species,
-        types,
-        baseStats,
-        rawStats,
-        maxHp: cond.maxHp,
-        spreadSource,
-        level,
-        item,
-        ability,
-        teraType,
-        terastallized: !!(myActive && myActive.terastallized),
-        evs,
-        ivs,
-        nature,
-        moves,
-        boosts: (myActive && myActive.boosts) || {},
-        hpPct: cond.hpPct,
-        status: cond.status,
-        setHash
-      };
-    }
-
-    let opp = null;
-    if (oppActive) {
-      const rawOpp = oppActive.speciesForme || oppActive.name || '';
-      const species = resolveName('species', rawOpp) || rawOpp;
-      const lvlMatch = (oppActive.details || '').match(/,\s*L(\d+)/);
-      const level = lvlMatch ? Number(lvlMatch[1]) : oppActive.level || 100;
-      const item = resolveName('items', oppActive.item);
-      const ability = resolveName('abilities', oppActive.ability);
-      const teraType = resolveName('types', oppActive.terastallized);
-      const moves = (oppActive.moveTrack || []).map(m =>
-        resolveName('moves', Array.isArray(m) ? m[0] : m)
-      );
-      const cond = parseCondition(oppActive.condition);
-      const spData = getSpeciesData(species, battle);
-      const types = (spData && Array.isArray(spData.types) && spData.types) || [];
-      const baseStats = (spData && spData.baseStats) || null;
-
-      opp = {
-        species,
-        types,
-        baseStats,
-        rawStats: oppActive.stats || null,
-        maxHp: cond.maxHp,
-        spreadSource: 'fallback',
-        level,
-        item,
-        ability,
-        teraType,
-        terastallized: !!oppActive.terastallized,
-        moves,
-        boosts: oppActive.boosts || {},
-        hpPct: cond.hpPct,
-        status: cond.status
-      };
-    }
-
-    const pseudo = battle.pseudoWeather || [];
-    const hasPseudo = kw =>
-      Array.isArray(pseudo)
-        ? pseudo.some(pw => String(pw[0] || pw).toLowerCase().includes(kw))
-        : Boolean(pseudo[kw]);
-
-    const activeAbilities = [me?.ability, opp?.ability].map(a => String(a || '').toLowerCase());
-
-    const field = {
-      weather: battle.weather || '',
-      terrain:
-        (battle.farSide && battle.farSide.terrain) ||
-        (battle.nearSide && battle.nearSide.terrain) ||
-        '',
-      trickRoom: hasPseudo('trickroom'),
-      gravity: hasPseudo('gravity'),
-      magicRoom: hasPseudo('magicroom'),
-      wonderRoom: hasPseudo('wonderroom'),
-      fairyAura: activeAbilities.includes('fairy aura'),
-      darkAura: activeAbilities.includes('dark aura'),
-      auraBreak: activeAbilities.includes('aura break'),
-      ruinSword: activeAbilities.includes('sword of ruin'),
-      ruinTablets: activeAbilities.includes('tablets of ruin'),
-      ruinVessel: activeAbilities.includes('vessel of ruin'),
-      ruinBeads: activeAbilities.includes('beads of ruin'),
-      mySide: extractSideConditions(battle.nearSide),
-      oppSide: extractSideConditions(battle.farSide)
-    };
-
-    return { me, opp, field };
-  }
-
-  function getTargets() {
-    const targets = [];
-    if (calcIframe && calcIframe.contentWindow) targets.push(calcIframe.contentWindow);
-    if (popupWin && !popupWin.closed) targets.push(popupWin);
-    return targets;
-  }
-
-  function postMessageDebounced(msgType, payload) {
-    if (sendDebounce) clearTimeout(sendDebounce);
-    sendDebounce = setTimeout(() => {
-      sendDebounce = null;
-      for (const win of getTargets()) {
-        try {
-          win.postMessage({ type: msgType, payload }, CALC_ORIGIN);
-        } catch {}
-      }
-    }, DEBOUNCE_MS);
-  }
-
-  function sendModFolder(payload) {
-    const data = payload || extractBattleSnapshot();
-    for (const win of getTargets()) {
-      try {
-        win.postMessage({ type: 'UNIVERSAL2_SET_MOD', modFolder, payload: data }, CALC_ORIGIN);
-      } catch {}
-    }
-  }
-
-  function pushStateToCalc(force = false) {
-    const targets = getTargets();
-    if (!targets.length) return;
-    const snap = extractBattleSnapshot();
-    if (!snap) return;
-    const serialized = JSON.stringify({ modFolder, snap });
-    if (!force && serialized === lastBroadcastStr) return;
-    lastBroadcastStr = serialized;
-    postMessageDebounced(force ? 'UNIVERSAL2_FORCE_RESET' : 'UNIVERSAL2_CALC_SYNC', snap);
-  }
-
-  function clearPageInsets() {
-    document.body.style.paddingBottom = '';
-    document.body.style.paddingRight = '';
-  }
-
-  function findChatroomSlotRect() {
-    const el =
-      document.querySelector('.ps-room-opaque .roomlist') ||
-      document.querySelector('.ps-room.ps-room-light') ||
-      document.querySelector('.roomlist') ||
-      document.querySelector('.ps-room-right');
-    if (!el) return null;
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 180 || rect.height < 200) return null;
-    return rect;
-  }
-
-  function applyCropState(stage, iframe, cropBtn) {
-    try {
-      localStorage.setItem(CROP_STORAGE_KEY, cropTopOnly ? '1' : '0');
-    } catch {}
-    if (!stage || !iframe) return;
-    if (cropTopOnly) {
-      stage.style.overflow = 'auto';
-      iframe.style.height = '340px';
-      iframe.style.minHeight = '340px';
-      if (cropBtn) cropBtn.textContent = 'Full View';
-    } else {
-      stage.style.overflow = 'auto';
-      iframe.style.height = '100%';
-      iframe.style.minHeight = '0';
-      if (cropBtn) cropBtn.textContent = 'Top';
-    }
-  }
-
-  function applyDockLayout(dock, resizeHandle, stage, iframe, minBtn, cropBtn) {
-    if (!dock) return;
-    clearPageInsets();
-    dock.style.top = '';
-    dock.style.left = '';
-    dock.style.right = '';
-    dock.style.bottom = '';
-    dock.style.width = '';
-    dock.style.height = '';
-    dock.style.borderTop = '1px solid #ffffff';
-    dock.style.borderLeft = 'none';
-    dock.style.borderRight = 'none';
-
-    if (dockMode === 'chatroom') {
-      const slot = findChatroomSlotRect();
-      resizeAxis = 'x';
-      resizeHandle.style.width = '5px';
-      resizeHandle.style.height = '100%';
-      resizeHandle.style.cursor = 'ew-resize';
-      resizeHandle.style.borderBottom = 'none';
-      resizeHandle.style.borderRight = '1px solid #333333';
-      dock.style.flexDirection = 'row';
-      dock.style.borderLeft = '1px solid #ffffff';
-      dock.style.borderTop = '1px solid #666666';
-
-      if (slot) {
-        dock.style.top = `${Math.max(0, Math.round(slot.top))}px`;
-        dock.style.right = `${Math.max(0, Math.round(window.innerWidth - slot.right))}px`;
-        dock.style.height = `${Math.round(slot.height)}px`;
-        if (collapsed) {
-          iframe.style.display = 'none';
-          dock.style.width = '150px';
-          minBtn.textContent = 'Show';
-        } else {
-          iframe.style.display = 'block';
-          dock.style.width = `${Math.round(slot.width)}px`;
-          minBtn.textContent = 'Hide';
-        }
-      } else {
-        dock.style.top = '40px';
-        dock.style.right = '0';
-        dock.style.bottom = '0';
-        if (collapsed) {
-          iframe.style.display = 'none';
-          dock.style.width = '150px';
-          minBtn.textContent = 'Show';
-        } else {
-          iframe.style.display = 'block';
-          dock.style.width = `${sideWidthVw}vw`;
-          minBtn.textContent = 'Hide';
-        }
-      }
-    } else if (dockMode === 'side') {
-      resizeAxis = 'x';
-      resizeHandle.style.width = '5px';
-      resizeHandle.style.height = '100%';
-      resizeHandle.style.cursor = 'ew-resize';
-      resizeHandle.style.borderBottom = 'none';
-      resizeHandle.style.borderRight = '1px solid #333333';
-      dock.style.flexDirection = 'row';
-      dock.style.top = '0';
-      dock.style.right = '0';
-      dock.style.bottom = '0';
-      dock.style.borderLeft = '1px solid #ffffff';
-      if (collapsed) {
-        iframe.style.display = 'none';
-        dock.style.width = '150px';
-        minBtn.textContent = 'Show';
-        document.body.style.paddingRight = '158px';
-      } else {
-        iframe.style.display = 'block';
-        dock.style.width = `${sideWidthVw}vw`;
-        minBtn.textContent = 'Hide';
-        document.body.style.paddingRight = `${Math.round((window.innerWidth * sideWidthVw) / 100) + 8}px`;
-      }
-    } else {
-      resizeAxis = 'y';
-      resizeHandle.style.width = '100%';
-      resizeHandle.style.height = '5px';
-      resizeHandle.style.cursor = 'ns-resize';
-      resizeHandle.style.borderRight = 'none';
-      resizeHandle.style.borderBottom = '1px solid #333333';
-      dock.style.flexDirection = 'column';
-      dock.style.left = '0';
-      dock.style.bottom = '0';
-      dock.style.right = '12px';
-      dock.style.width = 'auto';
-      if (collapsed) {
-        iframe.style.display = 'none';
-        dock.style.height = '38px';
-        minBtn.textContent = 'Show';
-        document.body.style.paddingBottom = '46px';
-      } else {
-        iframe.style.display = 'block';
-        dock.style.height = `${dockHeightVh}vh`;
-        minBtn.textContent = 'Hide';
-        document.body.style.paddingBottom = `${Math.round((window.innerHeight * dockHeightVh) / 100) + 12}px`;
-      }
-    }
-
-    applyCropState(stage, iframe, cropBtn);
-  }
-
-  function startDockResize(e, dock, resizeHandle, stage, iframe, minBtn, cropBtn) {
-    if (collapsed) {
-      collapsed = false;
-      applyDockLayout(dock, resizeHandle, stage, iframe, minBtn, cropBtn);
-    }
-    isResizing = true;
-    resizeStartCoord = resizeAxis === 'x' ? e.clientX : e.clientY;
-    const rect = dock.getBoundingClientRect();
-    resizeStartSizePx = resizeAxis === 'x' ? rect.width : rect.height;
-
-    resizeOverlay = document.createElement('div');
-    Object.assign(resizeOverlay.style, {
-      position: 'fixed',
-      inset: '0',
-      zIndex: '1000000',
-      cursor: resizeAxis === 'x' ? 'ew-resize' : 'ns-resize',
-      background: 'transparent'
-    });
-    document.body.appendChild(resizeOverlay);
-
-    const onMove = moveEvt => {
-      if (!isResizing) return;
-      if (resizeAxis === 'x') {
-        const deltaX = resizeStartCoord - moveEvt.clientX;
-        const nextPx = Math.max(
-          window.innerWidth * 0.24,
-          Math.min(window.innerWidth * 0.72, resizeStartSizePx + deltaX)
-        );
-        sideWidthVw = clampSideWidthVw((nextPx / window.innerWidth) * 100);
-        dock.style.width = `${sideWidthVw}vw`;
-        if (dockMode === 'side') {
-          document.body.style.paddingRight = `${Math.round(nextPx) + 8}px`;
-        }
-      } else {
-        const deltaY = resizeStartCoord - moveEvt.clientY;
-        const nextPx = Math.max(
-          window.innerHeight * 0.18,
-          Math.min(window.innerHeight * 0.82, resizeStartSizePx + deltaY)
-        );
-        dockHeightVh = clampHeightVh((nextPx / window.innerHeight) * 100);
-        dock.style.height = `${dockHeightVh}vh`;
-        document.body.style.paddingBottom = `${Math.round(nextPx) + 12}px`;
-      }
-    };
-
-    const onUp = () => {
-      if (!isResizing) return;
-      isResizing = false;
-      try {
-        localStorage.setItem(HEIGHT_STORAGE_KEY, String(dockHeightVh));
-        localStorage.setItem(SIDE_WIDTH_STORAGE_KEY, String(sideWidthVw));
-      } catch {}
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      if (resizeOverlay) {
-        resizeOverlay.remove();
-        resizeOverlay = null;
-      }
-    };
-
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
-  }
-
-  function openPopupCalc() {
-    popupWin = window.open(
-      CALC_URL,
-      'UniversalCalcPopup',
-      'width=1120,height=520,menubar=no,toolbar=no,location=no,status=no,resizable=yes'
-    );
-    if (popupWin) {
-      setTimeout(() => {
-        lastBroadcastStr = '';
-        sendModFolder(extractBattleSnapshot());
-        pushStateToCalc(true);
-      }, 600);
-    }
-  }
-
-  function togglePcDock() {
-    let dock = document.getElementById('u2-pc-bottom-dock');
-    if (dock) {
-      dock.remove();
-      calcIframe = null;
-      clearPageInsets();
-      return;
-    }
-
-    collapsed = false;
-    dock = document.createElement('div');
-    dock.id = 'u2-pc-bottom-dock';
-    Object.assign(dock.style, {
-      position: 'fixed',
-      zIndex: '999999',
-      background: '#000000',
-      borderTop: '1px solid #ffffff',
-      display: 'flex',
-      overflow: 'hidden',
-      fontFamily: 'system-ui, -apple-system, sans-serif'
-    });
-
-    const resizeHandle = document.createElement('div');
-    resizeHandle.title = 'Drag to resize';
-    resizeHandle.style.background = '#111111';
-    resizeHandle.style.flexShrink = '0';
-
-    const bodyCol = document.createElement('div');
-    Object.assign(bodyCol.style, {
-      display: 'flex',
-      flexDirection: 'column',
-      flex: '1',
-      minWidth: '0',
-      minHeight: '0'
-    });
-
-    const bar = document.createElement('div');
-    Object.assign(bar.style, {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: '6px',
-      padding: '4px 10px',
-      minHeight: '32px',
-      background: '#000000',
-      borderBottom: '1px solid #333333',
-      color: '#ffffff',
-      flexShrink: '0',
-      flexWrap: 'wrap'
-    });
-
-    bar.innerHTML = `
-      <div style="display:flex;align-items:center;gap:6px;">
-        <strong style="color:#ffffff;font-size:12px;font-weight:600;white-space:nowrap;">Universal Calc</strong>
-        <input id="u2-mod-input" type="text" placeholder="mod (e.g. deltamon)" value="${modFolder.replace(/"/g, '&quot;')}" style="background:#000000;color:#ffffff;border:1px solid #666666;border-radius:2px;padding:2px 7px;font-size:12px;height:22px;width:140px;" />
-      </div>
-      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
-        <select id="u2-mode-select" style="background:#000000;color:#ffffff;border:1px solid #666666;border-radius:2px;padding:1px 5px;font-size:11px;height:22px;cursor:pointer;">
-          <option value="bottom"${dockMode === 'bottom' ? ' selected' : ''}>Bottom</option>
-          <option value="side"${dockMode === 'side' ? ' selected' : ''}>Side Panel</option>
-          <option value="top"${dockMode === 'top' ? ' selected' : ''}>Top</option>
-          <option value="chatroom"${dockMode === 'chatroom' ? ' selected' : ''}>Chatroom</option>
-        </select>
-        <button id="u2-pc-crop" style="background:#000000;color:#ffffff;border:1px solid #666666;border-radius:2px;padding:2px 7px;font-size:11px;height:22px;cursor:pointer;">Top</button>
-        <button id="u2-pc-pop" style="background:#000000;color:#ffffff;border:1px solid #666666;border-radius:2px;padding:2px 7px;font-size:11px;height:22px;cursor:pointer;">Pop Out</button>
-        <button id="u2-pc-sync" style="background:#000000;color:#ffffff;border:1px solid #ffffff;border-radius:2px;padding:2px 8px;font-weight:600;font-size:11px;height:22px;cursor:pointer;">Sync</button>
-        <button id="u2-pc-min" style="background:#000000;color:#ffffff;border:1px solid #666666;border-radius:2px;padding:2px 8px;font-weight:600;font-size:11px;height:22px;cursor:pointer;">Hide</button>
-        <button id="u2-pc-close" style="background:#000000;color:#ffffff;border:1px solid #666666;border-radius:2px;padding:2px 7px;font-weight:600;font-size:11px;height:22px;cursor:pointer;">✕</button>
-      </div>
-    `;
-
-    const stage = document.createElement('div');
-    Object.assign(stage.style, {
-      flex: '1',
-      minHeight: '0',
-      overflow: 'auto',
-      background: '#000000'
-    });
-
-    const iframe = document.createElement('iframe');
-    iframe.src = CALC_URL;
-    Object.assign(iframe.style, {
-      width: '100%',
-      height: '100%',
-      border: 'none',
-      background: '#000000',
-      display: 'block'
-    });
-
-    stage.appendChild(iframe);
-    bodyCol.appendChild(bar);
-    bodyCol.appendChild(stage);
-    dock.appendChild(resizeHandle);
-    dock.appendChild(bodyCol);
-    document.body.appendChild(dock);
-    calcIframe = iframe;
-
-    const minBtn = document.getElementById('u2-pc-min');
-    const cropBtn = document.getElementById('u2-pc-crop');
-    const modeSel = document.getElementById('u2-mode-select');
-
-    applyDockLayout(dock, resizeHandle, stage, iframe, minBtn, cropBtn);
-
-    resizeHandle.addEventListener('mousedown', e =>
-      startDockResize(e, dock, resizeHandle, stage, iframe, minBtn, cropBtn)
-    );
-
-    modeSel.onchange = () => {
-      dockMode = modeSel.value;
-      try {
-        localStorage.setItem(MODE_STORAGE_KEY, dockMode);
-      } catch {}
-      if (dockMode === 'top') cropTopOnly = true;
-      applyDockLayout(dock, resizeHandle, stage, iframe, minBtn, cropBtn);
-    };
-
-    cropBtn.onclick = () => {
-      cropTopOnly = !cropTopOnly;
-      applyCropState(stage, iframe, cropBtn);
-    };
-
-    document.getElementById('u2-pc-pop').onclick = openPopupCalc;
-
-    const modInput = document.getElementById('u2-mod-input');
-    const onModChange = () => {
-      modFolder = modInput.value.trim();
-      try {
-        localStorage.setItem(MOD_STORAGE_KEY, modFolder);
-      } catch {}
-      lastBroadcastStr = '';
-      sendModFolder(extractBattleSnapshot());
-    };
-    modInput.addEventListener('change', onModChange);
-    modInput.addEventListener('input', onModChange);
-
-    document.getElementById('u2-pc-sync').onclick = () => {
-      lastBroadcastStr = '';
-      sendModFolder(extractBattleSnapshot());
-      pushStateToCalc(true);
-    };
-
-    minBtn.onclick = () => {
-      collapsed = !collapsed;
-      applyDockLayout(dock, resizeHandle, stage, iframe, minBtn, cropBtn);
-    };
-
-    document.getElementById('u2-pc-close').onclick = () => {
-      dock.remove();
-      calcIframe = null;
-      clearPageInsets();
-    };
-
-    iframe.onload = () => {
-      lastBroadcastStr = '';
-      setTimeout(() => {
-        sendModFolder(extractBattleSnapshot());
-        pushStateToCalc(true);
-      }, 500);
-    };
-  }
-
-  function injectPcLauncher() {
-    if (document.getElementById('u2-pc-launch')) return;
-    const btn = document.createElement('button');
-    btn.id = 'u2-pc-launch';
-    btn.textContent = 'Universal Calc';
-    Object.assign(btn.style, {
-      position: 'fixed',
-      top: '8px',
-      right: '8px',
-      zIndex: '99998',
-      background: '#000000',
-      color: '#ffffff',
-      border: '1px solid #ffffff',
-      borderRadius: '2px',
-      padding: '5px 11px',
-      fontSize: '12px',
-      fontWeight: '600',
-      cursor: 'pointer'
-    });
-    btn.onclick = togglePcDock;
-    document.body.appendChild(btn);
-  }
-
-  setInterval(() => {
-    injectPcLauncher();
-    if (getTargets().length && !collapsed) pushStateToCalc(false);
-  }, 850);
+	'use strict';
+
+	const ID = 'pm-calc-ov';
+	const STYLE_ID = ID + '-css';
+	const STATE_KEY = 'pm_calc_ov_tm_v3_2';
+	const OPEN_KEY = 'pm_calc_ov_tm_open_v3_2';
+	const DEX_BASE = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data/';
+	const DH2_BASE = 'https://raw.githubusercontent.com/scoopapa/DH2/main/data/mods/';
+	const MAIN_BASE = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/mods/';
+	const BOX_SPR_BASE = 'https://raw.githubusercontent.com/Autumnchi/coloured-box-sprites/refs/heads/main';
+	const PS_ICON_BASE = 'https://play.pokemonshowdown.com/sprites/dex/';
+	const PS_TYPE_ICON_BASE = 'https://play.pokemonshowdown.com/sprites/types';
+	const PS_CAT_ICON_BASE = 'https://play.pokemonshowdown.com/sprites/categories';
+	const MOD_ALIASES = { dgwg: 'dontgamblewithgiratina' };
+	const MULTIPLIERS = [0.25, 0.5, 0.67, 1, 1.1, 1.2, 1.3, 1.33, 1.4, 1.5, 2];
+
+	const fallbackDh2Mods = [
+		'toho', 'deltamon', 'megasforallyou', 'roulettemons', 'gen9crossoverchaos',
+		'gen9fe', 'gen9dlc1', 'gen9dlc2', 'gen9prevo', 'stereotypes', 'feuu',
+		'clover', 'vgc', 'cap',
+	];
+
+	const CHART = {
+		Normal: { Rock: 0.5, Ghost: 0, Steel: 0.5 },
+		Fire: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 2, Bug: 2, Rock: 0.5, Dragon: 0.5, Steel: 2 },
+		Water: { Fire: 2, Water: 0.5, Grass: 0.5, Ground: 2, Rock: 2, Dragon: 0.5 },
+		Electric: { Water: 2, Electric: 0.5, Grass: 0.5, Ground: 0, Flying: 2, Dragon: 0.5 },
+		Grass: { Fire: 0.5, Water: 2, Grass: 0.5, Poison: 0.5, Ground: 2, Flying: 0.5, Bug: 0.5, Rock: 2, Dragon: 0.5, Steel: 0.5 },
+		Ice: { Fire: 0.5, Water: 0.5, Grass: 2, Ice: 0.5, Ground: 2, Flying: 2, Dragon: 2, Steel: 0.5 },
+		Fighting: { Normal: 2, Ice: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Rock: 2, Ghost: 0, Dark: 2, Steel: 2, Fairy: 0.5 },
+		Poison: { Grass: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0, Fairy: 2 },
+		Ground: { Fire: 2, Electric: 2, Grass: 0.5, Poison: 2, Flying: 0, Bug: 0.5, Rock: 2, Steel: 2 },
+		Flying: { Electric: 0.5, Grass: 2, Fighting: 2, Bug: 2, Rock: 0.5, Steel: 0.5 },
+		Psychic: { Fighting: 2, Poison: 2, Psychic: 0.5, Dark: 0, Steel: 0.5 },
+		Bug: { Fire: 0.5, Grass: 2, Fighting: 0.5, Poison: 0.5, Flying: 0.5, Psychic: 2, Ghost: 0.5, Dark: 2, Steel: 0.5, Fairy: 0.5 },
+		Rock: { Fire: 2, Ice: 2, Fighting: 0.5, Ground: 0.5, Flying: 2, Bug: 2, Steel: 0.5 },
+		Ghost: { Normal: 0, Psychic: 2, Ghost: 2, Dark: 0.5 },
+		Dragon: { Dragon: 2, Steel: 0.5, Fairy: 0 },
+		Dark: { Fighting: 0.5, Psychic: 2, Ghost: 2, Dark: 0.5, Fairy: 0.5 },
+		Steel: { Fire: 0.5, Water: 0.5, Electric: 0.5, Ice: 2, Rock: 2, Steel: 0.5, Fairy: 2 },
+		Fairy: { Fire: 0.5, Fighting: 2, Poison: 0.5, Dragon: 2, Dark: 2, Steel: 0.5 },
+	};
+
+	const toId = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+	const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+	const unquote = s => String(s || '').trim().replace(/^["'`]|["'`]$/g, '').replace(/\\(["'`n])/g, (_, c) => (c === 'n' ? ' ' : c));
+	const toModSlug = s => {
+		const cleaned = String(s || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+		return MOD_ALIASES[cleaned] || MOD_ALIASES[toId(cleaned)] || cleaned;
+	};
+	const trunc14 = s => {
+		const str = String(s || '');
+		return str.length > 14 ? str.slice(0, 14) + '…' : str;
+	};
+	const toBoxSlug = name =>
+		String(name || '')
+			.trim()
+			.toLowerCase()
+			.replace(/\s*\(([^)]+)\)\s*/g, '-$1')
+			.replace(/[^a-z0-9-]+/g, '-')
+			.replace(/-+/g, '-')
+			.replace(/^-|-$/g, '');
+
+	const loadState = () => {
+		try { return JSON.parse(localStorage.getItem(STATE_KEY) || '{}') || {}; } catch { return {}; }
+	};
+	const saveState = obj => {
+		try { localStorage.setItem(STATE_KEY, JSON.stringify(obj)); } catch {}
+	};
+	const isOpenSaved = () => {
+		try { return localStorage.getItem(OPEN_KEY) === '1'; } catch { return false; }
+	};
+	const setOpenSaved = open => {
+		try { localStorage.setItem(OPEN_KEY, open ? '1' : '0'); } catch {}
+	};
+
+	const idbGet = k => new Promise(res => {
+		try {
+			const req = indexedDB.open('thm_mod_cache', 1);
+			req.onupgradeneeded = e => e.target.result.createObjectStore('kv');
+			req.onsuccess = e => {
+				const tx = e.target.result.transaction('kv', 'readonly');
+				const g = tx.objectStore('kv').get(k);
+				g.onsuccess = () => res(g.result || null);
+				g.onerror = () => res(null);
+			};
+			req.onerror = () => res(null);
+		} catch { res(null); }
+	});
+
+	const idbSet = (k, v) => new Promise(res => {
+		try {
+			const req = indexedDB.open('thm_mod_cache', 1);
+			req.onupgradeneeded = e => e.target.result.createObjectStore('kv');
+			req.onsuccess = e => {
+				const tx = e.target.result.transaction('kv', 'readwrite');
+				tx.objectStore('kv').put(v, k);
+				tx.oncomplete = () => res(true);
+				tx.onerror = () => res(false);
+			};
+			req.onerror = () => res(false);
+		} catch { res(false); }
+	});
+
+	const fetchDh2ModList = async () => {
+		const cached = await idbGet('dh2_mods_list_v1');
+		if (Array.isArray(cached) && cached.length) return cached;
+		try {
+			const r = await fetch('https://api.github.com/repos/scoopapa/DH2/contents/data/mods');
+			if (r.ok) {
+				const arr = await r.json();
+				if (Array.isArray(arr)) {
+					const dirs = arr.filter(x => x && x.type === 'dir' && x.name).map(x => x.name);
+					if (dirs.length) {
+						await idbSet('dh2_mods_list_v1', dirs);
+						return dirs;
+					}
+				}
+			}
+		} catch {}
+		return fallbackDh2Mods;
+	};
+
+	const parseBlocks = txt => {
+		const lines = String(txt || '').split('\n');
+		const blocks = [];
+		let curKey = null, curLines = [], depth = 0, inObj = false;
+		for (const line of lines) {
+			if (!inObj) {
+				const m = line.match(/^\s*["']?([a-zA-Z0-9_-]+)["']?\s*:\s*\{(.*)$/);
+				if (m) {
+					curKey = m[1];
+					curLines = [m[2]];
+					depth = 1 + (m[2].match(/\{/g) || []).length - (m[2].match(/\}/g) || []).length;
+					if (depth <= 0) {
+						blocks.push([curKey, curLines.join('\n')]);
+						curKey = null; curLines = []; depth = 0; inObj = false;
+					} else inObj = true;
+				}
+			} else {
+				curLines.push(line);
+				depth += (line.match(/\{/g) || []).length - (line.match(/\}/g) || []).length;
+				if (depth <= 0) {
+					blocks.push([curKey, curLines.join('\n')]);
+					curKey = null; curLines = []; depth = 0; inObj = false;
+				}
+			}
+		}
+		return blocks;
+	};
+
+	const getStr = (body, prop) => {
+		const rx = new RegExp('\\b' + prop + '\\s*:\\s*(["\'`])((?:\\\\.|(?!\\1)[\\s\\S])*)\\1');
+		const m = body.match(rx);
+		return m ? unquote(m[1] + m[2] + m[1]) : '';
+	};
+
+	const fetchOptional = async url => {
+		try {
+			const r = await fetch(url);
+			return r.ok ? await r.text() : '';
+		} catch { return ''; }
+	};
+
+	const parseLearnsetsTxt = txt => {
+		const map = new Map();
+		for (const [rawKey, body] of parseBlocks(txt)) {
+			const monId = toId(rawKey);
+			if (!monId) continue;
+			const lm = body.match(/learnset\s*:\s*\{([\s\S]*?)\}/);
+			const pool = lm ? lm[1] : body;
+			const set = new Set();
+			for (const mm of pool.matchAll(/["']?([a-zA-Z0-9_-]+)["']?\s*:/g)) {
+				const mid = toId(mm[1]);
+				if (mid && mid !== 'learnset') set.add(mid);
+			}
+			if (set.size) map.set(monId, set);
+		}
+		return map;
+	};
+
+	const parseScriptsLearnMap = txt => {
+		const map = new Map();
+		if (!txt) return map;
+		const lines = txt.split('\n');
+		let curMon = null;
+		for (const line of lines) {
+			const monMatch = line.match(/\b(?:pokemon|species|mon)(?:Id)?\s*===?\s*['"]([a-z0-9-]+)['"]/i);
+			if (monMatch) curMon = toId(monMatch[1]);
+			if (!curMon) continue;
+			for (const m of line.matchAll(/\b(?:moves|learnset|addMove|customMoves)\b[^[\n]*\[([^\]]+)\]/gi)) {
+				const set = map.get(curMon) || new Set();
+				for (const tok of m[1].split(',')) {
+					const mid = toId(tok.replace(/['"]/g, ''));
+					if (mid) set.add(mid);
+				}
+				map.set(curMon, set);
+			}
+		}
+		return map;
+	};
+
+	const calcStat = (base, ev, natMult, isHp) => {
+		const b = Math.max(1, Number(base) || 80);
+		if (isHp) return b === 1 ? 1 : Math.floor(((2 * b + 31 + Math.floor(ev / 4)) * 100) / 100) + 110;
+		return Math.floor((Math.floor(((2 * b + 31 + Math.floor(ev / 4)) * 100) / 100) + 5) * natMult);
+	};
+
+	const getEff = (moveType, defTypes) =>
+		(defTypes || []).reduce((acc, t) => acc * (CHART[moveType]?.[t] ?? 1), 1);
+
+	const mapStatKey = raw => {
+		const kl = String(raw || '').toLowerCase();
+		if (kl === 'atk' || kl === 'attack') return 'atk';
+		if (kl === 'def' || kl === 'defense') return 'def';
+		if (kl === 'spa' || kl === 'spatk') return 'spa';
+		if (kl === 'spd' || kl === 'spdef') return 'spd';
+		if (kl === 'spe' || kl === 'speed') return 'spe';
+		return 'hp';
+	};
+
+	const parseStatBox = (raw, fallbackKey) => {
+		const s = String(raw || '').trim();
+		if (!s) return { ev: 0, mult: 1, boost: 0, label: '' };
+		const boostMatch = s.match(/(?:^|\s)([+-][1-6])(?=\s|$)/);
+		const boost = boostMatch ? Number(boostMatch[1]) : 0;
+		const cleaned = s.replace(/(?:^|\s)[+-][1-6](?=\s|$)/g, ' ').trim();
+		const m = cleaned.match(/^(\d{1,3})\s*([+-])?\s*(hp|atk|attack|def|defense|spa|spatk|spd|spdef|spe|speed)?([+-])?$/i);
+		const key = (m && m[3]) ? mapStatKey(m[3]) : fallbackKey;
+		const ev = m ? Math.min(252, Number(m[1]) || 0) : Math.min(252, Number(cleaned.match(/\d{1,3}/)?.[0]) || 0);
+		const sign = (m && (m[2] || m[4])) || (/\+$/.test(cleaned) ? '+' : /-$/.test(cleaned) ? '-' : '');
+		const mult = key === 'hp' ? 1 : (sign === '+' ? 1.1 : sign === '-' ? 0.9 : 1);
+		const statLbl = key === 'hp' ? 'HP' : key === 'atk' ? 'Atk' : key === 'def' ? 'Def' : key === 'spa' ? 'SpA' : key === 'spd' ? 'SpD' : 'Spe';
+		const label = `${ev}${mult > 1 ? '+' : mult < 1 ? '-' : ''} ${statLbl}`;
+		return { ev, mult, boost, label };
+	};
+
+	const parseSide = (raw, item) => {
+		let s = String(raw || '').trim();
+		const evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+		const nat = { hp: 1, atk: 1, def: 1, spa: 1, spd: 1, spe: 1 };
+		const boosts = {};
+		const evList = [];
+		let ab = '';
+
+		s = s
+			.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
+			.replace(/(?:^|\s)([+-][1-6])\s*(hp|atk|def|spa|spd|spe)?(?=\s|$)/gi, (_, sg, sk) => {
+				const k = mapStatKey(sk || 'atk');
+				boosts[k] = Number(sg);
+				return ' ';
+			})
+			.replace(/(\d{1,3})\s*([+-])?\s*(hp|atk|attack|def|defense|spa|spatk|spd|spdef|spe|speed)([+-])?/gi, (_, n, p1, k, p2) => {
+				const sk = mapStatKey(k);
+				const ev = Math.min(252, Number(n) || 0);
+				const gSign = p1 || p2;
+				const nm = sk !== 'hp' ? (gSign === '+' ? 1.1 : gSign === '-' ? 0.9 : 1) : 1;
+				evs[sk] = ev;
+				nat[sk] = nm;
+				const lbl = sk === 'hp' ? 'HP' : sk === 'atk' ? 'Atk' : sk === 'def' ? 'Def' : sk === 'spa' ? 'SpA' : sk === 'spd' ? 'SpD' : 'Spe';
+				evList.push(`${ev}${nm > 1 ? '+' : nm < 1 ? '-' : ''} ${lbl}`);
+				return ' ';
+			});
+
+		for (const ak of ['Huge Power', 'Pure Power', 'Adaptability', 'Technician', 'Multiscale', 'Shadow Shield', 'Filter', 'Solid Rock', 'Prism Armor']) {
+			if (new RegExp('\\b' + ak + '\\b', 'i').test(s)) {
+				ab = ak;
+				s = s.replace(new RegExp('\\b' + ak + '\\b', 'gi'), ' ');
+			}
+		}
+
+		return { evs, nat, boosts, evList, item, ab, mon: s.replace(/\s+/g, ' ').trim() };
+	};
+
+	const ensureVanilla = async () => {
+		if (!window.__pmDex) window.__pmDex = await (await fetch(DEX_BASE + 'pokedex-main.json')).json();
+		if (!window.__pmMoves) window.__pmMoves = await (await fetch(DEX_BASE + 'moves-main.json')).json();
+		return {
+			mons: window.__pmDex,
+			moves: window.__pmMoves,
+			modMonIds: new Set(),
+			learnsets: new Map(),
+			label: 'Base',
+			modSlug: '',
+		};
+	};
+
+	const loadPool = async rawMod => {
+		const base = await ensureVanilla();
+		const ms = toModSlug(rawMod);
+		if (!ms || ms === 'base' || ms === 'vanilla') return base;
+
+		window.__pmModCacheV3 = window.__pmModCacheV3 || {};
+		if (window.__pmModCacheV3[ms]) return window.__pmModCacheV3[ms];
+
+		let modSlug = ms;
+		let [dexTxt, movTxt, lrnTxt, scrTxt] = await Promise.all([
+			fetchOptional(`${DH2_BASE}${ms}/pokedex.ts`),
+			fetchOptional(`${DH2_BASE}${ms}/moves.ts`),
+			fetchOptional(`${DH2_BASE}${ms}/learnsets.ts`),
+			fetchOptional(`${DH2_BASE}${ms}/scripts.ts`),
+		]);
+		if (!dexTxt && !movTxt) {
+			[dexTxt, movTxt, lrnTxt, scrTxt] = await Promise.all([
+				fetchOptional(`${MAIN_BASE}${ms}/pokedex.ts`),
+				fetchOptional(`${MAIN_BASE}${ms}/moves.ts`),
+				fetchOptional(`${MAIN_BASE}${ms}/learnsets.ts`),
+				fetchOptional(`${MAIN_BASE}${ms}/scripts.ts`),
+			]);
+			modSlug = '';
+		}
+		if (!dexTxt && !movTxt) throw new Error(`Mod not found: ${ms}`);
+
+		const modMonIds = new Set();
+		const mons = Object.assign({}, base.mons);
+		for (const [rawKey, body] of parseBlocks(dexTxt)) {
+			const id = toId(rawKey);
+			if (!id) continue;
+			const nameM = body.match(/name\s*:\s*["']([^"']+)["']/);
+			const baseSpM = body.match(/baseSpecies\s*:\s*["']([^"']+)["']/);
+			const inheritM = body.match(/inherit\s*:\s*(true|false)/);
+			const typesM = body.match(/types\s*:\s*\[([^\]]+)\]/);
+			const statsM = body.match(/baseStats\s*:\s*\{([\s\S]*?)\}/);
+			const abilM = body.match(/abilities\s*:\s*\{([\s\S]*?)\}/);
+			const shouldInherit = (inheritM && inheritM[1] === 'true') || !!baseSpM;
+			const parentId = baseSpM ? toId(baseSpM[1]) : id;
+			const parent = mons[parentId] || mons[id] || base.mons[parentId] || base.mons[id] || {};
+
+			const statVals = {};
+			if (statsM) {
+				for (const k of ['hp', 'atk', 'def', 'spa', 'spd', 'spe']) {
+					const mm = statsM[1].match(new RegExp(`["']?${k}["']?\\s*:\\s*(\\d+)`));
+					if (mm) statVals[k] = Number(mm[1]);
+				}
+			}
+			const abils = {};
+			if (abilM) {
+				for (const am of abilM[1].matchAll(/["']?([0-9HS])["']?\s*:\s*["']([^"']+)["']/g)) {
+					abils[am[1]] = am[2];
+				}
+			}
+			const types = typesM
+				? typesM[1].split(',').map(x => x.trim().replace(/["']/g, '')).filter(Boolean)
+				: (shouldInherit && parent.types ? parent.types : ['Normal']);
+
+			const entry = {
+				id,
+				name: (nameM && nameM[1]) || (shouldInherit && parent.name) || rawKey,
+				types,
+				baseStats: Object.assign({ hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 }, shouldInherit && parent.baseStats ? parent.baseStats : {}, statVals),
+				abilities: Object.keys(abils).length ? abils : (shouldInherit && parent.abilities ? parent.abilities : {}),
+			};
+			mons[id] = entry;
+			modMonIds.add(id);
+			const nid = toId(entry.name);
+			if (nid && !mons[nid]) mons[nid] = entry;
+		}
+
+		const moves = Object.assign({}, base.moves);
+		for (const [rawKey, body] of parseBlocks(movTxt)) {
+			const id = toId(rawKey);
+			if (!id) continue;
+			const prev = moves[id] || base.moves[id] || {};
+			const nameVal = getStr(body, 'name');
+			const typeVal = getStr(body, 'type');
+			const catVal = getStr(body, 'category');
+			const bpM = body.match(/\bbasePower\s*:\s*(\d+)/);
+			const entry = {
+				id,
+				name: nameVal || prev.name || rawKey,
+				type: typeVal || prev.type || 'Normal',
+				category: catVal || prev.category || (bpM && Number(bpM[1]) > 0 ? 'Physical' : 'Status'),
+				basePower: bpM ? Number(bpM[1]) : (prev.basePower ?? 0),
+			};
+			moves[id] = entry;
+			const nid = toId(entry.name);
+			if (nid && !moves[nid]) moves[nid] = entry;
+		}
+
+		const learnsets = parseLearnsetsTxt(lrnTxt);
+		const scriptMoves = parseScriptsLearnMap(scrTxt);
+		for (const [k, s] of scriptMoves.entries()) {
+			const cur = learnsets.get(k) || new Set();
+			for (const m of s) cur.add(m);
+			learnsets.set(k, cur);
+		}
+
+		const result = { mons, moves, modMonIds, learnsets, label: ms, modSlug };
+		window.__pmModCacheV3[ms] = result;
+		return result;
+	};
+
+	const findMon = (pool, q) => {
+		const k = toId(q);
+		if (!k) return null;
+		if (pool[k]) return pool[k];
+		for (const [ek, v] of Object.entries(pool)) {
+			if (v && typeof v === 'object' && (toId(v.name) === k || ek.startsWith(k))) return v;
+		}
+		return null;
+	};
+
+	const buildSpriteUrls = (monObj, pool, fallbackQuery) => {
+		const slug = toId((monObj && (monObj.id || monObj.name)) || fallbackQuery);
+		if (!slug) return [];
+		const urls = [];
+		const isModMon = !!(pool && pool.modMonIds && pool.modMonIds.has(slug));
+		if (pool && pool.modSlug && isModMon) {
+			urls.push(`${DH2_BASE}${encodeURIComponent(pool.modSlug)}/sprites/icons/${slug}.png`);
+			urls.push(`${DH2_BASE}${encodeURIComponent(pool.modSlug)}/sprites/front/${slug}.png`);
+		}
+		const boxSlug = toBoxSlug((monObj && monObj.name) || fallbackQuery);
+		if (boxSlug) urls.push(`${BOX_SPR_BASE}/${boxSlug}.png`);
+		urls.push(`${PS_ICON_BASE}${slug}.png`);
+		return urls;
+	};
+
+	const setSpriteImg = (img, monObj, pool, fallbackQuery) => {
+		if (!img) return;
+		const urls = buildSpriteUrls(monObj, pool, fallbackQuery);
+		if (!urls.length) {
+			img.removeAttribute('src');
+			img.style.visibility = 'hidden';
+			return;
+		}
+		let idx = 0;
+		img.style.visibility = 'visible';
+		img.onerror = () => {
+			idx += 1;
+			if (idx < urls.length) img.src = urls[idx];
+			else img.style.visibility = 'hidden';
+		};
+		img.src = urls[0];
+	};
+
+	const attachTypeableDropdown = (input, getItems, onSelect, opts = {}) => {
+		const menu = document.createElement('div');
+		menu.className = 'pm-co-menu';
+		menu.setAttribute('role', 'listbox');
+		document.body.appendChild(menu);
+
+		let items = [];
+		let activeIdx = -1;
+		let isOpen = false;
+
+		const positionMenu = () => {
+			const anchor = (opts.anchorEl && opts.anchorEl()) || input;
+			const r = anchor.getBoundingClientRect();
+			const inputRect = input.getBoundingClientRect();
+			const maxH = 250;
+			const spaceBelow = window.innerHeight - r.bottom - 8;
+			const h = Math.min(maxH, Math.max(96, spaceBelow));
+			const w = opts.fullBoxWidth ? Math.max(240, r.width) : Math.max(130, inputRect.width);
+			const left = opts.fullBoxWidth ? r.left : inputRect.left;
+			const top = opts.belowInput ? inputRect.bottom + 2 : r.bottom + 2;
+			menu.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, left)) + 'px';
+			menu.style.width = w + 'px';
+			menu.style.maxHeight = h + 'px';
+			if (!opts.belowInput && spaceBelow < 120 && r.top > h + 8) {
+				menu.style.top = (r.top - h - 2) + 'px';
+			} else {
+				menu.style.top = top + 'px';
+			}
+		};
+
+		const highlight = idx => {
+			const rows = menu.querySelectorAll('.pm-co-opt');
+			rows.forEach(row => row.classList.remove('is-active'));
+			if (idx < 0 || idx >= rows.length) {
+				activeIdx = -1;
+				return;
+			}
+			activeIdx = idx;
+			const el = rows[idx];
+			el.classList.add('is-active');
+			el.scrollIntoView({ block: 'nearest' });
+		};
+
+		const pickItem = item => {
+			if (!item) return;
+			input.value = item.value;
+			closeMenu();
+			input.dispatchEvent(new Event('input', { bubbles: true }));
+			input.dispatchEvent(new Event('change', { bubbles: true }));
+			if (typeof onSelect === 'function') onSelect(item);
+		};
+
+		const focusNextField = () => {
+			const box = document.getElementById(ID);
+			if (!box) return;
+			const focusables = [...box.querySelectorAll('input:not([type="checkbox"]),select,button')].filter(
+				el => el.offsetParent !== null && !el.disabled
+			);
+			const idx = focusables.indexOf(input);
+			if (idx !== -1 && idx + 1 < focusables.length) {
+				focusables[idx + 1].focus();
+			}
+		};
+
+		const render = (forceAll = false) => {
+			const q = String(input.value || '').trim().toLowerCase();
+			const all = getItems() || [];
+			const filtered = forceAll || !q
+				? all
+				: all.filter(it => {
+					const v = String(it.value || '').toLowerCase();
+					const search = String(it.search || it.sub || '').toLowerCase();
+					return v.includes(q) || toId(v).includes(toId(q)) || search.includes(q);
+				});
+			items = filtered.slice(0, opts.maxItems || 160);
+			if (!items.length) {
+				menu.innerHTML = '<div class="pm-co-empty">No matches</div>';
+				menu.style.display = 'block';
+				positionMenu();
+				activeIdx = -1;
+				return;
+			}
+			menu.innerHTML = items.map((it, i) => {
+				if (opts.customRow) {
+					return `<div class="pm-co-opt${i === 0 ? ' is-active' : ''}" role="option" data-i="${i}">${opts.customRow(it)}</div>`;
+				}
+				const iconHtml = it.iconUrl
+					? `<img class="pm-co-ico" src="${esc(it.iconUrl)}" alt="" onerror="this.style.display='none'">`
+					: '';
+				const subHtml = it.sub ? `<span class="pm-co-sub">${esc(it.sub)}</span>` : '';
+				return `<div class="pm-co-opt${i === 0 ? ' is-active' : ''}" role="option" data-i="${i}">${iconHtml}<span>${esc(it.label || it.value)}</span>${subHtml}</div>`;
+			}).join('');
+			menu.style.display = 'block';
+			positionMenu();
+			activeIdx = 0;
+
+			menu.querySelectorAll('.pm-co-opt').forEach(el => {
+				el.onmousedown = e => {
+					e.preventDefault();
+					e.stopPropagation();
+					pickItem(items[Number(el.dataset.i)]);
+				};
+				el.onmousemove = () => highlight(Number(el.dataset.i));
+			});
+		};
+
+		const openMenu = (forceAll = false) => {
+			isOpen = true;
+			render(forceAll);
+		};
+
+		const closeMenu = () => {
+			isOpen = false;
+			activeIdx = -1;
+			menu.style.display = 'none';
+		};
+
+		input.addEventListener('focus', () => openMenu(true));
+		input.addEventListener('click', () => openMenu(true));
+		input.addEventListener('input', () => openMenu(false));
+		input.addEventListener('blur', () => setTimeout(closeMenu, 130));
+		input.addEventListener('keydown', e => {
+			if (e.key === 'ArrowDown') {
+				e.preventDefault();
+				e.stopPropagation();
+				if (!isOpen) openMenu(false);
+				else if (items.length) highlight((activeIdx + 1) % items.length);
+			} else if (e.key === 'ArrowUp') {
+				e.preventDefault();
+				e.stopPropagation();
+				if (!isOpen) openMenu(false);
+				else if (items.length) highlight((activeIdx - 1 + items.length) % items.length);
+			} else if (e.key === 'Tab' && isOpen && activeIdx >= 0 && items[activeIdx]) {
+				e.preventDefault();
+				e.stopPropagation();
+				pickItem(items[activeIdx]);
+				focusNextField();
+			} else if (e.key === 'Enter' && isOpen && activeIdx >= 0 && items[activeIdx]) {
+				e.preventDefault();
+				e.stopPropagation();
+				pickItem(items[activeIdx]);
+			} else if (e.key === 'Escape' && isOpen) {
+				e.preventDefault();
+				e.stopPropagation();
+				closeMenu();
+			}
+		});
+
+		const onViewportChange = () => { if (isOpen) positionMenu(); };
+		window.addEventListener('resize', onViewportChange);
+		window.addEventListener('scroll', onViewportChange, true);
+
+		return {
+			refresh: () => { if (isOpen) render(false); },
+			close: closeMenu,
+			destroy: () => {
+				window.removeEventListener('resize', onViewportChange);
+				window.removeEventListener('scroll', onViewportChange, true);
+				menu.remove();
+			},
+		};
+	};
+
+	const closeOverlay = () => {
+		setOpenSaved(false);
+		if (window.__pmCalcOvClean) {
+			try { window.__pmCalcOvClean(); } catch {}
+			window.__pmCalcOvClean = null;
+		}
+		document.getElementById(STYLE_ID)?.remove();
+		document.getElementById(ID)?.remove();
+	};
+
+	const openOverlay = async () => {
+		if (!document.body) return;
+		if (document.getElementById(ID)) {
+			document.getElementById(ID).style.display = 'flex';
+			setOpenSaved(true);
+			return;
+		}
+		setOpenSaved(true);
+		let st = loadState();
+		const dh2List = await fetchDh2ModList();
+
+		let atkPoolData = { mons: {}, moves: {}, modMonIds: new Set(), learnsets: new Map(), label: 'Base', modSlug: '' };
+		let defPoolData = { mons: {}, moves: {}, modMonIds: new Set(), learnsets: new Map(), label: 'Base', modSlug: '' };
+
+		const styleTag = document.createElement('style');
+		styleTag.id = STYLE_ID;
+		styleTag.textContent =
+			`#${ID},#${ID} *{box-sizing:border-box;min-width:0}` +
+			`#${ID} input,#${ID} button{font-family:inherit;font-size:11.5px}` +
+			`#${ID} .pm-co-rsz{position:absolute;width:12px;height:12px;z-index:2}` +
+			`#${ID} .pm-co-rsz-se{right:0;bottom:0;cursor:nwse-resize}` +
+			`#${ID} .pm-co-rsz-sw{left:0;bottom:0;cursor:nesw-resize}` +
+			`#${ID} .pm-co-rsz-ne{right:0;top:0;cursor:nesw-resize}` +
+			`#${ID} .pm-co-rsz-nw{left:0;top:0;cursor:nwse-resize}` +
+			`.pm-co-menu{display:none;position:fixed;z-index:2147483647;background:#12151a;border:1px solid #525d70;border-radius:4px;overflow-y:auto;box-shadow:0 8px 22px rgba(0,0,0,.65);font-family:monospace;font-size:11px}` +
+			`.pm-co-opt{display:flex;align-items:center;gap:5px;padding:4px 7px;cursor:pointer;color:#e6edf3;border-bottom:1px solid #1e232c;white-space:nowrap}` +
+			`.pm-co-opt img.pm-co-ico{width:20px;height:20px;object-fit:contain;flex:0 0 auto;image-rendering:pixelated}` +
+			`.pm-co-opt img.pm-co-tico{width:22px;height:9.6px;object-fit:contain;flex:0 0 auto;image-rendering:pixelated}` +
+			`.pm-co-opt img.pm-co-badge{width:24px;height:10.5px;object-fit:contain;flex:0 0 auto;image-rendering:pixelated}` +
+			`.pm-co-opt .pm-co-mon{width:11ch;max-width:14ch;flex:0 0 11ch;overflow:hidden;text-overflow:ellipsis}` +
+			`.pm-co-opt .pm-co-types{display:inline-flex;align-items:center;gap:2px;flex:0 0 auto}` +
+			`.pm-co-opt .pm-co-abis{flex:1 1 auto;color:#b8c4d4;overflow:hidden;text-overflow:ellipsis}` +
+			`.pm-co-opt .pm-co-stats{flex:0 0 auto;color:#ffcc66;font-size:10px}` +
+			`.pm-co-opt .pm-co-sub{margin-left:auto;color:#8c98aa;font-size:10px}` +
+			`.pm-co-opt.is-active{background:#253449;color:#ffcc66}` +
+			`.pm-co-empty{padding:6px 8px;color:#8c98aa}`;
+		document.head.appendChild(styleTag);
+
+		const box = document.createElement('div');
+		box.id = ID;
+		const initW = Math.max(360, Math.min(window.innerWidth - 24, Number(st.width) || 560));
+		const initH = Math.max(260, Math.min(window.innerHeight - 24, Number(st.height) || 0));
+		const posCss = typeof st.left === 'number' && typeof st.top === 'number'
+			? `left:${Math.max(0, st.left)}px;top:${Math.max(0, st.top)}px;right:auto;`
+			: 'top:64px;right:18px;';
+		const hCss = initH ? `height:${initH}px;` : '';
+		box.style.cssText =
+			`position:fixed;${posCss}width:${initW}px;${hCss}min-width:360px;min-height:260px;` +
+			`max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);z-index:2147483647;` +
+			`background:#181b20;color:#e6edf3;border:1px solid #454d59;border-radius:6px;padding:10px;` +
+			`font-family:monospace;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.6);overflow:auto;display:flex;flex-direction:column`;
+
+		box.innerHTML =
+			`<div class="pm-co-rsz pm-co-rsz-nw" data-dir="nw"></div>` +
+			`<div class="pm-co-rsz pm-co-rsz-ne" data-dir="ne"></div>` +
+			`<div class="pm-co-rsz pm-co-rsz-sw" data-dir="sw"></div>` +
+			`<div class="pm-co-rsz pm-co-rsz-se" data-dir="se"></div>` +
+			`<div id="pm-co-h" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;color:#ffcc66;font-weight:bold;cursor:move;user-select:none">` +
+				`<span>Universal Damage Calc</span>` +
+				`<button id="pm-co-x" type="button" style="background:#2b303a;color:#fff;border:1px solid #555;border-radius:3px;padding:1px 7px;cursor:pointer;flex:0 0 auto">&#10005;</button>` +
+			`</div>` +
+			`<div id="pm-co-body" style="display:grid;gap:6px;width:100%;flex:1 1 auto;align-content:start">` +
+				`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:5px">` +
+					`<input id="pm-co-mod" placeholder="Mod (base, deltamon, dgwg...)" autocomplete="off" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 6px">` +
+					`<input id="pm-co-dmod" placeholder="Def Mod (same)" autocomplete="off" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 6px">` +
+					`<button id="pm-co-ld" type="button" style="background:#243247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:3px;padding:4px 8px;cursor:pointer;font-weight:bold">Load</button>` +
+				`</div>` +
+				`<div id="pm-co-mon-row" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center">` +
+					`<div id="pm-co-atk-wrap" style="display:flex;align-items:center;gap:5px;background:#0f1216;border:1px solid #454d59;border-radius:3px;padding:2px 5px">` +
+						`<img id="pm-co-atk-spr" alt="" style="width:28px;height:28px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto;visibility:hidden">` +
+						`<input id="pm-co-atk" placeholder="Attacker" autocomplete="off" style="width:100%;background:transparent;color:#fff;border:0;outline:none;padding:2px 0">` +
+					`</div>` +
+					`<div id="pm-co-def-wrap" style="display:flex;align-items:center;gap:5px;background:#0f1216;border:1px solid #454d59;border-radius:3px;padding:2px 5px">` +
+						`<img id="pm-co-def-spr" alt="" style="width:28px;height:28px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto;visibility:hidden">` +
+						`<input id="pm-co-def" placeholder="Defender" autocomplete="off" style="width:100%;background:transparent;color:#fff;border:0;outline:none;padding:2px 0">` +
+					`</div>` +
+				`</div>` +
+				`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px">` +
+					`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px">` +
+						`<input id="pm-co-ev-atk" placeholder="Atk (252+)" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 6px">` +
+						`<input id="pm-co-ev-spa" placeholder="SpA (252+)" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 6px">` +
+					`</div>` +
+					`<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px">` +
+						`<input id="pm-co-ev-hp" placeholder="HP (252)" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 5px">` +
+						`<input id="pm-co-ev-def" placeholder="Def" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 5px">` +
+						`<input id="pm-co-ev-spd" placeholder="SpD" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 5px">` +
+					`</div>` +
+				`</div>` +
+				`<input id="pm-co-mv" placeholder="Move (learnset filtered)" autocomplete="off" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 6px">` +
+				`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px">` +
+					`<input id="pm-co-mult" placeholder="1" autocomplete="off" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 6px">` +
+					`<input id="pm-co-ab" placeholder="Ability (optional)" style="width:100%;background:#0f1216;color:#fff;border:1px solid #454d59;border-radius:3px;padding:4px 6px">` +
+				`</div>` +
+				`<div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:#a8b2c0">` +
+					`<label style="display:inline-flex;align-items:center;gap:3px"><input id="pm-co-rf" type="checkbox">Reflect</label>` +
+					`<label style="display:inline-flex;align-items:center;gap:3px"><input id="pm-co-ls" type="checkbox">Light Screen</label>` +
+					`<label style="display:inline-flex;align-items:center;gap:3px"><input id="pm-co-av" type="checkbox">Aurora Veil</label>` +
+				`</div>` +
+				`<div style="display:flex;gap:6px;width:100%">` +
+					`<button id="pm-co-go" type="button" style="flex:1 1 auto;background:#1f3b2c;color:#9ff2b5;border:1px solid #6fcf8b;border-radius:3px;padding:5px;font-weight:bold;cursor:pointer">Calc</button>` +
+					`<button id="pm-co-cp" type="button" style="flex:0 0 auto;background:#243247;color:#a9d1ff;border:1px solid #5c85bd;border-radius:3px;padding:5px 10px;cursor:pointer">Copy</button>` +
+				`</div>` +
+				`<div id="pm-co-range" style="text-align:center;padding:6px 4px;font-size:14px;font-weight:bold;color:#ffcc66;letter-spacing:0.5px">-</div>` +
+				`<div id="pm-co-out" style="width:100%;background:#0b0d10;border:1px solid #363d49;border-radius:3px;padding:6px;min-height:42px;flex:1 1 auto;white-space:pre-wrap;word-break:break-word;font-size:11px;color:#9bbce0">Ready. Select a mod and click Load (Alt+C to toggle).</div>` +
+			`</div>`;
+		document.body.appendChild(box);
+
+		const g = idName => document.getElementById(idName);
+		const fields = ['mod', 'dmod', 'atk', 'def', 'ev-atk', 'ev-spa', 'ev-hp', 'ev-def', 'ev-spd', 'mv', 'mult', 'ab'];
+		fields.forEach(k => { if (st[k] !== undefined) g('pm-co-' + k).value = st[k]; });
+		if (!g('pm-co-mult').value) g('pm-co-mult').value = '1';
+		['rf', 'ls', 'av'].forEach(k => { if (st[k]) g('pm-co-' + k).checked = true; });
+
+		let calcTimer = null;
+		const scheduleCalc = (delay = 120) => {
+			clearTimeout(calcTimer);
+			calcTimer = setTimeout(() => runCalc(true), delay);
+		};
+
+		const syncSprites = () => {
+			const atkMon = findMon(atkPoolData.mons, g('pm-co-atk').value);
+			const defMon = findMon(defPoolData.mons, g('pm-co-def').value);
+			setSpriteImg(g('pm-co-atk-spr'), atkMon, atkPoolData, g('pm-co-atk').value);
+			setSpriteImg(g('pm-co-def-spr'), defMon, defPoolData, g('pm-co-def').value);
+		};
+
+		const sync = e => {
+			const patch = {};
+			fields.forEach(k => { patch[k] = g('pm-co-' + k).value; });
+			['rf', 'ls', 'av'].forEach(k => { patch[k] = g('pm-co-' + k).checked; });
+			st = Object.assign({}, st, patch);
+			saveState(st);
+			syncSprites();
+			const targetId = e && e.target && e.target.id;
+			if (targetId === 'pm-co-mv' || targetId === 'pm-co-mult') {
+				scheduleCalc(targetId === 'pm-co-mult' ? 40 : 120);
+			}
+		};
+		box.addEventListener('input', sync);
+		box.addEventListener('change', sync);
+
+		const modItems = () => [
+			{ value: 'base', label: 'base', sub: 'Vanilla' },
+			...dh2List.map(m => ({ value: m, label: m, sub: 'DH2' })),
+		];
+
+		const buildMonItems = pool => {
+			const seen = new Set();
+			const modEntries = [];
+			const vanillaEntries = [];
+			for (const [k, v] of Object.entries(pool.mons || {})) {
+				if (!v || !v.name || seen.has(v.name)) continue;
+				seen.add(v.name);
+				const slug = toId(v.id || k);
+				const isMod = !!(pool.modMonIds && pool.modMonIds.has(slug));
+				const bs = v.baseStats || {};
+				const statsStr = `${bs.hp ?? 80}/${bs.atk ?? 80}/${bs.def ?? 80}/${bs.spa ?? 80}/${bs.spd ?? 80}/${bs.spe ?? 80}`;
+				const abList = Object.values(v.abilities || {}).filter(Boolean).slice(0, 3).join('/');
+				const types = Array.isArray(v.types) && v.types.length ? v.types : ['Normal'];
+				const item = {
+					value: v.name,
+					monShort: trunc14(v.name),
+					types,
+					typesSearch: types.join(' '),
+					abList,
+					statsStr,
+					iconUrl: isMod && pool.modSlug
+						? `${DH2_BASE}${encodeURIComponent(pool.modSlug)}/sprites/icons/${slug}.png`
+						: `${BOX_SPR_BASE}/${toBoxSlug(v.name)}.png`,
+					search: `${v.name} ${types.join(' ')} ${abList}`,
+				};
+				if (isMod) modEntries.push(item);
+				else vanillaEntries.push(item);
+			}
+			modEntries.sort((a, b) => a.value.localeCompare(b.value));
+			vanillaEntries.sort((a, b) => a.value.localeCompare(b.value));
+			return modEntries.concat(vanillaEntries);
+		};
+
+		const buildMoveItems = pool => {
+			const monObj = findMon(pool.mons, g('pm-co-atk').value);
+			const monId = toId((monObj && (monObj.id || monObj.name)) || g('pm-co-atk').value);
+			const learnSet = pool.learnsets && monId ? pool.learnsets.get(monId) : null;
+			const seen = new Set();
+			const out = [];
+			for (const v of Object.values(pool.moves || {})) {
+				if (!v || !v.name || seen.has(v.name)) continue;
+				seen.add(v.name);
+				const mid = toId(v.id || v.name);
+				if (learnSet && learnSet.size && !learnSet.has(mid)) continue;
+				const type = v.type || 'Normal';
+				const cat = v.category || 'Physical';
+				out.push({
+					value: v.name,
+					label: v.name,
+					type,
+					cat,
+					bp: v.basePower || 0,
+					sub: v.basePower ? `${type} · ${cat} · ${v.basePower} BP` : `${type} · ${cat}`,
+				});
+			}
+			out.sort((a, b) => a.value.localeCompare(b.value));
+			return out;
+		};
+
+		const multItems = () => MULTIPLIERS.map(m => ({ value: String(m), label: String(m), sub: `${m}x` }));
+
+		const monRow = it => {
+			const tIcons = (it.types || [])
+				.map(t => `<img class="pm-co-tico" src="${PS_TYPE_ICON_BASE}/${esc(t)}.png" alt="${esc(t)}" onerror="this.style.display='none'">`)
+				.join('');
+			return (
+				`${it.iconUrl ? `<img class="pm-co-ico" src="${esc(it.iconUrl)}" alt="" onerror="this.style.display='none'">` : ''}` +
+				`<span class="pm-co-mon">${esc(it.monShort)}</span>` +
+				`<span class="pm-co-types">${tIcons}</span>` +
+				`<span class="pm-co-abis">${esc(it.abList)}</span>` +
+				`<span class="pm-co-stats">${esc(it.statsStr)}</span>`
+			);
+		};
+
+		const moveRow = it =>
+			`<img class="pm-co-badge" src="${PS_TYPE_ICON_BASE}/${esc(it.type)}.png" alt="${esc(it.type)}" onerror="this.style.display='none'">` +
+			`<img class="pm-co-badge" src="${PS_CAT_ICON_BASE}/${esc(it.cat)}.png" alt="${esc(it.cat)}" onerror="this.style.display='none'">` +
+			`<span>${esc(it.label)}</span>` +
+			`<span class="pm-co-sub">${it.bp ? `${esc(it.bp)} BP` : esc(it.cat)}</span>`;
+
+		const ddMod = attachTypeableDropdown(g('pm-co-mod'), modItems);
+		const ddDMod = attachTypeableDropdown(g('pm-co-dmod'), modItems);
+		const ddAtk = attachTypeableDropdown(g('pm-co-atk'), () => buildMonItems(atkPoolData), () => {
+			syncSprites();
+			ddMv.refresh();
+		}, { anchorEl: () => g('pm-co-mon-row'), fullBoxWidth: true, customRow: monRow });
+
+		const ddDef = attachTypeableDropdown(g('pm-co-def'), () => buildMonItems(defPoolData), syncSprites, {
+			anchorEl: () => g('pm-co-mon-row'),
+			fullBoxWidth: true,
+			customRow: monRow,
+		});
+
+		const ddMv = attachTypeableDropdown(g('pm-co-mv'), () => buildMoveItems(atkPoolData), () => {
+			runCalc(true);
+		}, { anchorEl: () => g('pm-co-mv'), belowInput: true, customRow: moveRow });
+
+		const ddMult = attachTypeableDropdown(g('pm-co-mult'), multItems, () => {
+			runCalc(true);
+		});
+
+		let dragMode = null;
+		let startX = 0, startY = 0, startRect = null;
+
+		const onMove = e => {
+			if (!dragMode || !startRect) return;
+			const dx = e.clientX - startX;
+			const dy = e.clientY - startY;
+			if (dragMode === 'move') {
+				const left = Math.max(0, Math.min(window.innerWidth - box.offsetWidth, startRect.left + dx));
+				const top = Math.max(0, Math.min(window.innerHeight - box.offsetHeight, startRect.top + dy));
+				box.style.right = 'auto';
+				box.style.left = left + 'px';
+				box.style.top = top + 'px';
+				st = Object.assign({}, st, { left, top });
+				saveState(st);
+				return;
+			}
+			const minW = 360, minH = 260;
+			let left = startRect.left, top = startRect.top, width = startRect.width, height = startRect.height;
+			if (dragMode.includes('e')) width = Math.max(minW, Math.min(window.innerWidth - left - 6, startRect.width + dx));
+			if (dragMode.includes('s')) height = Math.max(minH, Math.min(window.innerHeight - top - 6, startRect.height + dy));
+			if (dragMode.includes('w')) {
+				const nextW = Math.max(minW, startRect.width - dx);
+				left = Math.max(6, startRect.right - nextW);
+				width = startRect.right - left;
+			}
+			if (dragMode.includes('n')) {
+				const nextH = Math.max(minH, startRect.height - dy);
+				top = Math.max(6, startRect.bottom - nextH);
+				height = startRect.bottom - top;
+			}
+			box.style.right = 'auto';
+			box.style.left = left + 'px';
+			box.style.top = top + 'px';
+			box.style.width = width + 'px';
+			box.style.height = height + 'px';
+			st = Object.assign({}, st, { left, top, width, height });
+			saveState(st);
+		};
+
+		const onUp = () => { dragMode = null; startRect = null; };
+
+		g('pm-co-h').onmousedown = e => {
+			if (e.target.id === 'pm-co-x') return;
+			dragMode = 'move';
+			startX = e.clientX;
+			startY = e.clientY;
+			startRect = box.getBoundingClientRect();
+			e.preventDefault();
+		};
+		box.querySelectorAll('.pm-co-rsz').forEach(handle => {
+			handle.onmousedown = e => {
+				if (e.button !== 0) return;
+				dragMode = handle.dataset.dir;
+				startX = e.clientX;
+				startY = e.clientY;
+				startRect = box.getBoundingClientRect();
+				e.preventDefault();
+				e.stopPropagation();
+			};
+		});
+
+		document.addEventListener('mousemove', onMove);
+		document.addEventListener('mouseup', onUp);
+		window.__pmCalcOvClean = () => {
+			clearTimeout(calcTimer);
+			document.removeEventListener('mousemove', onMove);
+			document.removeEventListener('mouseup', onUp);
+			ddMod.destroy();
+			ddDMod.destroy();
+			ddAtk.destroy();
+			ddDef.destroy();
+			ddMv.destroy();
+			ddMult.destroy();
+		};
+		g('pm-co-x').onclick = closeOverlay;
+
+		const loadSelectedMods = async () => {
+			const out = g('pm-co-out');
+			out.textContent = 'Loading mod data...';
+			try {
+				atkPoolData = await loadPool(g('pm-co-mod').value);
+				defPoolData = g('pm-co-dmod').value.trim() ? await loadPool(g('pm-co-dmod').value) : atkPoolData;
+				ddAtk.refresh();
+				ddDef.refresh();
+				ddMv.refresh();
+				syncSprites();
+				out.textContent = `Loaded ${atkPoolData.label}${defPoolData.label !== atkPoolData.label ? ' vs. ' + defPoolData.label : ''}.`;
+			} catch (err) {
+				out.textContent = 'Error: ' + err.message;
+			}
+		};
+
+		g('pm-co-ld').onclick = loadSelectedMods;
+
+		const runCalc = async (silentMissing = false) => {
+			const out = g('pm-co-out');
+			const rangeEl = g('pm-co-range');
+			if (!silentMissing) out.textContent = 'Calculating...';
+			try {
+				atkPoolData = await loadPool(g('pm-co-mod').value);
+				defPoolData = g('pm-co-dmod').value.trim() ? await loadPool(g('pm-co-dmod').value) : atkPoolData;
+				const a = parseSide(g('pm-co-atk').value + ' ' + g('pm-co-ab').value, '');
+				const d = parseSide(g('pm-co-def').value, '');
+
+				const evAtk = parseStatBox(g('pm-co-ev-atk').value, 'atk');
+				const evSpa = parseStatBox(g('pm-co-ev-spa').value, 'spa');
+				const evHp = parseStatBox(g('pm-co-ev-hp').value, 'hp');
+				const evDef = parseStatBox(g('pm-co-ev-def').value, 'def');
+				const evSpd = parseStatBox(g('pm-co-ev-spd').value, 'spd');
+
+				a.evs.atk = evAtk.ev; a.nat.atk = evAtk.mult; if (evAtk.boost) a.boosts.atk = evAtk.boost;
+				a.evs.spa = evSpa.ev; a.nat.spa = evSpa.mult; if (evSpa.boost) a.boosts.spa = evSpa.boost;
+				d.evs.hp = evHp.ev; d.nat.hp = evHp.mult;
+				d.evs.def = evDef.ev; d.nat.def = evDef.mult; if (evDef.boost) d.boosts.def = evDef.boost;
+				d.evs.spd = evSpd.ev; d.nat.spd = evSpd.mult; if (evSpd.boost) d.boosts.spd = evSpd.boost;
+
+				const am = findMon(atkPoolData.mons, a.mon);
+				const dm = findMon(defPoolData.mons, d.mon);
+				syncSprites();
+				if (!am || !dm) {
+					if (!silentMissing) out.textContent = 'Mon not found. Click Load after setting Mod.';
+					return;
+				}
+				const mvNameRaw = g('pm-co-mv').value.trim();
+				const mvKey = toId(mvNameRaw);
+				const mv = atkPoolData.moves[mvKey] || defPoolData.moves[mvKey] || {
+					name: mvNameRaw || 'Move',
+					type: (am.types || ['Normal'])[0],
+					category: 'Physical',
+					basePower: 80,
+				};
+				const isSpec = mv.category === 'Special';
+				const ak = isSpec ? 'spa' : 'atk';
+				const dk = isSpec ? 'spd' : 'def';
+
+				let aStat = calcStat(am.baseStats?.[ak] ?? 80, a.evs[ak], a.nat[ak], false);
+				const dHp = calcStat(dm.baseStats?.hp ?? 80, d.evs.hp, d.nat.hp, true);
+				let dStat = calcStat(dm.baseStats?.[dk] ?? 80, d.evs[dk], d.nat[dk], false);
+
+				if (a.boosts[ak]) aStat = a.boosts[ak] > 0 ? Math.floor((aStat * (2 + a.boosts[ak])) / 2) : Math.floor((aStat * 2) / (2 - a.boosts[ak]));
+				if (d.boosts[dk]) dStat = d.boosts[dk] > 0 ? Math.floor((dStat * (2 + d.boosts[dk])) / 2) : Math.floor((dStat * 2) / (2 - d.boosts[dk]));
+
+				const abA = a.ab || Object.values(am.abilities || {})[0] || '';
+				const abD = d.ab || Object.values(dm.abilities || {})[0] || '';
+
+				if (!isSpec && /huge power|pure power/i.test(abA)) aStat *= 2;
+				let bp = mv.basePower || 80;
+				if (/technician/i.test(abA) && bp <= 60) bp = Math.floor(bp * 1.5);
+
+				const userMult = Number(String(g('pm-co-mult').value || '1').replace(/x$/i, '')) || 1;
+				const eff = getEff(mv.type, dm.types || ['Normal']);
+				let mult = (am.types || []).includes(mv.type) ? (/adaptability/i.test(abA) ? 2 : 1.5) : 1;
+				mult *= eff * userMult;
+				if (/multiscale|shadow shield/i.test(abD) && !d.evs.hp) mult *= 0.5;
+				if (/filter|solid rock|prism armor/i.test(abD) && eff > 1) mult *= 0.75;
+				if (!isSpec && (g('pm-co-rf').checked || g('pm-co-av').checked)) mult *= 0.5;
+				if (isSpec && (g('pm-co-ls').checked || g('pm-co-av').checked)) mult *= 0.5;
+
+				const base = eff && mv.category !== 'Status'
+					? Math.floor(Math.floor((42 * bp * aStat) / Math.max(1, dStat)) / 50) + 2
+					: 0;
+				const minDmg = base ? Math.max(1, Math.floor(base * 0.85 * mult)) : 0;
+				const maxDmg = base ? Math.max(1, Math.floor(base * mult)) : 0;
+
+				const fmtSide = (s, mObj, pLbl, evParts) => {
+					const parts = [];
+					for (const [k, v] of Object.entries(s.boosts)) {
+						if (v) parts.push(`${v > 0 ? '+' + v : v} ${k.toUpperCase()}`);
+					}
+					if (evParts.length) parts.push(evParts.join(' / '));
+					if (s.ab) parts.push(s.ab);
+					parts.push(mObj.name || s.mon);
+					if (pLbl && pLbl !== 'Base') parts.push(`[${pLbl}]`);
+					return parts.join(' ');
+				};
+
+				const atkEvParts = [g('pm-co-ev-atk').value.trim() ? evAtk.label : '', g('pm-co-ev-spa').value.trim() ? evSpa.label : ''].filter(Boolean);
+				const defEvParts = [g('pm-co-ev-hp').value.trim() ? evHp.label : '', g('pm-co-ev-def').value.trim() ? evDef.label : '', g('pm-co-ev-spd').value.trim() ? evSpd.label : ''].filter(Boolean);
+
+				const minPct = ((minDmg / dHp) * 100).toFixed(1);
+				const maxPct = ((maxDmg / dHp) * 100).toFixed(1);
+				if (rangeEl) rangeEl.textContent = `${minPct}% - ${maxPct}%`;
+
+				const multTag = userMult !== 1 ? `, ${userMult}x mult` : '';
+				out.textContent =
+					`${fmtSide(a, am, atkPoolData.label, atkEvParts)} ${mv.name} vs. ${fmtSide(d, dm, defPoolData.label !== atkPoolData.label ? defPoolData.label : '', defEvParts)}: ` +
+					`${minPct}% - ${maxPct}% (${minDmg}-${maxDmg}/${dHp} HP) [${mv.type}/${mv.category}, ${eff}x${multTag}]`;
+			} catch (err) {
+				if (!silentMissing) out.textContent = 'Error: ' + err.message;
+			}
+		};
+
+		g('pm-co-go').onclick = () => runCalc(false);
+		g('pm-co-cp').onclick = async () => {
+			try { await navigator.clipboard?.writeText(g('pm-co-out').textContent); } catch {}
+		};
+
+		loadSelectedMods();
+	};
+
+	const toggleOverlay = () => {
+		if (document.getElementById(ID)) closeOverlay();
+		else openOverlay();
+	};
+
+	window.__pmCalcOvOpen = openOverlay;
+	window.__pmCalcOvClose = closeOverlay;
+	window.__pmCalcOvToggle = toggleOverlay;
+
+	document.addEventListener('keydown', e => {
+		if (e.altKey && !e.ctrlKey && !e.metaKey && String(e.key || '').toLowerCase() === 'c') {
+			e.preventDefault();
+			e.stopPropagation();
+			toggleOverlay();
+		}
+	}, true);
+
+	if (isOpenSaved()) openOverlay();
 })();
