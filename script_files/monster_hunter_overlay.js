@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         Monster Hunter Calc (?gen=13) - Clean Load
+// @name         Monster Hunter Cottonee Calc
 // @namespace    https://cottonee-calc.vercel.app/
-// @version      3.7.2
-// @description  Monster Hunter Calc (?gen=13) with a clean single Load button (P2 then P1), focus-typing species selection, scroll-safe guard, inline battle damage strip, and resizable side panel
+// @version      3.7.5
+// @description  Monster Hunter Calc, Credits to CorruptedUsername for Cottonee Calc, click Load after every turn, scroll down for Pokemon 2, Use Side Panel, its resizable woohoo!
 // @match        *://play.pokemonshowdown.com/*
 // @match        *://*.psim.us/*
 // @match        *://petmodsdh.com/*
@@ -387,9 +387,8 @@
       } catch {}
     }
 
-      function renderRawStatEndTag(row, fetchedVal) {
+        function renderRawStatEndTag(row, fetchedVal) {
       if (!row) return;
-      // Restore native table-row/grid layout if an earlier patch set flex
       if (row.style.display === 'flex') row.style.display = '';
       row.style.alignItems = '';
 
@@ -398,30 +397,36 @@
         if (tag) tag.remove();
         return;
       }
+
+      const panel = row.closest('#p1, #p2, .stat-table, table') || row.parentElement;
+      if (panel) panel.style.paddingRight = panel.style.paddingRight || '64px';
+
+      if (getComputedStyle(row).position === 'static') {
+        row.style.position = 'relative';
+      }
+
       if (!tag) {
         tag = document.createElement('span');
         tag.className = 'mh-raw-end';
         Object.assign(tag.style, {
+          position: 'absolute',
+          left: 'calc(100% + 8px)',
+          top: '50%',
+          transform: 'translateY(-50%)',
           display: 'inline-block',
-          marginLeft: '6px',
           padding: '1px 5px',
           borderRadius: '3px',
           fontSize: '10px',
+          lineHeight: '1.2',
           fontWeight: '600',
           fontVariantNumeric: 'tabular-nums',
           background: 'rgba(59,130,246,0.18)',
           border: '1px solid rgba(96,165,250,0.45)',
           color: '#bfdbfe',
           whiteSpace: 'nowrap',
-          verticalAlign: 'middle',
+          pointerEvents: 'none',
         });
-        // Put at the right end of the row without breaking table cells
-        const anchor = row.lastElementChild || row;
-        if (anchor.tagName === 'TD' || anchor.tagName === 'TH') {
-          anchor.appendChild(tag);
-        } else {
-          row.appendChild(tag);
-        }
+        row.appendChild(tag);
       }
       tag.textContent = `raw ${fetchedVal}`;
       tag.title = `Fetched battle stat: ${fetchedVal}`;
@@ -611,9 +616,69 @@
       }
     }
 
+      const MH_STAT_LABELS = {
+        hp: 'HP',
+        atk: 'Atk',
+        def: 'Def',
+        spa: 'SpA',
+        spd: 'SpD',
+        spe: 'Spe',
+      };
+
+      function formatNatureOption([name, plus, minus]) {
+        if (!plus || !minus) return name;
+        return `${name} (+${MH_STAT_LABELS[plus]}, -${MH_STAT_LABELS[minus]})`;
+      }
+
+      function applyEvsToPanel(panelId, evMap) {
+        const panel = document.getElementById(panelId);
+        if (!panel || !evMap) return;
+        for (const k of MH_STAT_KEYS) {
+          if (evMap[k] == null || evMap[k] === '') continue;
+          const clamped = Math.max(0, Math.min(252, Number(evMap[k]) || 0));
+          const evEl = panel.querySelector(STAT_ROW_SEL[k] || `.${k}`)?.querySelector('.evs');
+          if (evEl) commitStatInput(evEl, clamped);
+        }
+      }
+
+      function applyNatureToPanel(panelId, natureName) {
+        const panel = document.getElementById(panelId);
+        const natSel = panel?.querySelector('select.nature');
+        if (!natSel || !natureName) return;
+        const hit = Array.from(natSel.options || []).find(
+          o => norm(o.value || o.text) === norm(natureName)
+        );
+        if (hit) commitStatInput(natSel, hit.value);
+      }
+
+    function ensureStackPkmn2BelowPkmn1() {
+      const p1 = document.getElementById('p1');
+      const p2 = document.getElementById('p2');
+      if (!p1 || !p2) return;
+
+      if (!document.getElementById('mh-stack-pkmn-style')) {
+        const style = document.createElement('style');
+        style.id = 'mh-stack-pkmn-style';
+        style.textContent = `
+          #p1, #p2 { float: none !important; width: auto !important; max-width: 100% !important; display: block !important; margin-bottom: 14px !important; }
+          #p1 > br, #p2 > br { display: none; }
+          #p1 + br ~ br { display: none; }
+          .panel-group, .poke-import, .poke-info { clear: both !important; min-height: 0 !important; height: auto !important; }
+        `;
+        document.head.appendChild(style);
+      }
+
+      const parent = p1.parentElement;
+      if (parent && p2.parentElement === parent && p1.nextElementSibling !== p2) {
+        p1.insertAdjacentElement('afterend', p2);
+      }
+    }
+
     function renderLoadButton() {
       const p1 = document.getElementById('p1');
       if (!p1) return;
+
+      ensureStackPkmn2BelowPkmn1();
 
       let wrap = document.getElementById('mh-load-wrap');
       if (!wrap) {
@@ -673,6 +738,7 @@
       if (!loading) setLoadStatus(hasData ? 'Staged' : 'Waiting');
     }
 
+
     window.addEventListener('message', event => {
       if (!event.data || !isTrustedOrigin(event.origin)) return;
       if (event.data.type === MSG_STAGE && event.data.snap) {
@@ -688,10 +754,84 @@
       } catch {}
     }
 
+    function tightenCalcResultHeaders() {
+      for (const id of ['resultHeaderL', 'resultHeaderR']) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const cleaned = (el.textContent || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+        if (cleaned && el.textContent !== cleaned) el.textContent = cleaned;
+      }
+
+      if (!document.getElementById('mh-results-gap-style')) {
+        const style = document.createElement('style');
+        style.id = 'mh-results-gap-style';
+        style.textContent = `
+          .move-result-group {
+            display: flex !important;
+            justify-content: flex-start !important;
+            align-items: flex-start !important;
+            gap: 50px !important;
+            min-width: 0 !important;
+            width: fit-content !important;
+            flex-wrap: nowrap !important;
+          }
+          .move-result-subgroup {
+            float: none !important;
+            flex: 0 0 auto !important;
+            width: auto !important;
+            margin: 0 !important;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+
+
+     function applyCompactCalcLayout() {
+      document.getElementById('mh-p2-scroll-note')?.remove();
+
+      if (!document.getElementById('mh-compact-calc-style')) {
+        const style = document.createElement('style');
+        style.id = 'mh-compact-calc-style';
+        style.textContent = `
+          html, body {
+            overflow-x: auto !important;
+            box-sizing: border-box !important;
+          }
+          .wrapper, .main, .calc-container, fieldset, .field-group {
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+          }
+          #mainResult, #damageValues, .result-summary, .move-result-group + div {
+            max-width: 100% !important;
+            min-width: 0 !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+            word-break: break-word !important;
+            display: -webkit-box !important;
+            -webkit-line-clamp: 2 !important;
+            -webkit-box-orient: vertical !important;
+            overflow: hidden !important;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+
+
     renderLoadButton();
+    tightenCalcResultHeaders();
+    applyCompactCalcLayout();
 
     const resultRoot = document.querySelector('.move-result-group') || document.body;
-    const mo = new MutationObserver(() => pushResultsToHost(false));
+
+
+    const mo = new MutationObserver(() => {
+      tightenCalcResultHeaders();
+      applyCompactCalcLayout();
+      pushResultsToHost(false);
+    });
+
     mo.observe(resultRoot, { childList: true, subtree: true, characterData: true });
     document.addEventListener('click', () => setTimeout(() => pushResultsToHost(false), 60));
     document.addEventListener('change', () => setTimeout(() => pushResultsToHost(false), 80));
