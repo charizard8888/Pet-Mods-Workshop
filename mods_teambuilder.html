@@ -2435,11 +2435,15 @@
           };
           let list = Object.values(dex).filter(m => m && m.name && m.baseStats && !isCapMon(m) && monMatchesFilters(m));
 
-          if (q) {
+            const selectedMonObj = (mon && mon.name && (!q || toId(mon.name) === qCompact)) ? mon : null;
+          if (q && !selectedMonObj) {
             list = list.filter(m =>
               m.name.toLowerCase().includes(q) ||
               (qCompact && toId(m.name).includes(qCompact))
             );
+          } else if (selectedMonObj) {
+            const selId = toId(selectedMonObj.id || selectedMonObj.name);
+            list = list.filter(m => toId(m.id || m.name) !== selId);
           }
 
 
@@ -2462,9 +2466,10 @@
             return ((va - vb) * App.sortDir) || a.name.localeCompare(b.name);
           });
 
-          if (meta) meta.textContent = `Pokémon: ${list.length} matches · 3-click sort (Max→Min→Reset)`;
-          const prefixList = q && !App.sortKey ? list.filter(m => prefixRank(m.name, q, qCompact) < 2) : list;
-          const otherList = q && !App.sortKey ? list.filter(m => prefixRank(m.name, q, qCompact) >= 2) : [];
+          if (meta) meta.textContent = `Pokémon: ${list.length + (selectedMonObj ? 1 : 0)} matches · 3-click sort (Max→Min→Reset)`;
+          const prefixList = (q && !selectedMonObj && !App.sortKey) ? list.filter(m => prefixRank(m.name, q, qCompact) < 2) : list;
+          const otherList = (q && !selectedMonObj && !App.sortKey) ? list.filter(m => prefixRank(m.name, q, qCompact) >= 2) : [];
+
 
           const renderMonRow = m => {
             const bs = m.baseStats || {}, bst = STAT_KEYS.reduce((acc, k) => acc + (Number(bs[k]) || 0), 0);
@@ -2564,11 +2569,13 @@
               }).join('')}
             </tr></thead>
             <tbody>
-              ${(q && !App.sortKey && otherList.length ? `<tr class="section-row"><td colspan="15">Pokémon</td></tr>` : '')}
+              ${selectedMonObj ? `${renderMonRow(selectedMonObj)}<tr class="section-row"><td colspan="15">Other Pokémon</td></tr>` : ''}
+              ${(q && !selectedMonObj && !App.sortKey && otherList.length ? `<tr class="section-row"><td colspan="15">Pokémon</td></tr>` : '')}
               ${prefixList.slice(0, 180).map(renderMonRow).join('')}
               ${(otherList.length ? `<tr class="section-row"><td colspan="15">Other Pokémon</td></tr>` + otherList.slice(0, 120).map(renderMonRow).join('') : '')}
               ${filterRowsHtml}
             </tbody>
+
 
 
           </table>`;
