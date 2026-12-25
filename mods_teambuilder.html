@@ -2367,21 +2367,29 @@
           return;
         }
 
+        let nextFrom = advanceField;
         if (kind === 'pokemon') {
           const id = toId(val), mon = App.merged.dex[id];
           slot.speciesId = id; slot.pokemon = mon?.name || val; slot.teraType = mon?.types?.[0] || 'Normal';
           const abils = Object.values(mon?.abilities || {}).filter(Boolean);
           if (!abils.includes(slot.ability)) slot.ability = abils[0] || '';
           App.searchFilters = [];
-        } else if (kind === 'item') slot.item = App.merged.items?.[toId(val)]?.name || val;
-        else if (kind === 'ability') slot.ability = App.merged.abilities?.[toId(val)]?.name || val;
-        else if (kind === 'move') {
+          if (!nextFrom) nextFrom = 'pokemon';
+        } else if (kind === 'item') {
+          slot.item = App.merged.items?.[toId(val)]?.name || val;
+          if (!nextFrom) nextFrom = 'item';
+        } else if (kind === 'ability') {
+          slot.ability = App.merged.abilities?.[toId(val)]?.name || val;
+          if (!nextFrom) nextFrom = 'ability';
+        } else if (kind === 'move') {
+          const moveIdx = Number(document.getElementById('utilichart')?.dataset.moveIdx || 0);
           const mon = slot.speciesId ? App.merged.dex[slot.speciesId] : null;
           const mv = resolveLearnedMove(val, mon);
-          slot.moves[Number(document.getElementById('utilichart')?.dataset.moveIdx || 0)] = mv.name;
+          slot.moves[moveIdx] = mv.name;
+          if (!nextFrom) nextFrom = `move${moveIdx + 1}`;
         }
         saveTeamToStorage(); renderAll();
-        if (advanceField) focusNextChartField(advanceField);
+        if (nextFrom) focusNextChartField(nextFrom);
       }
 
       function renderResultsChart() {
