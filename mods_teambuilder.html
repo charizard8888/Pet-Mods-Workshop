@@ -2613,14 +2613,22 @@
 
         ul.style.display = '';
         wrap.style.display = 'none';
-
         if (App.focus === 'item') {
-
           const dq = getDescQuery();
-          const filtered = (App.merged.itemPool || []).filter(it => {
+          const allPool = (App.merged.itemPool || []).filter(it => {
             const desc = String(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '').toLowerCase();
-            if (dq && !desc.includes(dq)) return false;
-            return !q || it.name.toLowerCase().includes(q) || desc.includes(q) || (qCompact && (toId(it.name).includes(qCompact) || toId(desc).includes(qCompact)));
+            return !dq || desc.includes(dq);
+          });
+          const curItemId = toId(slot?.item || '');
+          const selectedItem = (!App.browseAllTab && curItemId && (!q || curItemId === qCompact))
+            ? allPool.find(it => toId(it.id || it.name) === curItemId) || null
+            : null;
+
+          const filtered = allPool.filter(it => {
+            if (selectedItem && toId(it.id || it.name) === curItemId) return false;
+            if (!q || selectedItem) return true;
+            const desc = String(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '').toLowerCase();
+            return it.name.toLowerCase().includes(q) || desc.includes(q) || (qCompact && (toId(it.name).includes(qCompact) || toId(desc).includes(qCompact)));
           }).sort((a, b) => a.name.localeCompare(b.name));
 
           const specific = mon ? filtered.filter(it => isItemSpecificToMon(it, mon)) : [];
@@ -2632,14 +2640,17 @@
           const popular = filtered.filter(it => !usedIds.has(it.id) && POPULAR_ITEMS.includes(it.name));
           popular.forEach(it => usedIds.add(it.id));
           const rest = filtered.filter(it => !usedIds.has(it.id));
-          if (meta) meta.textContent = `Items: ${filtered.length} matches · ↑/↓ Tab/Enter`;
+          const totalMatches = filtered.length + (selectedItem ? 1 : 0);
+          if (meta) meta.textContent = `Items: ${totalMatches} matches · ↑/↓ Tab/Enter`;
           const renderIt = it => `<li class="result"><a data-entry="item|${escHtml(it.name)}"><span class="col namecol">${escHtml(it.name)}</span><span class="col itemdesccol">${escHtml(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '')}</span></a></li>`;
 
           ul.innerHTML =
+            (selectedItem ? `<li class="result"><h3>Selected Item</h3></li>` + renderIt(selectedItem) : '') +
             (specific.length ? `<li class="result"><h3>Specific to ${escHtml(mon.name)}</h3></li>` + specific.map(renderIt).join('') : '') +
             (modded.length ? `<li class="result"><h3>Modded Items</h3></li>` + modded.map(renderIt).join('') : '') +
             (popular.length ? `<li class="result"><h3>Popular items</h3></li>` + popular.map(renderIt).join('') : '') +
-            `<li class="result"><h3>Items</h3></li>` + rest.slice(0, 220).map(renderIt).join('');
+            `<li class="result"><h3>${selectedItem ? 'Other Items' : 'Items'}</h3></li>` + rest.slice(0, 220).map(renderIt).join('');
+
 
         } else if (App.focus === 'ability') {
           const dq = getDescQuery();
@@ -2701,23 +2712,37 @@
           </div></li>`;
 
           const monTypes = new Set(mon?.types || []);
-          const rawIds = q
-            ? [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]
-            : (mon ? getLearnsetIds(mon.id) : [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]);
+          const moveIdx = Number(ul.dataset.moveIdx || 0);
+          const curMoveId = toId(slot?.moves?.[moveIdx] || '');
+          const isExactMoveSlotView = !App.browseAllTab && Boolean(curMoveId) && (!q || curMoveId === qCompact);
+          const rawIds = isExactMoveSlotView
+            ? [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {}), ...(mon ? getLearnsetIds(mon.id) : [])]
+            : (q
+                ? [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]
+                : (mon ? getLearnsetIds(mon.id) : [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]));
           const ids = [...new Set(rawIds.map(toId).filter(Boolean))];
           const dq = getDescQuery();
           const catTokens = ['physical', 'special', 'status'];
           const queryCat = q ? (catTokens.find(c => c === q || c.startsWith(q)) || '') : '';
           const queryType = q ? (ALL_TYPES.find(t => t.toLowerCase() === q) || '') : '';
 
-          const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
+          const selectedMoveRow = isExactMoveSlotView
+            ? (() => {
+                const m = resolveLearnedMove(curMoveId, mon);
+                return m ? { id: curMoveId, m } : null;
+              })()
+            : null;
+
+          const rows = ids
+            .filter(id => !selectedMoveRow || id !== selectedMoveRow.id)
+            .map(id => ({ id, m: resolveLearnedMove(id, mon) }))
             .filter(({ id, m }) => {
               if (!m) return false;
               if (moveTypeFilter && String(m.type || '').toLowerCase() !== moveTypeFilter.toLowerCase()) return false;
               if (moveCatFilter && String(m.category || '').toLowerCase() !== moveCatFilter.toLowerCase()) return false;
               const desc = String(m.shortDesc || '').toLowerCase();
               if (dq && !desc.includes(dq)) return false;
-              if (!q) return true;
+              if (!q || isExactMoveSlotView) return true;
               return id.includes(q)
                 || toId(m.name).includes(qCompact)
                 || String(m.type || '').toLowerCase().includes(q)
@@ -2750,13 +2775,19 @@
               return a.m.name.localeCompare(b.m.name);
             }).slice(0, 220);
 
-          if (meta) meta.textContent = `Moves: ${rows.length} shown · 3-click sort (Max→Min→Reset)`;
-          ul.innerHTML = sortBar + `<li class="result"><h3>Moves</h3></li>` + rows.map(({ id, m }) => {
+          const renderMoveRow = ({ id, m }) => {
             const accText = m.accuracy === true || m.accuracy === undefined || m.accuracy === '—' ? '—' : `${m.accuracy}%`;
             const showDist = !App.vanillaOnly && App.merged.modMoveIds?.has(id);
             const distHtml = showDist ? formatDistCellHtml(`mv:${id}`, App.merged.moveDist?.get(id) || []) : '';
             return `<li class="result"><a data-entry="move|${escHtml(m.name)}"><span class="col movenamecol" title="${escHtml(m.name)}">${escHtml(m.name)}</span><span class="col typecol">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}</span><span class="col labelcol"><em>Pow</em><br>${m.basePower ?? '—'}</span><span class="col labelcol"><em>Acc</em><br>${accText}</span><span class="col pplabelcol"><em>PP</em><br>${m.pp ?? '—'}</span><span class="col movedesccol">${escHtml(m.shortDesc)}</span>${distHtml}</a></li>`;
-          }).join('');
+          };
+
+          const shownCount = rows.length + (selectedMoveRow ? 1 : 0);
+          if (meta) meta.textContent = `Moves: ${shownCount} shown · 3-click sort (Max→Min→Reset)`;
+          ul.innerHTML = sortBar
+            + (selectedMoveRow ? `<li class="result"><h3>Selected Move</h3></li>` + renderMoveRow(selectedMoveRow) : '')
+            + `<li class="result"><h3>${selectedMoveRow ? 'Other Moves' : 'Moves'}</h3></li>`
+            + rows.map(renderMoveRow).join('');
 
           const closeMovePicker = () => {
             movePickerEl.classList.remove('open');
