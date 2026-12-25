@@ -2531,7 +2531,15 @@
             if (matchMoves.length) filterRowsHtml += `<tr class="section-row"><td colspan="15">Moves</td></tr>` + matchMoves.map(mv => `<tr class="data-row" data-entry="move|${escHtml(mv.name)}"><td colspan="15">${escHtml(mv.name)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
  }
 
-          wrap.innerHTML = `<table class="poke-chart">
+                    const pokeFilterBar = App.searchFilters.length
+            ? `<div class="moves-filter-bar"><span>Filters:</span>${App.searchFilters.map((f, i) => {
+                const icon = f.kind === 'type' ? renderTypeIconHtml(f.value) : '';
+                return `<button type="button" class="moves-filter-chip" data-clear-pfilter="${i}">${icon}<span>${escHtml(f.value)} ×</span></button>`;
+              }).join('')}</div>`
+            : '';
+
+          wrap.innerHTML = `${pokeFilterBar}<table class="poke-chart">
+
             <colgroup>
               <col class="c-tier"><col class="c-icon"><col class="c-name"><col class="c-type">
               <col class="c-ab"><col class="c-ab"><col class="c-ab">
@@ -2557,7 +2565,11 @@
 
           </table>`;
 
+               wrap.querySelectorAll('[data-clear-pfilter]').forEach(btn => btn.addEventListener('click', () => {
+            removeSearchFilter(Number(btn.dataset.clearPfilter));
+          }));
           wrap.querySelectorAll('thead th[data-sort]').forEach(th => th.addEventListener('click', () => {
+
             if (th.classList.contains('no-sort')) return;
             const k = th.dataset.sort;
             if (!k) { App.sortKey = ''; App.sortDir = -1; }
