@@ -637,10 +637,14 @@
       max-width: 310px;
     }
     .snappy-hover-tip.visible { display: block; }
-    .tip-poke-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 2px; color: #cbd5e1; }
-    .tip-poke-stats { font-size: 0.74rem; white-space: nowrap; color: #8aff8a; }
-    .tip-poke-stats .stat-up { color: #6ee794; font-weight: normal; }
-    .tip-poke-stats .stat-down { color: #ff7b7b; font-weight: normal; }
+    .tip-poke-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; color: #cbd5e1; }
+    .tip-poke-table { border-collapse: collapse; background: transparent; width: 100%; font-size: 0.76rem; text-align: center; }
+    .tip-poke-table th { font-weight: normal; padding: 1px 5px; color: #9fb0c0; border-bottom: 1px solid rgba(159, 176, 192, 0.25); }
+    .tip-poke-table td { padding: 2px 5px; color: #cbd5e1; }
+    .tip-poke-table .bst-col, .tip-poke-table .bst-val { border-left: 1px solid rgba(159, 176, 192, 0.25); }
+    .tip-poke-table .stat-up { color: #6ee794; font-weight: normal; }
+    .tip-poke-table .stat-down { color: #ff7b7b; font-weight: normal; }
+
     .tip-move-top { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 2px; }
     .tip-move-top img.pixelated { display: inline-block; vertical-align: middle; }
     .tip-move-meta { color: #9fb0c0; font-size: 0.72rem; margin-bottom: 2px; }
@@ -1970,15 +1974,16 @@
         const typeIcons = (m.types || []).map(t => renderTypeIconHtml(t)).join(' ');
         const abList = Object.values(m.abilities || {}).filter(Boolean);
         const abLine = abList.join(' / ') || 'None';
-        const statParts = STAT_KEYS.map(k => {
+
+        const statCells = STAT_KEYS.map(k => {
           const v = bs[k] ?? 0;
           const sd = diff.statDiff?.[k];
           const cls = sd ? (sd.diff > 0 ? 'stat-up' : 'stat-down') : '';
-          return cls ? `<span class="${cls}">${v}</span>` : `${v}`;
-        }).join('/');
+          return `<td class="${cls}">${v}</td>`;
+        }).join('');
+
         const bst = STAT_KEYS.reduce((a, k) => a + (Number(bs[k]) || 0), 0);
         const bstCls = diff.bstDiff > 0 ? 'stat-up' : diff.bstDiff < 0 ? 'stat-down' : '';
-        const bstHtml = bstCls ? `<span class="${bstCls}">[${bst}]</span>` : `[${bst}]`;
 
         const wasParts = [];
         if (baseMon) {
@@ -1995,12 +2000,22 @@
         hoverTipEl.innerHTML = `
           <div class="tip-poke-line">${typeIcons}</div>
           <div class="tip-poke-line">${escHtml(abLine)}</div>
-          <div class="tip-poke-stats">${statParts} ${bstHtml}</div>
+          <table class="tip-poke-table">
+            <thead>
+              <tr>
+                <th>HP</th><th>Atk</th><th>Def</th><th>SpA</th><th>SpD</th><th>Spe</th><th class="bst-col">BST</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>${statCells}<td class="bst-val ${bstCls}">${bst}</td></tr>
+            </tbody>
+          </table>
           ${wasHtml}
         `;
         hoverTipEl.classList.add('visible');
         moveAllHovers(e);
       }
+
 
       function showMoveHover(moveNameOrId, e) {
         const slot = App.slots[App.activeSlot];
