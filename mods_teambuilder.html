@@ -414,7 +414,7 @@
     }
     .results-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .desc-search-input {
-      width: 250px;
+      width: 500px;
       max-width: 100%;
       height: 32px;
       padding: 0 9px;
@@ -425,6 +425,7 @@
       font-size: 0.86rem;
       outline: none;
     }
+
     .desc-search-input:focus { border-color: #6fcf8b; }
     .desc-search-input::placeholder { color: #7e9688; }
     .results-hint { font-size: 0.82rem; color: #9ab3a3; }
@@ -611,8 +612,10 @@
           <button type="button" class="nav-btn" data-tab="item">Items</button>
           <button type="button" class="nav-btn" data-tab="ability">Abilities</button>
           <button type="button" class="nav-btn" data-tab="move">Moves</button>
-          <input type="text" id="descSearchInput" class="desc-search-input" placeholder="Search descs: STAB, priority, switches out, raises" autocomplete="off" />
+                 <input type="text" id="descSearchInput" class="desc-search-input" placeholder="Search descs: STAB, priority, switches out, raises, custom" autocomplete="off" />
+          <button type="button" class="nav-btn" id="descCustomBtn">Custom</button>
         </div>
+
 
         <div class="results-hint" id="resultsMeta">↑/↓ navigate · Tab/Enter select · Esc close</div>
       </div>
@@ -1539,6 +1542,17 @@
       function getDescQuery() {
         return String(document.getElementById('descSearchInput')?.value || '').trim().toLowerCase();
       }
+      function isCustomOrModdedEntry(entry, id) {
+        if (App.vanillaOnly || !entry) return false;
+        const cleanId = toId(id || entry.id || entry.name);
+        if (entry._isCustom) return true;
+        if (entry._mod) return true;
+        if (App.focus === 'item') return !App.base.items?.[cleanId];
+        if (App.focus === 'ability') return !App.base.abilities?.[cleanId];
+        if (App.focus === 'move') return !App.base.moves?.[cleanId];
+        return false;
+      }
+
 
       function syncInfoFromEntry(entryStr) {
         const [kind, val] = String(entryStr || '').split('|');
@@ -1731,13 +1745,16 @@
             (q && !App.sortKey && otherList.length ? `<li class="result"><h3>Pokémon</h3></li>` : '') +
             prefixList.slice(0, 180).map(renderMonRow).join('') +
             (otherList.length ? `<li class="result"><h3>Other Pokémon</h3></li>` + otherList.slice(0, 120).map(renderMonRow).join('') : '');
-         } else if (App.focus === 'item') {
+        } else if (App.focus === 'item') {
           const dq = getDescQuery();
+          const wantCustom = dq === 'custom';
           const filtered = (App.merged.itemPool || []).filter(it => {
             const desc = String(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '').toLowerCase();
+            if (wantCustom) return isCustomOrModdedEntry(it, it.id);
             if (dq && !desc.includes(dq)) return false;
             return !q || toId(it.name).includes(q) || toId(desc).includes(q);
-          });
+          }).sort((a, b) => (isCustomOrModdedEntry(b, b.id) ? 1 : 0) - (isCustomOrModdedEntry(a, a.id) ? 1 : 0) || a.name.localeCompare(b.name));
+
 
           const specific = mon ? filtered.filter(it => isItemSpecificToMon(it, mon)) : [];
           const specificIds = new Set(specific.map(it => it.id));
@@ -1750,14 +1767,21 @@
             `<li class="result"><h3>Items</h3></li>` + filtered.slice(0, 220).map(renderIt).join('');
         } else if (App.focus === 'ability') {
           const dq = getDescQuery();
+          const wantCustom = dq === 'custom';
           const monAbils = mon ? [...new Set(Object.values(mon.abilities || {}).filter(Boolean))] : [];
           const poolNames = App.merged.abilityPool.filter(name => {
             const id = toId(name);
             const ab = App.merged.abilities?.[id] || App.base.abilities?.[id];
             const desc = String(ab?.shortDesc || App.base.textAbilitiesShort?.[id] || ab?.desc || '').toLowerCase();
+            if (wantCustom) return isCustomOrModdedEntry(ab, id);
             if (dq && !desc.includes(dq)) return false;
             return !q || toId(name).includes(q) || toId(desc).includes(q);
+          }).sort((a, b) => {
+            const aa = App.merged.abilities?.[toId(a)] || App.base.abilities?.[toId(a)];
+            const bb = App.merged.abilities?.[toId(b)] || App.base.abilities?.[toId(b)];
+            return (isCustomOrModdedEntry(bb, b) ? 1 : 0) - (isCustomOrModdedEntry(aa, a) ? 1 : 0) || a.localeCompare(b);
           });
+
 
           if (meta) meta.textContent = `Abilities: ${poolNames.length} matches · ↑/↓ Tab/Enter`;
           const renderAb = name => {
@@ -1775,13 +1799,16 @@
           const monTypes = new Set(mon?.types || []);
           const ids = q ? [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])] : (mon ? getLearnsetIds(mon.id) : [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])]);
           const dq = getDescQuery();
+          const wantCustom = dq === 'custom';
           const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
             .filter(({ id, m }) => {
               if (!m) return false;
               const desc = String(m.shortDesc || '').toLowerCase();
+              if (wantCustom) return isCustomOrModdedEntry(m, id);
               if (dq && !desc.includes(dq)) return false;
               return !q || id.includes(q) || toId(m.name).includes(q) || toId(m.type).includes(q) || toId(desc).includes(q);
             })
+
 
             .sort((a, b) => {
               if (!App.sortKey) return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
@@ -1835,7 +1862,15 @@
           const iconSrc = mon ? getMonIconUrl(mon) : `${VANILLA_ICON_BASE}/substitute.png`, fallback = `${VANILLA_ICON_BASE}/${getIconSlug(label, label)}.png`;
           return `<button type="button" class="pokemon ${idx === App.activeSlot ? 'cur' : ''}" data-slot="${idx}"><img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(label)}" onerror="if(this.src!=='${escHtml(fallback)}'){this.src='${escHtml(fallback)}';}else{this.style.visibility='hidden';}"><span>${escHtml(label)}</span></button>`;
         }).join('');
-        bar.querySelectorAll('button.pokemon').forEach(btn => btn.addEventListener('click', () => { App.activeSlot = Number(btn.dataset.slot); App.kbIndex = 0; saveTeamToStorage(); renderAll(); }));
+              bar.querySelectorAll('button.pokemon').forEach(btn => btn.addEventListener('click', () => {
+          App.activeSlot = Number(btn.dataset.slot);
+          App.kbIndex = 0;
+          const descBox = document.getElementById('descSearchInput');
+          if (descBox) descBox.style.display = App.focus === 'pokemon' ? 'none' : '';
+          saveTeamToStorage();
+          renderAll();
+        }));
+
       }
 
       function renderTeamChart() {
@@ -1888,7 +1923,18 @@
 
         chart.querySelectorAll('.chartinput').forEach(inp => {
           const field = inp.dataset.field;
-          inp.addEventListener('focus', () => { App.focus = field === 'pokemon' ? 'pokemon' : field === 'item' ? 'item' : field === 'ability' ? 'ability' : 'move'; const ul = document.getElementById('utilichart'); if (ul && field.startsWith('move')) ul.dataset.moveIdx = String(Number(field.slice(4)) - 1); App.kbIndex = 0; renderResultsChart(); });
+                   const syncDescBoxForField = () => {
+            App.focus = field === 'pokemon' ? 'pokemon' : field === 'item' ? 'item' : field === 'ability' ? 'ability' : 'move';
+            const ul = document.getElementById('utilichart');
+            if (ul && field.startsWith('move')) ul.dataset.moveIdx = String(Number(field.slice(4)) - 1);
+            const descBox = document.getElementById('descSearchInput');
+            if (descBox) descBox.style.display = App.focus === 'pokemon' ? 'none' : '';
+            App.kbIndex = 0;
+            renderResultsChart();
+          };
+          inp.addEventListener('focus', syncDescBoxForField);
+          inp.addEventListener('click', syncDescBoxForField);
+
           inp.addEventListener('input', () => { App.chipArmedForBackspace = false; if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); } else if (field === 'item') slot.item = inp.value; else if (field === 'ability') slot.ability = inp.value; else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value; App.kbIndex = 0; saveTeamToStorage(); renderResultsChart(); });
           inp.addEventListener('keydown', e => {
             if (field === 'pokemon' && e.key === 'Backspace' && inp.value === '' && App.searchFilters.length > 0) {
@@ -2019,13 +2065,24 @@
         } else { parseTeamImport(txt); renderAll(); }
       });
 
-          const descInp = document.getElementById('descSearchInput');
+      const descInp = document.getElementById('descSearchInput');
+      const descCustomBtn = document.getElementById('descCustomBtn');
       if (descInp) {
         descInp.addEventListener('input', () => {
           App.kbIndex = 0;
           renderResultsChart();
         });
       }
+      if (descCustomBtn && descInp) {
+        descCustomBtn.addEventListener('click', () => {
+          const isCustom = descInp.value.trim().toLowerCase() === 'custom';
+          descInp.value = isCustom ? '' : 'Custom';
+          descCustomBtn.classList.toggle('active', !isCustom);
+          App.kbIndex = 0;
+          renderResultsChart();
+        });
+      }
+
       document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => {
         App.focus = btn.dataset.tab;
         App.sortKey = '';
