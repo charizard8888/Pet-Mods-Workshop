@@ -1661,7 +1661,8 @@
             const sum = x => STAT_KEYS.reduce((acc, k) => acc + (Number(x.baseStats?.[k]) || 0), 0);
             const va = App.sortKey === 'bst' ? sum(a) : (Number(a.baseStats?.[App.sortKey]) || 0);
             const vb = App.sortKey === 'bst' ? sum(b) : (Number(b.baseStats?.[App.sortKey]) || 0);
-            return ((vb - va) * App.sortDir) || a.name.localeCompare(b.name);
+            return ((va - vb) * App.sortDir) || a.name.localeCompare(b.name);
+
           });
 
           let extraSectionsHtml = '';
@@ -1785,9 +1786,10 @@
             .sort((a, b) => {
               if (!App.sortKey) return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
               if (App.sortKey === 'name') return a.m.name.localeCompare(b.m.name) * App.sortDir;
-              if (App.sortKey === 'power') return ((Number(b.m.basePower) || 0) - (Number(a.m.basePower) || 0)) * App.sortDir;
-              if (App.sortKey === 'accuracy') return ((Number(b.m.accuracy) || 100) - (Number(a.m.accuracy) || 100)) * App.sortDir;
-              if (App.sortKey === 'pp') return ((Number(b.m.pp) || 0) - (Number(a.m.pp) || 0)) * App.sortDir;
+              if (App.sortKey === 'power') return ((Number(a.m.basePower) || 0) - (Number(b.m.basePower) || 0)) * App.sortDir;
+              if (App.sortKey === 'accuracy') return ((Number(a.m.accuracy) || 100) - (Number(b.m.accuracy) || 100)) * App.sortDir;
+              if (App.sortKey === 'pp') return ((Number(a.m.pp) || 0) - (Number(b.m.pp) || 0)) * App.sortDir;
+
               return a.m.name.localeCompare(b.m.name);
             }).slice(0, 220);
           if (meta) meta.textContent = `Moves: ${rows.length} shown · 3-click sort (Max→Min→Reset)`;
