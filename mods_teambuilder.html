@@ -2336,13 +2336,11 @@
             const statCellsHtml = STAT_KEYS.map(k => {
               const sd = diff.statDiff[k];
               const cls = ['stat-cell', sd ? (sd.diff > 0 ? 'stat-up' : 'stat-down') : ''].filter(Boolean).join(' ');
-              const titleAttr = sd ? ` title="${escHtml(sd.title)}"` : '';
               const diffAttr = sd ? ` data-stat-diff="${sd.diff}"` : '';
-              return `<td class="${cls}"${titleAttr}${diffAttr}><em>${STAT_LABELS[k]}</em>${bs[k] ?? 0}</td>`;
+              return `<td class="${cls}"${diffAttr}><em>${STAT_LABELS[k]}</em>${bs[k] ?? 0}</td>`;
             }).join('');
-
             const bstCls = ['stat-cell', 'bst-cell', diff.bstDiff > 0 ? 'stat-up' : diff.bstDiff < 0 ? 'stat-down' : ''].filter(Boolean).join(' ');
-            const bstTitleAttr = diff.bstTitle ? ` title="${escHtml(diff.bstTitle)}"` : '';
+            const bstDiffAttr = diff.bstDiff !== 0 ? ` data-stat-diff="${diff.bstDiff}"` : '';
 
             const extraCellHtml = renderAdditionalInfoCellHtml(m).replace(/^<span\b/, '<td').replace(/<\/span>$/, '</td>').replace('class="col extracol"', 'class="extra-cell"');
 
@@ -2352,12 +2350,14 @@
               <td class="numcol">${escHtml(getModSinglesTierName(m))}</td>
               <td class="iconcol"><img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(m.name)}" loading="lazy" onerror="if(this.src!=='${escHtml(fallbackSrc)}'){this.src='${escHtml(fallbackSrc)}';}else{this.style.visibility='hidden';}"></td>
               <td class="pokemonnamecol">${formatDisplayNameHtml(m.name)}</td>
-              <td class="typecol ${diff.typeChanged ? 'type-changed' : ''}"${diff.typeTitle ? ` title="${escHtml(diff.typeTitle)}"` : ''}>${(m.types || []).map(renderTypeIconHtml).join('')}</td>
+              <td class="typecol ${diff.typeChanged ? 'type-changed' : ''}">${(m.types || []).map(renderTypeIconHtml).join('')}</td>
+
               ${abCellHtml(0, abPrimary, 'abilitycol')}
               ${abCellHtml(1, abSecondary, 'abilitycol-sec')}
               ${abCellHtml('H', abHidden, 'abilitycol-hid')}
               ${statCellsHtml}
-              <td class="${bstCls}"${bstTitleAttr}><em>BST</em>${bst}</td>
+                          <td class="${bstCls}"${bstDiffAttr}><em>BST</em>${bst}</td>
+
               ${extraCellHtml}
             </tr>`;
           };
