@@ -620,6 +620,31 @@
       white-space: nowrap;
     }
 
+    .moves-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      background: #161b20;
+      border-bottom: 1px solid rgba(130, 148, 160, 0.16);
+      font-size: 0.8rem;
+      color: #b4c0c8;
+    }
+    .moves-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 7px;
+      background: #1f3b2c;
+      border: 1px solid #6fcf8b;
+      color: #d7f7e0;
+      font-size: 0.76rem;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    .moves-filter-chip:hover { background: #3b2323; border-color: #e07a7a; color: #ffd4d4; }
+
     .moves-hdr-row {
       position: sticky;
       top: 0;
@@ -650,9 +675,9 @@
     .moves-hdr-btn:hover { background: rgba(255, 255, 255, 0.08); color: #ecf1f4; }
     .moves-hdr-btn.active { background: rgba(255, 255, 255, 0.12); color: #6ee794; font-weight: bold; }
     .moves-hdr-name { flex: 0 0 30ch; width: 30ch; min-width: 30ch; max-width: 30ch; text-align: left; }
-    .moves-hdr-type { width: 84px; text-align: left; }
-    .moves-hdr-cat { width: 58px; text-align: center; }
-    .moves-hdr-pow, .moves-hdr-acc, .moves-hdr-pp { width: 58px; text-align: right; }
+    .moves-hdr-type { flex: 0 0 84px; width: 84px; text-align: left; }
+    .moves-hdr-cat { flex: 0 0 64px; width: 64px; text-align: center; }
+    .moves-hdr-pow, .moves-hdr-acc, .moves-hdr-pp { flex: 0 0 66px; width: 66px; text-align: right; }
     .moves-hdr-eff { flex: 2 1 260px; min-width: 160px; text-align: left; color: #9aa7b2; cursor: default; }
     .moves-hdr-dist { flex: 1.3 1 210px; min-width: 160px; text-align: left; color: #9aa7b2; cursor: default; }
 
@@ -660,8 +685,8 @@
       position: fixed;
       z-index: 995;
       display: none;
-      min-width: 195px;
-      max-height: 280px;
+      width: 220px;
+      max-height: 290px;
       overflow-y: auto;
       background: #15181c;
       border: 1px solid #485460;
@@ -670,6 +695,7 @@
       font-family: Verdana, Helvetica, Arial, sans-serif;
       font-size: 0.8rem;
     }
+
     .moves-col-popover.open { display: block; }
     .moves-col-opt {
       display: flex;
@@ -2626,7 +2652,14 @@
           }
 
           const arrowFor = k => (moveSortKey === k && moveSortDir !== 0 ? (moveSortDir < 0 ? ' ▼' : ' ▲') : '');
-          const sortBar = `<li class="result"><div class="moves-hdr-row" id="movesHdrRow">
+          const activeFilterChips = [
+            moveTypeFilter ? `<button type="button" class="moves-filter-chip" data-clear-mfilter="type">${renderTypeIconHtml(moveTypeFilter)}<span>${escHtml(moveTypeFilter)} ×</span></button>` : '',
+            moveCatFilter ? `<button type="button" class="moves-filter-chip" data-clear-mfilter="cat">${renderCategoryIconHtml(moveCatFilter)}<span>${escHtml(moveCatFilter)} ×</span></button>` : ''
+          ].filter(Boolean).join('');
+          const filterBar = activeFilterChips
+            ? `<li class="result"><div class="moves-filter-bar"><span>Filters:</span>${activeFilterChips}</div></li>`
+            : '';
+          const sortBar = `${filterBar}<li class="result"><div class="moves-hdr-row" id="movesHdrRow">
             <button type="button" class="moves-hdr-btn moves-hdr-name${!moveSortKey ? ' active' : ''}" data-msort="reset">Name</button>
             <button type="button" class="moves-hdr-btn moves-hdr-type${moveTypeFilter ? ' active' : ''}" data-mpicker="type">Type${moveTypeFilter ? ` (${escHtml(moveTypeFilter)})` : ''}</button>
             <button type="button" class="moves-hdr-btn moves-hdr-cat${moveCatFilter ? ' active' : ''}" data-mpicker="cat">Cat${moveCatFilter ? ` (${escHtml(moveCatFilter)})` : ''}</button>
@@ -2695,27 +2728,40 @@
             return `<li class="result"><a data-entry="move|${escHtml(m.name)}"><span class="col movenamecol" title="${escHtml(m.name)}">${escHtml(m.name)}</span><span class="col typecol">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}</span><span class="col labelcol"><em>Pow</em><br>${m.basePower ?? '—'}</span><span class="col labelcol"><em>Acc</em><br>${accText}</span><span class="col pplabelcol"><em>PP</em><br>${m.pp ?? '—'}</span><span class="col movedesccol">${escHtml(m.shortDesc)}</span>${distHtml}</a></li>`;
           }).join('');
 
-          const closeMovePicker = () => movePickerEl.classList.remove('open');
-          const openMovePicker = (kind, anchor) => {
-            const opts = kind === 'type'
-              ? ['', ...ALL_TYPES.filter(t => t !== 'Stellar')]
-              : ['', 'Physical', 'Special', 'Status'];
-            movePickerEl.innerHTML = opts.map(val => {
-              const label = val || 'All';
-              const icon = kind === 'type' && val ? renderTypeIconHtml(val) : (kind === 'cat' && val ? renderCategoryIconHtml(val) : '');
-              const active = (kind === 'type' ? moveTypeFilter : moveCatFilter) === val;
-              return `<div class="moves-col-opt${active ? ' active' : ''}" data-mval="${escHtml(val)}">${icon}<span>${escHtml(label)}</span><span class="filter-pill-btn">Filter</span></div>`;
-            }).join('');
+          const closeMovePicker = () => {
+            movePickerEl.classList.remove('open');
+            delete movePickerEl.dataset.kind;
+          };
+          const positionMovePicker = anchor => {
             const r = anchor.getBoundingClientRect();
-            movePickerEl.style.left = `${Math.min(r.left, window.innerWidth - 215)}px`;
-            movePickerEl.style.top = `${r.bottom + 2}px`;
+            const pw = movePickerEl.offsetWidth || 220;
+            const ph = movePickerEl.offsetHeight || 290;
+            const left = Math.max(8, Math.min(r.left, window.innerWidth - pw - 8));
+            const top = (r.bottom + ph + 6 > window.innerHeight)
+              ? Math.max(8, r.top - ph - 2)
+              : (r.bottom + 2);
+            movePickerEl.style.left = `${left}px`;
+            movePickerEl.style.top = `${top}px`;
+          };
+          const openMovePicker = (kind, anchor) => {
+            const currentVal = kind === 'type' ? moveTypeFilter : moveCatFilter;
+            const opts = kind === 'type'
+              ? ALL_TYPES.filter(t => t !== 'Stellar')
+              : ['Physical', 'Special', 'Status'];
+            movePickerEl.innerHTML = opts.map(val => {
+              const icon = kind === 'type' ? renderTypeIconHtml(val) : renderCategoryIconHtml(val);
+              const active = currentVal.toLowerCase() === val.toLowerCase();
+              const pill = active ? 'Clear' : 'Filter';
+              return `<div class="moves-col-opt${active ? ' active' : ''}" data-mval="${escHtml(val)}">${icon}<span>${escHtml(val)}</span><span class="filter-pill-btn">${pill}</span></div>`;
+            }).join('');
             movePickerEl.classList.add('open');
+            positionMovePicker(anchor);
             movePickerEl.querySelectorAll('.moves-col-opt').forEach(opt => {
               opt.addEventListener('click', ev => {
                 ev.stopPropagation();
                 const chosen = opt.dataset.mval || '';
-                if (kind === 'type') moveTypeFilter = chosen;
-                else moveCatFilter = chosen;
+                if (kind === 'type') moveTypeFilter = moveTypeFilter.toLowerCase() === chosen.toLowerCase() ? '' : chosen;
+                else moveCatFilter = moveCatFilter.toLowerCase() === chosen.toLowerCase() ? '' : chosen;
                 closeMovePicker();
                 App.kbIndex = 0;
                 renderResultsChart();
@@ -2723,8 +2769,20 @@
             });
           };
 
+
+          ul.querySelectorAll('[data-clear-mfilter]').forEach(btn => {
+            btn.addEventListener('click', ev => {
+              ev.stopPropagation();
+              closeMovePicker();
+              if (btn.dataset.clearMfilter === 'type') moveTypeFilter = '';
+              else moveCatFilter = '';
+              App.kbIndex = 0;
+              renderResultsChart();
+            });
+          });
           const hdrRow = ul.querySelector('#movesHdrRow');
           hdrRow?.querySelectorAll('[data-msort]').forEach(btn => {
+
             btn.addEventListener('click', ev => {
               ev.stopPropagation();
               closeMovePicker();
@@ -2749,7 +2807,14 @@
               openMovePicker(kind, btn);
             });
           });
-          document.addEventListener('click', closeMovePicker, { once: true });
+          if (!ul._movePickerBound) {
+            ul._movePickerBound = true;
+            ul.addEventListener('scroll', closeMovePicker, { passive: true });
+            window.addEventListener('resize', closeMovePicker, { passive: true });
+            document.addEventListener('click', ev => {
+              if (!ev.target.closest?.('#movesColPopover, [data-mpicker]')) closeMovePicker();
+            });
+          }
         }
 
 
