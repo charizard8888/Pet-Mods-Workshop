@@ -49,6 +49,7 @@
     .nav-btn:hover { background: #2c3530; border-color: #6fcf8b; color: #fff; }
     .nav-btn.active { background: #1f3b2c; border-color: #6fcf8b; color: #8ce3a4; }
     .nav-btn.danger-confirm { background: #3d1d1d; border-color: #e07a7a; color: #ffd0d0; }
+    .nav-btn.copied-flash { background: #1f4b34 !important; border-color: #9be8b0 !important; color: #d8ffdf !important; }
 
     /* Dynamic Mod Selector & Chips */
     .mod-picker-wrap { position: relative; display: inline-block; }
@@ -87,6 +88,16 @@
       padding: 0 2px 6px 2px;
       border-bottom: 1px solid #26332b;
       margin-bottom: 5px;
+    }
+    .mod-section-hdr {
+      padding: 4px 8px;
+      margin-top: 4px;
+      font-size: 0.76rem;
+      font-weight: bold;
+      color: #8ce3a4;
+      background: #1c2420;
+      border-top: 1px solid #2d3d34;
+      border-bottom: 1px solid #2d3d34;
     }
     .mod-opt {
       display: flex;
@@ -180,7 +191,7 @@
     /* Showdown Set Card */
     ol.teamchart { list-style: none; margin: 0; padding: 0; }
     ol.teamchart > li { background: #181c1a; border: 1px solid #33473b; padding: 10px; }
-    .setmenu { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .setmenu { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
     .setchart-nickname { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .setchart-nickname label { color: #9ab3a3; font-size: 0.86rem; min-width: 78px; }
     .textbox {
@@ -204,16 +215,21 @@
       background-position: 10px 24px;
       background-repeat: no-repeat;
       background-size: 98px;
-      align-items: end;
+      align-items: stretch;
     }
     @media (max-width: 1120px) { .setchart { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; } }
     @media (max-width: 640px) { .setchart { grid-template-columns: 1fr; align-items: stretch; } }
 
     .setcol { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; height: 100%; }
+    .setcol-details { justify-content: space-between; }
     .setcell { display: flex; flex-direction: column; gap: 3px; position: relative; }
     .setcell > label { font-size: 0.8rem; color: #9ab3a3; }
     .setcell-sprite { flex: 1 1 auto; min-height: 82px; }
-    .setrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+    .setrow { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+    .setrow-inputs { flex-wrap: nowrap; align-items: flex-end; margin-top: auto; }
+    .setrow-inputs .setcell-item { flex: 0.4 1 72px; min-width: 0; }
+    .setrow-inputs .setcell-ability { flex: 0.7 1 102px; min-width: 0; }
+
     .setdetails {
       display: flex;
       flex-wrap: wrap;
@@ -226,8 +242,45 @@
     }
     .detailcell { font-size: 0.8rem; padding: 1px 6px; background: #1f2b24; border: 1px solid #354d3e; color: #cde8d6; }
     .detailcell label { color: #83a890; margin-right: 3px; }
-    .setcell-typeicons { display: flex; gap: 4px; align-items: center; min-height: 20px; }
+    .setcell-typeicons { display: inline-flex; flex-direction: row; flex-wrap: nowrap; gap: 4px; align-items: center; min-height: 20px; }
     .pixelated { image-rendering: pixelated; }
+
+    /* FE-style filter chip shell inside search inputs */
+    .search-chip-shell {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 3px;
+      background: #131614;
+      border: 1px solid #44584c;
+      padding: 3px 6px;
+      min-height: 32px;
+    }
+    .search-chip-shell:focus-within { border-color: #6fcf8b; }
+    .search-chip-shell input.chartinput {
+      flex: 1 1 85px;
+      min-width: 70px;
+      background: transparent;
+      border: none;
+      padding: 2px 3px;
+      color: #e8f5ec;
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+    .search-chip-shell input.chartinput:focus { outline: none; }
+    .tb-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      background: #1f3b2c;
+      border: 1px solid #6fcf8b;
+      color: #d7f7e0;
+      font-size: 0.76rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tb-filter-chip.selected-chip { background: #3b2323; border-color: #e07a7a; color: #ffd4d4; }
 
     /* Compact EV / IV / Nature panel */
     .setstats-inline {
@@ -246,7 +299,10 @@
       color: #89a894;
       padding-bottom: 1px;
       border-bottom: 1px solid #25332b;
+      text-align: right;
     }
+    .statrow-head span:first-child { text-align: left; }
+    .statrow-head span:nth-child(2) { text-align: center; }
     .statrow {
       display: grid;
       grid-template-columns: 32px 1fr 46px 36px 38px;
@@ -419,16 +475,27 @@
     .col { flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .numcol { width: 76px; font-size: 0.8rem; color: #ffcc66; font-weight: bold; }
     .iconcol { width: 44px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
-    .pokemonnamecol { flex: 0.65 1 115px; min-width: 90px; font-weight: normal; color: #e2e8ec; }
+    .pokemonnamecol { flex: 1.9 1 185px; min-width: 140px; font-weight: normal; color: #e2e8ec; }
     .pokemonnamecol small { font-size: 0.78rem; color: #9aa7b2; font-weight: normal; }
     .namecol, .movenamecol { flex: 1 1 165px; min-width: 130px; font-weight: normal; color: #e2e8ec; }
     .typecol { width: 84px; display: inline-flex; gap: 3px; align-items: center; }
-    .abilitycol { width: 145px; font-size: 0.8rem; color: #cdd5db; line-height: 1.25; white-space: normal; }
+    .abilitycol { width: 102px; font-size: 0.8rem; color: #cdd5db; line-height: 1.25; white-space: normal; }
+
     .statcol { width: 42px; text-align: right; font-size: 0.8rem; line-height: 1.15; }
     .statcol em, .bstcol em, .labelcol em, .pplabelcol em { font-style: normal; color: #9aa7b2; font-size: 0.72rem; }
     .bstcol { width: 52px; text-align: right; font-size: 0.84rem; font-weight: bold; color: #ebf0f3; line-height: 1.15; }
     .labelcol, .pplabelcol { width: 58px; text-align: right; font-size: 0.8rem; line-height: 1.15; }
     .itemdesccol, .abilitydesccol, .movedesccol { flex: 2 1 260px; font-size: 0.84rem; color: #c4d3c9; white-space: normal; line-height: 1.38; }
+    .filter-pill-btn {
+      font-size: 0.74rem;
+      color: #d8e2e8;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(162, 184, 196, 0.35);
+      border-radius: 2px;
+      padding: 2px 7px;
+      margin-left: auto;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -531,6 +598,7 @@
 
       const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
       const STAT_LABELS = { hp: 'HP', atk: 'Atk', def: 'Def', spa: 'SpA', spd: 'SpD', spe: 'Spe' };
+      const TIER_ORDER = ['OU', 'UUBL', 'UU', 'RUBL', 'RU', 'NUBL', 'NU', 'PUBL', 'PU', 'ZU', 'AG', 'Uber', 'LC', 'NFE', 'Illegal', 'Untiered'];
       const NATURES = {
         Hardy: [null, null], Adamant: ['atk', 'spa'], Bold: ['def', 'atk'], Brave: ['atk', 'spe'],
         Calm: ['spd', 'atk'], Careful: ['spd', 'spa'], Gentle: ['spd', 'def'], Hasty: ['spe', 'def'],
@@ -554,11 +622,52 @@
         'toxic','willowisp','thunderwave','spore','protect','substitute','encore','taunt','trick','partingshot','teleport'
       ]);
 
-      const LS_TEAM_KEY = 'ps_multimod_team_v9';
+      const LS_TEAM_KEY = 'ps_multimod_team_v10';
       const toId = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
       const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[c]));
+
+      function flashCopied(btn, ms = 1200) {
+        if (!btn) return;
+        const orig = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = orig;
+        btn.textContent = 'Copied!';
+        btn.classList.add('copied-flash');
+        clearTimeout(btn._copyTimer);
+        btn._copyTimer = setTimeout(() => {
+          btn.textContent = btn.dataset.origLabel || orig;
+          btn.classList.remove('copied-flash');
+        }, ms);
+      }
+
+      function copyTextWithFlash(text, btn) {
+        const done = () => flashCopied(btn);
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => {
+            fallbackCopy(text);
+            done();
+          });
+        } else {
+          fallbackCopy(text);
+          done();
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+
+      function isCapModName(modId) {
+        return /^cap(?:\d|$)/i.test(String(modId || '').trim());
+      }
 
       function formatDisplayNameHtml(name) {
         const str = String(name || '');
@@ -611,7 +720,7 @@
         activeSlot: 0,
         focus: 'pokemon',
         sortKey: '',
-        sortDir: -1,
+        sortDir: -1, // -1 = desc (max->min), 1 = asc (min->max), 0 = unsorted
         kbIndex: 0,
         modKbIndex: 0,
         clearTeamArmed: false,
@@ -621,6 +730,8 @@
         selectedMods: [],
         availableMods: [],
         modCache: new Map(),
+        searchFilters: [],
+        chipArmedForBackspace: false,
         base: {
           pokedex: {}, moves: {}, items: {}, abilities: {}, learnsets: {}, inheritedLearnsets: {}, formatsData: {},
           textMovesShort: {}, textItemsShort: {}, textAbilitiesShort: {}
@@ -783,7 +894,7 @@
       }
 
       // IndexedDB + Memory Cache
-      const DB_NAME = 'PSModTeambuilderIDB_v9';
+      const DB_NAME = 'PSModTeambuilderIDB_v10';
       const STORE_NAME = 'cache';
       const MEM = new Map();
       function openIdb() {
@@ -848,17 +959,14 @@
         }
       }
 
-      // Sequential 3-tier vanilla loader:
-      // 1) charizard8888/Testing *-main.json -> 2) play.pokemonshowdown.com/data/*.json -> 3) Smogon raw .ts
       async function loadVanillaDataset({ key, testingFile, showdownFile, smogonFile, smogonExport, ttlMs, force }) {
-        const cacheKey = `vanilla_dataset_${key}_v9`;
+        const cacheKey = `vanilla_dataset_${key}_v10`;
         if (!force) {
           const hit = await idbGet(cacheKey);
           if (hit && Date.now() - hit.ts < ttlMs && hit.data && typeof hit.data === 'object') {
             return { data: hit.data, source: hit.source || 'cache' };
           }
         }
-
         if (testingFile) {
           try {
             const data = await fetchJsonWithTimeout(`${TESTING_JSON_URL}/${testingFile}`);
@@ -868,7 +976,6 @@
             }
           } catch {}
         }
-
         if (showdownFile) {
           try {
             const data = await fetchJsonWithTimeout(`${SHOWDOWN_JSON_URL}/${showdownFile}`);
@@ -878,10 +985,9 @@
             }
           } catch {}
         }
-
         if (smogonFile && smogonExport) {
           try {
-            const rawTs = await fetchTextCached(`${SMOGON_RAW}/${smogonFile}`, `vanilla_ts_${key}_v9`, ttlMs, force);
+            const rawTs = await fetchTextCached(`${SMOGON_RAW}/${smogonFile}`, `vanilla_ts_${key}_v10`, ttlMs, force);
             const data = parseTsExport(rawTs, smogonExport);
             if (isPlainObject(data) && Object.keys(data).length) {
               await idbSet(cacheKey, { ts: Date.now(), data, source: 'Smogon TS' });
@@ -889,7 +995,6 @@
             }
           } catch {}
         }
-
         return { data: {}, source: 'none' };
       }
 
@@ -932,18 +1037,17 @@
           } catch {}
         }
 
-        // Vanilla text files for shortDesc fallback (mods do NOT have text/*.ts)
         await Promise.allSettled([
           (async () => {
-            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/moves.ts`, 'vanilla_text_moves_v9', ttlMs, force);
+            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/moves.ts`, 'vanilla_text_moves_v10', ttlMs, force);
             App.base.textMovesShort = extractShortDescMap(txt, 'MovesText');
           })(),
           (async () => {
-            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/items.ts`, 'vanilla_text_items_v9', ttlMs, force);
+            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/items.ts`, 'vanilla_text_items_v10', ttlMs, force);
             App.base.textItemsShort = extractShortDescMap(txt, 'ItemsText');
           })(),
           (async () => {
-            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/abilities.ts`, 'vanilla_text_abilities_v9', ttlMs, force);
+            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/abilities.ts`, 'vanilla_text_abilities_v10', ttlMs, force);
             App.base.textAbilitiesShort = extractShortDescMap(txt, 'AbilitiesText');
           })()
         ]);
@@ -961,7 +1065,7 @@
         const countEl = document.getElementById('modPickerCount');
         if (countEl) countEl.textContent = 'Fetching DH2 mods...';
         if (!force) {
-          const hit = await idbGet('dh2_mods_dirs_v9');
+          const hit = await idbGet('dh2_mods_dirs_v10');
           if (hit && Date.now() - hit.ts < 3600000 && Array.isArray(hit.list) && hit.list.length) {
             App.availableMods = hit.list;
             renderModPickerList();
@@ -974,7 +1078,7 @@
           const rows = await res.json();
           const dirs = rows.filter(x => x && x.type === 'dir' && x.name).map(x => x.name).sort((a, b) => a.localeCompare(b));
           App.availableMods = dirs;
-          await idbSet('dh2_mods_dirs_v9', { ts: Date.now(), list: dirs });
+          await idbSet('dh2_mods_dirs_v10', { ts: Date.now(), list: dirs });
         } catch {
           if (countEl) countEl.textContent = 'DH2 API limit/offline (use URL/.ts)';
         }
@@ -989,7 +1093,6 @@
         return raw;
       }
 
-      // Mods store shortDesc inside moves.ts, items.ts, abilities.ts (no text/*.ts requests)
       async function loadModBundle(modMeta, force = false) {
         if (!force && App.modCache.has(modMeta.id)) return App.modCache.get(modMeta.id);
         const base = modMeta.rawBase || `${DH2_MODS_RAW}/${modMeta.id}`;
@@ -1004,14 +1107,14 @@
         await Promise.all([
           ...files.map(async ([file, exp]) => {
             try {
-              const txt = await fetchTextCached(`${base}/${file}.ts`, `mod_${modMeta.id}_${file.replace(/\W+/g, '_')}_v9`, 21600000, force);
+              const txt = await fetchTextCached(`${base}/${file}.ts`, `mod_${modMeta.id}_${file.replace(/\W+/g, '_')}_v10`, 21600000, force);
               const parsed = parseTsExport(txt, exp);
               if (parsed && Object.keys(parsed).length) bundle[exp] = parsed;
             } catch {}
           }),
           (async () => {
             try {
-              const txt = await fetchTextCached(`${base}/scripts.ts`, `mod_${modMeta.id}_scripts_v9`, 21600000, force);
+              const txt = await fetchTextCached(`${base}/scripts.ts`, `mod_${modMeta.id}_scripts_v10`, 21600000, force);
               bundle.ScriptLearnsetEdits = parseScriptsLearnsetEdits(txt);
             } catch {}
           })()
@@ -1229,7 +1332,6 @@
         };
       }
 
-
       function isItemSpecificToMon(item, mon) {
         if (!item || !mon) return false;
         const monId = toId(mon.id || mon.name);
@@ -1240,6 +1342,7 @@
         const descLow = String(item.shortDesc || item.desc || '').toLowerCase();
         return Boolean(monNameLow && (descLow.includes(`held by ${monNameLow}`) || descLow.includes(`if held by ${monNameLow}`)));
       }
+
       function getMoveSortRank(mId, move, monTypesSet) {
         const isMod = Boolean(move?._mod) && !App.vanillaOnly;
         const isCustom = isMod && !App.base.moves?.[mId];
@@ -1254,7 +1357,6 @@
         if (isStab) return 6;
         return 7;
       }
-
 
       function calcActualStat(statKey, base, iv, ev, level, natureName) {
         const b = Number(base) || 0, i = Math.max(0, Math.min(31, Number(iv) || 0));
@@ -1330,6 +1432,52 @@
         App.slots = next; App.activeSlot = 0; saveTeamToStorage();
       }
 
+      // FE-style filter helpers
+      function addSearchFilter(kind, value) {
+        if (!value) return;
+        const cv = toId(value);
+        if (!App.searchFilters.some(f => f.kind === kind && f.compactValue === cv)) {
+          App.searchFilters.push({ kind, value, lowerValue: String(value).toLowerCase(), compactValue: cv });
+        }
+        App.chipArmedForBackspace = false;
+        App.kbIndex = 0;
+        const slot = App.slots[App.activeSlot];
+        if (slot && App.focus === 'pokemon') { slot.pokemon = ''; slot.speciesId = ''; }
+        renderAll();
+        const inp = document.querySelector('.chartinput[data-field="pokemon"]');
+        if (inp) inp.focus();
+      }
+
+      function removeSearchFilter(idx) {
+        if (idx >= 0 && idx < App.searchFilters.length) App.searchFilters.splice(idx, 1);
+        App.chipArmedForBackspace = false;
+        App.kbIndex = 0;
+        renderAll();
+      }
+
+      function monMatchesFilters(mon) {
+        for (const f of App.searchFilters) {
+          if (f.kind === 'type') {
+            if (!(mon.types || []).some(t => toId(t) === f.compactValue)) return false;
+          } else if (f.kind === 'tier') {
+            if (toId(getModSinglesTierName(mon)) !== f.compactValue) return false;
+          } else if (f.kind === 'ability') {
+            if (!Object.values(mon.abilities || {}).some(a => toId(a) === f.compactValue)) return false;
+          } else if (f.kind === 'move') {
+            if (!getLearnsetIds(mon.id).includes(f.compactValue)) return false;
+          }
+        }
+        return true;
+      }
+
+      function prefixRank(name, q, qCompact) {
+        if (!q) return 0;
+        const low = String(name || '').toLowerCase();
+        if (low.startsWith(q)) return 0;
+        if (qCompact && toId(low).startsWith(qCompact)) return 1;
+        return 2;
+      }
+
       function renderTypeIconHtml(typeName) {
         if (!typeName) return '';
         return `<img src="${TYPE_ICON_BASE}/${escHtml(typeName)}.png" alt="${escHtml(typeName)}" height="14" width="32" class="pixelated">`;
@@ -1346,7 +1494,7 @@
       function getActiveFilterQuery() {
         const slot = App.slots[App.activeSlot];
         if (!slot) return '';
-        if (App.focus === 'pokemon') return toId(slot.pokemon);
+        if (App.focus === 'pokemon') return String(slot.pokemon || '').trim().toLowerCase();
         if (App.focus === 'item') return toId(slot.item);
         if (App.focus === 'ability') return toId(slot.ability);
         return toId(slot.moves[Number(document.getElementById('utilichart')?.dataset.moveIdx || 0)] || '');
@@ -1389,11 +1537,16 @@
         const [kind, val] = String(entryStr || '').split('|');
         const slot = App.slots[App.activeSlot];
         if (!slot || !kind || !val) return;
+        if (kind === 'type' || kind === 'tier') {
+          addSearchFilter(kind, val);
+          return;
+        }
         if (kind === 'pokemon') {
           const id = toId(val), mon = App.merged.dex[id];
           slot.speciesId = id; slot.pokemon = mon?.name || val; slot.teraType = mon?.types?.[0] || 'Normal';
           const abils = Object.values(mon?.abilities || {}).filter(Boolean);
           if (!abils.includes(slot.ability)) slot.ability = abils[0] || '';
+          App.searchFilters = [];
         } else if (kind === 'item') slot.item = App.merged.items?.[toId(val)]?.name || val;
         else if (kind === 'ability') slot.ability = App.merged.abilities?.[toId(val)]?.name || val;
         else if (kind === 'move') {
@@ -1409,22 +1562,72 @@
         const ul = document.getElementById('utilichart'), meta = document.getElementById('resultsMeta');
         if (!ul) return;
         const slot = App.slots[App.activeSlot], dex = App.merged.dex, mon = slot.speciesId ? dex[slot.speciesId] : null, q = getActiveFilterQuery();
+        const qCompact = toId(q);
         document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === App.focus));
 
         if (App.focus === 'pokemon') {
-          const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol ${App.sortKey===''?'cur':''}" data-sort="">Sort:</button>${['name','type','ability','hp','atk','def','spa','spd','spe','bst'].map(k => `<button type="button" class="sortcol ${App.sortKey===k?'cur':''}" data-sort="${k}">${k.toUpperCase()}${App.sortKey===k?(App.sortDir===-1?' ▼':' ▲'):''}</button>`).join('')}</div></li>`;
-          let list = Object.values(dex).filter(m => m && m.name && m.baseStats);
-          if (q) list = list.filter(m => toId(m.name).includes(q) || (m.types || []).some(t => toId(t).includes(q)) || Object.values(m.abilities || {}).some(a => toId(a).includes(q)));
+          const sortCols = ['name','type','ability','hp','atk','def','spa','spd','spe','bst'];
+          const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol ${!App.sortKey?'cur':''}" data-sort="">Sort:</button>${sortCols.map(k => {
+            const active = App.sortKey === k;
+            const arrow = active ? (App.sortDir === -1 ? ' ▼' : ' ▲') : '';
+            return `<button type="button" class="sortcol ${active?'cur':''}" data-sort="${k}">${k.toUpperCase()}${arrow}</button>`;
+          }).join('')}</div></li>`;
+
+                   const isCapMon = m => {
+            const id = toId(m.id || m.name);
+            const fmt = App.merged.formatsData?.[id] || App.base.formatsData?.[id];
+            if (String(fmt?.isNonstandard || '').toUpperCase() === 'CAP') return true;
+            return /^CAP(?:\s|$)/i.test(String(getModSinglesTierName(m) || ''));
+          };
+          let list = Object.values(dex).filter(m => m && m.name && m.baseStats && !isCapMon(m) && monMatchesFilters(m));
+
+          if (q) {
+            list = list.filter(m =>
+              m.name.toLowerCase().includes(q) ||
+              (qCompact && toId(m.name).includes(qCompact)) ||
+              (m.types || []).some(t => t.toLowerCase().includes(q)) ||
+              Object.values(m.abilities || {}).some(a => String(a).toLowerCase().includes(q))
+            );
+          }
+
           list.sort((a, b) => {
-            if (!App.sortKey) return ((b._mod ? 1 : 0) - (a._mod ? 1 : 0)) || a.name.localeCompare(b.name);
+            if (!App.sortKey) {
+              if (q) {
+                const pa = prefixRank(a.name, q, qCompact), pb = prefixRank(b.name, q, qCompact);
+                if (pa !== pb) return pa - pb;
+              }
+              return ((b._mod ? 1 : 0) - (a._mod ? 1 : 0)) || a.name.localeCompare(b.name);
+            }
             if (App.sortKey === 'name') return a.name.localeCompare(b.name) * App.sortDir;
             if (App.sortKey === 'type') return (a.types || []).join('/').localeCompare((b.types || []).join('/')) * App.sortDir;
             if (App.sortKey === 'ability') return Object.values(a.abilities || {}).join('/').localeCompare(Object.values(b.abilities || {}).join('/')) * App.sortDir;
             const sum = x => STAT_KEYS.reduce((acc, k) => acc + (Number(x.baseStats?.[k]) || 0), 0);
-            return (((App.sortKey === 'bst' ? sum(b) : (Number(b.baseStats?.[App.sortKey]) || 0)) - (App.sortKey === 'bst' ? sum(a) : (Number(a.baseStats?.[App.sortKey]) || 0))) * App.sortDir) || a.name.localeCompare(b.name);
+            const va = App.sortKey === 'bst' ? sum(a) : (Number(a.baseStats?.[App.sortKey]) || 0);
+            const vb = App.sortKey === 'bst' ? sum(b) : (Number(b.baseStats?.[App.sortKey]) || 0);
+            return ((vb - va) * App.sortDir) || a.name.localeCompare(b.name);
           });
-          if (meta) meta.textContent = `Pokémon: ${list.length} matches · ↑/↓ Tab/Enter`;
-          ul.innerHTML = sortBar + list.slice(0, 180).map(m => {
+
+          let extraSectionsHtml = '';
+          if (q) {
+            const matchTypes = ALL_TYPES.filter(t => t.toLowerCase().includes(q));
+            const matchTiers = TIER_ORDER.filter(t => t !== 'Untiered' && t.toLowerCase().includes(q));
+            if (matchTypes.length) {
+              extraSectionsHtml += `<li class="result"><h3>Types</h3></li>` + matchTypes.map(t =>
+                `<li class="result"><a data-entry="type|${escHtml(t)}"><span>${escHtml(t)}</span>${renderTypeIconHtml(t)}<span class="filter-pill-btn">Filter</span></a></li>`
+              ).join('');
+            }
+            if (matchTiers.length) {
+              extraSectionsHtml += `<li class="result"><h3>Tiers</h3></li>` + matchTiers.map(t =>
+                `<li class="result"><a data-entry="tier|${escHtml(t)}"><span>${escHtml(t)}</span><span class="filter-pill-btn">Filter</span></a></li>`
+              ).join('');
+            }
+          }
+
+          if (meta) meta.textContent = `Pokémon: ${list.length} matches · 3-click sort (Max→Min→Reset)`;
+          const prefixList = q && !App.sortKey ? list.filter(m => prefixRank(m.name, q, qCompact) < 2) : list;
+          const otherList = q && !App.sortKey ? list.filter(m => prefixRank(m.name, q, qCompact) >= 2) : [];
+
+          const renderMonRow = m => {
             const bs = m.baseStats || {}, bst = STAT_KEYS.reduce((acc, k) => acc + (Number(bs[k]) || 0), 0);
             const abils = Object.values(m.abilities || {}).filter(Boolean);
             const iconSrc = getMonIconUrl(m), fallbackSrc = `${VANILLA_ICON_BASE}/${getIconSlug(m.name, m.id)}.png`;
@@ -1438,7 +1641,14 @@
               ${STAT_KEYS.map(k => `<span class="col statcol"><em>${STAT_LABELS[k]}</em><br>${bs[k] ?? 0}</span>`).join('')}
               <span class="col bstcol"><em>BST</em><br>${bst}</span>
             </a></li>`;
-          }).join('');
+          };
+
+          ul.innerHTML =
+            sortBar +
+            extraSectionsHtml +
+            (q && !App.sortKey && otherList.length ? `<li class="result"><h3>Pokémon</h3></li>` : '') +
+            prefixList.slice(0, 180).map(renderMonRow).join('') +
+            (otherList.length ? `<li class="result"><h3>Other Pokémon</h3></li>` + otherList.slice(0, 120).map(renderMonRow).join('') : '');
         } else if (App.focus === 'item') {
           const filtered = (App.merged.itemPool || []).filter(it => !q || toId(it.name).includes(q) || toId(it.shortDesc || it.desc || '').includes(q));
           const specific = mon ? filtered.filter(it => isItemSpecificToMon(it, mon)) : [];
@@ -1461,30 +1671,49 @@
           };
           ul.innerHTML = (monAbils.length ? `<li class="result"><h3>${escHtml(mon.name)} abilities</h3></li>` + monAbils.map(renderAb).join('') : '') + `<li class="result"><h3>Abilities</h3></li>` + poolNames.slice(0, 240).map(renderAb).join('');
         } else {
-          const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol ${App.sortKey===''?'cur':''}" data-sort="">Smart</button>${['name','power','accuracy','pp'].map(k => `<button type="button" class="sortcol ${App.sortKey===k?'cur':''}" data-sort="${k}">${k.toUpperCase()}${App.sortKey===k?(App.sortDir===-1?' ▼':' ▲'):''}</button>`).join('')}</div></li>`;
+          const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol ${!App.sortKey?'cur':''}" data-sort="">Smart</button>${['name','power','accuracy','pp'].map(k => {
+            const active = App.sortKey === k;
+            const arrow = active ? (App.sortDir === -1 ? ' ▼' : ' ▲') : '';
+            return `<button type="button" class="sortcol ${active?'cur':''}" data-sort="${k}">${k.toUpperCase()}${arrow}</button>`;
+          }).join('')}</div></li>`;
           const monTypes = new Set(mon?.types || []);
           const ids = q ? [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])] : (mon ? getLearnsetIds(mon.id) : [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])]);
           const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
             .filter(({ id, m }) => m && (!q || id.includes(q) || toId(m.name).includes(q) || toId(m.type).includes(q) || toId(m.shortDesc).includes(q)))
             .sort((a, b) => {
+              if (!App.sortKey) return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
               if (App.sortKey === 'name') return a.m.name.localeCompare(b.m.name) * App.sortDir;
               if (App.sortKey === 'power') return ((Number(b.m.basePower) || 0) - (Number(a.m.basePower) || 0)) * App.sortDir;
               if (App.sortKey === 'accuracy') return ((Number(b.m.accuracy) || 100) - (Number(a.m.accuracy) || 100)) * App.sortDir;
               if (App.sortKey === 'pp') return ((Number(b.m.pp) || 0) - (Number(a.m.pp) || 0)) * App.sortDir;
-              return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
+              return a.m.name.localeCompare(b.m.name);
             }).slice(0, 220);
-          if (meta) meta.textContent = `Moves: ${rows.length} shown · ↑/↓ Tab/Enter`;
+          if (meta) meta.textContent = `Moves: ${rows.length} shown · 3-click sort (Max→Min→Reset)`;
           ul.innerHTML = sortBar + `<li class="result"><h3>Moves</h3></li>` + rows.map(({ m }) => {
             const accText = m.accuracy === true || m.accuracy === undefined || m.accuracy === '—' ? '—' : `${m.accuracy}%`;
             return `<li class="result"><a data-entry="move|${escHtml(m.name)}"><span class="col movenamecol">${escHtml(m.name)}</span><span class="col typecol">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}</span><span class="col labelcol"><em>Pow</em><br>${m.basePower ?? '—'}</span><span class="col labelcol"><em>Acc</em><br>${accText}</span><span class="col pplabelcol"><em>PP</em><br>${m.pp ?? '—'}</span><span class="col movedesccol">${escHtml(m.shortDesc)}</span></a></li>`;
           }).join('');
         }
 
+        // 3-click sort cycle: Max/Desc (-1) -> Min/Asc (1) -> Unsorted ('')
         ul.querySelectorAll('.sortcol').forEach(btn => btn.addEventListener('click', () => {
           const k = btn.dataset.sort;
-          if (App.sortKey === k) App.sortDir *= -1; else { App.sortKey = k; App.sortDir = -1; }
-          App.kbIndex = 0; renderResultsChart();
+          if (!k) {
+            App.sortKey = '';
+            App.sortDir = -1;
+          } else if (App.sortKey !== k) {
+            App.sortKey = k;
+            App.sortDir = -1;
+          } else if (App.sortDir === -1) {
+            App.sortDir = 1;
+          } else {
+            App.sortKey = '';
+            App.sortDir = -1;
+          }
+          App.kbIndex = 0;
+          renderResultsChart();
         }));
+
         const anchors = [...ul.querySelectorAll('a[data-entry]')];
         App.kbIndex = Math.max(0, Math.min(App.kbIndex, Math.max(0, anchors.length - 1)));
         anchors.forEach((a, i) => {
@@ -1519,19 +1748,23 @@
           return `<span class="statrow"><label>${STAT_LABELS[k]}</label><span class="stat-bar-slider-wrap"><span class="statgraph"><span style="width:${pct}%;background:hsl(${hue},50%,52%)"></span></span><input type="range" class="ev-slider" data-ev-slider="${k}" min="0" max="252" step="4" value="${evVal}" /></span><input type="text" class="ev-inp" data-ev="${k}" value="${evVal > 0 ? evVal + natMark : natMark}" placeholder="EV" /><input type="number" class="iv-inp ${ivVal === 0 ? 'iv-zero' : ''}" data-iv="${k}" min="0" max="31" value="${ivVal}" title="IV" /><span style="text-align:right;font-weight:bold;color:#e8f5ec;">${actual}</span></span>`;
         }).join('');
 
+        const chipsHtml = App.searchFilters.map((f, i) =>
+          `<span class="tb-filter-chip ${App.chipArmedForBackspace && i === App.searchFilters.length - 1 ? 'selected-chip' : ''}" data-chip-idx="${i}">${escHtml(f.value)} ×</span>`
+        ).join('');
+
         chart.innerHTML = `<li value="${App.activeSlot}">
           <div class="setmenu"><button type="button" class="nav-btn" id="copySetBtn">Copy</button><button type="button" class="nav-btn" id="importSetBtn">Import/Export</button><button type="button" class="nav-btn" id="moveSetBtn">Move</button><button type="button" class="nav-btn" id="deleteSetBtn">Delete</button></div>
           <div class="setchart-nickname"><label>Nickname</label><input type="text" class="textbox" id="nickInput" value="${escHtml(slot.nickname)}" placeholder="${escHtml(mon?.name || 'Nickname')}" /></div>
           <div class="setchart" style="${bigSpriteUrl ? `background-image:url(${escHtml(bigSpriteUrl)})` : ''}">
-            <div class="setcol setcol-icon"><div class="setcell-sprite"></div><div class="setcell"><label>Pokémon</label><input type="text" class="textbox chartinput" data-field="pokemon" value="${escHtml(slot.pokemon)}" placeholder="Type or pick below..." autocomplete="off" /></div></div>
+            <div class="setcol setcol-icon"><div class="setcell-sprite"></div><div class="setcell"><label>Pokémon</label><div class="search-chip-shell">${chipsHtml}<input type="text" class="chartinput" data-field="pokemon" value="${escHtml(slot.pokemon)}" placeholder="Type or pick below..." autocomplete="off" /></div></div></div>
             <div class="setcol setcol-details">
               <div class="setrow"><div class="setcell setcell-details" style="width:100%"><label>Details</label><button type="button" class="textbox setdetails" id="detailsToggleBtn"><span class="detailcell"><label>Lv</label>${slot.level}</span><span class="detailcell"><label>Gender</label>${slot.gender}</span><span class="detailcell"><label>Happy</label>${slot.happiness}</span><span class="detailcell"><label>Shiny</label>${slot.shiny}</span><span class="detailcell"><label>Tera</label>${escHtml(slot.teraType)}</span></button></div></div>
               <div class="details-popover" id="detailsPopover"><label>Lv <input type="number" id="detLevel" min="1" max="100" value="${slot.level}" style="width:58px"></label><label>Gender <select id="detGender"><option ${slot.gender==='—'?'selected':''}>—</option><option ${slot.gender==='M'?'selected':''}>M</option><option ${slot.gender==='F'?'selected':''}>F</option></select></label><label>Happy <input type="number" id="detHappy" min="0" max="255" value="${slot.happiness}" style="width:66px"></label><label>Shiny <select id="detShiny"><option ${slot.shiny==='No'?'selected':''}>No</option><option ${slot.shiny==='Yes'?'selected':''}>Yes</option></select></label><label>Tera <select id="detTera">${ALL_TYPES.map(t => `<option ${slot.teraType===t?'selected':''}>${t}</option>`).join('')}</select></label></div>
-              <div class="setrow setrow-icons"><div class="setcell setcell-typeicons">${(mon?.types || []).map(renderTypeIconHtml).join('')}</div></div>
-              <div class="setrow"><div class="setcell" style="flex:1"><label>Item</label><input type="text" class="textbox chartinput" data-field="item" value="${escHtml(slot.item)}" autocomplete="off" /></div><div class="setcell" style="flex:1"><label>Ability</label><input type="text" class="textbox chartinput" data-field="ability" value="${escHtml(slot.ability)}" autocomplete="off" /></div></div>
-            </div>
+              <div class="setrow setrow-icons"><div class="setcell-typeicons">${(mon?.types || []).map(renderTypeIconHtml).join('')}</div></div>
+                           <div class="setrow setrow-inputs"><div class="setcell setcell-item"><label>Item</label><input type="text" class="textbox chartinput" data-field="item" value="${escHtml(slot.item)}" autocomplete="off" /></div><div class="setcell setcell-ability"><label>Ability</label><input type="text" class="textbox chartinput" data-field="ability" value="${escHtml(slot.ability)}" autocomplete="off" /></div></div>
+</div>
             <div class="setcol setcol-moves">${[0,1,2,3].map(i => `<div class="setcell">${i===0?'<label>Moves</label>':''}<input type="text" class="textbox chartinput" data-field="move${i+1}" value="${escHtml(slot.moves[i] || '')}" autocomplete="off" /></div>`).join('')}</div>
-            <div class="setcol setcol-stats"><div class="setcell"><label>Stats (EV / IV)</label><div class="setstats-inline"><div class="statrow-head"><span>Stat</span><span>Bar</span><span>EV</span><span>IV</span><span style="text-align:right">Final</span></div>${statRowsHtml}<div class="stats-foot"><span class="ev-rem ${evLeft < 0 ? 'over' : (evLeft === 0 ? 'ok' : '')}">Left: ${evLeft}</span><select id="natureSelect">${Object.entries(NATURES).map(([n, [p, m]]) => `<option value="${n}" ${slot.nature===n?'selected':''}>${n}${p?` (+${p.toUpperCase()}, -${m.toUpperCase()})`:''}</option>`).join('')}</select></div></div></div></div>
+            <div class="setcol setcol-stats"><div class="setcell"><label>Stats (EV / IV)</label><div class="setstats-inline"><div class="statrow-head"><span>Stat</span><span>Bar</span><span>EV</span><span>IV</span><span>Final</span></div>${statRowsHtml}<div class="stats-foot"><span class="ev-rem ${evLeft < 0 ? 'over' : (evLeft === 0 ? 'ok' : '')}">Left: ${evLeft}</span><select id="natureSelect">${Object.entries(NATURES).map(([n, [p, m]]) => `<option value="${n}" ${slot.nature===n?'selected':''}>${n}${p?` (+${p.toUpperCase()}, -${m.toUpperCase()})`:''}</option>`).join('')}</select></div></div></div></div>
           </div>
         </li>`;
 
@@ -1540,6 +1773,7 @@
           probe.onerror = () => { const el = chart.querySelector('.setchart'); if (el) el.style.backgroundImage = `url(${fallbackHome})`; };
           probe.src = bigSpriteUrl;
         }
+        chart.querySelectorAll('.tb-filter-chip').forEach(ch => ch.addEventListener('click', () => removeSearchFilter(Number(ch.dataset.chipIdx))));
         document.getElementById('nickInput').addEventListener('input', e => { slot.nickname = e.target.value; saveTeamToStorage(); });
         document.getElementById('detailsToggleBtn').addEventListener('click', () => document.getElementById('detailsPopover').classList.toggle('open'));
         document.getElementById('detLevel').addEventListener('input', e => { slot.level = Math.min(100, Math.max(1, Number(e.target.value) || 100)); saveTeamToStorage(); renderTeamChart(); });
@@ -1547,17 +1781,31 @@
         document.getElementById('detHappy').addEventListener('input', e => { slot.happiness = Math.min(255, Math.max(0, Number(e.target.value) || 0)); saveTeamToStorage(); });
         document.getElementById('detShiny').addEventListener('change', e => { slot.shiny = e.target.value; saveTeamToStorage(); });
         document.getElementById('detTera').addEventListener('change', e => { slot.teraType = e.target.value; saveTeamToStorage(); renderTeamChart(); });
+
         chart.querySelectorAll('.chartinput').forEach(inp => {
           const field = inp.dataset.field;
           inp.addEventListener('focus', () => { App.focus = field === 'pokemon' ? 'pokemon' : field === 'item' ? 'item' : field === 'ability' ? 'ability' : 'move'; const ul = document.getElementById('utilichart'); if (ul && field.startsWith('move')) ul.dataset.moveIdx = String(Number(field.slice(4)) - 1); App.kbIndex = 0; renderResultsChart(); });
-          inp.addEventListener('input', () => { if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); } else if (field === 'item') slot.item = inp.value; else if (field === 'ability') slot.ability = inp.value; else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value; App.kbIndex = 0; saveTeamToStorage(); renderResultsChart(); });
-          inp.addEventListener('keydown', e => { const ul = document.getElementById('utilichart'), rows = [...ul.querySelectorAll('a[data-entry]')]; if (!rows.length) return; if (e.key === 'ArrowDown') { e.preventDefault(); App.kbIndex++; syncKeyboardHighlight(ul); } else if (e.key === 'ArrowUp') { e.preventDefault(); App.kbIndex--; syncKeyboardHighlight(ul); } else if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter') { e.preventDefault(); const chosen = rows[App.kbIndex]?.dataset.entry; if (chosen) applyResultSelection(chosen, field); } else if (e.key === 'Escape') inp.blur(); });
+          inp.addEventListener('input', () => { App.chipArmedForBackspace = false; if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); } else if (field === 'item') slot.item = inp.value; else if (field === 'ability') slot.ability = inp.value; else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value; App.kbIndex = 0; saveTeamToStorage(); renderResultsChart(); });
+          inp.addEventListener('keydown', e => {
+            if (field === 'pokemon' && e.key === 'Backspace' && inp.value === '' && App.searchFilters.length > 0) {
+              e.preventDefault();
+              if (App.chipArmedForBackspace) removeSearchFilter(App.searchFilters.length - 1);
+              else { App.chipArmedForBackspace = true; renderTeamChart(); }
+              return;
+            }
+            const ul = document.getElementById('utilichart'), rows = [...ul.querySelectorAll('a[data-entry]')]; if (!rows.length) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); App.kbIndex++; syncKeyboardHighlight(ul); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); App.kbIndex--; syncKeyboardHighlight(ul); }
+            else if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter') { e.preventDefault(); const chosen = rows[App.kbIndex]?.dataset.entry; if (chosen) applyResultSelection(chosen, field); }
+            else if (e.key === 'Escape') inp.blur();
+          });
         });
+
         chart.querySelectorAll('.ev-inp').forEach(inp => inp.addEventListener('change', () => { const k = inp.dataset.ev, raw = String(inp.value || '').trim(); if (raw.endsWith('+')) { const hit = Object.entries(NATURES).find(([, [p]]) => p === k); if (hit) slot.nature = hit[0]; } else if (raw.endsWith('-')) { const hit = Object.entries(NATURES).find(([, [, m]]) => m === k); if (hit) slot.nature = hit[0]; } const num = Math.min(252, Math.max(0, Number((raw.match(/\d+/) || [0])[0]))); const other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0); slot.evs[k] = Math.min(num, Math.max(0, 508 - other)); saveTeamToStorage(); renderTeamChart(); }));
         chart.querySelectorAll('.ev-slider').forEach(sl => sl.addEventListener('input', () => { const k = sl.dataset.evSlider, other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0); slot.evs[k] = Math.min(Number(sl.value) || 0, Math.min(252, Math.max(0, 508 - other))); saveTeamToStorage(); renderTeamChart(); }));
         chart.querySelectorAll('.iv-inp').forEach(inp => inp.addEventListener('input', () => { slot.ivs[inp.dataset.iv] = Math.min(31, Math.max(0, Number(inp.value) || 0)); saveTeamToStorage(); renderTeamChart(); }));
         document.getElementById('natureSelect').addEventListener('change', e => { slot.nature = e.target.value; saveTeamToStorage(); renderTeamChart(); });
-        document.getElementById('copySetBtn').addEventListener('click', () => navigator.clipboard?.writeText(formatSlotExport(slot)).catch(() => {}));
+        document.getElementById('copySetBtn').addEventListener('click', e => copyTextWithFlash(formatSlotExport(slot), e.currentTarget));
         document.getElementById('importSetBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatSlotExport(slot); d.classList.toggle('open'); });
         document.getElementById('moveSetBtn').addEventListener('click', () => { const next = (App.activeSlot + 1) % 6; [App.slots[App.activeSlot], App.slots[next]] = [App.slots[next], App.slots[App.activeSlot]]; App.activeSlot = next; saveTeamToStorage(); renderAll(); });
         document.getElementById('deleteSetBtn').addEventListener('click', () => { App.slots[App.activeSlot] = makeSlot(''); saveTeamToStorage(); renderAll(); });
@@ -1592,9 +1840,22 @@
         const q = (document.getElementById('modFilterInput')?.value || '').trim().toLowerCase();
         const listEl = document.getElementById('modPickerList'), countEl = document.getElementById('modPickerCount');
         const filtered = App.availableMods.filter(m => !q || m.toLowerCase().includes(q));
-        if (countEl) countEl.textContent = `${filtered.length} DH2 mods`;
+        const normalMods = filtered.filter(m => !isCapModName(m)).sort((a, b) => a.localeCompare(b));
+        const capMods = filtered.filter(m => isCapModName(m)).sort((a, b) => a.localeCompare(b));
+        const ordered = [...normalMods, ...capMods];
+
+        if (countEl) countEl.textContent = `${ordered.length} DH2 mods`;
         if (!listEl) return;
-        listEl.innerHTML = filtered.map((modId, i) => `<div class="mod-opt ${i === App.modKbIndex ? 'kb-active' : ''} ${App.selectedMods.some(m => m.id === modId) ? 'already-added' : ''}" data-mod="${escHtml(modId)}"><span>${escHtml(modId)}</span><span class="mod-opt-tag">${App.selectedMods.some(m => m.id === modId) ? 'Added' : 'DH2'}</span></div>`).join('');
+
+        const renderRow = modId => {
+          const i = ordered.indexOf(modId);
+          const added = App.selectedMods.some(m => m.id === modId);
+          return `<div class="mod-opt ${i === App.modKbIndex ? 'kb-active' : ''} ${added ? 'already-added' : ''}" data-mod="${escHtml(modId)}"><span>${escHtml(modId)}</span><span class="mod-opt-tag">${added ? 'Added' : 'DH2'}</span></div>`;
+        };
+
+        listEl.innerHTML =
+          normalMods.map(renderRow).join('') +
+          (capMods.length ? `<div class="mod-section-hdr">CAP Mods</div>` + capMods.map(renderRow).join('') : '');
         listEl.querySelectorAll('.mod-opt').forEach(row => row.addEventListener('click', () => addModById(row.dataset.mod)));
       }
 
@@ -1654,13 +1915,13 @@
         } else { parseTeamImport(txt); renderAll(); }
       });
 
-      document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => { App.focus = btn.dataset.tab; App.sortKey = ''; App.kbIndex = 0; renderResultsChart(); }));
+      document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => { App.focus = btn.dataset.tab; App.sortKey = ''; App.sortDir = -1; App.kbIndex = 0; renderResultsChart(); }));
       document.getElementById('teamNameInput').value = App.teamName;
       document.getElementById('teamNameInput').addEventListener('input', e => { App.teamName = e.target.value; saveTeamToStorage(); });
       document.getElementById('teamImportToggleBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatTeamExport(); d.classList.toggle('open'); });
       document.getElementById('closeImportBtn').addEventListener('click', () => document.getElementById('importDrawer').classList.remove('open'));
       document.getElementById('saveImportBtn').addEventListener('click', () => { parseTeamImport(document.getElementById('importTextarea').value); document.getElementById('importDrawer').classList.remove('open'); renderAll(); });
-      document.getElementById('copyTeamPasteBtn').addEventListener('click', () => navigator.clipboard?.writeText(formatTeamExport()).catch(() => {}));
+      document.getElementById('copyTeamPasteBtn').addEventListener('click', e => copyTextWithFlash(formatTeamExport(), e.currentTarget));
       document.getElementById('backToListBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatTeamExport(); d.classList.toggle('open'); });
 
       loadTeamFromStorage();
