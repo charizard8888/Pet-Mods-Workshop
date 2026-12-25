@@ -170,6 +170,51 @@
       background: #241e14;
       border: 1px solid #665229;
     }
+    .saved-teams-wrap { position: relative; display: inline-block; }
+    .saved-teams-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 3px);
+      left: 0;
+      width: 310px;
+      max-width: calc(100vw - 24px);
+      max-height: 300px;
+      overflow-y: auto;
+      background: #141816;
+      border: 1px solid #4a6b57;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
+      z-index: 980;
+      padding: 6px;
+    }
+    .saved-teams-menu.open { display: block; }
+    .saved-team-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 7px;
+      border-bottom: 1px solid #202823;
+      cursor: pointer;
+      color: #dce7e0;
+      font-size: 0.84rem;
+    }
+    .saved-team-row:hover { background: #1f3b2c; color: #8ce3a4; }
+    .saved-team-row.active-saved { border-left: 2px solid #6fcf8b; padding-left: 5px; }
+    .saved-team-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+    .saved-team-name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .saved-team-meta { font-size: 0.72rem; color: #9ab3a3; }
+    .saved-team-del {
+      background: #261b1b;
+      color: #f0a8a8;
+      border: 1px solid #593535;
+      padding: 1px 6px;
+      font-family: monospace;
+      font-size: 0.74rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .saved-team-del:hover { background: #422222; border-color: #8c4444; color: #fff; }
+
 
     /* Team Slot Bar */
     .teambar { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px; margin-bottom: 10px; background: #151816; border: 1px solid #2d3a32; }
@@ -881,8 +926,14 @@
       <div class="team-pad-bar">
         <div class="team-pad-left">
           <button type="button" class="nav-btn" id="backToListBtn">← Team</button>
-          <input type="text" class="teamnameedit" id="teamNameInput" value="Untitled Team" />
+          <input type="text" class="teamnameedit" id="teamNameInput" value="Untitled Team" placeholder="Team name..." />
+          <button type="button" class="nav-btn" id="saveNamedTeamBtn">Save Team</button>
+          <div class="saved-teams-wrap" id="savedTeamsWrap">
+            <button type="button" class="nav-btn" id="savedTeamsBtn">Saved Teams (0)</button>
+            <div class="saved-teams-menu" id="savedTeamsMenu"></div>
+          </div>
         </div>
+
         <div class="team-pad-right">
           <button type="button" class="nav-btn" id="teamImportToggleBtn">Import/Export</button>
           <button type="button" class="nav-btn" id="copyTeamPasteBtn">Copy Team</button>
@@ -968,7 +1019,9 @@
         'toxic','willowisp','thunderwave','spore','protect','substitute','encore','taunt','trick','partingshot','teleport'
       ]);
 
-      const LS_TEAM_KEY = 'ps_multimod_team_v10';
+            const LS_TEAM_KEY = 'ps_multimod_team_v10';
+      const LS_SAVED_TEAMS_KEY = 'ps_multimod_saved_teams_v1';
+
       const toId = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
       const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1090,6 +1143,115 @@
       };
       window.App = App;
 
+      function loadSavedTeams() {
+        try {
+          const raw = localStorage.getItem(LS_SAVED_TEAMS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch { return []; }
+      }
+
+      function writeSavedTeams(list) {
+        try { localStorage.setItem(LS_SAVED_TEAMS_KEY, JSON.stringify(list)); } catch {}
+      }
+
+      function saveCurrentNamedTeam() {
+        const name = String(App.teamName || '').trim() || 'Untitled Team';
+        App.teamName = name;
+        const nameInput = document.getElementById('teamNameInput');
+        if (nameInput) nameInput.value = name;
+
+        const list = loadSavedTeams();
+        const id = toId(name) || `team_${Date.now()}`;
+        const existingIdx = list.findIndex(t => t.id === id);
+        const entry = {
+          id,
+          name,
+          updatedAt: Date.now(),
+          activeSlot: App.activeSlot,
+          mods: App.selectedMods.map(m => m.id),
+          slots: JSON.parse(JSON.stringify(App.slots))
+        };
+        if (existingIdx !== -1) list[existingIdx] = entry;
+        else list.unshift(entry);
+
+        writeSavedTeams(list);
+        saveTeamToStorage();
+        renderSavedTeamsDropdown();
+
+        const btn = document.getElementById('saveNamedTeamBtn');
+        if (btn) {
+          const orig = btn.dataset.origLabel || btn.textContent;
+          btn.dataset.origLabel = orig;
+          btn.textContent = 'Saved!';
+          btn.classList.add('copied-flash');
+          clearTimeout(btn._saveTimer);
+          btn._saveTimer = setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('copied-flash');
+          }, 1100);
+        }
+      }
+
+      function renderSavedTeamsDropdown() {
+        const btn = document.getElementById('savedTeamsBtn');
+        const menu = document.getElementById('savedTeamsMenu');
+        const list = loadSavedTeams();
+        if (btn) btn.textContent = `Saved Teams (${list.length})`;
+        if (!menu) return;
+
+        if (!list.length) {
+          menu.innerHTML = `<div style="padding:8px;color:#9ab3a3;font-size:0.82rem;">No saved teams yet. Name your team and click Save Team.</div>`;
+          return;
+        }
+
+        const curId = toId(App.teamName);
+        menu.innerHTML = list.map(t => {
+          const monCount = (t.slots || []).filter(s => s && (s.pokemon || s.speciesId)).length;
+          const modLabel = Array.isArray(t.mods) && t.mods.length ? ` · ${t.mods.join(', ')}` : '';
+          return `<div class="saved-team-row${t.id === curId ? ' active-saved' : ''}" data-load-team="${escHtml(t.id)}">
+            <div class="saved-team-info">
+              <span class="saved-team-name">${escHtml(t.name)}</span>
+              <span class="saved-team-meta">${monCount}/6 mons${escHtml(modLabel)}</span>
+            </div>
+            <button type="button" class="saved-team-del" data-del-team="${escHtml(t.id)}">×</button>
+          </div>`;
+        }).join('');
+
+        menu.querySelectorAll('[data-load-team]').forEach(row => {
+          row.addEventListener('click', e => {
+            if (e.target.closest('[data-del-team]')) return;
+            const target = loadSavedTeams().find(t => t.id === row.dataset.loadTeam);
+            if (!target) return;
+            App.teamName = target.name || 'Untitled Team';
+            App.slots = Array.from({ length: 6 }, (_, i) => {
+              const s = target.slots?.[i] || {};
+              return {
+                ...makeSlot(''), ...s,
+                evs: { ...makeSlot('').evs, ...(s.evs || {}) },
+                ivs: { ...makeSlot('').ivs, ...(s.ivs || {}) },
+                moves: Array.isArray(s.moves) ? s.moves.slice(0, 4) : ['', '', '', '']
+              };
+            });
+            App.activeSlot = Math.max(0, Math.min(5, Number(target.activeSlot) || 0));
+            const nameInput = document.getElementById('teamNameInput');
+            if (nameInput) nameInput.value = App.teamName;
+            saveTeamToStorage();
+            menu.classList.remove('open');
+            renderAll();
+          });
+        });
+
+        menu.querySelectorAll('[data-del-team]').forEach(delBtn => {
+          delBtn.addEventListener('click', e => {
+            e.stopPropagation();
+            const next = loadSavedTeams().filter(t => t.id !== delBtn.dataset.delTeam);
+            writeSavedTeams(next);
+            renderSavedTeamsDropdown();
+          });
+        });
+      }
+
       function saveTeamToStorage() {
         try {
           localStorage.setItem(LS_TEAM_KEY, JSON.stringify({
@@ -1097,6 +1259,7 @@
           }));
         } catch {}
       }
+
 
       function loadTeamFromStorage() {
         try {
@@ -3291,6 +3454,19 @@
 
       document.getElementById('teamNameInput').value = App.teamName;
       document.getElementById('teamNameInput').addEventListener('input', e => { App.teamName = e.target.value; saveTeamToStorage(); });
+      document.getElementById('saveNamedTeamBtn')?.addEventListener('click', saveCurrentNamedTeam);
+      document.getElementById('savedTeamsBtn')?.addEventListener('click', e => {
+        e.stopPropagation();
+        renderSavedTeamsDropdown();
+        document.getElementById('savedTeamsMenu')?.classList.toggle('open');
+      });
+      document.addEventListener('click', e => {
+        if (!e.target.closest?.('#savedTeamsWrap')) {
+          document.getElementById('savedTeamsMenu')?.classList.remove('open');
+        }
+      });
+      renderSavedTeamsDropdown();
+
       document.getElementById('teamImportToggleBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatTeamExport(); d.classList.toggle('open'); });
       document.getElementById('closeImportBtn').addEventListener('click', () => document.getElementById('importDrawer').classList.remove('open'));
       document.getElementById('saveImportBtn').addEventListener('click', () => { parseTeamImport(document.getElementById('importTextarea').value); document.getElementById('importDrawer').classList.remove('open'); renderAll(); });
