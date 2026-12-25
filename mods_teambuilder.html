@@ -537,7 +537,8 @@
     .typecol { width: 84px; display: inline-flex; gap: 3px; align-items: center; }
     .abilitycol { width: 112px; font-size: 0.8rem; color: #cdd5db; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .abilitycol-sec { width: 112px; font-size: 0.8rem; color: #b5c3ba; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .abilitycol-hid { width: 112px; font-size: 0.8rem; color: #8fd3a4; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .abilitycol-hid { width: 112px; font-size: 0.8rem; color: #cdd5db; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 
 
 
@@ -636,7 +637,7 @@
           <button type="button" class="nav-btn" data-tab="item">Items</button>
           <button type="button" class="nav-btn" data-tab="ability">Abilities</button>
           <button type="button" class="nav-btn" data-tab="move">Moves</button>
-                 <input type="text" id="descSearchInput" class="desc-search-input" placeholder="Search descs: STAB, priority, switches out, raises, custom" autocomplete="off" />
+                 <input type="text" id="descSearchInput" class="desc-search-input" placeholder="Search descs: STAB, priority, switches out, raises, faint" autocomplete="off" />
         </div>
 
 
@@ -1159,11 +1160,12 @@
       async function loadModBundle(modMeta, force = false) {
         if (!force && App.modCache.has(modMeta.id)) return App.modCache.get(modMeta.id);
         const base = modMeta.rawBase || `${DH2_MODS_RAW}/${modMeta.id}`;
-        const bundle = {
+         const bundle = {
           Pokedex: {}, Moves: {}, Items: {}, Abilities: {}, Learnsets: {}, FormatsData: {},
-          ModMoveIds: new Set(), ModAbilityIds: new Set(),
+          ModMoveIds: new Set(), ModAbilityIds: new Set(), ModItemIds: new Set(),
           ScriptLearnsetEdits: { add: {}, del: {} }
         };
+
 
         const files = [
           ['pokedex', 'Pokedex'], ['moves', 'Moves'], ['items', 'Items'],
@@ -1918,8 +1920,9 @@
           const filtered = (App.merged.itemPool || []).filter(it => {
             const desc = String(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '').toLowerCase();
             if (dq && !desc.includes(dq)) return false;
-            return !q || toId(it.name).includes(q) || toId(desc).includes(q);
+            return !q || it.name.toLowerCase().includes(q) || desc.includes(q) || (qCompact && (toId(it.name).includes(qCompact) || toId(desc).includes(qCompact)));
           }).sort((a, b) => a.name.localeCompare(b.name));
+
           const specific = mon ? filtered.filter(it => isItemSpecificToMon(it, mon)) : [];
           const usedIds = new Set(specific.map(it => it.id));
           const modded = !App.vanillaOnly
@@ -1947,15 +1950,16 @@
             if (dq && !desc.includes(dq)) return false;
             return !q || toId(name).includes(q) || toId(desc).includes(q);
           }).sort((a, b) => {
+            const aa = App.merged.abilities?.[toId(a)] || App.base.abilities?.[toId(a)];
+            const bb = App.merged.abilities?.[toId(b)] || App.base.abilities?.[toId(b)];
             if (!q && !dq) {
-              const aa = App.merged.abilities?.[toId(a)] || App.base.abilities?.[toId(a)];
-              const bb = App.merged.abilities?.[toId(b)] || App.base.abilities?.[toId(b)];
               const ca = isCustomOrModdedEntry(aa, a) ? 1 : 0;
               const cb = isCustomOrModdedEntry(bb, b) ? 1 : 0;
               if (cb !== ca) return cb - ca;
             }
-            return a.localeCompare(b);
+            return String(aa?.name || a).localeCompare(String(bb?.name || b));
           });
+
           if (meta) meta.textContent = `Abilities: ${poolNames.length} matches · ↑/↓ Tab/Enter`;
           const renderAb = name => {
             const id = toId(name), ab = App.merged.abilities?.[id] || App.base.abilities?.[id];
@@ -1973,9 +1977,13 @@
             return `<button type="button" class="sortcol ${active?'cur':''}" data-sort="${k}">${k.toUpperCase()}${arrow}</button>`;
           }).join('')}</div></li>`;
           const monTypes = new Set(mon?.types || []);
-          const ids = q ? [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])] : (mon ? getLearnsetIds(mon.id) : [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])]);
-                   const dq = getDescQuery();
+          const rawIds = q
+            ? [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]
+            : (mon ? getLearnsetIds(mon.id) : [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]);
+          const ids = [...new Set(rawIds.map(toId).filter(Boolean))];
+          const dq = getDescQuery();
           const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
+
             .filter(({ id, m }) => {
               if (!m) return false;
               const desc = String(m.shortDesc || '').toLowerCase();
@@ -2161,9 +2169,11 @@
         wrap.querySelectorAll('[data-mod-id]').forEach(el => el.addEventListener('click', () => {
           App.selectedMods = App.selectedMods.filter(x => x.id !== el.dataset.modId);
           if (!App.selectedMods.length) App.vanillaOnly = true;
+          distExpandedKeys.clear();
           document.getElementById('vanillaMonsBtn').classList.toggle('active', App.vanillaOnly);
           rebuildMergedData(); renderAll();
         }));
+
       }
 
       async function addModById(modId) {
@@ -2233,8 +2243,9 @@
         else if (e.key === 'Enter') { e.preventDefault(); const modId = rows[App.modKbIndex]?.dataset.mod; if (modId) { addModById(modId); document.getElementById('modFilterInput').value = ''; } }
         else if (e.key === 'Escape') modMenu.classList.remove('open');
       });
-      document.getElementById('clearModsBtn').addEventListener('click', () => { App.selectedMods = []; App.vanillaOnly = true; document.getElementById('vanillaMonsBtn').classList.add('active'); renderModPickerList(); rebuildMergedData(); renderAll(); });
-      document.getElementById('vanillaMonsBtn').addEventListener('click', () => { App.vanillaOnly = true; document.getElementById('vanillaMonsBtn').classList.add('active'); rebuildMergedData(); renderAll(); });
+      document.getElementById('clearModsBtn').addEventListener('click', () => { App.selectedMods = []; App.vanillaOnly = true; distExpandedKeys.clear(); document.getElementById('vanillaMonsBtn').classList.add('active'); renderModPickerList(); rebuildMergedData(); renderAll(); });
+      document.getElementById('vanillaMonsBtn').addEventListener('click', () => { App.vanillaOnly = true; distExpandedKeys.clear(); document.getElementById('vanillaMonsBtn').classList.add('active'); rebuildMergedData(); renderAll(); });
+
       document.getElementById('refreshModsBtn').addEventListener('click', () => fetchDh2ModFolders(true));
       document.getElementById('toggleSourceDrawerBtn').addEventListener('click', () => document.getElementById('sourceDrawer').classList.toggle('open'));
 
