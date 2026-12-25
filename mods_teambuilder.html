@@ -664,6 +664,23 @@
       pointer-events: none;
     }
     .code-hover-popover.visible { display: block; }
+    .stat-delta-tip {
+      position: fixed;
+      z-index: 994;
+      display: none;
+      pointer-events: none;
+      padding: 2px 6px;
+      background: #15181c;
+      border: 1px solid #485460;
+      font-family: monospace;
+      font-size: 0.78rem;
+      font-weight: normal;
+      line-height: 1.25;
+    }
+    .stat-delta-tip.visible { display: block; }
+    .stat-delta-tip.up { color: #6ee794; }
+    .stat-delta-tip.down { color: #ff7b7b; }
+
     .code-hover-head { color: #ffcc66; font-weight: bold; margin-bottom: 2px; letter-spacing: 0.8px; }
     .code-hover-head.modded { color: #6ee794; }
 
@@ -697,7 +714,6 @@
         </div>
       </div>
 
-      <button type="button" class="nav-btn active" id="vanillaMonsBtn">Vanilla Mons</button>
       <button type="button" class="nav-btn" id="refreshModsBtn" title="Refresh DH2 mods folder list">↻</button>
       <button type="button" class="nav-btn" id="toggleSourceDrawerBtn">Mod URL / .ts Loader</button>
 
@@ -2004,18 +2020,38 @@
         moveAllHovers(e);
       }
 
-      function showPopoverHover(head, desc, isModded, wasLine, e) {
-        if (!hoverPopEl || !head) return;
+      let statDeltaTipEl = document.getElementById('statDeltaTip');
+      if (!statDeltaTipEl) {
+        statDeltaTipEl = document.createElement('div');
+        statDeltaTipEl.id = 'statDeltaTip';
+        statDeltaTipEl.className = 'stat-delta-tip';
+        statDeltaTipEl.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(statDeltaTipEl);
+      }
+
+      function hideStatDeltaTip() {
+        statDeltaTipEl?.classList.remove('visible');
+      }
+
+      function showStatDeltaTip(diffNum, e) {
+        if (!statDeltaTipEl || !diffNum) return;
+        hideAllHovers();
+        statDeltaTipEl.textContent = diffNum > 0 ? `+${diffNum}` : `${diffNum}`;
+        statDeltaTipEl.className = `stat-delta-tip visible ${diffNum > 0 ? 'up' : 'down'}`;
+        placeHoverBox(statDeltaTipEl, e.clientX, e.clientY, false);
+      }
+
+      function showAbilityWasPopover(wasLine, e) {
+        if (!hoverPopEl || !wasLine || !/^Was:\s*/i.test(wasLine)) {
+          hoverPopEl?.classList.remove('visible');
+          return;
+        }
         hoverTipEl?.classList.remove('visible');
-        const wasHtml = wasLine ? `<div class="tip-was-line">${escHtml(wasLine)}</div>` : '';
-        hoverPopEl.innerHTML = `
-          <div class="code-hover-head${isModded ? ' modded' : ''}">${escHtml(head)}</div>
-          <div>${escHtml(desc || 'No description.')}</div>
-          ${wasHtml}
-        `;
+        hoverPopEl.innerHTML = `<div class="tip-was-line">${escHtml(wasLine)}</div>`;
         hoverPopEl.classList.add('visible');
         moveAllHovers(e);
       }
+
 
       function isCustomAbilityName(abName) {
         if (App.vanillaOnly || !abName) return false;
@@ -2040,12 +2076,20 @@
         root.querySelectorAll('.ab-custom-hover').forEach(el => {
           const onEnter = e => {
             const ab = getAbilityForHover(el.dataset.abName);
-            showPopoverHover(ab.name, ab.desc, ab.isModded, ab.wasLine, e);
+            showAbilityWasPopover(ab.wasLine, e);
           };
           el.addEventListener('mouseenter', onEnter);
           el.addEventListener('mousemove', moveAllHovers, { passive: true });
           el.addEventListener('mouseleave', hideAllHovers);
         });
+        root.querySelectorAll('td.stat-cell[data-stat-diff]').forEach(td => {
+          const diffNum = Number(td.dataset.statDiff);
+          if (!diffNum) return;
+          td.addEventListener('mouseenter', e => showStatDeltaTip(diffNum, e));
+          td.addEventListener('mousemove', e => placeHoverBox(statDeltaTipEl, e.clientX, e.clientY, false), { passive: true });
+          td.addEventListener('mouseleave', hideStatDeltaTip);
+        });
+
         root.querySelectorAll('.mp-move-hover').forEach(el => {
           const onEnter = e => showMoveHover(el.dataset.moveId, e);
           el.addEventListener('mouseenter', onEnter);
@@ -2278,8 +2322,10 @@
               const sd = diff.statDiff[k];
               const cls = ['stat-cell', sd ? (sd.diff > 0 ? 'stat-up' : 'stat-down') : ''].filter(Boolean).join(' ');
               const titleAttr = sd ? ` title="${escHtml(sd.title)}"` : '';
-              return `<td class="${cls}"${titleAttr}><em>${STAT_LABELS[k]}</em>${bs[k] ?? 0}</td>`;
+              const diffAttr = sd ? ` data-stat-diff="${sd.diff}"` : '';
+              return `<td class="${cls}"${titleAttr}${diffAttr}><em>${STAT_LABELS[k]}</em>${bs[k] ?? 0}</td>`;
             }).join('');
+
             const bstCls = ['stat-cell', 'bst-cell', diff.bstDiff > 0 ? 'stat-up' : diff.bstDiff < 0 ? 'stat-down' : ''].filter(Boolean).join(' ');
             const bstTitleAttr = diff.bstTitle ? ` title="${escHtml(diff.bstTitle)}"` : '';
 
@@ -2637,7 +2683,8 @@
           App.selectedMods = App.selectedMods.filter(x => x.id !== el.dataset.modId);
           if (!App.selectedMods.length) App.vanillaOnly = true;
           distExpandedKeys.clear();
-          document.getElementById('vanillaMonsBtn').classList.toggle('active', App.vanillaOnly);
+          document.getElementById('vanillaMonsBtn')?.classList.toggle('active', App.vanillaOnly);
+
           rebuildMergedData(); renderAll();
         }));
 
@@ -2648,10 +2695,10 @@
         if (!App.selectedMods.some(m => m.id === modId)) {
           const entry = { id: modId, name: modId, rawBase: `${DH2_MODS_RAW}/${modId}`, isCustom: false };
           App.selectedMods.push(entry); App.vanillaOnly = false;
-          document.getElementById('vanillaMonsBtn').classList.remove('active');
+          document.getElementById('vanillaMonsBtn')?.classList.remove('active');
           document.getElementById('dataStatus').textContent = `Loading ${modId}...`;
           await loadModBundle(entry);
-        } else { App.vanillaOnly = false; document.getElementById('vanillaMonsBtn').classList.remove('active'); }
+        } else { App.vanillaOnly = false; document.getElementById('vanillaMonsBtn')?.classList.remove('active'); }
         rebuildMergedData();
         document.getElementById('dataStatus').textContent = `Mods: ${App.selectedMods.map(m => m.name).join(', ')}`;
         renderModPickerList(); renderAll();
@@ -2710,8 +2757,8 @@
         else if (e.key === 'Enter') { e.preventDefault(); const modId = rows[App.modKbIndex]?.dataset.mod; if (modId) { addModById(modId); document.getElementById('modFilterInput').value = ''; } }
         else if (e.key === 'Escape') modMenu.classList.remove('open');
       });
-      document.getElementById('clearModsBtn').addEventListener('click', () => { App.selectedMods = []; App.vanillaOnly = true; distExpandedKeys.clear(); document.getElementById('vanillaMonsBtn').classList.add('active'); renderModPickerList(); rebuildMergedData(); renderAll(); });
-      document.getElementById('vanillaMonsBtn').addEventListener('click', () => { App.vanillaOnly = true; distExpandedKeys.clear(); document.getElementById('vanillaMonsBtn').classList.add('active'); rebuildMergedData(); renderAll(); });
+      document.getElementById('clearModsBtn').addEventListener('click', () => { App.selectedMods = []; App.vanillaOnly = true; distExpandedKeys.clear(); document.getElementById('vanillaMonsBtn')?.classList.add('active'); renderModPickerList(); rebuildMergedData(); renderAll(); });
+      document.getElementById('vanillaMonsBtn')?.addEventListener('click', () => { App.vanillaOnly = true; distExpandedKeys.clear(); document.getElementById('vanillaMonsBtn')?.classList.add('active'); rebuildMergedData(); renderAll(); });
 
       document.getElementById('refreshModsBtn').addEventListener('click', () => fetchDh2ModFolders(true));
       document.getElementById('toggleSourceDrawerBtn').addEventListener('click', () => document.getElementById('sourceDrawer').classList.toggle('open'));
@@ -2721,7 +2768,7 @@
         const slug = rawUrl.replace(/\/+$/, '').split('/').pop() || 'custom-mod';
         const entry = { id: slug, name: slug, rawBase: normalizeModBaseUrl(rawUrl), isCustom: true };
         if (!App.selectedMods.some(m => m.id === slug)) App.selectedMods.push(entry);
-        App.vanillaOnly = false; document.getElementById('vanillaMonsBtn').classList.remove('active');
+        App.vanillaOnly = false; document.getElementById('vanillaMonsBtn')?.classList.remove('active');
         document.getElementById('dataStatus').textContent = `Loading ${slug}...`;
         await loadModBundle(entry, true); rebuildMergedData(); renderAll();
       });
@@ -2732,7 +2779,7 @@
         if (Object.keys(blocks).length) {
           const id = 'pasted-ts'; App.modCache.set(id, blocks);
           if (!App.selectedMods.some(m => m.id === id)) App.selectedMods.push({ id, name: 'Pasted .ts', rawBase: '', isCustom: true });
-          App.vanillaOnly = false; document.getElementById('vanillaMonsBtn').classList.remove('active');
+          App.vanillaOnly = false; document.getElementById('vanillaMonsBtn')?.classList.remove('active');
           rebuildMergedData(); renderAll();
         } else { parseTeamImport(txt); renderAll(); }
       });
