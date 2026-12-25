@@ -2430,11 +2430,11 @@
           if (q) {
             list = list.filter(m =>
               m.name.toLowerCase().includes(q) ||
-              (qCompact && toId(m.name).includes(qCompact)) ||
-              (m.types || []).some(t => t.toLowerCase().includes(q)) ||
-              Object.values(m.abilities || {}).some(a => String(a).toLowerCase().includes(q))
+              (qCompact && toId(m.name).includes(qCompact))
             );
           }
+
+
 
           const isTopModMon = m => !App.vanillaOnly && (Boolean(m._mod) || App.merged.scriptModifiedMonIds?.has(toId(m.id || m.name)));
           list.sort((a, b) => {
@@ -2548,12 +2548,13 @@
               }).join('')}
             </tr></thead>
             <tbody>
-                          ${(q && !App.sortKey && otherList.length ? `<tr class="section-row"><td colspan="15">Pokémon</td></tr>` : '')}
+              ${(q && !App.sortKey && otherList.length ? `<tr class="section-row"><td colspan="15">Pokémon</td></tr>` : '')}
               ${prefixList.slice(0, 180).map(renderMonRow).join('')}
               ${(otherList.length ? `<tr class="section-row"><td colspan="15">Other Pokémon</td></tr>` + otherList.slice(0, 120).map(renderMonRow).join('') : '')}
-
               ${filterRowsHtml}
             </tbody>
+
+
           </table>`;
 
           wrap.querySelectorAll('thead th[data-sort]').forEach(th => th.addEventListener('click', () => {
