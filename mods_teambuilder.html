@@ -839,6 +839,7 @@
         slots: Array.from({ length: 6 }, () => makeSlot('')),
         activeSlot: 0,
         focus: 'pokemon',
+        browseAllTab: true,
         sortKey: '',
         sortDir: -1, // -1 = desc (max->min), 1 = asc (min->max), 0 = unsorted
         kbIndex: 0,
@@ -1753,6 +1754,7 @@
         if (d) d.textContent = desc || 'No shortDesc available.';
       }
       function getActiveFilterQuery() {
+        if (App.browseAllTab) return '';
         const slot = App.slots[App.activeSlot];
         if (!slot) return '';
         if (App.focus === 'pokemon') return String(slot.pokemon || '').trim().toLowerCase();
@@ -1760,6 +1762,7 @@
         if (App.focus === 'ability') return toId(slot.ability);
         return toId(slot.moves[Number(document.getElementById('utilichart')?.dataset.moveIdx || 0)] || '');
       }
+
       function getDescQuery() {
         return String(document.getElementById('descSearchInput')?.value || '').trim().toLowerCase();
       }
@@ -2053,7 +2056,6 @@
 
         if (App.focus === 'item') {
 
-        } else if (App.focus === 'item') {
           const dq = getDescQuery();
           const filtered = (App.merged.itemPool || []).filter(it => {
             const desc = String(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '').toLowerCase();
@@ -2263,8 +2265,9 @@
 
         chart.querySelectorAll('.chartinput').forEach(inp => {
           const field = inp.dataset.field;
-                   const syncDescBoxForField = () => {
+          const syncDescBoxForField = () => {
             App.focus = field === 'pokemon' ? 'pokemon' : field === 'item' ? 'item' : field === 'ability' ? 'ability' : 'move';
+            App.browseAllTab = false;
             const ul = document.getElementById('utilichart');
             if (ul && field.startsWith('move')) ul.dataset.moveIdx = String(Number(field.slice(4)) - 1);
             const descBox = document.getElementById('descSearchInput');
@@ -2272,10 +2275,12 @@
             App.kbIndex = 0;
             renderResultsChart();
           };
+
           inp.addEventListener('focus', syncDescBoxForField);
           inp.addEventListener('click', syncDescBoxForField);
 
-          inp.addEventListener('input', () => { App.chipArmedForBackspace = false; if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); } else if (field === 'item') slot.item = inp.value; else if (field === 'ability') slot.ability = inp.value; else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value; App.kbIndex = 0; saveTeamToStorage(); renderResultsChart(); });
+          inp.addEventListener('input', () => { App.browseAllTab = false; App.chipArmedForBackspace = false; if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); } else if (field === 'item') slot.item = inp.value; else if (field === 'ability') slot.ability = inp.value; else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value; App.kbIndex = 0; saveTeamToStorage(); renderResultsChart(); });
+
           inp.addEventListener('keydown', e => {
             if (field === 'pokemon' && e.key === 'Backspace' && inp.value === '' && App.searchFilters.length > 0) {
               e.preventDefault();
@@ -2421,9 +2426,14 @@
 
       document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => {
         App.focus = btn.dataset.tab;
+        App.browseAllTab = true;
         App.sortKey = '';
         App.sortDir = -1;
         App.kbIndex = 0;
+        const ul = document.getElementById('utilichart');
+        if (ul) ul.scrollTop = 0;
+        const wrap = document.getElementById('pokeTableWrap');
+        if (wrap) wrap.scrollTop = 0;
         if (descInp) descInp.style.display = App.focus === 'pokemon' ? 'none' : '';
         renderResultsChart();
       }));
