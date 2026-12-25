@@ -1719,7 +1719,8 @@
         return App.merged.moves?.[mvId]?.name || App.base.moves?.[mvId]?.name || mvId;
       }
       function renderAdditionalInfoCellHtml(mon) {
-        if (App.vanillaOnly) return '';
+        if (App.vanillaOnly) return '<span class="col extracol"></span>';
+
         const monId = toId(mon.id || mon.name);
         const added = [...(App.merged.scriptAddedMoves?.get(monId) || [])].sort((a, b) => formatMoveNameLabel(a).localeCompare(formatMoveNameLabel(b)));
         const removed = [...(App.merged.scriptRemovedMoves?.get(monId) || [])].sort((a, b) => formatMoveNameLabel(a).localeCompare(formatMoveNameLabel(b)));
@@ -1995,11 +1996,11 @@
             const matchAbilities = (App.merged.abilityPool || []).filter(name => name.toLowerCase().includes(q) || (qCompact && toId(name).includes(qCompact))).slice(0, 8);
             const matchMoves = Object.values(App.merged.moves || {}).filter(m => m && m.name && (m.name.toLowerCase().includes(q) || (qCompact && toId(m.name).includes(qCompact)))).slice(0, 8);
 
-            if (matchTypes.length) filterRowsHtml += `<tr class="section-row"><td colspan="14">Types</td></tr>` + matchTypes.map(t => `<tr class="data-row" data-entry="type|${escHtml(t)}"><td colspan="14">${escHtml(t)} ${renderTypeIconHtml(t)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
-            if (matchTiers.length) filterRowsHtml += `<tr class="section-row"><td colspan="14">Tiers</td></tr>` + matchTiers.map(t => `<tr class="data-row" data-entry="tier|${escHtml(t)}"><td colspan="14">${escHtml(t)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
-            if (matchAbilities.length) filterRowsHtml += `<tr class="section-row"><td colspan="14">Abilities</td></tr>` + matchAbilities.map(ab => `<tr class="data-row" data-entry="ability|${escHtml(ab)}"><td colspan="14">${escHtml(ab)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
-            if (matchMoves.length) filterRowsHtml += `<tr class="section-row"><td colspan="14">Moves</td></tr>` + matchMoves.map(mv => `<tr class="data-row" data-entry="move|${escHtml(mv.name)}"><td colspan="14">${escHtml(mv.name)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
-          }
+                 if (matchTypes.length) filterRowsHtml += `<tr class="section-row"><td colspan="15">Types</td></tr>` + matchTypes.map(t => `<tr class="data-row" data-entry="type|${escHtml(t)}"><td colspan="15">${escHtml(t)} ${renderTypeIconHtml(t)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
+            if (matchTiers.length) filterRowsHtml += `<tr class="section-row"><td colspan="15">Tiers</td></tr>` + matchTiers.map(t => `<tr class="data-row" data-entry="tier|${escHtml(t)}"><td colspan="15">${escHtml(t)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
+            if (matchAbilities.length) filterRowsHtml += `<tr class="section-row"><td colspan="15">Abilities</td></tr>` + matchAbilities.map(ab => `<tr class="data-row" data-entry="ability|${escHtml(ab)}"><td colspan="15">${escHtml(ab)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
+            if (matchMoves.length) filterRowsHtml += `<tr class="section-row"><td colspan="15">Moves</td></tr>` + matchMoves.map(mv => `<tr class="data-row" data-entry="move|${escHtml(mv.name)}"><td colspan="15">${escHtml(mv.name)} <span class="filter-pill-btn">Filter</span></td></tr>`).join('');
+ }
 
           wrap.innerHTML = `<table class="poke-chart">
             <colgroup>
@@ -2018,9 +2019,10 @@
               }).join('')}
             </tr></thead>
             <tbody>
-              ${(q && !App.sortKey && otherList.length ? `<tr class="section-row"><td colspan="14">Pokémon</td></tr>` : '')}
+                          ${(q && !App.sortKey && otherList.length ? `<tr class="section-row"><td colspan="15">Pokémon</td></tr>` : '')}
               ${prefixList.slice(0, 180).map(renderMonRow).join('')}
-              ${(otherList.length ? `<tr class="section-row"><td colspan="14">Other Pokémon</td></tr>` + otherList.slice(0, 120).map(renderMonRow).join('') : '')}
+              ${(otherList.length ? `<tr class="section-row"><td colspan="15">Other Pokémon</td></tr>` + otherList.slice(0, 120).map(renderMonRow).join('') : '')}
+
               ${filterRowsHtml}
             </tbody>
           </table>`;
