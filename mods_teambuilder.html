@@ -282,39 +282,39 @@
     }
     .tb-filter-chip.selected-chip { background: #3b2323; border-color: #e07a7a; color: #ffd4d4; }
 
-    /* Cheat Codes-style EV / IV / Nature spread panel */
+     /* Cheat Codes-style EV / IV / Nature spread panel */
     .setstats-inline {
       background: #131619;
       border: 1px solid #262c32;
-      padding: 5px 6px;
+      padding: 6px 8px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 3px;
+      gap: 4px;
       min-width: 0;
     }
     .statrow-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.68rem;
+      font-size: 0.82rem;
       color: #aab7c4;
       margin-bottom: 1px;
     }
     .statrow {
       display: grid;
-      grid-template-columns: 28px 40px minmax(0, 1fr) 16px 16px 32px 34px;
+      grid-template-columns: 36px 56px minmax(48px, 0.5fr) 20px 20px 42px 44px;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       width: 100%;
-      font-size: 0.72rem;
-      line-height: 1.2;
+      font-size: 0.86rem;
+      line-height: 1.25;
     }
-    .statrow label { font-size: 0.68rem; font-weight: bold; color: #cfd8e3; }
+    .statrow label { font-size: 0.84rem; font-weight: bold; color: #cfd8e3; }
     .ev-inp {
-      width: 40px;
-      padding: 1px 3px;
-      font-size: 0.68rem;
+      width: 56px;
+      padding: 2px 4px;
+      font-size: 0.82rem;
       text-align: right;
       background: #1d2126;
       border: 1px solid #404a54;
@@ -335,9 +335,9 @@
     }
     .ib-nat-btn {
       padding: 0;
-      width: 16px;
-      height: 16px;
-      font-size: 0.66rem;
+      width: 20px;
+      height: 20px;
+      font-size: 0.8rem;
       line-height: 1;
       text-align: center;
       background: #1d2126;
@@ -353,9 +353,9 @@
       color: #8aff8a;
     }
     .iv-inp {
-      width: 32px;
-      padding: 1px 2px;
-      font-size: 0.68rem;
+      width: 42px;
+      padding: 2px 3px;
+      font-size: 0.82rem;
       text-align: center;
       background: #1d2126;
       border: 1px solid #404a54;
@@ -368,18 +368,18 @@
       text-align: right;
       font-weight: bold;
       color: #e8f5ec;
-      font-size: 0.72rem;
+      font-size: 0.86rem;
     }
     .stats-foot {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       margin-top: 2px;
-      padding-top: 3px;
+      padding-top: 4px;
       border-top: 1px solid #262c32;
-      font-size: 0.72rem;
+      font-size: 0.84rem;
     }
     .ev-rem.ok { color: #8ce3a4; font-weight: bold; }
     .ev-rem.over { color: #ff7b7b; font-weight: bold; }
@@ -388,9 +388,9 @@
       color: #e4ebf2;
       border: 1px solid #404a54;
       border-radius: 2px;
-      padding: 2px 5px;
+      padding: 3px 6px;
       font-family: monospace;
-      font-size: 0.72rem;
+      font-size: 0.84rem;
     }
 
 
@@ -845,7 +845,7 @@
   <div class="ps-room ps-room-light scrollable" id="room-teambuilder">
 
     <div class="top-nav-bar">
-      <span class="nav-brand">PS TEAMBUILDER</span>
+      <span class="nav-brand">Pet Mods!!!/span>
 
       <div class="mod-picker-wrap" id="modPickerWrap">
         <button type="button" class="nav-btn" id="modPickerBtn">+ Select Mods</button>
@@ -2502,7 +2502,7 @@
             return ((va - vb) * App.sortDir) || a.name.localeCompare(b.name);
           });
 
-          if (meta) meta.textContent = `Pokémon: ${list.length + (selectedMonObj ? 1 : 0)} matches · 3-click sort (Max→Min→Reset)`;
+          if (meta) meta.textContent = `Pokémon: ${list.length + (selectedMonObj ? 1 : 0)} matches · You can sort and hover over everything`;
           const prefixList = (q && !selectedMonObj && !App.sortKey) ? list.filter(m => prefixRank(m.name, q, qCompact) < 2) : list;
           const otherList = (q && !selectedMonObj && !App.sortKey) ? list.filter(m => prefixRank(m.name, q, qCompact) >= 2) : [];
 
@@ -3008,7 +3008,8 @@
           const actual = mon ? calcActualStat(k, baseStats[k], ivVal, evVal, slot.level, slot.nature) : '—';
           const plusCls = plusStat === k ? ' active-nature' : '';
           const minusCls = minusStat === k ? ' active-nature' : '';
-          return `<span class="statrow" data-stat="${k}"><label>${STAT_LABELS[k]}</label><input type="text" class="ev-inp" data-ev="${k}" value="${escHtml(formatEvBox(evVal, k))}" /><input type="range" class="ev-slider" data-ev-slider="${k}" min="0" max="252" step="4" value="${evVal}" /><button type="button" class="ib-nat-btn nat-plus${plusCls}" data-nat-plus="${k}">+</button><button type="button" class="ib-nat-btn nat-minus${minusCls}" data-nat-minus="${k}">-</button><input type="text" class="iv-inp ${ivVal === 0 ? 'iv-zero' : ''}" data-iv="${k}" value="${ivVal}" /><span class="stat-final-val">${actual}</span></span>`;
+                   return `<span class="statrow" data-stat="${k}"><label>${STAT_LABELS[k]}</label><input type="text" class="ev-inp" data-ev="${k}" value="${escHtml(formatEvBox(evVal, k))}" /><input type="range" class="ev-slider" data-ev-slider="${k}" min="0" max="252" step="1" value="${evVal}" /><button type="button" class="ib-nat-btn nat-plus${plusCls}" data-nat-plus="${k}">+</button><button type="button" class="ib-nat-btn nat-minus${minusCls}" data-nat-minus="${k}">-</button><input type="text" class="iv-inp ${ivVal === 0 ? 'iv-zero' : ''}" data-iv="${k}" value="${ivVal}" /><span class="stat-final-val">${actual}</span></span>`;
+
         }).join('');
 
 
@@ -3110,9 +3111,25 @@
         }));
         chart.querySelectorAll('.ev-slider').forEach(sl => sl.addEventListener('input', () => {
           const k = sl.dataset.evSlider;
-          slot.evs[k] = Math.min(252, Math.max(0, Number(sl.value) || 0));
-          saveTeamToStorage(); renderTeamChart();
+          const evVal = Math.min(252, Math.max(0, Number(sl.value) || 0));
+          slot.evs[k] = evVal;
+          const row = sl.closest('.statrow');
+          const evInp = row?.querySelector('.ev-inp');
+          if (evInp) evInp.value = formatEvBox(evVal, k);
+          const ivVal = Number(slot.ivs[k] ?? 31);
+          const finalEl = row?.querySelector('.stat-final-val');
+          if (finalEl) finalEl.textContent = mon ? calcActualStat(k, baseStats[k], ivVal, evVal, slot.level, slot.nature) : '—';
+          const used = STAT_KEYS.reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0);
+          const left = 508 - used;
+          const remEl = chart.querySelector('.ev-rem');
+          if (remEl) {
+            remEl.textContent = `Left: ${left}`;
+            remEl.classList.toggle('over', left < 0);
+            remEl.classList.toggle('ok', left === 0);
+          }
+          saveTeamToStorage();
         }));
+
         chart.querySelectorAll('[data-nat-plus]').forEach(btn => btn.addEventListener('click', () => {
           const k = btn.dataset.natPlus;
           const curMinus = NATURES[slot.nature]?.[1] || null;
