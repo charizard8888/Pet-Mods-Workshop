@@ -229,7 +229,7 @@
     .setcell-typeicons { display: flex; gap: 4px; align-items: center; min-height: 20px; }
     .pixelated { image-rendering: pixelated; }
 
-    /* Compact EV / IV / Nature panel (~50% height) */
+    /* Compact EV / IV / Nature panel */
     .setstats-inline {
       background: #131715;
       border: 1px solid #36493d;
@@ -395,7 +395,6 @@
     .sortcol:hover { background: rgba(255, 255, 255, 0.08); color: #ecf1f4; }
     .sortcol.cur { background: rgba(255, 255, 255, 0.12); color: #eef3f6; font-weight: bold; }
 
-    /* Fusion Evolution zebra striping & slate hover */
     ul.utilichart li.result a {
       display: flex;
       align-items: center;
@@ -420,9 +419,9 @@
     .col { flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .numcol { width: 76px; font-size: 0.8rem; color: #ffcc66; font-weight: bold; }
     .iconcol { width: 44px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
-    .pokemonnamecol { flex: 0.65 1 115px; min-width: 90px; font-weight: bold; color: #e2e8ec; }
+    .pokemonnamecol { flex: 0.65 1 115px; min-width: 90px; font-weight: normal; color: #e2e8ec; }
     .pokemonnamecol small { font-size: 0.78rem; color: #9aa7b2; font-weight: normal; }
-    .namecol, .movenamecol { flex: 1 1 165px; min-width: 130px; font-weight: bold; color: #e2e8ec; }
+    .namecol, .movenamecol { flex: 1 1 165px; min-width: 130px; font-weight: normal; color: #e2e8ec; }
     .typecol { width: 84px; display: inline-flex; gap: 3px; align-items: center; }
     .abilitycol { width: 145px; font-size: 0.8rem; color: #cdd5db; line-height: 1.25; white-space: normal; }
     .statcol { width: 42px; text-align: right; font-size: 0.8rem; line-height: 1.15; }
@@ -465,7 +464,7 @@
         <button type="button" class="nav-btn" id="loadCustomModBtn">Add &amp; Load Mod</button>
         <button type="button" class="nav-btn" id="parsePasteBtn">Parse Pasted .ts / Paste</button>
       </div>
-      <textarea id="pasteArea" placeholder="Paste PokéPaste/Showdown team text or TypeScript blocks (Pokedex, Moves, Abilities, Items, Learnsets, FormatsData, Scripts, MovesText, ItemsText, AbilitiesText)..."></textarea>
+      <textarea id="pasteArea" placeholder="Paste PokéPaste/Showdown team text or TypeScript blocks (Pokedex, Moves, Abilities, Items, Learnsets, FormatsData, Scripts)..."></textarea>
     </div>
 
     <div class="panel-box">
@@ -518,6 +517,8 @@
   </div>
   <script>
     (() => {
+      const TESTING_JSON_URL = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data';
+      const SHOWDOWN_JSON_URL = 'https://play.pokemonshowdown.com/data';
       const SMOGON_RAW = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data';
       const SMOGON_TEXT_RAW = 'https://raw.githubusercontent.com/smogon/pokemon-showdown/master/data/text';
       const DH2_MODS_API = 'https://api.github.com/repos/scoopapa/DH2/contents/data/mods';
@@ -553,7 +554,7 @@
         'toxic','willowisp','thunderwave','spore','protect','substitute','encore','taunt','trick','partingshot','teleport'
       ]);
 
-      const LS_TEAM_KEY = 'ps_multimod_team_v4';
+      const LS_TEAM_KEY = 'ps_multimod_team_v9';
       const toId = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
       const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -571,7 +572,6 @@
           .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
           .replace(/♀/g, '-f').replace(/♂/g, '-m')
           .replace(/['’:.]/g, '');
-
         const megaPrefix = raw.match(/^mega[\s-]+(.+?)(?:[\s-]+([xy]))?$/);
         if (megaPrefix) {
           const base = megaPrefix[1].replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -591,6 +591,20 @@
         };
       }
 
+      function isPlainObject(v) {
+        return Boolean(v && typeof v === 'object' && !Array.isArray(v));
+      }
+
+      function deepMergeOverride(baseObj, modObj) {
+        const out = isPlainObject(baseObj) ? { ...baseObj } : {};
+        for (const [k, v] of Object.entries(modObj || {})) {
+          if (k === 'inherit') continue;
+          if (isPlainObject(v) && isPlainObject(out[k])) out[k] = deepMergeOverride(out[k], v);
+          else out[k] = v;
+        }
+        return out;
+      }
+
       const App = {
         teamName: 'Untitled Team',
         slots: Array.from({ length: 6 }, () => makeSlot('')),
@@ -608,8 +622,8 @@
         availableMods: [],
         modCache: new Map(),
         base: {
-          pokedex: {}, moves: {}, items: {}, abilities: {}, learnsets: {}, formatsData: {},
-          textMovesShort: {}, textItems: {}, textAbilities: {}, textNames: {}
+          pokedex: {}, moves: {}, items: {}, abilities: {}, learnsets: {}, inheritedLearnsets: {}, formatsData: {},
+          textMovesShort: {}, textItemsShort: {}, textAbilitiesShort: {}
         },
         merged: {
           dex: {}, moves: {}, items: {}, abilities: {}, learnsets: {}, formatsData: {},
@@ -621,9 +635,7 @@
       function saveTeamToStorage() {
         try {
           localStorage.setItem(LS_TEAM_KEY, JSON.stringify({
-            teamName: App.teamName,
-            slots: App.slots,
-            activeSlot: App.activeSlot
+            teamName: App.teamName, slots: App.slots, activeSlot: App.activeSlot
           }));
         } catch {}
       }
@@ -636,8 +648,7 @@
           if (p.teamName) App.teamName = String(p.teamName);
           if (Array.isArray(p.slots) && p.slots.length === 6) {
             App.slots = p.slots.map(s => ({
-              ...makeSlot(''),
-              ...s,
+              ...makeSlot(''), ...s,
               evs: { ...makeSlot('').evs, ...(s.evs || {}) },
               ivs: { ...makeSlot('').ivs, ...(s.ivs || {}) },
               moves: Array.isArray(s.moves) ? s.moves.slice(0, 4) : ['', '', '', '']
@@ -647,6 +658,7 @@
         } catch {}
       }
 
+      // TS Parser for mod overrides & Smogon fallback
       function stripComments(src) {
         return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\r\n]*/g, '$1');
       }
@@ -665,6 +677,53 @@
         }
         return '';
       }
+      const TS_KEYWORDS = new Set([
+        'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'catch', 'finally',
+        'return', 'throw', 'new', 'typeof', 'void', 'delete', 'in', 'of'
+      ]);
+
+      function parseScalarFallback(block, key) {
+        const pickStr = k => block.match(new RegExp(`\\b${k}\\s*:\\s*(?:"([^"]*)"|'([^']*)'|\`([^\`]*)\`)`))?.[1]
+          ?? block.match(new RegExp(`\\b${k}\\s*:\\s*'([^']*)'`))?.[1]
+          ?? block.match(new RegExp(`\\b${k}\\s*:\\s*\`([^\`]*)\``))?.[1]
+          ?? '';
+        const pickNum = k => {
+          const m = block.match(new RegExp(`\\b${k}\\s*:\\s*(-?\\d+(?:\\.\\d+)?)`));
+          return m ? Number(m[1]) : undefined;
+        };
+        const out = { id: toId(key) };
+        const name = pickStr('name'); if (name) out.name = name;
+        const type = pickStr('type'); if (type) out.type = type;
+        const category = pickStr('category'); if (category) out.category = category;
+        const shortDesc = pickStr('shortDesc'); if (shortDesc) out.shortDesc = shortDesc;
+        const desc = pickStr('desc'); if (desc) out.desc = desc;
+        const tier = pickStr('tier'); if (tier) out.tier = tier;
+        const megaEvolves = pickStr('megaEvolves'); if (megaEvolves) out.megaEvolves = megaEvolves;
+        const basePower = pickNum('basePower'); if (basePower !== undefined) out.basePower = basePower;
+        const pp = pickNum('pp'); if (pp !== undefined) out.pp = pp;
+        if (/\baccuracy\s*:\s*true\b/.test(block)) out.accuracy = true;
+        else { const acc = pickNum('accuracy'); if (acc !== undefined) out.accuracy = acc; }
+        if (/\binherit\s*:\s*true\b/.test(block)) out.inherit = true;
+        const users = block.match(/\bitemUser\s*:\s*\[([^\]]*)\]/);
+        if (users) out.itemUser = [...users[1].matchAll(/["'`]([^"'`]+)["'`]/g)].map(x => x[1]);
+        return Object.keys(out).length > 1 ? out : null;
+      }
+
+      function parseTsEntryBlock(block, key) {
+        try {
+          const js = block
+            .replace(/\bas\s+const\b/g, '')
+            .replace(/\bsatisfies\s+[A-Za-z0-9_.<>[\]]+/g, '')
+            .replace(/(^|[^.\w$])([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\([^()]*\)\s*(?::\s*[^{]+)?\{/g, (all, pre, name) => {
+              if (TS_KEYWORDS.has(name)) return all;
+              return `${pre}${name}: function(){`;
+            });
+          return (new Function(`return (${js});`))();
+        } catch {
+          return parseScalarFallback(block, key);
+        }
+      }
+
       function parseTsExport(src, exportName) {
         const clean = stripComments(src);
         const re = new RegExp(`(?:export\\s+)?(?:const|let|var)\\s+${exportName}\\b[\\s\\S]*?=\\s*\\{`);
@@ -674,51 +733,57 @@
         if (openIdx === -1) return {};
         const block = extractBalanced(clean, openIdx);
         if (!block) return {};
-        try {
-          const js = block
-            .replace(/\bas\s+const\b/g, '')
-            .replace(/([a-zA-Z0-9_$]+)\s*\([^()]*\)\s*(?::\s*[^{]+)?\{/g, '$1: function(){');
-          return (new Function(`return (${js});`))();
-        } catch {
-          return {};
+
+        const out = {};
+        const entryRe = /(?:^|[,{\s])(?:"([^"]+)"|'([^']+)'|([a-zA-Z0-9_-]+))\s*:\s*\{/g;
+        let em;
+        while ((em = entryRe.exec(block)) !== null) {
+          const key = em[1] || em[2] || em[3];
+          const valOpen = block.indexOf('{', em.index + em[0].length - 1);
+          if (valOpen === -1) continue;
+          const valBlock = extractBalanced(block, valOpen);
+          if (!valBlock) continue;
+          entryRe.lastIndex = valOpen + valBlock.length;
+          if (toId(key) === 'placeholder') continue;
+          const parsed = parseTsEntryBlock(valBlock, key);
+          if (parsed && typeof parsed === 'object') out[toId(key)] = parsed;
         }
+        if (Object.keys(out).length) return out;
+        return parseTsEntryBlock(block, exportName) || {};
       }
+
       function parseScriptsLearnsetEdits(src) {
         const clean = stripComments(src);
-        const add = {};
-        const del = {};
+        const add = {}, del = {};
         const addRe = /this\.modData\(\s*['"]Learnsets['"]\s*,\s*['"]([a-zA-Z0-9_-]+)['"]\s*\)\.learnset\.([a-zA-Z0-9_]+)\s*=\s*\[/g;
         let m;
         while ((m = addRe.exec(clean)) !== null) {
-          const monId = toId(m[1]);
-          const moveId = toId(m[2]);
+          const monId = toId(m[1]), moveId = toId(m[2]);
           if (!add[monId]) add[monId] = [];
           add[monId].push(moveId);
         }
         const delRe = /delete\s+this\.modData\(\s*['"]Learnsets['"]\s*,\s*['"]([a-zA-Z0-9_-]+)['"]\s*\)\.learnset\.([a-zA-Z0-9_]+)/g;
         while ((m = delRe.exec(clean)) !== null) {
-          const monId = toId(m[1]);
-          const moveId = toId(m[2]);
+          const monId = toId(m[1]), moveId = toId(m[2]);
           if (!del[monId]) del[monId] = [];
           del[monId].push(moveId);
         }
         return { add, del };
       }
       function parseAllModTsExports(src) {
-        const names = ['Pokedex', 'Moves', 'Items', 'Abilities', 'Learnsets', 'FormatsData', 'MovesText', 'ItemsText', 'AbilitiesText', 'NamesText'];
+        const names = ['Pokedex', 'Moves', 'Items', 'Abilities', 'Learnsets', 'FormatsData'];
         const out = {};
         for (const n of names) {
           const obj = parseTsExport(src, n);
           if (obj && Object.keys(obj).length) out[n] = obj;
         }
         const scriptEdits = parseScriptsLearnsetEdits(src);
-        if (Object.keys(scriptEdits.add).length || Object.keys(scriptEdits.del).length) {
-          out.ScriptLearnsetEdits = scriptEdits;
-        }
+        if (Object.keys(scriptEdits.add).length || Object.keys(scriptEdits.del).length) out.ScriptLearnsetEdits = scriptEdits;
         return out;
       }
 
-      const DB_NAME = 'PSModTeambuilderIDB_v4';
+      // IndexedDB + Memory Cache
+      const DB_NAME = 'PSModTeambuilderIDB_v9';
       const STORE_NAME = 'cache';
       const MEM = new Map();
       function openIdb() {
@@ -753,69 +818,142 @@
         } catch {}
       }
 
+      async function fetchJsonWithTimeout(url, timeoutMs = 8000) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+        try {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
       async function fetchTextCached(url, key, ttlMs = 86400000, force = false) {
         if (!force) {
           const hit = await idbGet(key);
-          if (hit && Date.now() - hit.ts < ttlMs) return hit.text;
+          if (hit && Date.now() - hit.ts < ttlMs && typeof hit.text === 'string') return hit.text;
         }
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const text = await res.text();
-        await idbSet(key, { ts: Date.now(), text });
-        return text;
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 9000) : null;
+        try {
+          const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          await idbSet(key, { ts: Date.now(), text });
+          return text;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
       }
 
-      function extractShortDescMap(obj) {
-        const out = {};
-        for (const [k, v] of Object.entries(obj || {})) {
-          if (v && typeof v === 'object' && typeof v.shortDesc === 'string') out[toId(k)] = v.shortDesc.trim();
+      // Sequential 3-tier vanilla loader:
+      // 1) charizard8888/Testing *-main.json -> 2) play.pokemonshowdown.com/data/*.json -> 3) Smogon raw .ts
+      async function loadVanillaDataset({ key, testingFile, showdownFile, smogonFile, smogonExport, ttlMs, force }) {
+        const cacheKey = `vanilla_dataset_${key}_v9`;
+        if (!force) {
+          const hit = await idbGet(cacheKey);
+          if (hit && Date.now() - hit.ts < ttlMs && hit.data && typeof hit.data === 'object') {
+            return { data: hit.data, source: hit.source || 'cache' };
+          }
         }
-        return out;
-      }
-      function extractDescMap(obj) {
-        const out = {};
-        for (const [k, v] of Object.entries(obj || {})) {
-          if (v && typeof v === 'object') out[toId(k)] = String(v.shortDesc || v.desc || '').trim();
+
+        if (testingFile) {
+          try {
+            const data = await fetchJsonWithTimeout(`${TESTING_JSON_URL}/${testingFile}`);
+            if (isPlainObject(data) && Object.keys(data).length) {
+              await idbSet(cacheKey, { ts: Date.now(), data, source: 'Testing JSON' });
+              return { data, source: 'Testing JSON' };
+            }
+          } catch {}
         }
-        return out;
+
+        if (showdownFile) {
+          try {
+            const data = await fetchJsonWithTimeout(`${SHOWDOWN_JSON_URL}/${showdownFile}`);
+            if (isPlainObject(data) && Object.keys(data).length) {
+              await idbSet(cacheKey, { ts: Date.now(), data, source: 'PS JSON' });
+              return { data, source: 'PS JSON' };
+            }
+          } catch {}
+        }
+
+        if (smogonFile && smogonExport) {
+          try {
+            const rawTs = await fetchTextCached(`${SMOGON_RAW}/${smogonFile}`, `vanilla_ts_${key}_v9`, ttlMs, force);
+            const data = parseTsExport(rawTs, smogonExport);
+            if (isPlainObject(data) && Object.keys(data).length) {
+              await idbSet(cacheKey, { ts: Date.now(), data, source: 'Smogon TS' });
+              return { data, source: 'Smogon TS' };
+            }
+          } catch {}
+        }
+
+        return { data: {}, source: 'none' };
       }
-      function extractNamesMap(obj) {
+
+      function extractShortDescMap(obj, exportName) {
+        const parsed = exportName ? parseTsExport(obj, exportName) : obj;
         const out = {};
-        for (const [k, v] of Object.entries(obj || {})) {
-          if (v && typeof v === 'object' && typeof v.name === 'string') out[toId(k)] = v.name.trim();
+        for (const [k, v] of Object.entries(parsed || {})) {
+          if (!isPlainObject(v)) continue;
+          const desc = String(v.shortDesc || v.desc || '').trim();
+          if (desc) out[toId(k)] = desc;
         }
         return out;
       }
 
       async function loadVanillaData(force = false) {
         const status = document.getElementById('dataStatus');
-        if (status) status.textContent = 'Loading vanilla Showdown data & text...';
-        const jobs = [
-          ['pokedex', `${SMOGON_RAW}/pokedex.ts`, 'Pokedex'],
-          ['moves', `${SMOGON_RAW}/moves.ts`, 'Moves'],
-          ['items', `${SMOGON_RAW}/items.ts`, 'Items'],
-          ['abilities', `${SMOGON_RAW}/abilities.ts`, 'Abilities'],
-          ['learnsets', `${SMOGON_RAW}/learnsets.ts`, 'Learnsets'],
-          ['formatsData', `${SMOGON_RAW}/formats-data.ts`, 'FormatsData'],
-          ['textMoves', `${SMOGON_TEXT_RAW}/moves.ts`, 'MovesText'],
-          ['textItems', `${SMOGON_TEXT_RAW}/items.ts`, 'ItemsText'],
-          ['textAbilities', `${SMOGON_TEXT_RAW}/abilities.ts`, 'AbilitiesText'],
-          ['textNames', `${SMOGON_TEXT_RAW}/names.ts`, 'NamesText']
-        ];
-        await Promise.all(jobs.map(async ([key, url, exp]) => {
+        if (status) status.textContent = 'Loading vanilla data (Testing JSON)...';
+        const ttlMs = 86400000;
+
+        const [dexR, movesR, itemsR, abilitiesR, learnsetsR, formatsR] = await Promise.all([
+          loadVanillaDataset({ key: 'pokedex', testingFile: 'pokedex-main.json', showdownFile: 'pokedex.json', smogonFile: 'pokedex.ts', smogonExport: 'Pokedex', ttlMs, force }),
+          loadVanillaDataset({ key: 'moves', testingFile: 'moves-main.json', showdownFile: 'moves.json', smogonFile: 'moves.ts', smogonExport: 'Moves', ttlMs, force }),
+          loadVanillaDataset({ key: 'items', testingFile: 'items-main.json', showdownFile: 'items.json', smogonFile: 'items.ts', smogonExport: 'Items', ttlMs, force }),
+          loadVanillaDataset({ key: 'abilities', testingFile: 'abilities-main.json', showdownFile: 'abilities.json', smogonFile: 'abilities.ts', smogonExport: 'Abilities', ttlMs, force }),
+          loadVanillaDataset({ key: 'learnsets', testingFile: 'learnsets-main.json', showdownFile: 'learnsets.json', smogonFile: 'learnsets.ts', smogonExport: 'Learnsets', ttlMs, force }),
+          loadVanillaDataset({ key: 'formatsData', testingFile: 'formats-data-main.json', showdownFile: '', smogonFile: 'formats-data.ts', smogonExport: 'FormatsData', ttlMs, force })
+        ]);
+
+        App.base.pokedex = dexR.data;
+        App.base.moves = movesR.data;
+        App.base.items = itemsR.data;
+        App.base.abilities = abilitiesR.data;
+        App.base.learnsets = learnsetsR.data;
+        App.base.formatsData = formatsR.data;
+
+        if (learnsetsR.source === 'Testing JSON') {
           try {
-            const raw = await fetchTextCached(url, `vanilla_${key}_v4`, 86400000, force);
-            const parsed = parseTsExport(raw, exp);
-            if (key === 'textMoves') App.base.textMovesShort = extractShortDescMap(parsed);
-            else if (key === 'textItems') App.base.textItems = extractDescMap(parsed);
-            else if (key === 'textAbilities') App.base.textAbilities = extractDescMap(parsed);
-            else if (key === 'textNames') App.base.textNames = extractNamesMap(parsed);
-            else App.base[key] = parsed;
+            const inh = await fetchJsonWithTimeout(`${TESTING_JSON_URL}/inherited-learnsets-main.json`, 6000);
+            if (isPlainObject(inh)) App.base.inheritedLearnsets = inh;
           } catch {}
-        }));
+        }
+
+        // Vanilla text files for shortDesc fallback (mods do NOT have text/*.ts)
+        await Promise.allSettled([
+          (async () => {
+            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/moves.ts`, 'vanilla_text_moves_v9', ttlMs, force);
+            App.base.textMovesShort = extractShortDescMap(txt, 'MovesText');
+          })(),
+          (async () => {
+            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/items.ts`, 'vanilla_text_items_v9', ttlMs, force);
+            App.base.textItemsShort = extractShortDescMap(txt, 'ItemsText');
+          })(),
+          (async () => {
+            const txt = await fetchTextCached(`${SMOGON_TEXT_RAW}/abilities.ts`, 'vanilla_text_abilities_v9', ttlMs, force);
+            App.base.textAbilitiesShort = extractShortDescMap(txt, 'AbilitiesText');
+          })()
+        ]);
+
         App.ready = true;
         rebuildMergedData();
-        if (status) status.textContent = `Vanilla (${Object.keys(App.merged.dex).length} mons · ${App.merged.itemPool.length} items · ${App.merged.abilityPool.length} abilities)`;
+        const srcSummary = [...new Set([dexR.source, movesR.source, itemsR.source, abilitiesR.source, learnsetsR.source].filter(x => x !== 'none'))].join('/');
+        if (status) {
+          status.textContent = `${srcSummary || 'Offline'} (${Object.keys(App.merged.dex).length} mons · ${App.merged.itemPool.length} items · ${App.merged.abilityPool.length} abilities)`;
+        }
         renderAll();
       }
 
@@ -823,7 +961,7 @@
         const countEl = document.getElementById('modPickerCount');
         if (countEl) countEl.textContent = 'Fetching DH2 mods...';
         if (!force) {
-          const hit = await idbGet('dh2_mods_dirs_v4');
+          const hit = await idbGet('dh2_mods_dirs_v9');
           if (hit && Date.now() - hit.ts < 3600000 && Array.isArray(hit.list) && hit.list.length) {
             App.availableMods = hit.list;
             renderModPickerList();
@@ -836,7 +974,7 @@
           const rows = await res.json();
           const dirs = rows.filter(x => x && x.type === 'dir' && x.name).map(x => x.name).sort((a, b) => a.localeCompare(b));
           App.availableMods = dirs;
-          await idbSet('dh2_mods_dirs_v4', { ts: Date.now(), list: dirs });
+          await idbSet('dh2_mods_dirs_v9', { ts: Date.now(), list: dirs });
         } catch {
           if (countEl) countEl.textContent = 'DH2 API limit/offline (use URL/.ts)';
         }
@@ -851,30 +989,29 @@
         return raw;
       }
 
+      // Mods store shortDesc inside moves.ts, items.ts, abilities.ts (no text/*.ts requests)
       async function loadModBundle(modMeta, force = false) {
         if (!force && App.modCache.has(modMeta.id)) return App.modCache.get(modMeta.id);
         const base = modMeta.rawBase || `${DH2_MODS_RAW}/${modMeta.id}`;
         const bundle = {
           Pokedex: {}, Moves: {}, Items: {}, Abilities: {}, Learnsets: {}, FormatsData: {},
-          MovesText: {}, ItemsText: {}, AbilitiesText: {},
           ScriptLearnsetEdits: { add: {}, del: {} }
         };
         const files = [
           ['pokedex', 'Pokedex'], ['moves', 'Moves'], ['items', 'Items'],
-          ['abilities', 'Abilities'], ['learnsets', 'Learnsets'], ['formats-data', 'FormatsData'],
-          ['text/moves', 'MovesText'], ['text/items', 'ItemsText'], ['text/abilities', 'AbilitiesText']
+          ['abilities', 'Abilities'], ['learnsets', 'Learnsets'], ['formats-data', 'FormatsData']
         ];
         await Promise.all([
           ...files.map(async ([file, exp]) => {
             try {
-              const txt = await fetchTextCached(`${base}/${file}.ts`, `mod_${modMeta.id}_${file.replace(/\W+/g, '_')}_v4`, 21600000, force);
+              const txt = await fetchTextCached(`${base}/${file}.ts`, `mod_${modMeta.id}_${file.replace(/\W+/g, '_')}_v9`, 21600000, force);
               const parsed = parseTsExport(txt, exp);
               if (parsed && Object.keys(parsed).length) bundle[exp] = parsed;
             } catch {}
           }),
           (async () => {
             try {
-              const txt = await fetchTextCached(`${base}/scripts.ts`, `mod_${modMeta.id}_scripts_v4`, 21600000, force);
+              const txt = await fetchTextCached(`${base}/scripts.ts`, `mod_${modMeta.id}_scripts_v9`, 21600000, force);
               bundle.ScriptLearnsetEdits = parseScriptsLearnsetEdits(txt);
             } catch {}
           })()
@@ -888,48 +1025,47 @@
         const abilityNames = new Set();
         const itemMap = new Map();
 
+        for (const [k, v] of Object.entries(App.base.formatsData || {})) {
+          if (isPlainObject(v)) formatsData[toId(k)] = { ...v };
+        }
         for (const [k, v] of Object.entries(App.base.pokedex || {})) {
-          if (!v || typeof v !== 'object') continue;
+          if (!isPlainObject(v)) continue;
           const id = toId(k);
-          const fmt = App.base.formatsData?.[id] || App.base.formatsData?.[k] || {};
-          dex[id] = { ...v, id, name: App.base.textNames?.[id] || v.name || k, tier: fmt.tier || v.tier || 'OU', _mod: null, _modBase: null };
+          const tier = formatsData[id]?.tier || v.tier || 'OU';
+          dex[id] = { ...v, id, name: v.name || k, tier, _mod: null, _modBase: null };
           Object.values(v.abilities || {}).forEach(ab => { if (ab) abilityNames.add(ab); });
         }
         for (const [k, v] of Object.entries(App.base.moves || {})) {
-          if (!v || typeof v !== 'object') continue;
+          if (!isPlainObject(v)) continue;
           const id = toId(k);
-          moves[id] = { ...v, id, name: v.name || App.base.textNames?.[id] || k, shortDesc: App.base.textMovesShort?.[id] || v.shortDesc || '', _mod: null };
+          const shortDesc = String(v.shortDesc || App.base.textMovesShort?.[id] || v.desc || '').trim();
+          moves[id] = { ...v, id, name: v.name || k, shortDesc, _mod: null };
         }
         for (const [k, v] of Object.entries(App.base.items || {})) {
-          if (!v || typeof v !== 'object') continue;
+          if (!isPlainObject(v)) continue;
           const id = toId(k);
-          const name = v.name || App.base.textNames?.[id] || k;
-          const entry = { ...v, id, name, shortDesc: App.base.textItems?.[id] || v.shortDesc || v.desc || '', _mod: null };
+          const shortDesc = String(v.shortDesc || App.base.textItemsShort?.[id] || v.desc || '').trim();
+          const entry = { ...v, id, name: v.name || k, shortDesc, _mod: null };
           items[id] = entry;
           itemMap.set(id, entry);
         }
-        for (const [id, desc] of Object.entries(App.base.textItems || {})) {
-          if (!itemMap.has(id) && desc) {
-            const entry = { id, name: App.base.textNames?.[id] || id, shortDesc: desc, _mod: null };
-            items[id] = entry;
-            itemMap.set(id, entry);
-          }
-        }
         for (const [k, v] of Object.entries(App.base.abilities || {})) {
-          if (!v || typeof v !== 'object') continue;
+          if (!isPlainObject(v)) continue;
           const id = toId(k);
-          const name = v.name || App.base.textNames?.[id] || k;
-          abilities[id] = { ...v, id, name, shortDesc: App.base.textAbilities?.[id] || v.shortDesc || v.desc || '', _mod: null };
+          const name = v.name || k;
+          const shortDesc = String(v.shortDesc || App.base.textAbilitiesShort?.[id] || v.desc || '').trim();
+          abilities[id] = { ...v, id, name, shortDesc, _mod: null };
           abilityNames.add(name);
         }
         for (const [k, v] of Object.entries(App.base.learnsets || {})) {
-          if (v && typeof v === 'object') {
-            const id = toId(k);
-            learnsets[id] = { learnset: { ...(v.learnset || {}) } };
-          }
+          if (isPlainObject(v)) learnsets[toId(k)] = { learnset: { ...(v.learnset || {}) } };
         }
-        for (const [k, v] of Object.entries(App.base.formatsData || {})) {
-          if (v && typeof v === 'object') formatsData[toId(k)] = { ...v };
+        for (const [k, inhArr] of Object.entries(App.base.inheritedLearnsets || {})) {
+          if (!Array.isArray(inhArr)) continue;
+          const id = toId(k);
+          if (!learnsets[id]) learnsets[id] = { learnset: {} };
+          if (!learnsets[id].learnset) learnsets[id].learnset = {};
+          inhArr.forEach(mvId => { learnsets[id].learnset[toId(mvId)] = ['9L1']; });
         }
 
         if (!App.vanillaOnly && App.selectedMods.length) {
@@ -939,62 +1075,68 @@
             const modLabel = modMeta.name || modMeta.id;
             const modRawBase = modMeta.rawBase || `${DH2_MODS_RAW}/${modMeta.id}`;
 
-            const modMovesText = extractShortDescMap(b.MovesText);
-            const modItemsText = extractDescMap(b.ItemsText);
-            const modAbilitiesText = extractDescMap(b.AbilitiesText);
-
             for (const [k, v] of Object.entries(b.FormatsData || {})) {
-              if (!v || typeof v !== 'object') continue;
+              if (!isPlainObject(v)) continue;
               const id = toId(k);
-              formatsData[id] = { ...(formatsData[id] || {}), ...v };
+              formatsData[id] = deepMergeOverride(formatsData[id], v);
               if (dex[id] && v.tier) dex[id].tier = v.tier;
             }
             for (const [k, v] of Object.entries(b.Pokedex || {})) {
-              if (!v || typeof v !== 'object') continue;
+              if (!isPlainObject(v)) continue;
               const id = toId(k);
-              const prev = dex[id] || {};
-              const baseSeed = v.inherit ? (App.base.pokedex?.[id] || {}) : {};
-              const fmt = formatsData[id] || {};
+              const prev = dex[id];
+              const baseSeed = App.base.pokedex?.[id];
+              const seed = v.inherit ? deepMergeOverride(baseSeed, prev) : (prev || {});
+              const mergedEntry = deepMergeOverride(seed, v);
+              const fmtTier = formatsData[id]?.tier || v.tier || modLabel;
               dex[id] = {
-                ...baseSeed, ...prev, ...v, id,
-                name: v.name || prev.name || baseSeed.name || k,
-                types: v.types || prev.types || baseSeed.types || ['Normal'],
-                abilities: { ...(baseSeed.abilities || {}), ...(prev.abilities || {}), ...(v.abilities || {}) },
-                baseStats: { ...(baseSeed.baseStats || {}), ...(prev.baseStats || {}), ...(v.baseStats || {}) },
-                tier: fmt.tier || v.tier || modLabel,
+                ...mergedEntry,
+                id,
+                name: mergedEntry.name || k,
+                types: Array.isArray(mergedEntry.types) && mergedEntry.types.length ? mergedEntry.types : ['Normal'],
+                abilities: isPlainObject(mergedEntry.abilities) ? mergedEntry.abilities : {},
+                baseStats: isPlainObject(mergedEntry.baseStats) ? mergedEntry.baseStats : {},
+                tier: fmtTier,
                 _mod: modLabel, _modId: modMeta.id, _modBase: modRawBase
               };
               Object.values(dex[id].abilities || {}).forEach(ab => { if (ab) abilityNames.add(ab); });
             }
-            // Mod moves override vanilla fields (type, category, accuracy, basePower, pp, shortDesc, name)
             for (const [k, v] of Object.entries(b.Moves || {})) {
-              if (!v || typeof v !== 'object') continue;
+              if (!isPlainObject(v)) continue;
               const id = toId(k);
-              const prev = moves[id] || {};
-              const desc = String(v.shortDesc || modMovesText[id] || v.desc || prev.shortDesc || '').trim();
-              moves[id] = { ...prev, ...v, id, name: v.name || prev.name || k, shortDesc: desc, _mod: modLabel };
+              const prev = moves[id];
+              const baseSeed = App.base.moves?.[id];
+              const seed = v.inherit ? deepMergeOverride(baseSeed, prev) : (prev || {});
+              const mergedEntry = deepMergeOverride(seed, v);
+              const desc = String(v.shortDesc || v.desc || mergedEntry.shortDesc || App.base.textMovesShort?.[id] || '').trim();
+              moves[id] = { ...mergedEntry, id, name: mergedEntry.name || k, shortDesc: desc, _mod: modLabel };
             }
-            // Mod items override vanilla & are prioritized first in itemPool
             for (const [k, v] of Object.entries(b.Items || {})) {
-              if (!v || typeof v !== 'object') continue;
+              if (!isPlainObject(v)) continue;
               const id = toId(k);
-              const prev = items[id] || {};
-              const desc = String(v.shortDesc || modItemsText[id] || v.desc || prev.shortDesc || '').trim();
-              const entry = { ...prev, ...v, id, name: v.name || prev.name || k, shortDesc: desc, _mod: modLabel };
+              const prev = items[id];
+              const baseSeed = App.base.items?.[id];
+              const seed = v.inherit ? deepMergeOverride(baseSeed, prev) : (prev || {});
+              const mergedEntry = deepMergeOverride(seed, v);
+              const desc = String(v.shortDesc || v.desc || mergedEntry.shortDesc || App.base.textItemsShort?.[id] || '').trim();
+              const entry = { ...mergedEntry, id, name: mergedEntry.name || k, shortDesc: desc, _mod: modLabel };
               items[id] = entry;
               itemMap.set(id, entry);
             }
             for (const [k, v] of Object.entries(b.Abilities || {})) {
-              if (!v || typeof v !== 'object') continue;
+              if (!isPlainObject(v)) continue;
               const id = toId(k);
-              const prev = abilities[id] || {};
-              const name = v.name || prev.name || k;
-              const desc = String(v.shortDesc || modAbilitiesText[id] || v.desc || prev.shortDesc || '').trim();
-              abilities[id] = { ...prev, ...v, id, name, shortDesc: desc, _mod: modLabel };
-              abilityNames.add(name);
+              const prev = abilities[id];
+              const baseSeed = App.base.abilities?.[id];
+              const seed = v.inherit ? deepMergeOverride(baseSeed, prev) : (prev || {});
+              const mergedEntry = deepMergeOverride(seed, v);
+              const desc = String(v.shortDesc || v.desc || mergedEntry.shortDesc || App.base.textAbilitiesShort?.[id] || '').trim();
+              const entry = { ...mergedEntry, id, name: mergedEntry.name || k, shortDesc: desc, _mod: modLabel };
+              abilities[id] = entry;
+              abilityNames.add(entry.name);
             }
             for (const [k, v] of Object.entries(b.Learnsets || {})) {
-              if (!v || typeof v !== 'object') continue;
+              if (!isPlainObject(v)) continue;
               const id = toId(k);
               const prevLs = learnsets[id]?.learnset || {};
               learnsets[id] = { learnset: { ...prevLs, ...(v.learnset || {}) } };
@@ -1013,7 +1155,6 @@
           }
         }
 
-        // Custom/mod items first, then vanilla items, both sorted by name
         const allItems = [...itemMap.values()];
         const modItems = allItems.filter(it => Boolean(it._mod)).sort((a, b) => a.name.localeCompare(b.name));
         const baseItems = allItems.filter(it => !it._mod).sort((a, b) => a.name.localeCompare(b.name));
@@ -1052,51 +1193,72 @@
         if (!App.vanillaOnly && mon?._modBase) return `${mon._modBase}/sprites/front/${slug}.png`;
         return `${HOME_SPRITE_BASE}/${slug}.png`;
       }
-      function getAbilityDesc(name) {
-        const id = toId(name);
-        const modA = App.merged.abilities?.[id];
-        return String(modA?.shortDesc || modA?.desc || App.base.textAbilities?.[id] || '').trim();
-      }
-      function getItemDesc(item) {
-        if (!item) return '';
-        return String(item.shortDesc || item.desc || App.base.textItems?.[toId(item.id || item.name)] || '').trim();
-      }
-      function getMoveDesc(move) {
-        if (!move) return '';
-        return String(move.shortDesc || App.base.textMovesShort?.[toId(move.id || move.name)] || '').trim();
-      }
       function getLearnsetIds(monId) {
         const id = toId(monId);
         const ls = App.merged.learnsets?.[id]?.learnset;
         if (ls && typeof ls === 'object' && Object.keys(ls).length) return Object.keys(ls).map(toId);
         const baseLs = App.base.learnsets?.[id]?.learnset;
         if (baseLs && typeof baseLs === 'object' && Object.keys(baseLs).length) return Object.keys(baseLs).map(toId);
-        return Object.keys(App.merged.moves || {});
+        return Object.keys(App.base.moves || App.merged.moves || {});
+      }
+
+      function resolveLearnedMove(moveId, mon) {
+        const id = toId(moveId);
+        const baseM = App.base.moves?.[id] || null;
+        let modM = null;
+        if (!App.vanillaOnly && App.selectedMods.length) {
+          const order = mon?._modId ? [mon._modId, ...App.selectedMods.map(m => m.id).filter(x => x !== mon._modId)] : App.selectedMods.map(m => m.id);
+          for (const modId of order) {
+            const b = App.modCache.get(modId);
+            const hit = b?.Moves?.[id] || b?.Moves?.[moveId];
+            if (isPlainObject(hit)) {
+              const seed = hit.inherit ? deepMergeOverride(baseM, App.merged.moves?.[id]) : (baseM || {});
+              const mergedHit = deepMergeOverride(seed, hit);
+              modM = { ...mergedHit, id, shortDesc: String(hit.shortDesc || hit.desc || mergedHit.shortDesc || '').trim(), _mod: modId };
+              break;
+            }
+          }
+        }
+        const merged = { ...(baseM || {}), ...(modM || {}) };
+        return {
+          id, name: merged.name || moveId, type: merged.type || 'Normal', category: merged.category || 'Status',
+          basePower: merged.basePower ?? '—', accuracy: merged.accuracy, pp: merged.pp ?? '—',
+          shortDesc: String(merged.shortDesc || App.base.textMovesShort?.[id] || merged.desc || '').trim(),
+          _mod: modM?._mod || App.merged.moves?.[id]?._mod || null,
+          _isCustom: !App.base.moves?.[id]
+        };
+      }
+
+
+      function isItemSpecificToMon(item, mon) {
+        if (!item || !mon) return false;
+        const monId = toId(mon.id || mon.name);
+        const monNameLow = String(mon.name || '').toLowerCase();
+        if (Array.isArray(item.itemUser) && item.itemUser.some(u => toId(u) === monId)) return true;
+        if (item.megaEvolves && toId(item.megaEvolves) === monId) return true;
+        if (toId(item.name).includes(monId) && monId.length >= 3) return true;
+        const descLow = String(item.shortDesc || item.desc || '').toLowerCase();
+        return Boolean(monNameLow && (descLow.includes(`held by ${monNameLow}`) || descLow.includes(`if held by ${monNameLow}`)));
       }
       function getMoveSortRank(mId, move, monTypesSet) {
         const isMod = Boolean(move?._mod) && !App.vanillaOnly;
+        const isCustom = isMod && !App.base.moves?.[mId];
         const isStab = Boolean(move?.type && monTypesSet.has(move.type));
         const isUseful = move?.category !== 'Status' ? (Number(move?.basePower) || 0) >= 60 : HIGH_UTILITY_STATUS.has(mId);
-        if (isMod && isStab) return 0;
-        if (isMod) return 1;
-        if (isStab && isUseful) return 2;
-        if (isUseful) return 3;
-        if (isStab) return 4;
-        return 5;
+        if (isCustom && isStab) return 0;
+        if (isCustom) return 1;
+        if (isMod && isStab) return 2;
+        if (isMod) return 3;
+        if (isStab && isUseful) return 4;
+        if (isUseful) return 5;
+        if (isStab) return 6;
+        return 7;
       }
 
-      function updateInfoStrip(title, desc) {
-        const t = document.getElementById('infoStripTitle');
-        const d = document.getElementById('infoStripDesc');
-        if (t) t.textContent = title || 'Info';
-        if (d) d.textContent = desc || 'No shortDesc available.';
-      }
 
       function calcActualStat(statKey, base, iv, ev, level, natureName) {
-        const b = Number(base) || 0;
-        const i = Math.max(0, Math.min(31, Number(iv) || 0));
-        const e = Math.max(0, Math.min(252, Number(ev) || 0));
-        const lvl = Math.max(1, Math.min(100, Number(level) || 100));
+        const b = Number(base) || 0, i = Math.max(0, Math.min(31, Number(iv) || 0));
+        const e = Math.max(0, Math.min(252, Number(ev) || 0)), lvl = Math.max(1, Math.min(100, Number(level) || 100));
         if (statKey === 'hp') return b === 1 ? 1 : Math.floor(((2 * b + i + Math.floor(e / 4)) * lvl) / 100) + lvl + 10;
         let raw = Math.floor(((2 * b + i + Math.floor(e / 4)) * lvl) / 100) + 5;
         const [plus, minus] = NATURES[natureName] || [null, null];
@@ -1113,6 +1275,7 @@
         const lines = [slot.item ? `${head} @ ${slot.item}` : head];
         if (slot.ability) lines.push(`Ability: ${slot.ability}`);
         if (Number(slot.level) !== 100) lines.push(`Level: ${slot.level}`);
+        if (slot.gender && slot.gender !== '—') lines.push(slot.gender === 'M' ? 'Male' : 'Female');
         if (slot.shiny === 'Yes') lines.push('Shiny: Yes');
         if (Number(slot.happiness) !== 255) lines.push(`Happiness: ${slot.happiness}`);
         if (slot.teraType && slot.teraType !== 'Normal') lines.push(`Tera Type: ${slot.teraType}`);
@@ -1140,15 +1303,15 @@
           const spName = pm ? pm[2].trim() : left;
           const spId = toId(spName);
           const hit = dex[spId];
-          slot.pokemon = hit?.name || spName;
-          slot.speciesId = hit ? spId : '';
-          slot.nickname = pm ? pm[1].trim() : '';
-          slot.teraType = hit?.types?.[0] || 'Normal';
+          slot.pokemon = hit?.name || spName; slot.speciesId = hit ? spId : '';
+          slot.nickname = pm ? pm[1].trim() : ''; slot.teraType = hit?.types?.[0] || 'Normal';
           let mi = 0;
           for (let i = 1; i < lines.length; i++) {
             const l = lines[i];
             if (/^Ability:/i.test(l)) slot.ability = l.replace(/^Ability:\s*/i, '').trim();
             else if (/^Level:/i.test(l)) slot.level = Number(l.replace(/^Level:\s*/i, '').trim()) || 100;
+            else if (/^Male$/i.test(l)) slot.gender = 'M';
+            else if (/^Female$/i.test(l)) slot.gender = 'F';
             else if (/^Shiny:/i.test(l)) slot.shiny = l.replace(/^Shiny:\s*/i, '').trim();
             else if (/^Happiness:/i.test(l)) slot.happiness = Number(l.replace(/^Happiness:\s*/i, '').trim()) ?? 255;
             else if (/^Tera Type:/i.test(l)) slot.teraType = l.replace(/^Tera Type:\s*/i, '').trim();
@@ -1164,39 +1327,48 @@
             else if (l.startsWith('-') && mi < 4) slot.moves[mi++] = l.replace(/^-+\s*/, '').trim();
           }
         });
-        App.slots = next;
-        App.activeSlot = 0;
-        saveTeamToStorage();
+        App.slots = next; App.activeSlot = 0; saveTeamToStorage();
       }
 
+      function renderTypeIconHtml(typeName) {
+        if (!typeName) return '';
+        return `<img src="${TYPE_ICON_BASE}/${escHtml(typeName)}.png" alt="${escHtml(typeName)}" height="14" width="32" class="pixelated">`;
+      }
+      function renderCategoryIconHtml(catName) {
+        if (!catName) return '';
+        return `<img src="${CAT_ICON_BASE}/${escHtml(catName)}.png" alt="${escHtml(catName)}" height="14" width="32" class="pixelated">`;
+      }
+      function updateInfoStrip(title, desc) {
+        const t = document.getElementById('infoStripTitle'), d = document.getElementById('infoStripDesc');
+        if (t) t.textContent = title || 'Info';
+        if (d) d.textContent = desc || 'No shortDesc available.';
+      }
       function getActiveFilterQuery() {
         const slot = App.slots[App.activeSlot];
         if (!slot) return '';
         if (App.focus === 'pokemon') return toId(slot.pokemon);
         if (App.focus === 'item') return toId(slot.item);
         if (App.focus === 'ability') return toId(slot.ability);
-        const mIdx = Number(document.getElementById('utilichart')?.dataset.moveIdx || 0);
-        return toId(slot.moves[mIdx] || '');
+        return toId(slot.moves[Number(document.getElementById('utilichart')?.dataset.moveIdx || 0)] || '');
       }
-
       function syncInfoFromEntry(entryStr) {
         const [kind, val] = String(entryStr || '').split('|');
+        const slot = App.slots[App.activeSlot], mon = slot?.speciesId ? App.merged.dex[slot.speciesId] : null;
         if (!kind || !val) return;
         if (kind === 'pokemon') {
-          const mon = App.merged.dex[toId(val)];
-          if (mon) updateInfoStrip(`${mon.name} (${getModSinglesTierName(mon)})`, `${(mon.types || []).join('/')} · ${Object.values(mon.abilities || {}).filter(Boolean).join(' / ')}`);
+          const m = App.merged.dex[toId(val)];
+          if (m) updateInfoStrip(`${m.name} (${getModSinglesTierName(m)})`, `${(m.types || []).join('/')} · ${Object.values(m.abilities || {}).filter(Boolean).join(' / ')}`);
         } else if (kind === 'item') {
           const it = App.merged.items?.[toId(val)];
-          updateInfoStrip(it?.name || val, getItemDesc(it));
+          updateInfoStrip(it?.name || val, String(it?.shortDesc || App.base.textItemsShort?.[toId(val)] || it?.desc || ''));
         } else if (kind === 'ability') {
-          const ab = App.merged.abilities?.[toId(val)];
-          updateInfoStrip(ab?.name || val, getAbilityDesc(val));
+          const id = toId(val), ab = App.merged.abilities?.[id] || App.base.abilities?.[id];
+          updateInfoStrip(ab?.name || val, String(ab?.shortDesc || App.base.textAbilitiesShort?.[id] || ab?.desc || ''));
         } else if (kind === 'move') {
-          const mv = App.merged.moves?.[toId(val)];
-          updateInfoStrip(mv?.name || val, getMoveDesc(mv));
+          const mv = resolveLearnedMove(val, mon);
+          updateInfoStrip(mv.name, mv.shortDesc);
         }
       }
-
       function syncKeyboardHighlight(ul) {
         const rows = [...ul.querySelectorAll('a[data-entry]')];
         if (!rows.length) return;
@@ -1206,16 +1378,13 @@
         active?.scrollIntoView({ block: 'nearest' });
         if (active) syncInfoFromEntry(active.dataset.entry);
       }
-
       function focusNextChartField(currentField) {
         const order = ['pokemon', 'item', 'ability', 'move1', 'move2', 'move3', 'move4'];
         const idx = order.indexOf(currentField);
         if (idx === -1) return;
-        const nextField = order[Math.min(order.length - 1, idx + 1)];
-        const nextInp = document.querySelector(`.chartinput[data-field="${nextField}"]`);
+        const nextInp = document.querySelector(`.chartinput[data-field="${order[Math.min(order.length - 1, idx + 1)]}"]`);
         if (nextInp) { nextInp.focus(); nextInp.select?.(); }
       }
-
       function applyResultSelection(entryStr, advanceField = '') {
         const [kind, val] = String(entryStr || '').split('|');
         const slot = App.slots[App.activeSlot];
@@ -1225,48 +1394,25 @@
           slot.speciesId = id; slot.pokemon = mon?.name || val; slot.teraType = mon?.types?.[0] || 'Normal';
           const abils = Object.values(mon?.abilities || {}).filter(Boolean);
           if (!abils.includes(slot.ability)) slot.ability = abils[0] || '';
-          updateInfoStrip(mon?.name || val, `${(mon?.types || []).join('/')} · ${abils.join(' / ')}`);
-        } else if (kind === 'item') {
-          const it = App.merged.items?.[toId(val)];
-          const name = it?.name || val;
-          slot.item = name;
-          updateInfoStrip(name, getItemDesc(it));
-        } else if (kind === 'ability') {
-          const ab = App.merged.abilities?.[toId(val)];
-          const name = ab?.name || val;
-          slot.ability = name;
-          updateInfoStrip(name, getAbilityDesc(name));
-        } else if (kind === 'move') {
-          const mv = App.merged.moves?.[toId(val)];
-          const name = mv?.name || val;
-          const mIdx = Number(document.getElementById('utilichart')?.dataset.moveIdx || 0);
-          slot.moves[mIdx] = name;
-          updateInfoStrip(name, getMoveDesc(mv));
+        } else if (kind === 'item') slot.item = App.merged.items?.[toId(val)]?.name || val;
+        else if (kind === 'ability') slot.ability = App.merged.abilities?.[toId(val)]?.name || val;
+        else if (kind === 'move') {
+          const mon = slot.speciesId ? App.merged.dex[slot.speciesId] : null;
+          const mv = resolveLearnedMove(val, mon);
+          slot.moves[Number(document.getElementById('utilichart')?.dataset.moveIdx || 0)] = mv.name;
         }
-        saveTeamToStorage();
-        renderAll();
+        saveTeamToStorage(); renderAll();
         if (advanceField) focusNextChartField(advanceField);
       }
 
       function renderResultsChart() {
-        const ul = document.getElementById('utilichart');
-        const meta = document.getElementById('resultsMeta');
+        const ul = document.getElementById('utilichart'), meta = document.getElementById('resultsMeta');
         if (!ul) return;
-        const slot = App.slots[App.activeSlot];
-        const dex = App.merged.dex;
-        const mon = slot.speciesId ? dex[slot.speciesId] : null;
-        const q = getActiveFilterQuery();
-
+        const slot = App.slots[App.activeSlot], dex = App.merged.dex, mon = slot.speciesId ? dex[slot.speciesId] : null, q = getActiveFilterQuery();
         document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === App.focus));
 
         if (App.focus === 'pokemon') {
-          const sortBar = `<li class="result"><div class="sortrow">
-            <button type="button" class="sortcol ${App.sortKey===''?'cur':''}" data-sort="">Sort:</button>
-            ${['name','type','ability','hp','atk','def','spa','spd','spe','bst'].map(k => {
-              const arrow = App.sortKey === k ? (App.sortDir === -1 ? ' ▼' : ' ▲') : '';
-              return `<button type="button" class="sortcol ${App.sortKey===k?'cur':''}" data-sort="${k}">${k.toUpperCase()}${arrow}</button>`;
-            }).join('')}
-          </div></li>`;
+          const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol ${App.sortKey===''?'cur':''}" data-sort="">Sort:</button>${['name','type','ability','hp','atk','def','spa','spd','spe','bst'].map(k => `<button type="button" class="sortcol ${App.sortKey===k?'cur':''}" data-sort="${k}">${k.toUpperCase()}${App.sortKey===k?(App.sortDir===-1?' ▼':' ▲'):''}</button>`).join('')}</div></li>`;
           let list = Object.values(dex).filter(m => m && m.name && m.baseStats);
           if (q) list = list.filter(m => toId(m.name).includes(q) || (m.types || []).some(t => toId(t).includes(q)) || Object.values(m.abilities || {}).some(a => toId(a).includes(q)));
           list.sort((a, b) => {
@@ -1281,14 +1427,12 @@
           ul.innerHTML = sortBar + list.slice(0, 180).map(m => {
             const bs = m.baseStats || {}, bst = STAT_KEYS.reduce((acc, k) => acc + (Number(bs[k]) || 0), 0);
             const abils = Object.values(m.abilities || {}).filter(Boolean);
-            const typesHtml = (m.types || []).map(t => `<img src="${TYPE_ICON_BASE}/${escHtml(t)}.png" alt="${escHtml(t)}" height="16" width="36" class="pixelated">`).join('');
-            const iconSrc = getMonIconUrl(m);
-            const fallbackSrc = `${VANILLA_ICON_BASE}/${getIconSlug(m.name, m.id)}.png`;
+            const iconSrc = getMonIconUrl(m), fallbackSrc = `${VANILLA_ICON_BASE}/${getIconSlug(m.name, m.id)}.png`;
             return `<li class="result"><a data-entry="pokemon|${escHtml(m.name)}">
               <span class="col numcol">${escHtml(getModSinglesTierName(m))}</span>
               <span class="col iconcol"><img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(m.name)}" loading="lazy" onerror="if(this.src!=='${escHtml(fallbackSrc)}'){this.src='${escHtml(fallbackSrc)}';}else{this.style.visibility='hidden';}"></span>
               <span class="col pokemonnamecol">${formatDisplayNameHtml(m.name)}</span>
-              <span class="col typecol">${typesHtml}</span>
+              <span class="col typecol">${(m.types || []).map(renderTypeIconHtml).join('')}</span>
               <span class="col abilitycol">${escHtml(abils[0] || '')}</span>
               <span class="col abilitycol">${escHtml(abils.slice(1).join(' / ') || '')}</span>
               ${STAT_KEYS.map(k => `<span class="col statcol"><em>${STAT_LABELS[k]}</em><br>${bs[k] ?? 0}</span>`).join('')}
@@ -1296,215 +1440,98 @@
             </a></li>`;
           }).join('');
         } else if (App.focus === 'item') {
-          const items = App.merged.itemPool || [];
-          const filtered = items.filter(it => !q || toId(it.name).includes(q) || toId(getItemDesc(it)).includes(q));
-          const specific = mon ? filtered.filter(it => toId(it.name).includes(toId(mon.name)) || (it.itemUser && (Array.isArray(it.itemUser) ? it.itemUser.some(u => toId(u) === mon.id) : Object.keys(it.itemUser).some(u => toId(u) === mon.id)))) : [];
-          const popular = filtered.filter(it => POPULAR_ITEMS.includes(it.name));
+          const filtered = (App.merged.itemPool || []).filter(it => !q || toId(it.name).includes(q) || toId(it.shortDesc || it.desc || '').includes(q));
+          const specific = mon ? filtered.filter(it => isItemSpecificToMon(it, mon)) : [];
+          const specificIds = new Set(specific.map(it => it.id));
+          const popular = filtered.filter(it => !specificIds.has(it.id) && POPULAR_ITEMS.includes(it.name));
           if (meta) meta.textContent = `Items: ${filtered.length} matches · ↑/↓ Tab/Enter`;
-          const renderIt = it => `<li class="result"><a data-entry="item|${escHtml(it.name)}">
-            <span class="col namecol">${escHtml(it.name)}</span>
-            <span class="col itemdesccol">${escHtml(getItemDesc(it))}</span>
-          </a></li>`;
+          const renderIt = it => `<li class="result"><a data-entry="item|${escHtml(it.name)}"><span class="col namecol">${escHtml(it.name)}</span><span class="col itemdesccol">${escHtml(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '')}</span></a></li>`;
           ul.innerHTML =
             (specific.length ? `<li class="result"><h3>Specific to ${escHtml(mon.name)}</h3></li>` + specific.map(renderIt).join('') : '') +
             (popular.length ? `<li class="result"><h3>Popular items</h3></li>` + popular.map(renderIt).join('') : '') +
             `<li class="result"><h3>Items</h3></li>` + filtered.slice(0, 220).map(renderIt).join('');
         } else if (App.focus === 'ability') {
           const monAbils = mon ? [...new Set(Object.values(mon.abilities || {}).filter(Boolean))] : [];
-          const poolNames = App.merged.abilityPool.filter(name => !q || toId(name).includes(q) || toId(getAbilityDesc(name)).includes(q));
+          const poolNames = App.merged.abilityPool.filter(name => !q || toId(name).includes(q) || toId(App.merged.abilities?.[toId(name)]?.shortDesc || '').includes(q));
           if (meta) meta.textContent = `Abilities: ${poolNames.length} matches · ↑/↓ Tab/Enter`;
           const renderAb = name => {
-            const label = App.merged.abilities?.[toId(name)]?.name || name;
-            return `<li class="result"><a data-entry="ability|${escHtml(label)}">
-              <span class="col namecol">${escHtml(label)}</span>
-              <span class="col abilitydesccol">${escHtml(getAbilityDesc(label))}</span>
-            </a></li>`;
+            const id = toId(name), ab = App.merged.abilities?.[id] || App.base.abilities?.[id];
+            const label = ab?.name || name;
+            return `<li class="result"><a data-entry="ability|${escHtml(label)}"><span class="col namecol">${escHtml(label)}</span><span class="col abilitydesccol">${escHtml(ab?.shortDesc || App.base.textAbilitiesShort?.[id] || ab?.desc || '')}</span></a></li>`;
           };
-          ul.innerHTML =
-            (monAbils.length ? `<li class="result"><h3>${escHtml(mon.name)} abilities</h3></li>` + monAbils.map(renderAb).join('') : '') +
-            `<li class="result"><h3>Abilities</h3></li>` + poolNames.slice(0, 240).map(renderAb).join('');
+          ul.innerHTML = (monAbils.length ? `<li class="result"><h3>${escHtml(mon.name)} abilities</h3></li>` + monAbils.map(renderAb).join('') : '') + `<li class="result"><h3>Abilities</h3></li>` + poolNames.slice(0, 240).map(renderAb).join('');
         } else {
-          const sortBar = `<li class="result"><div class="sortrow">
-            <button type="button" class="sortcol ${App.sortKey===''?'cur':''}" data-sort="">Smart</button>
-            <button type="button" class="sortcol ${App.sortKey==='name'?'cur':''}" data-sort="name">Name</button>
-            <button type="button" class="sortcol ${App.sortKey==='power'?'cur':''}" data-sort="power">Pow</button>
-            <button type="button" class="sortcol ${App.sortKey==='accuracy'?'cur':''}" data-sort="accuracy">Acc</button>
-            <button type="button" class="sortcol ${App.sortKey==='pp'?'cur':''}" data-sort="pp">PP</button>
-          </div></li>`;
-          const movesMap = App.merged.moves || {}, monTypes = new Set(mon?.types || []);
-          const ids = q ? Object.keys(movesMap) : (mon ? getLearnsetIds(mon.id) : Object.keys(movesMap));
-          const rows = ids.map(id => {
-            const m = movesMap[id] || { id, name: id, type: 'Normal', category: 'Status', basePower: '—', accuracy: '—', pp: '—' };
-            return { id, m, displayName: m.name || id };
-          })
-            .filter(({ id, m, displayName }) => m && (!q || id.includes(q) || toId(displayName).includes(q) || toId(m.type).includes(q) || toId(getMoveDesc(m)).includes(q)))
+          const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol ${App.sortKey===''?'cur':''}" data-sort="">Smart</button>${['name','power','accuracy','pp'].map(k => `<button type="button" class="sortcol ${App.sortKey===k?'cur':''}" data-sort="${k}">${k.toUpperCase()}${App.sortKey===k?(App.sortDir===-1?' ▼':' ▲'):''}</button>`).join('')}</div></li>`;
+          const monTypes = new Set(mon?.types || []);
+          const ids = q ? [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])] : (mon ? getLearnsetIds(mon.id) : [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])]);
+          const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
+            .filter(({ id, m }) => m && (!q || id.includes(q) || toId(m.name).includes(q) || toId(m.type).includes(q) || toId(m.shortDesc).includes(q)))
             .sort((a, b) => {
-              if (App.sortKey === 'name') return a.displayName.localeCompare(b.displayName) * App.sortDir;
+              if (App.sortKey === 'name') return a.m.name.localeCompare(b.m.name) * App.sortDir;
               if (App.sortKey === 'power') return ((Number(b.m.basePower) || 0) - (Number(a.m.basePower) || 0)) * App.sortDir;
               if (App.sortKey === 'accuracy') return ((Number(b.m.accuracy) || 100) - (Number(a.m.accuracy) || 100)) * App.sortDir;
               if (App.sortKey === 'pp') return ((Number(b.m.pp) || 0) - (Number(a.m.pp) || 0)) * App.sortDir;
-              return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.displayName.localeCompare(b.displayName);
+              return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
             }).slice(0, 220);
           if (meta) meta.textContent = `Moves: ${rows.length} shown · ↑/↓ Tab/Enter`;
-          ul.innerHTML = sortBar + `<li class="result"><h3>Moves</h3></li>` + rows.map(({ m, displayName }) => `
-            <li class="result"><a data-entry="move|${escHtml(displayName)}">
-              <span class="col movenamecol">${escHtml(displayName)}</span>
-              <span class="col typecol">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}</span>
-              <span class="col labelcol"><em>Pow</em><br>${m.basePower ?? '—'}</span>
-              <span class="col labelcol"><em>Acc</em><br>${m.accuracy === true ? '—' : (m.accuracy ?? '—') + '%'}</span>
-              <span class="col pplabelcol"><em>PP</em><br>${m.pp ?? '—'}</span>
-              <span class="col movedesccol">${escHtml(getMoveDesc(m))}</span>
-            </a></li>`).join('');
+          ul.innerHTML = sortBar + `<li class="result"><h3>Moves</h3></li>` + rows.map(({ m }) => {
+            const accText = m.accuracy === true || m.accuracy === undefined || m.accuracy === '—' ? '—' : `${m.accuracy}%`;
+            return `<li class="result"><a data-entry="move|${escHtml(m.name)}"><span class="col movenamecol">${escHtml(m.name)}</span><span class="col typecol">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}</span><span class="col labelcol"><em>Pow</em><br>${m.basePower ?? '—'}</span><span class="col labelcol"><em>Acc</em><br>${accText}</span><span class="col pplabelcol"><em>PP</em><br>${m.pp ?? '—'}</span><span class="col movedesccol">${escHtml(m.shortDesc)}</span></a></li>`;
+          }).join('');
         }
 
         ul.querySelectorAll('.sortcol').forEach(btn => btn.addEventListener('click', () => {
           const k = btn.dataset.sort;
-          if (App.sortKey === k) App.sortDir *= -1;
-          else { App.sortKey = k; App.sortDir = -1; }
-          App.kbIndex = 0;
-          renderResultsChart();
+          if (App.sortKey === k) App.sortDir *= -1; else { App.sortKey = k; App.sortDir = -1; }
+          App.kbIndex = 0; renderResultsChart();
         }));
-
         const anchors = [...ul.querySelectorAll('a[data-entry]')];
         App.kbIndex = Math.max(0, Math.min(App.kbIndex, Math.max(0, anchors.length - 1)));
         anchors.forEach((a, i) => {
           a.classList.toggle('kb-active', i === App.kbIndex);
-          a.addEventListener('mouseenter', () => {
-            App.kbIndex = i;
-            anchors.forEach((x, xi) => x.classList.toggle('kb-active', xi === i));
-            syncInfoFromEntry(a.dataset.entry);
-          });
+          a.addEventListener('mouseenter', () => { App.kbIndex = i; anchors.forEach((x, xi) => x.classList.toggle('kb-active', xi === i)); syncInfoFromEntry(a.dataset.entry); });
           a.addEventListener('click', () => applyResultSelection(a.dataset.entry));
         });
         if (anchors[App.kbIndex]) syncInfoFromEntry(anchors[App.kbIndex].dataset.entry);
       }
 
-      function renderTypeIconHtml(typeName) {
-        if (!typeName) return '';
-        return `<img src="${TYPE_ICON_BASE}/${escHtml(typeName)}.png" alt="${escHtml(typeName)}" height="16" width="36" class="pixelated">`;
-      }
-      function renderCategoryIconHtml(catName) {
-        if (!catName) return '';
-        return `<img src="${CAT_ICON_BASE}/${escHtml(catName)}.png" alt="${escHtml(catName)}" height="16" width="36" class="pixelated">`;
-      }
-
       function renderTeamBar() {
-        const bar = document.getElementById('teamBar');
-        const dex = App.merged.dex;
+        const bar = document.getElementById('teamBar'), dex = App.merged.dex;
         bar.innerHTML = App.slots.map((s, idx) => {
-          const mon = dex[toId(s.pokemon || s.speciesId)];
-          const label = mon?.name || s.pokemon || s.nickname || `Slot ${idx + 1}`;
-          const iconSrc = mon ? getMonIconUrl(mon) : `${VANILLA_ICON_BASE}/substitute.png`;
-          const fallback = `${VANILLA_ICON_BASE}/${getIconSlug(label, label)}.png`;
-          return `<button type="button" class="pokemon ${idx === App.activeSlot ? 'cur' : ''}" data-slot="${idx}">
-            <img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(label)}" onerror="if(this.src!=='${escHtml(fallback)}'){this.src='${escHtml(fallback)}';}else{this.style.visibility='hidden';}">
-            <span>${escHtml(label)}</span>
-          </button>`;
+          const mon = dex[toId(s.pokemon || s.speciesId)], label = mon?.name || s.pokemon || s.nickname || `Slot ${idx + 1}`;
+          const iconSrc = mon ? getMonIconUrl(mon) : `${VANILLA_ICON_BASE}/substitute.png`, fallback = `${VANILLA_ICON_BASE}/${getIconSlug(label, label)}.png`;
+          return `<button type="button" class="pokemon ${idx === App.activeSlot ? 'cur' : ''}" data-slot="${idx}"><img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(label)}" onerror="if(this.src!=='${escHtml(fallback)}'){this.src='${escHtml(fallback)}';}else{this.style.visibility='hidden';}"><span>${escHtml(label)}</span></button>`;
         }).join('');
-        bar.querySelectorAll('button.pokemon').forEach(btn => btn.addEventListener('click', () => {
-          App.activeSlot = Number(btn.dataset.slot);
-          App.kbIndex = 0;
-          saveTeamToStorage();
-          renderAll();
-        }));
+        bar.querySelectorAll('button.pokemon').forEach(btn => btn.addEventListener('click', () => { App.activeSlot = Number(btn.dataset.slot); App.kbIndex = 0; saveTeamToStorage(); renderAll(); }));
       }
 
       function renderTeamChart() {
-        const chart = document.getElementById('teamChart');
-        const dex = App.merged.dex;
-        const slot = App.slots[App.activeSlot];
+        const chart = document.getElementById('teamChart'), dex = App.merged.dex, slot = App.slots[App.activeSlot];
         const mon = dex[toId(slot.pokemon || slot.speciesId)] || null;
         const baseStats = mon?.baseStats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80 };
         const [plusStat, minusStat] = NATURES[slot.nature] || [null, null];
-        const evUsed = STAT_KEYS.reduce((a, k) => a + (Number(slot.evs[k]) || 0), 0);
-        const evLeft = 508 - evUsed;
-
-        const bigSpriteUrl = mon ? getMonBigSpriteUrl(mon) : '';
-        const fallbackHome = mon ? `${HOME_SPRITE_BASE}/${getIconSlug(mon.name, mon.id)}.png` : '';
-        const typesHtml = (mon?.types || []).map(renderTypeIconHtml).join('');
-
+        const evUsed = STAT_KEYS.reduce((a, k) => a + (Number(slot.evs[k]) || 0), 0), evLeft = 508 - evUsed;
+        const bigSpriteUrl = mon ? getMonBigSpriteUrl(mon) : '', fallbackHome = mon ? `${HOME_SPRITE_BASE}/${getIconSlug(mon.name, mon.id)}.png` : '';
         const statRowsHtml = STAT_KEYS.map(k => {
-          const evVal = Number(slot.evs[k]) || 0;
-          const ivVal = Number(slot.ivs[k] ?? 31);
-          const natMark = plusStat === k ? '+' : (minusStat === k ? '-' : '');
+          const evVal = Number(slot.evs[k]) || 0, ivVal = Number(slot.ivs[k] ?? 31), natMark = plusStat === k ? '+' : (minusStat === k ? '-' : '');
           const actual = mon ? calcActualStat(k, baseStats[k], ivVal, evVal, slot.level, slot.nature) : '—';
-          const pct = mon ? Math.min(100, Math.max(8, (actual / 240) * 100)) : 20;
-          const hue = mon ? Math.min(140, Math.max(0, Math.round((actual / 180) * 120))) : 120;
-          return `<span class="statrow">
-            <label>${STAT_LABELS[k]}</label>
-            <span class="stat-bar-slider-wrap">
-              <span class="statgraph"><span style="width:${pct}%;background:hsl(${hue},50%,52%)"></span></span>
-              <input type="range" class="ev-slider" data-ev-slider="${k}" min="0" max="252" step="4" value="${evVal}" />
-            </span>
-            <input type="text" class="ev-inp" data-ev="${k}" value="${evVal > 0 ? evVal + natMark : natMark}" placeholder="EV" />
-            <input type="number" class="iv-inp ${ivVal === 0 ? 'iv-zero' : ''}" data-iv="${k}" min="0" max="31" value="${ivVal}" title="IV" />
-            <span style="text-align:right;font-weight:bold;color:#e8f5ec;">${actual}</span>
-          </span>`;
+          const pct = mon ? Math.min(100, Math.max(8, (actual / 240) * 100)) : 20, hue = mon ? Math.min(140, Math.max(0, Math.round((actual / 180) * 120))) : 120;
+          return `<span class="statrow"><label>${STAT_LABELS[k]}</label><span class="stat-bar-slider-wrap"><span class="statgraph"><span style="width:${pct}%;background:hsl(${hue},50%,52%)"></span></span><input type="range" class="ev-slider" data-ev-slider="${k}" min="0" max="252" step="4" value="${evVal}" /></span><input type="text" class="ev-inp" data-ev="${k}" value="${evVal > 0 ? evVal + natMark : natMark}" placeholder="EV" /><input type="number" class="iv-inp ${ivVal === 0 ? 'iv-zero' : ''}" data-iv="${k}" min="0" max="31" value="${ivVal}" title="IV" /><span style="text-align:right;font-weight:bold;color:#e8f5ec;">${actual}</span></span>`;
         }).join('');
 
         chart.innerHTML = `<li value="${App.activeSlot}">
-          <div class="setmenu">
-            <button type="button" class="nav-btn" id="copySetBtn">Copy</button>
-            <button type="button" class="nav-btn" id="importSetBtn">Import/Export</button>
-            <button type="button" class="nav-btn" id="moveSetBtn">Move</button>
-            <button type="button" class="nav-btn" id="deleteSetBtn">Delete</button>
-          </div>
-          <div class="setchart-nickname">
-            <label>Nickname</label>
-            <input type="text" class="textbox" id="nickInput" value="${escHtml(slot.nickname)}" placeholder="${escHtml(mon?.name || 'Nickname')}" />
-          </div>
+          <div class="setmenu"><button type="button" class="nav-btn" id="copySetBtn">Copy</button><button type="button" class="nav-btn" id="importSetBtn">Import/Export</button><button type="button" class="nav-btn" id="moveSetBtn">Move</button><button type="button" class="nav-btn" id="deleteSetBtn">Delete</button></div>
+          <div class="setchart-nickname"><label>Nickname</label><input type="text" class="textbox" id="nickInput" value="${escHtml(slot.nickname)}" placeholder="${escHtml(mon?.name || 'Nickname')}" /></div>
           <div class="setchart" style="${bigSpriteUrl ? `background-image:url(${escHtml(bigSpriteUrl)})` : ''}">
-            <div class="setcol setcol-icon">
-              <div class="setcell-sprite"></div>
-              <div class="setcell">
-                <label>Pokémon</label>
-                <input type="text" class="textbox chartinput" data-field="pokemon" value="${escHtml(slot.pokemon)}" placeholder="Type or pick below..." autocomplete="off" />
-              </div>
-            </div>
+            <div class="setcol setcol-icon"><div class="setcell-sprite"></div><div class="setcell"><label>Pokémon</label><input type="text" class="textbox chartinput" data-field="pokemon" value="${escHtml(slot.pokemon)}" placeholder="Type or pick below..." autocomplete="off" /></div></div>
             <div class="setcol setcol-details">
-              <div class="setrow">
-                <div class="setcell setcell-details" style="width:100%">
-                  <label>Details</label>
-                  <button type="button" class="textbox setdetails" id="detailsToggleBtn">
-                    <span class="detailcell"><label>Lv</label>${slot.level}</span>
-                    <span class="detailcell"><label>Gen</label>${slot.gender}</span>
-                    <span class="detailcell"><label>Happy</label>${slot.happiness}</span>
-                    <span class="detailcell"><label>Shiny</label>${slot.shiny}</span>
-                    <span class="detailcell"><label>Tera</label>${escHtml(slot.teraType)}</span>
-                  </button>
-                </div>
-              </div>
-              <div class="details-popover" id="detailsPopover">
-                <label>Lv <input type="number" id="detLevel" min="1" max="100" value="${slot.level}" style="width:58px"></label>
-                <label>Gen <select id="detGender"><option ${slot.gender==='—'?'selected':''}>—</option><option ${slot.gender==='M'?'selected':''}>M</option><option ${slot.gender==='F'?'selected':''}>F</option></select></label>
-                <label>Happy <input type="number" id="detHappy" min="0" max="255" value="${slot.happiness}" style="width:66px"></label>
-                <label>Shiny <select id="detShiny"><option ${slot.shiny==='No'?'selected':''}>No</option><option ${slot.shiny==='Yes'?'selected':''}>Yes</option></select></label>
-                <label>Tera <select id="detTera">${ALL_TYPES.map(t => `<option ${slot.teraType===t?'selected':''}>${t}</option>`).join('')}</select></label>
-              </div>
-              <div class="setrow setrow-icons"><div class="setcell setcell-typeicons">${typesHtml}</div></div>
-              <div class="setrow">
-                <div class="setcell" style="flex:1"><label>Item</label><input type="text" class="textbox chartinput" data-field="item" value="${escHtml(slot.item)}" autocomplete="off" /></div>
-                <div class="setcell" style="flex:1"><label>Ability</label><input type="text" class="textbox chartinput" data-field="ability" value="${escHtml(slot.ability)}" autocomplete="off" /></div>
-              </div>
+              <div class="setrow"><div class="setcell setcell-details" style="width:100%"><label>Details</label><button type="button" class="textbox setdetails" id="detailsToggleBtn"><span class="detailcell"><label>Lv</label>${slot.level}</span><span class="detailcell"><label>Gender</label>${slot.gender}</span><span class="detailcell"><label>Happy</label>${slot.happiness}</span><span class="detailcell"><label>Shiny</label>${slot.shiny}</span><span class="detailcell"><label>Tera</label>${escHtml(slot.teraType)}</span></button></div></div>
+              <div class="details-popover" id="detailsPopover"><label>Lv <input type="number" id="detLevel" min="1" max="100" value="${slot.level}" style="width:58px"></label><label>Gender <select id="detGender"><option ${slot.gender==='—'?'selected':''}>—</option><option ${slot.gender==='M'?'selected':''}>M</option><option ${slot.gender==='F'?'selected':''}>F</option></select></label><label>Happy <input type="number" id="detHappy" min="0" max="255" value="${slot.happiness}" style="width:66px"></label><label>Shiny <select id="detShiny"><option ${slot.shiny==='No'?'selected':''}>No</option><option ${slot.shiny==='Yes'?'selected':''}>Yes</option></select></label><label>Tera <select id="detTera">${ALL_TYPES.map(t => `<option ${slot.teraType===t?'selected':''}>${t}</option>`).join('')}</select></label></div>
+              <div class="setrow setrow-icons"><div class="setcell setcell-typeicons">${(mon?.types || []).map(renderTypeIconHtml).join('')}</div></div>
+              <div class="setrow"><div class="setcell" style="flex:1"><label>Item</label><input type="text" class="textbox chartinput" data-field="item" value="${escHtml(slot.item)}" autocomplete="off" /></div><div class="setcell" style="flex:1"><label>Ability</label><input type="text" class="textbox chartinput" data-field="ability" value="${escHtml(slot.ability)}" autocomplete="off" /></div></div>
             </div>
-            <div class="setcol setcol-moves">
-              ${[0,1,2,3].map(i => `<div class="setcell">${i===0?'<label>Moves</label>':''}<input type="text" class="textbox chartinput" data-field="move${i+1}" value="${escHtml(slot.moves[i] || '')}" autocomplete="off" /></div>`).join('')}
-            </div>
-            <div class="setcol setcol-stats">
-              <div class="setcell">
-                <label>Stats (EV / IV)</label>
-                <div class="setstats-inline">
-                  <div class="statrow-head"><span>Stat</span><span>Bar</span><span>EV</span><span>IV</span><span style="text-align:right">Final</span></div>
-                  ${statRowsHtml}
-                  <div class="stats-foot">
-                    <span class="ev-rem ${evLeft < 0 ? 'over' : (evLeft === 0 ? 'ok' : '')}">Left: ${evLeft}</span>
-                    <select id="natureSelect">
-                      ${Object.entries(NATURES).map(([n, [p, m]]) => `<option value="${n}" ${slot.nature===n?'selected':''}>${n}${p?` (+${p.toUpperCase()}, -${m.toUpperCase()})`:''}</option>`).join('')}
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <div class="setcol setcol-moves">${[0,1,2,3].map(i => `<div class="setcell">${i===0?'<label>Moves</label>':''}<input type="text" class="textbox chartinput" data-field="move${i+1}" value="${escHtml(slot.moves[i] || '')}" autocomplete="off" /></div>`).join('')}</div>
+            <div class="setcol setcol-stats"><div class="setcell"><label>Stats (EV / IV)</label><div class="setstats-inline"><div class="statrow-head"><span>Stat</span><span>Bar</span><span>EV</span><span>IV</span><span style="text-align:right">Final</span></div>${statRowsHtml}<div class="stats-foot"><span class="ev-rem ${evLeft < 0 ? 'over' : (evLeft === 0 ? 'ok' : '')}">Left: ${evLeft}</span><select id="natureSelect">${Object.entries(NATURES).map(([n, [p, m]]) => `<option value="${n}" ${slot.nature===n?'selected':''}>${n}${p?` (+${p.toUpperCase()}, -${m.toUpperCase()})`:''}</option>`).join('')}</select></div></div></div></div>
           </div>
         </li>`;
 
@@ -1513,7 +1540,6 @@
           probe.onerror = () => { const el = chart.querySelector('.setchart'); if (el) el.style.backgroundImage = `url(${fallbackHome})`; };
           probe.src = bigSpriteUrl;
         }
-
         document.getElementById('nickInput').addEventListener('input', e => { slot.nickname = e.target.value; saveTeamToStorage(); });
         document.getElementById('detailsToggleBtn').addEventListener('click', () => document.getElementById('detailsPopover').classList.toggle('open'));
         document.getElementById('detLevel').addEventListener('input', e => { slot.level = Math.min(100, Math.max(1, Number(e.target.value) || 100)); saveTeamToStorage(); renderTeamChart(); });
@@ -1521,94 +1547,30 @@
         document.getElementById('detHappy').addEventListener('input', e => { slot.happiness = Math.min(255, Math.max(0, Number(e.target.value) || 0)); saveTeamToStorage(); });
         document.getElementById('detShiny').addEventListener('change', e => { slot.shiny = e.target.value; saveTeamToStorage(); });
         document.getElementById('detTera').addEventListener('change', e => { slot.teraType = e.target.value; saveTeamToStorage(); renderTeamChart(); });
-
         chart.querySelectorAll('.chartinput').forEach(inp => {
           const field = inp.dataset.field;
-          inp.addEventListener('focus', () => {
-            App.focus = field === 'pokemon' ? 'pokemon' : field === 'item' ? 'item' : field === 'ability' ? 'ability' : 'move';
-            const ul = document.getElementById('utilichart');
-            if (ul && field.startsWith('move')) ul.dataset.moveIdx = String(Number(field.slice(4)) - 1);
-            App.kbIndex = 0;
-            renderResultsChart();
-          });
-          inp.addEventListener('input', () => {
-            if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); }
-            else if (field === 'item') slot.item = inp.value;
-            else if (field === 'ability') slot.ability = inp.value;
-            else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value;
-            App.kbIndex = 0;
-            saveTeamToStorage();
-            renderResultsChart();
-          });
-          inp.addEventListener('keydown', e => {
-            const ul = document.getElementById('utilichart');
-            const rows = [...ul.querySelectorAll('a[data-entry]')];
-            if (!rows.length) return;
-            if (e.key === 'ArrowDown') { e.preventDefault(); App.kbIndex++; syncKeyboardHighlight(ul); }
-            else if (e.key === 'ArrowUp') { e.preventDefault(); App.kbIndex--; syncKeyboardHighlight(ul); }
-            else if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter') {
-              e.preventDefault();
-              const chosen = rows[App.kbIndex]?.dataset.entry;
-              if (chosen) applyResultSelection(chosen, field);
-            } else if (e.key === 'Escape') { inp.blur(); }
-          });
+          inp.addEventListener('focus', () => { App.focus = field === 'pokemon' ? 'pokemon' : field === 'item' ? 'item' : field === 'ability' ? 'ability' : 'move'; const ul = document.getElementById('utilichart'); if (ul && field.startsWith('move')) ul.dataset.moveIdx = String(Number(field.slice(4)) - 1); App.kbIndex = 0; renderResultsChart(); });
+          inp.addEventListener('input', () => { if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); } else if (field === 'item') slot.item = inp.value; else if (field === 'ability') slot.ability = inp.value; else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value; App.kbIndex = 0; saveTeamToStorage(); renderResultsChart(); });
+          inp.addEventListener('keydown', e => { const ul = document.getElementById('utilichart'), rows = [...ul.querySelectorAll('a[data-entry]')]; if (!rows.length) return; if (e.key === 'ArrowDown') { e.preventDefault(); App.kbIndex++; syncKeyboardHighlight(ul); } else if (e.key === 'ArrowUp') { e.preventDefault(); App.kbIndex--; syncKeyboardHighlight(ul); } else if ((e.key === 'Tab' && !e.shiftKey) || e.key === 'Enter') { e.preventDefault(); const chosen = rows[App.kbIndex]?.dataset.entry; if (chosen) applyResultSelection(chosen, field); } else if (e.key === 'Escape') inp.blur(); });
         });
-
-        chart.querySelectorAll('.ev-inp').forEach(inp => inp.addEventListener('change', () => {
-          const k = inp.dataset.ev, raw = String(inp.value || '').trim();
-          if (raw.endsWith('+')) { const hit = Object.entries(NATURES).find(([, [p]]) => p === k); if (hit) slot.nature = hit[0]; }
-          else if (raw.endsWith('-')) { const hit = Object.entries(NATURES).find(([, [, m]]) => m === k); if (hit) slot.nature = hit[0]; }
-          const num = Math.min(252, Math.max(0, Number((raw.match(/\d+/) || [0])[0])));
-          const other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0);
-          slot.evs[k] = Math.min(num, Math.max(0, 508 - other));
-          saveTeamToStorage();
-          renderTeamChart();
-        }));
-        chart.querySelectorAll('.ev-slider').forEach(sl => sl.addEventListener('input', () => {
-          const k = sl.dataset.evSlider;
-          const other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0);
-          slot.evs[k] = Math.min(Number(sl.value) || 0, Math.min(252, Math.max(0, 508 - other)));
-          saveTeamToStorage();
-          renderTeamChart();
-        }));
-        chart.querySelectorAll('.iv-inp').forEach(inp => inp.addEventListener('input', () => {
-          slot.ivs[inp.dataset.iv] = Math.min(31, Math.max(0, Number(inp.value) || 0));
-          saveTeamToStorage();
-          renderTeamChart();
-        }));
+        chart.querySelectorAll('.ev-inp').forEach(inp => inp.addEventListener('change', () => { const k = inp.dataset.ev, raw = String(inp.value || '').trim(); if (raw.endsWith('+')) { const hit = Object.entries(NATURES).find(([, [p]]) => p === k); if (hit) slot.nature = hit[0]; } else if (raw.endsWith('-')) { const hit = Object.entries(NATURES).find(([, [, m]]) => m === k); if (hit) slot.nature = hit[0]; } const num = Math.min(252, Math.max(0, Number((raw.match(/\d+/) || [0])[0]))); const other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0); slot.evs[k] = Math.min(num, Math.max(0, 508 - other)); saveTeamToStorage(); renderTeamChart(); }));
+        chart.querySelectorAll('.ev-slider').forEach(sl => sl.addEventListener('input', () => { const k = sl.dataset.evSlider, other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0); slot.evs[k] = Math.min(Number(sl.value) || 0, Math.min(252, Math.max(0, 508 - other))); saveTeamToStorage(); renderTeamChart(); }));
+        chart.querySelectorAll('.iv-inp').forEach(inp => inp.addEventListener('input', () => { slot.ivs[inp.dataset.iv] = Math.min(31, Math.max(0, Number(inp.value) || 0)); saveTeamToStorage(); renderTeamChart(); }));
         document.getElementById('natureSelect').addEventListener('change', e => { slot.nature = e.target.value; saveTeamToStorage(); renderTeamChart(); });
-
         document.getElementById('copySetBtn').addEventListener('click', () => navigator.clipboard?.writeText(formatSlotExport(slot)).catch(() => {}));
-        document.getElementById('importSetBtn').addEventListener('click', () => {
-          const d = document.getElementById('importDrawer');
-          document.getElementById('importTextarea').value = formatSlotExport(slot);
-          d.classList.toggle('open');
-        });
-        document.getElementById('moveSetBtn').addEventListener('click', () => {
-          const next = (App.activeSlot + 1) % 6;
-          [App.slots[App.activeSlot], App.slots[next]] = [App.slots[next], App.slots[App.activeSlot]];
-          App.activeSlot = next;
-          saveTeamToStorage();
-          renderAll();
-        });
-        document.getElementById('deleteSetBtn').addEventListener('click', () => {
-          App.slots[App.activeSlot] = makeSlot('');
-          saveTeamToStorage();
-          renderAll();
-        });
+        document.getElementById('importSetBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatSlotExport(slot); d.classList.toggle('open'); });
+        document.getElementById('moveSetBtn').addEventListener('click', () => { const next = (App.activeSlot + 1) % 6; [App.slots[App.activeSlot], App.slots[next]] = [App.slots[next], App.slots[App.activeSlot]]; App.activeSlot = next; saveTeamToStorage(); renderAll(); });
+        document.getElementById('deleteSetBtn').addEventListener('click', () => { App.slots[App.activeSlot] = makeSlot(''); saveTeamToStorage(); renderAll(); });
       }
 
       function renderActiveChips() {
         const wrap = document.getElementById('activeModChips');
-        wrap.innerHTML = App.selectedMods.map(m =>
-          `<span class="mod-chip" data-mod-id="${escHtml(m.id)}" title="Click to remove mod">${escHtml(m.name)} ×</span>`
-        ).join('');
+        wrap.innerHTML = App.selectedMods.map(m => `<span class="mod-chip" data-mod-id="${escHtml(m.id)}" title="Click to remove mod">${escHtml(m.name)} ×</span>`).join('');
         wrap.querySelectorAll('[data-mod-id]').forEach(el => el.addEventListener('click', () => {
           App.selectedMods = App.selectedMods.filter(x => x.id !== el.dataset.modId);
           if (!App.selectedMods.length) App.vanillaOnly = true;
           document.getElementById('vanillaMonsBtn').classList.toggle('active', App.vanillaOnly);
-          rebuildMergedData();
-          renderAll();
+          rebuildMergedData(); renderAll();
         }));
       }
 
@@ -1616,35 +1578,23 @@
         if (!modId) return;
         if (!App.selectedMods.some(m => m.id === modId)) {
           const entry = { id: modId, name: modId, rawBase: `${DH2_MODS_RAW}/${modId}`, isCustom: false };
-          App.selectedMods.push(entry);
-          App.vanillaOnly = false;
+          App.selectedMods.push(entry); App.vanillaOnly = false;
           document.getElementById('vanillaMonsBtn').classList.remove('active');
           document.getElementById('dataStatus').textContent = `Loading ${modId}...`;
           await loadModBundle(entry);
-        } else {
-          App.vanillaOnly = false;
-          document.getElementById('vanillaMonsBtn').classList.remove('active');
-        }
+        } else { App.vanillaOnly = false; document.getElementById('vanillaMonsBtn').classList.remove('active'); }
         rebuildMergedData();
         document.getElementById('dataStatus').textContent = `Mods: ${App.selectedMods.map(m => m.name).join(', ')}`;
-        renderModPickerList();
-        renderAll();
+        renderModPickerList(); renderAll();
       }
 
       function renderModPickerList() {
         const q = (document.getElementById('modFilterInput')?.value || '').trim().toLowerCase();
-        const listEl = document.getElementById('modPickerList');
-        const countEl = document.getElementById('modPickerCount');
+        const listEl = document.getElementById('modPickerList'), countEl = document.getElementById('modPickerCount');
         const filtered = App.availableMods.filter(m => !q || m.toLowerCase().includes(q));
         if (countEl) countEl.textContent = `${filtered.length} DH2 mods`;
         if (!listEl) return;
-        listEl.innerHTML = filtered.map((modId, i) => {
-          const added = App.selectedMods.some(m => m.id === modId);
-          return `<div class="mod-opt ${i === App.modKbIndex ? 'kb-active' : ''} ${added ? 'already-added' : ''}" data-mod="${escHtml(modId)}">
-            <span>${escHtml(modId)}</span>
-            <span class="mod-opt-tag">${added ? 'Added' : 'DH2'}</span>
-          </div>`;
-        }).join('');
+        listEl.innerHTML = filtered.map((modId, i) => `<div class="mod-opt ${i === App.modKbIndex ? 'kb-active' : ''} ${App.selectedMods.some(m => m.id === modId) ? 'already-added' : ''}" data-mod="${escHtml(modId)}"><span>${escHtml(modId)}</span><span class="mod-opt-tag">${App.selectedMods.some(m => m.id === modId) ? 'Added' : 'DH2'}</span></div>`).join('');
         listEl.querySelectorAll('.mod-opt').forEach(row => row.addEventListener('click', () => addModById(row.dataset.mod)));
       }
 
@@ -1654,139 +1604,64 @@
         if (!App.clearTeamArmed) {
           slot.innerHTML = `<button type="button" class="nav-btn" id="clearTeamBtn">Clear Team</button>`;
           document.getElementById('clearTeamBtn').addEventListener('click', () => {
-            App.clearTeamArmed = true;
-            clearTimeout(App.clearTeamTimer);
+            App.clearTeamArmed = true; clearTimeout(App.clearTeamTimer);
             App.clearTeamTimer = setTimeout(() => { App.clearTeamArmed = false; renderClearTeamControl(); }, 6000);
             renderClearTeamControl();
           });
         } else {
-          slot.innerHTML = `
-            <span class="inline-confirm-note">Clear all 6 slots?</span>
-            <button type="button" class="nav-btn danger-confirm" id="confirmClearTeamBtn">Confirm</button>
-            <button type="button" class="nav-btn" id="cancelClearTeamBtn">Cancel</button>`;
-          document.getElementById('confirmClearTeamBtn').addEventListener('click', () => {
-            clearTimeout(App.clearTeamTimer);
-            App.clearTeamArmed = false;
-            App.slots = Array.from({ length: 6 }, () => makeSlot(''));
-            App.activeSlot = 0;
-            saveTeamToStorage();
-            renderAll();
-          });
-          document.getElementById('cancelClearTeamBtn').addEventListener('click', () => {
-            clearTimeout(App.clearTeamTimer);
-            App.clearTeamArmed = false;
-            renderClearTeamControl();
-          });
+          slot.innerHTML = `<span class="inline-confirm-note">Clear all 6 slots?</span><button type="button" class="nav-btn danger-confirm" id="confirmClearTeamBtn">Confirm</button><button type="button" class="nav-btn" id="cancelClearTeamBtn">Cancel</button>`;
+          document.getElementById('confirmClearTeamBtn').addEventListener('click', () => { clearTimeout(App.clearTeamTimer); App.clearTeamArmed = false; App.slots = Array.from({ length: 6 }, () => makeSlot('')); App.activeSlot = 0; saveTeamToStorage(); renderAll(); });
+          document.getElementById('cancelClearTeamBtn').addEventListener('click', () => { clearTimeout(App.clearTeamTimer); App.clearTeamArmed = false; renderClearTeamControl(); });
         }
       }
 
-      function renderAll() {
-        renderActiveChips();
-        renderClearTeamControl();
-        renderTeamBar();
-        renderTeamChart();
-        renderResultsChart();
-      }
+      function renderAll() { renderActiveChips(); renderClearTeamControl(); renderTeamBar(); renderTeamChart(); renderResultsChart(); }
 
       const modMenu = document.getElementById('modPickerMenu');
-      document.getElementById('modPickerBtn').addEventListener('click', e => {
-        e.stopPropagation();
-        modMenu.classList.toggle('open');
-        App.modKbIndex = 0;
-        renderModPickerList();
-        if (modMenu.classList.contains('open')) document.getElementById('modFilterInput').focus();
-      });
+      document.getElementById('modPickerBtn').addEventListener('click', e => { e.stopPropagation(); modMenu.classList.toggle('open'); App.modKbIndex = 0; renderModPickerList(); if (modMenu.classList.contains('open')) document.getElementById('modFilterInput').focus(); });
       document.addEventListener('click', e => { if (!e.target.closest('#modPickerWrap')) modMenu.classList.remove('open'); });
       document.getElementById('modFilterInput').addEventListener('input', () => { App.modKbIndex = 0; renderModPickerList(); });
       document.getElementById('modFilterInput').addEventListener('keydown', e => {
-        const rows = [...modMenu.querySelectorAll('.mod-opt')];
-        if (!rows.length) return;
+        const rows = [...modMenu.querySelectorAll('.mod-opt')]; if (!rows.length) return;
         if (e.key === 'ArrowDown') { e.preventDefault(); App.modKbIndex = (App.modKbIndex + 1) % rows.length; renderModPickerList(); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); App.modKbIndex = (App.modKbIndex - 1 + rows.length) % rows.length; renderModPickerList(); }
-        else if (e.key === 'Enter') {
-          e.preventDefault();
-          const modId = rows[App.modKbIndex]?.dataset.mod;
-          if (modId) {
-            addModById(modId);
-            document.getElementById('modFilterInput').value = '';
-          }
-        } else if (e.key === 'Escape') modMenu.classList.remove('open');
+        else if (e.key === 'Enter') { e.preventDefault(); const modId = rows[App.modKbIndex]?.dataset.mod; if (modId) { addModById(modId); document.getElementById('modFilterInput').value = ''; } }
+        else if (e.key === 'Escape') modMenu.classList.remove('open');
       });
-      document.getElementById('clearModsBtn').addEventListener('click', () => {
-        App.selectedMods = [];
-        App.vanillaOnly = true;
-        document.getElementById('vanillaMonsBtn').classList.add('active');
-        renderModPickerList();
-        rebuildMergedData();
-        renderAll();
-      });
-      document.getElementById('vanillaMonsBtn').addEventListener('click', () => {
-        App.vanillaOnly = true;
-        document.getElementById('vanillaMonsBtn').classList.add('active');
-        rebuildMergedData();
-        renderAll();
-      });
+      document.getElementById('clearModsBtn').addEventListener('click', () => { App.selectedMods = []; App.vanillaOnly = true; document.getElementById('vanillaMonsBtn').classList.add('active'); renderModPickerList(); rebuildMergedData(); renderAll(); });
+      document.getElementById('vanillaMonsBtn').addEventListener('click', () => { App.vanillaOnly = true; document.getElementById('vanillaMonsBtn').classList.add('active'); rebuildMergedData(); renderAll(); });
       document.getElementById('refreshModsBtn').addEventListener('click', () => fetchDh2ModFolders(true));
       document.getElementById('toggleSourceDrawerBtn').addEventListener('click', () => document.getElementById('sourceDrawer').classList.toggle('open'));
 
       document.getElementById('loadCustomModBtn').addEventListener('click', async () => {
-        const rawUrl = document.getElementById('customModUrlInput').value.trim();
-        if (!rawUrl) return;
+        const rawUrl = document.getElementById('customModUrlInput').value.trim(); if (!rawUrl) return;
         const slug = rawUrl.replace(/\/+$/, '').split('/').pop() || 'custom-mod';
         const entry = { id: slug, name: slug, rawBase: normalizeModBaseUrl(rawUrl), isCustom: true };
         if (!App.selectedMods.some(m => m.id === slug)) App.selectedMods.push(entry);
-        App.vanillaOnly = false;
-        document.getElementById('vanillaMonsBtn').classList.remove('active');
+        App.vanillaOnly = false; document.getElementById('vanillaMonsBtn').classList.remove('active');
         document.getElementById('dataStatus').textContent = `Loading ${slug}...`;
-        await loadModBundle(entry, true);
-        rebuildMergedData();
-        renderAll();
+        await loadModBundle(entry, true); rebuildMergedData(); renderAll();
       });
 
       document.getElementById('parsePasteBtn').addEventListener('click', () => {
-        const txt = document.getElementById('pasteArea').value.trim();
-        if (!txt) return;
+        const txt = document.getElementById('pasteArea').value.trim(); if (!txt) return;
         const blocks = parseAllModTsExports(txt);
         if (Object.keys(blocks).length) {
-          const id = 'pasted-ts';
-          App.modCache.set(id, blocks);
+          const id = 'pasted-ts'; App.modCache.set(id, blocks);
           if (!App.selectedMods.some(m => m.id === id)) App.selectedMods.push({ id, name: 'Pasted .ts', rawBase: '', isCustom: true });
-          App.vanillaOnly = false;
-          document.getElementById('vanillaMonsBtn').classList.remove('active');
-          rebuildMergedData();
-          renderAll();
-        } else {
-          parseTeamImport(txt);
-          renderAll();
-        }
+          App.vanillaOnly = false; document.getElementById('vanillaMonsBtn').classList.remove('active');
+          rebuildMergedData(); renderAll();
+        } else { parseTeamImport(txt); renderAll(); }
       });
 
-      document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => {
-        App.focus = btn.dataset.tab;
-        App.sortKey = '';
-        App.kbIndex = 0;
-        renderResultsChart();
-      }));
-
+      document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => { App.focus = btn.dataset.tab; App.sortKey = ''; App.kbIndex = 0; renderResultsChart(); }));
       document.getElementById('teamNameInput').value = App.teamName;
       document.getElementById('teamNameInput').addEventListener('input', e => { App.teamName = e.target.value; saveTeamToStorage(); });
-      document.getElementById('teamImportToggleBtn').addEventListener('click', () => {
-        const d = document.getElementById('importDrawer');
-        document.getElementById('importTextarea').value = formatTeamExport();
-        d.classList.toggle('open');
-      });
+      document.getElementById('teamImportToggleBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatTeamExport(); d.classList.toggle('open'); });
       document.getElementById('closeImportBtn').addEventListener('click', () => document.getElementById('importDrawer').classList.remove('open'));
-      document.getElementById('saveImportBtn').addEventListener('click', () => {
-        parseTeamImport(document.getElementById('importTextarea').value);
-        document.getElementById('importDrawer').classList.remove('open');
-        renderAll();
-      });
+      document.getElementById('saveImportBtn').addEventListener('click', () => { parseTeamImport(document.getElementById('importTextarea').value); document.getElementById('importDrawer').classList.remove('open'); renderAll(); });
       document.getElementById('copyTeamPasteBtn').addEventListener('click', () => navigator.clipboard?.writeText(formatTeamExport()).catch(() => {}));
-      document.getElementById('backToListBtn').addEventListener('click', () => {
-        const d = document.getElementById('importDrawer');
-        document.getElementById('importTextarea').value = formatTeamExport();
-        d.classList.toggle('open');
-      });
+      document.getElementById('backToListBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatTeamExport(); d.classList.toggle('open'); });
 
       loadTeamFromStorage();
       document.getElementById('teamNameInput').value = App.teamName;
