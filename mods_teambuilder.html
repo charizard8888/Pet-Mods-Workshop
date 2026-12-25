@@ -620,6 +620,69 @@
       white-space: nowrap;
     }
 
+    .moves-hdr-row {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px;
+      background: #12161a;
+      border-bottom: 1px solid rgba(130, 148, 160, 0.22);
+      user-select: none;
+    }
+    .moves-hdr-btn {
+      flex-shrink: 0;
+      background: transparent;
+      color: #b4c0c8;
+      border: 1px solid transparent;
+      padding: 3px 4px;
+      font-size: 0.78rem;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      cursor: pointer;
+      border-radius: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .moves-hdr-btn:hover { background: rgba(255, 255, 255, 0.08); color: #ecf1f4; }
+    .moves-hdr-btn.active { background: rgba(255, 255, 255, 0.12); color: #6ee794; font-weight: bold; }
+    .moves-hdr-name { flex: 0 0 30ch; width: 30ch; min-width: 30ch; max-width: 30ch; text-align: left; }
+    .moves-hdr-type { width: 84px; text-align: left; }
+    .moves-hdr-cat { width: 58px; text-align: center; }
+    .moves-hdr-pow, .moves-hdr-acc, .moves-hdr-pp { width: 58px; text-align: right; }
+    .moves-hdr-eff { flex: 2 1 260px; min-width: 160px; text-align: left; color: #9aa7b2; cursor: default; }
+    .moves-hdr-dist { flex: 1.3 1 210px; min-width: 160px; text-align: left; color: #9aa7b2; cursor: default; }
+
+    .moves-col-popover {
+      position: fixed;
+      z-index: 995;
+      display: none;
+      min-width: 195px;
+      max-height: 280px;
+      overflow-y: auto;
+      background: #15181c;
+      border: 1px solid #485460;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8);
+      padding: 4px;
+      font-family: Verdana, Helvetica, Arial, sans-serif;
+      font-size: 0.8rem;
+    }
+    .moves-col-popover.open { display: block; }
+    .moves-col-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 6px;
+      cursor: pointer;
+      color: #e2e8f0;
+      border-radius: 2px;
+    }
+    .moves-col-opt:hover, .moves-col-opt.active { background: rgba(255, 255, 255, 0.12); color: #6ee794; }
+
+
     /* Zero-delay hover cards */
     .snappy-hover-tip {
       position: fixed;
@@ -1802,6 +1865,11 @@
         return `<img src="${CAT_ICON_BASE}/${escHtml(catName)}.png" alt="${escHtml(catName)}" height="14" width="32" class="pixelated">`;
       }
       const distExpandedKeys = new Set();
+      let moveSortKey = null; // 'power' | 'accuracy' | 'pp' | null
+      let moveSortDir = 0;    // 0 = normal, -1 = desc, 1 = asc
+      let moveTypeFilter = '';
+      let moveCatFilter = '';
+
       function formatDistCellHtml(distKey, arr) {
         if (!arr || !arr.length) return '<span class="col distcol">—</span>';
         const expanded = distExpandedKeys.has(distKey);
@@ -2549,26 +2617,61 @@
           ul.innerHTML = (monAbils.length ? `<li class="result"><h3>${escHtml(mon.name)} abilities</h3></li>` + monAbils.map(renderAb).join('') : '') + `<li class="result"><h3>Abilities</h3></li>` + poolNames.slice(0, 240).map(renderAb).join('');
 
         } else {
-          const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol ${!App.sortKey?'cur':''}" data-sort="">Smart</button>${['name','power','accuracy','pp'].map(k => {
-            const active = App.sortKey === k;
-            const arrow = active ? (App.sortDir === -1 ? ' ▼' : ' ▲') : '';
-            return `<button type="button" class="sortcol ${active?'cur':''}" data-sort="${k}">${k.toUpperCase()}${arrow}</button>`;
-          }).join('')}</div></li>`;
+          let movePickerEl = document.getElementById('movesColPopover');
+          if (!movePickerEl) {
+            movePickerEl = document.createElement('div');
+            movePickerEl.id = 'movesColPopover';
+            movePickerEl.className = 'moves-col-popover';
+            document.body.appendChild(movePickerEl);
+          }
+
+          const arrowFor = k => (moveSortKey === k && moveSortDir !== 0 ? (moveSortDir < 0 ? ' ▼' : ' ▲') : '');
+          const sortBar = `<li class="result"><div class="moves-hdr-row" id="movesHdrRow">
+            <button type="button" class="moves-hdr-btn moves-hdr-name${!moveSortKey ? ' active' : ''}" data-msort="reset">Name</button>
+            <button type="button" class="moves-hdr-btn moves-hdr-type${moveTypeFilter ? ' active' : ''}" data-mpicker="type">Type${moveTypeFilter ? ` (${escHtml(moveTypeFilter)})` : ''}</button>
+            <button type="button" class="moves-hdr-btn moves-hdr-cat${moveCatFilter ? ' active' : ''}" data-mpicker="cat">Cat${moveCatFilter ? ` (${escHtml(moveCatFilter)})` : ''}</button>
+            <button type="button" class="moves-hdr-btn moves-hdr-pow${moveSortKey === 'power' && moveSortDir ? ' active' : ''}" data-msort="power">Power${arrowFor('power')}</button>
+            <button type="button" class="moves-hdr-btn moves-hdr-acc${moveSortKey === 'accuracy' && moveSortDir ? ' active' : ''}" data-msort="accuracy">Acc${arrowFor('accuracy')}</button>
+            <button type="button" class="moves-hdr-btn moves-hdr-pp${moveSortKey === 'pp' && moveSortDir ? ' active' : ''}" data-msort="pp">PP${arrowFor('pp')}</button>
+            <span class="moves-hdr-eff">Effect</span>
+            <span class="moves-hdr-dist">Distribution</span>
+          </div></li>`;
+
           const monTypes = new Set(mon?.types || []);
           const rawIds = q
             ? [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]
             : (mon ? getLearnsetIds(mon.id) : [...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})]);
           const ids = [...new Set(rawIds.map(toId).filter(Boolean))];
           const dq = getDescQuery();
-          const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
+          const catTokens = ['physical', 'special', 'status'];
+          const queryCat = q ? (catTokens.find(c => c === q || c.startsWith(q)) || '') : '';
+          const queryType = q ? (ALL_TYPES.find(t => t.toLowerCase() === q) || '') : '';
 
+          const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
             .filter(({ id, m }) => {
               if (!m) return false;
+              if (moveTypeFilter && String(m.type || '').toLowerCase() !== moveTypeFilter.toLowerCase()) return false;
+              if (moveCatFilter && String(m.category || '').toLowerCase() !== moveCatFilter.toLowerCase()) return false;
               const desc = String(m.shortDesc || '').toLowerCase();
               if (dq && !desc.includes(dq)) return false;
-              return !q || id.includes(q) || toId(m.name).includes(q) || toId(m.type).includes(q) || toId(desc).includes(q);
+              if (!q) return true;
+              return id.includes(q)
+                || toId(m.name).includes(qCompact)
+                || String(m.type || '').toLowerCase().includes(q)
+                || (queryType && String(m.type || '').toLowerCase() === queryType.toLowerCase())
+                || (queryCat && String(m.category || '').toLowerCase() === queryCat)
+                || desc.includes(q);
             })
             .sort((a, b) => {
+              if (moveSortKey && moveSortDir !== 0) {
+                const valOf = mv => {
+                  if (moveSortKey === 'power') return typeof mv.basePower === 'number' ? mv.basePower : -1;
+                  if (moveSortKey === 'accuracy') return mv.accuracy === true ? 101 : (typeof mv.accuracy === 'number' ? mv.accuracy : -1);
+                  if (moveSortKey === 'pp') return typeof mv.pp === 'number' ? mv.pp : -1;
+                  return 0;
+                };
+                return ((valOf(a.m) - valOf(b.m)) * moveSortDir) || a.m.name.localeCompare(b.m.name);
+              }
               if (!App.sortKey) {
                 if (!q && !dq) {
                   const isTopA = isCustomOrModdedEntry(a.m, a.id) || App.merged.scriptAddedMoveIds?.has(a.id);
@@ -2577,22 +2680,78 @@
                 }
                 return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
               }
-
               if (App.sortKey === 'name') return a.m.name.localeCompare(b.m.name) * App.sortDir;
               if (App.sortKey === 'power') return ((Number(a.m.basePower) || 0) - (Number(b.m.basePower) || 0)) * App.sortDir;
               if (App.sortKey === 'accuracy') return ((Number(a.m.accuracy) || 100) - (Number(b.m.accuracy) || 100)) * App.sortDir;
               if (App.sortKey === 'pp') return ((Number(a.m.pp) || 0) - (Number(b.m.pp) || 0)) * App.sortDir;
               return a.m.name.localeCompare(b.m.name);
             }).slice(0, 220);
+
           if (meta) meta.textContent = `Moves: ${rows.length} shown · 3-click sort (Max→Min→Reset)`;
           ul.innerHTML = sortBar + `<li class="result"><h3>Moves</h3></li>` + rows.map(({ id, m }) => {
             const accText = m.accuracy === true || m.accuracy === undefined || m.accuracy === '—' ? '—' : `${m.accuracy}%`;
             const showDist = !App.vanillaOnly && App.merged.modMoveIds?.has(id);
             const distHtml = showDist ? formatDistCellHtml(`mv:${id}`, App.merged.moveDist?.get(id) || []) : '';
             return `<li class="result"><a data-entry="move|${escHtml(m.name)}"><span class="col movenamecol" title="${escHtml(m.name)}">${escHtml(m.name)}</span><span class="col typecol">${renderTypeIconHtml(m.type)}${renderCategoryIconHtml(m.category)}</span><span class="col labelcol"><em>Pow</em><br>${m.basePower ?? '—'}</span><span class="col labelcol"><em>Acc</em><br>${accText}</span><span class="col pplabelcol"><em>PP</em><br>${m.pp ?? '—'}</span><span class="col movedesccol">${escHtml(m.shortDesc)}</span>${distHtml}</a></li>`;
-
           }).join('');
+
+          const closeMovePicker = () => movePickerEl.classList.remove('open');
+          const openMovePicker = (kind, anchor) => {
+            const opts = kind === 'type'
+              ? ['', ...ALL_TYPES.filter(t => t !== 'Stellar')]
+              : ['', 'Physical', 'Special', 'Status'];
+            movePickerEl.innerHTML = opts.map(val => {
+              const label = val || 'All';
+              const icon = kind === 'type' && val ? renderTypeIconHtml(val) : (kind === 'cat' && val ? renderCategoryIconHtml(val) : '');
+              const active = (kind === 'type' ? moveTypeFilter : moveCatFilter) === val;
+              return `<div class="moves-col-opt${active ? ' active' : ''}" data-mval="${escHtml(val)}">${icon}<span>${escHtml(label)}</span><span class="filter-pill-btn">Filter</span></div>`;
+            }).join('');
+            const r = anchor.getBoundingClientRect();
+            movePickerEl.style.left = `${Math.min(r.left, window.innerWidth - 215)}px`;
+            movePickerEl.style.top = `${r.bottom + 2}px`;
+            movePickerEl.classList.add('open');
+            movePickerEl.querySelectorAll('.moves-col-opt').forEach(opt => {
+              opt.addEventListener('click', ev => {
+                ev.stopPropagation();
+                const chosen = opt.dataset.mval || '';
+                if (kind === 'type') moveTypeFilter = chosen;
+                else moveCatFilter = chosen;
+                closeMovePicker();
+                App.kbIndex = 0;
+                renderResultsChart();
+              });
+            });
+          };
+
+          const hdrRow = ul.querySelector('#movesHdrRow');
+          hdrRow?.querySelectorAll('[data-msort]').forEach(btn => {
+            btn.addEventListener('click', ev => {
+              ev.stopPropagation();
+              closeMovePicker();
+              const key = btn.dataset.msort;
+              if (key === 'reset') { moveSortKey = null; moveSortDir = 0; App.sortKey = ''; App.sortDir = -1; }
+              else if (moveSortKey !== key) { moveSortKey = key; moveSortDir = -1; }
+              else if (moveSortDir === -1) moveSortDir = 1;
+              else { moveSortKey = null; moveSortDir = 0; }
+              App.kbIndex = 0;
+              renderResultsChart();
+            });
+          });
+          hdrRow?.querySelectorAll('[data-mpicker]').forEach(btn => {
+            btn.addEventListener('click', ev => {
+              ev.stopPropagation();
+              const kind = btn.dataset.mpicker;
+              if (movePickerEl.classList.contains('open') && movePickerEl.dataset.kind === kind) {
+                closeMovePicker();
+                return;
+              }
+              movePickerEl.dataset.kind = kind;
+              openMovePicker(kind, btn);
+            });
+          });
+          document.addEventListener('click', closeMovePicker, { once: true });
         }
+
 
         // 3-click sort cycle: Max/Desc (-1) -> Min/Asc (1) -> Unsorted ('')
         ul.querySelectorAll('.sortcol').forEach(btn => btn.addEventListener('click', () => {
