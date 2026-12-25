@@ -471,7 +471,9 @@
     }
     .sortrow .sort-tier { width: 76px; text-align: left; }
     .sortrow .sort-icon { width: 44px; padding: 0; pointer-events: none; }
-    .sortrow .sort-name { flex: 0.4 1 68px; min-width: 56px; text-align: left; }
+    .sortrow .sort-name { flex: 0 0 30ch; width: 30ch; min-width: 30ch; max-width: 30ch; text-align: left; }
+    .sortrow .sort-extra { flex: 1 1 180px; min-width: 140px; text-align: left; }
+
     .sortrow .sort-type { width: 84px; text-align: left; }
     .sortrow .sort-ab-main { width: 112px; text-align: left; }
     .sortrow .sort-ab-sec { width: 112px; text-align: left; }
@@ -507,7 +509,11 @@
     .col { flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .numcol { width: 76px; font-size: 0.8rem; color: #ffcc66; font-weight: bold; }
     .iconcol { width: 44px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
-    .pokemonnamecol { flex: 0.4 1 68px; min-width: 56px; font-weight: normal; color: #e2e8ec; }
+    .pokemonnamecol { flex: 0 0 30ch; width: 30ch; min-width: 30ch; max-width: 30ch; font-weight: normal; color: #e2e8ec; }
+    .extracol { flex: 1 1 180px; min-width: 140px; font-size: 0.78rem; white-space: normal; line-height: 1.32; }
+    .mp-add { color: #6ee794; }
+    .mp-del { color: #ff7b7b; margin-left: 6px; }
+
     .pokemonnamecol small { font-size: 0.78rem; color: #9aa7b2; font-weight: normal; }
         .namecol { flex: 1 1 165px; min-width: 130px; font-weight: normal; color: #e2e8ec; }
     .movenamecol, .abilitynamecol { flex: 0 0 30ch; width: 30ch; min-width: 30ch; max-width: 30ch; font-weight: normal; color: #e2e8ec; }
@@ -1377,12 +1383,43 @@
           }
         }
 
+        const scriptAddedMoves = new Map();
+        const scriptRemovedMoves = new Map();
+        const scriptModifiedMonIds = new Set();
+        const scriptAddedMoveIds = new Set();
+
+        if (!App.vanillaOnly && App.selectedMods.length) {
+          for (const modMeta of App.selectedMods) {
+            const b = App.modCache.get(modMeta.id);
+            const edits = b?.ScriptLearnsetEdits;
+            if (!edits) continue;
+            for (const [monId, mvList] of Object.entries(edits.add || {})) {
+              const kMon = toId(monId);
+              scriptModifiedMonIds.add(kMon);
+              if (!scriptAddedMoves.has(kMon)) scriptAddedMoves.set(kMon, new Set());
+              mvList.forEach(mvId => {
+                const kMv = toId(mvId);
+                scriptAddedMoves.get(kMon).add(kMv);
+                scriptAddedMoveIds.add(kMv);
+              });
+            }
+            for (const [monId, mvList] of Object.entries(edits.del || {})) {
+              const kMon = toId(monId);
+              scriptModifiedMonIds.add(kMon);
+              if (!scriptRemovedMoves.has(kMon)) scriptRemovedMoves.set(kMon, new Set());
+              mvList.forEach(mvId => scriptRemovedMoves.get(kMon).add(toId(mvId)));
+            }
+          }
+        }
+
         App.merged = {
           dex, moves, items, abilities, learnsets, formatsData,
           moveDist, abilityDist, modMoveIds, modAbilityIds, modItemIds,
+          scriptAddedMoves, scriptRemovedMoves, scriptModifiedMonIds, scriptAddedMoveIds,
           abilityPool: [...abilityNames].sort((a, b) => a.localeCompare(b)),
           itemPool: App.vanillaOnly ? baseItems : [...modItems, ...baseItems]
         };
+
 
 
 
@@ -1605,7 +1642,7 @@
         if (!catName) return '';
         return `<img src="${CAT_ICON_BASE}/${escHtml(catName)}.png" alt="${escHtml(catName)}" height="14" width="32" class="pixelated">`;
       }
-           const distExpandedKeys = new Set();
+      const distExpandedKeys = new Set();
       function formatDistCellHtml(distKey, arr) {
         if (!arr || !arr.length) return '<span class="col distcol">—</span>';
         const fullTitle = arr.map(x => x.name).join(', ');
@@ -1618,6 +1655,38 @@
           : '';
         return `<span class="col distcol" title="${escHtml(fullTitle)}">${text}${btn}</span>`;
       }
+      function formatMoveNameLabel(mvId) {
+        return App.merged.moves?.[mvId]?.name || App.base.moves?.[mvId]?.name || mvId;
+      }
+      function renderAdditionalInfoCellHtml(mon) {
+        if (App.vanillaOnly) return '';
+        const monId = toId(mon.id || mon.name);
+        const added = [...(App.merged.scriptAddedMoves?.get(monId) || [])].sort((a, b) => formatMoveNameLabel(a).localeCompare(formatMoveNameLabel(b)));
+        const removed = [...(App.merged.scriptRemovedMoves?.get(monId) || [])].sort((a, b) => formatMoveNameLabel(a).localeCompare(formatMoveNameLabel(b)));
+        if (!added.length && !removed.length) return '<span class="col extracol"></span>';
+
+        const key = `mp:${monId}`;
+        const expanded = distExpandedKeys.has(key);
+        const shownAdded = expanded ? added : added.slice(0, 8);
+        const remCount = added.length - shownAdded.length;
+
+        const addHtml = shownAdded.length
+          ? `<span class="mp-add">${shownAdded.map(id => escHtml(formatMoveNameLabel(id))).join(', ')}</span>`
+          : '';
+        const moreBtn = remCount > 0
+          ? `<button type="button" class="dist-more-btn" data-dist-key="${escHtml(key)}">+${remCount} more</button>`
+          : '';
+        const delHtml = removed.length
+          ? `<span class="mp-del">${removed.map(id => escHtml(formatMoveNameLabel(id))).join(', ')}</span>`
+          : '';
+        const title = [
+          added.length ? `+ ${added.map(formatMoveNameLabel).join(', ')}` : '',
+          removed.length ? `- ${removed.map(formatMoveNameLabel).join(', ')}` : ''
+        ].filter(Boolean).join(' | ');
+
+        return `<span class="col extracol" title="${escHtml(title)}">${addHtml}${moreBtn}${delHtml}</span>`;
+      }
+
       function updateInfoStrip(title, desc) {
 
         const t = document.getElementById('infoStripTitle'), d = document.getElementById('infoStripDesc');
@@ -1728,8 +1797,10 @@
             { k: 'spa', label: 'SPA', cls: 'sort-stat' },
             { k: 'spd', label: 'SPD', cls: 'sort-stat' },
             { k: 'spe', label: 'SPE', cls: 'sort-stat' },
-            { k: 'bst', label: 'BST', cls: 'sort-bst' }
+            { k: 'bst', label: 'BST', cls: 'sort-bst' },
+            { k: '', label: 'ADDITIONAL INFO', cls: 'sort-extra' }
           ];
+
           const sortBar = `<li class="result"><div class="sortrow"><button type="button" class="sortcol sort-tier ${!App.sortKey?'cur':''}" data-sort="">Sort:</button><span class="sortcol sort-icon"></span>${sortMeta.map(c => {
             const active = c.k && App.sortKey === c.k;
             const arrow = active ? (App.sortDir === -1 ? ' ▼' : ' ▲') : '';
@@ -1754,14 +1825,16 @@
             );
           }
 
+          const isTopModMon = m => !App.vanillaOnly && (Boolean(m._mod) || App.merged.scriptModifiedMonIds?.has(toId(m.id || m.name)));
           list.sort((a, b) => {
             if (!App.sortKey) {
               if (q) {
                 const pa = prefixRank(a.name, q, qCompact), pb = prefixRank(b.name, q, qCompact);
                 if (pa !== pb) return pa - pb;
               }
-              return ((b._mod ? 1 : 0) - (a._mod ? 1 : 0)) || a.name.localeCompare(b.name);
+              return (isTopModMon(b) ? 1 : 0) - (isTopModMon(a) ? 1 : 0) || a.name.localeCompare(b.name);
             }
+
             if (App.sortKey === 'name') return a.name.localeCompare(b.name) * App.sortDir;
             if (App.sortKey === 'type') return (a.types || []).join('/').localeCompare((b.types || []).join('/')) * App.sortDir;
             if (App.sortKey === 'ability') return Object.values(a.abilities || {}).join('/').localeCompare(Object.values(b.abilities || {}).join('/')) * App.sortDir;
@@ -1829,7 +1902,9 @@
               <span class="col abilitycol-hid" title="${escHtml(abHidden)}">${escHtml(abHidden)}</span>
               ${STAT_KEYS.map(k => `<span class="col statcol"><em>${STAT_LABELS[k]}</em><br>${bs[k] ?? 0}</span>`).join('')}
               <span class="col bstcol"><em>BST</em><br>${bst}</span>
+              ${renderAdditionalInfoCellHtml(m)}
             </a></li>`;
+
           };
 
           ul.innerHTML =
@@ -1910,12 +1985,13 @@
             .sort((a, b) => {
               if (!App.sortKey) {
                 if (!q && !dq) {
-                  const ca = isCustomOrModdedEntry(a.m, a.id) ? 1 : 0;
-                  const cb = isCustomOrModdedEntry(b.m, b.id) ? 1 : 0;
-                  if (cb !== ca) return cb - ca;
+                  const isTopA = isCustomOrModdedEntry(a.m, a.id) || App.merged.scriptAddedMoveIds?.has(a.id);
+                  const isTopB = isCustomOrModdedEntry(b.m, b.id) || App.merged.scriptAddedMoveIds?.has(b.id);
+                  if (isTopB !== isTopA) return isTopB ? 1 : -1;
                 }
                 return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
               }
+
               if (App.sortKey === 'name') return a.m.name.localeCompare(b.m.name) * App.sortDir;
               if (App.sortKey === 'power') return ((Number(a.m.basePower) || 0) - (Number(b.m.basePower) || 0)) * App.sortDir;
               if (App.sortKey === 'accuracy') return ((Number(a.m.accuracy) || 100) - (Number(b.m.accuracy) || 100)) * App.sortDir;
