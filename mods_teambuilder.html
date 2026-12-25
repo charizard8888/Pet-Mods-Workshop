@@ -542,7 +542,8 @@
     .stat-up { color: #6ee794; font-weight: normal; }
     .stat-down { color: #ff7b7b; font-weight: normal; }
     .bstcol.stat-up, .bstcol.stat-down { font-weight: normal; }
-    .type-changed { background: rgba(110, 231, 148, 0.12); }
+    .type-changed { background: rgba(110, 231, 148, 0.22); }
+
 
     .poke-table-wrap { max-height: 520px; overflow-y: auto; background: #1b2025; }
     table.poke-chart { width: 100%; border-collapse: collapse; table-layout: fixed; font-family: Verdana, Helvetica, Arial, sans-serif; font-size: 0.88rem; }
@@ -550,21 +551,23 @@
       position: sticky; top: 0; z-index: 4;
       background: #12161a; color: #b4c0c8;
       border-bottom: 1px solid rgba(130, 148, 160, 0.25);
-      padding: 6px 6px; font-size: 0.78rem; font-weight: bold;
+      padding: 6px 5px; font-size: 0.78rem; font-weight: normal;
       text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       cursor: pointer; user-select: none;
     }
     table.poke-chart thead th:hover { background: #1c2329; color: #ecf1f4; }
-    table.poke-chart thead th.cur { background: rgba(255, 255, 255, 0.12); color: #eef3f6; }
+    table.poke-chart thead th.cur { background: rgba(255, 255, 255, 0.12); color: #eef3f6; font-weight: normal; }
+
     table.poke-chart thead th.no-sort { cursor: default; }
     table.poke-chart thead th.num-hdr { text-align: right; }
     table.poke-chart col.c-tier { width: 76px; }
     table.poke-chart col.c-icon { width: 44px; }
-    table.poke-chart col.c-name { width: 30ch; }
+    table.poke-chart col.c-name { width: 21ch; }
     table.poke-chart col.c-type { width: 84px; }
     table.poke-chart col.c-ab { width: 112px; }
     table.poke-chart col.c-stat { width: 46px; }
-    table.poke-chart col.c-bst { width: 68px; }
+    table.poke-chart col.c-bst { width: 58px; }
+
     table.poke-chart col.c-extra { width: auto; }
     table.poke-chart tbody tr.data-row, table.poke-chart tbody tr.data-row td { cursor: pointer; }
     table.poke-chart tbody tr.data-row td {
@@ -585,8 +588,9 @@
     table.poke-chart td.extra-cell { white-space: normal !important; font-size: 0.78rem; line-height: 1.32; }
     table.poke-chart td.stat-cell { text-align: right; font-size: 0.8rem; line-height: 1.15; }
     table.poke-chart td.stat-cell em { display: block; font-style: normal; font-size: 0.72rem; color: #9aa7b2; }
-    table.poke-chart td.bst-cell { text-align: right; font-size: 0.84rem; font-weight: bold; color: #ebf0f3; line-height: 1.15; }
-    table.poke-chart td.bst-cell em { display: block; font-style: normal; font-size: 0.72rem; color: #9aa7b2; font-weight: normal; }
+    table.poke-chart td.bst-cell { text-align: right; font-size: 0.78rem; font-weight: bold; color: #ebf0f3; line-height: 1.15; padding-left: 3px; padding-right: 4px; }
+    table.poke-chart td.bst-cell em { display: block; font-style: normal; font-size: 0.68rem; color: #9aa7b2; font-weight: normal; }
+
     table.poke-chart tbody tr.data-row td.stat-up,
     table.poke-chart tbody tr.data-row td.bst-cell.stat-up { color: #6ee794; font-weight: normal; }
     table.poke-chart tbody tr.data-row td.stat-down,
