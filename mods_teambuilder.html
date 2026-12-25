@@ -1786,7 +1786,6 @@
       const distExpandedKeys = new Set();
       function formatDistCellHtml(distKey, arr) {
         if (!arr || !arr.length) return '<span class="col distcol">—</span>';
-        const fullTitle = arr.map(x => x.name).join(', ');
         const expanded = distExpandedKeys.has(distKey);
         const shown = expanded ? arr : arr.slice(0, 8);
         const text = shown.map(x => `<span class="dist-poke-hover" data-poke-name="${escHtml(x.name)}">${escHtml(x.name)}</span>`).join(', ');
@@ -1794,8 +1793,9 @@
         const btn = rem > 0
           ? `<button type="button" class="dist-more-btn" data-dist-key="${escHtml(distKey)}">+${rem} more</button>`
           : '';
-        return `<span class="col distcol" title="${escHtml(fullTitle)}">${text}${btn}</span>`;
+        return `<span class="col distcol">${text}${btn}</span>`;
       }
+
 
       function formatMoveNameLabel(mvId) {
         return App.merged.moves?.[mvId]?.name || App.base.moves?.[mvId]?.name || mvId;
@@ -2041,16 +2041,27 @@
         placeHoverBox(statDeltaTipEl, e.clientX, e.clientY, false);
       }
 
-      function showAbilityWasPopover(wasLine, e) {
-        if (!hoverPopEl || !wasLine || !/^Was:\s*/i.test(wasLine)) {
-          hoverPopEl?.classList.remove('visible');
-          return;
-        }
+      function showAbilityPopoverForMon(mon, abName, e) {
+        if (!hoverPopEl || !abName) return;
         hoverTipEl?.classList.remove('visible');
-        hoverPopEl.innerHTML = `<div class="tip-was-line">${escHtml(wasLine)}</div>`;
+        const ab = getAbilityForHover(abName);
+        const baseMon = mon ? getVanillaMon(mon) : null;
+        const baseAbIds = new Set(Object.values(baseMon?.abilities || {}).filter(Boolean).map(toId));
+        const abId = toId(abName);
+        const isAddedToMon = Boolean(!App.vanillaOnly && baseMon && abId && !baseAbIds.has(abId));
+        const wasLine = isAddedToMon
+          ? `Was: ${Object.values(baseMon.abilities || {}).filter(Boolean).join(' / ') || 'None'}`
+          : ab.wasLine;
+        const wasHtml = wasLine ? `<div class="tip-was-line">${escHtml(wasLine)}</div>` : '';
+        hoverPopEl.innerHTML = `
+          <div class="code-hover-head${ab.isModded ? ' modded' : ''}">${escHtml(ab.name)}</div>
+          <div>${escHtml(ab.desc || 'No description.')}</div>
+          ${wasHtml}
+        `;
         hoverPopEl.classList.add('visible');
         moveAllHovers(e);
       }
+
 
 
       function isCustomAbilityName(abName) {
@@ -2075,13 +2086,16 @@
         if (!root) return;
         root.querySelectorAll('.ab-custom-hover').forEach(el => {
           const onEnter = e => {
-            const ab = getAbilityForHover(el.dataset.abName);
-            showAbilityWasPopover(ab.wasLine, e);
+            const tr = el.closest('tr[data-entry^="pokemon|"]');
+            const monName = tr ? tr.dataset.entry.slice('pokemon|'.length) : '';
+            const mon = monName ? getMonForHover(monName) : null;
+            showAbilityPopoverForMon(mon, el.dataset.abName, e);
           };
           el.addEventListener('mouseenter', onEnter);
           el.addEventListener('mousemove', moveAllHovers, { passive: true });
           el.addEventListener('mouseleave', hideAllHovers);
         });
+
         root.querySelectorAll('td.stat-cell[data-stat-diff]').forEach(td => {
           const diffNum = Number(td.dataset.statDiff);
           if (!diffNum) return;
@@ -2312,10 +2326,11 @@
                 isAddedModAbility ? 'ab-mod-added' : (isModdedAbility ? 'ab-modded' : (diff.abDiff[slot] ? 'ab-changed' : '')),
                 isCustomAb ? 'ab-custom-hover' : ''
               ].filter(Boolean).join(' ');
-              const title = diff.abDiff[slot] || val;
+              const titleAttr = isCustomAb ? '' : (diff.abDiff[slot] ? ` title="${escHtml(diff.abDiff[slot])}"` : '');
               const dataAttr = isCustomAb ? ` data-ab-name="${escHtml(val)}"` : '';
-              return `<td class="${cls}" title="${escHtml(title)}"${dataAttr}>${escHtml(val)}</td>`;
+              return `<td class="${cls}"${titleAttr}${dataAttr}>${escHtml(val)}</td>`;
             };
+
 
 
             const statCellsHtml = STAT_KEYS.map(k => {
