@@ -412,8 +412,23 @@
       background: #192025;
       border-bottom: 1px solid #2b3840;
     }
-    .results-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .results-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .desc-search-input {
+      width: 250px;
+      max-width: 100%;
+      height: 32px;
+      padding: 0 9px;
+      background: #141816;
+      color: #e8f5ec;
+      border: 1px solid #44584c;
+      font-family: monospace;
+      font-size: 0.86rem;
+      outline: none;
+    }
+    .desc-search-input:focus { border-color: #6fcf8b; }
+    .desc-search-input::placeholder { color: #7e9688; }
     .results-hint { font-size: 0.82rem; color: #9ab3a3; }
+
     ul.utilichart { list-style: none; margin: 0; padding: 0; max-height: 520px; overflow-y: auto; }
     ul.utilichart li.result h3 {
       position: sticky;
@@ -596,7 +611,9 @@
           <button type="button" class="nav-btn" data-tab="item">Items</button>
           <button type="button" class="nav-btn" data-tab="ability">Abilities</button>
           <button type="button" class="nav-btn" data-tab="move">Moves</button>
+          <input type="text" id="descSearchInput" class="desc-search-input" placeholder="Search descs: STAB, priority, switches out, raises" autocomplete="off" />
         </div>
+
         <div class="results-hint" id="resultsMeta">↑/↓ navigate · Tab/Enter select · Esc close</div>
       </div>
       <ul class="utilichart" id="utilichart" data-move-idx="0"></ul>
@@ -1519,6 +1536,10 @@
         if (App.focus === 'ability') return toId(slot.ability);
         return toId(slot.moves[Number(document.getElementById('utilichart')?.dataset.moveIdx || 0)] || '');
       }
+      function getDescQuery() {
+        return String(document.getElementById('descSearchInput')?.value || '').trim().toLowerCase();
+      }
+
       function syncInfoFromEntry(entryStr) {
         const [kind, val] = String(entryStr || '').split('|');
         const slot = App.slots[App.activeSlot], mon = slot?.speciesId ? App.merged.dex[slot.speciesId] : null;
@@ -1709,8 +1730,14 @@
             (q && !App.sortKey && otherList.length ? `<li class="result"><h3>Pokémon</h3></li>` : '') +
             prefixList.slice(0, 180).map(renderMonRow).join('') +
             (otherList.length ? `<li class="result"><h3>Other Pokémon</h3></li>` + otherList.slice(0, 120).map(renderMonRow).join('') : '');
-        } else if (App.focus === 'item') {
-          const filtered = (App.merged.itemPool || []).filter(it => !q || toId(it.name).includes(q) || toId(it.shortDesc || it.desc || '').includes(q));
+         } else if (App.focus === 'item') {
+          const dq = getDescQuery();
+          const filtered = (App.merged.itemPool || []).filter(it => {
+            const desc = String(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '').toLowerCase();
+            if (dq && !desc.includes(dq)) return false;
+            return !q || toId(it.name).includes(q) || toId(desc).includes(q);
+          });
+
           const specific = mon ? filtered.filter(it => isItemSpecificToMon(it, mon)) : [];
           const specificIds = new Set(specific.map(it => it.id));
           const popular = filtered.filter(it => !specificIds.has(it.id) && POPULAR_ITEMS.includes(it.name));
@@ -1721,8 +1748,16 @@
             (popular.length ? `<li class="result"><h3>Popular items</h3></li>` + popular.map(renderIt).join('') : '') +
             `<li class="result"><h3>Items</h3></li>` + filtered.slice(0, 220).map(renderIt).join('');
         } else if (App.focus === 'ability') {
+          const dq = getDescQuery();
           const monAbils = mon ? [...new Set(Object.values(mon.abilities || {}).filter(Boolean))] : [];
-          const poolNames = App.merged.abilityPool.filter(name => !q || toId(name).includes(q) || toId(App.merged.abilities?.[toId(name)]?.shortDesc || '').includes(q));
+          const poolNames = App.merged.abilityPool.filter(name => {
+            const id = toId(name);
+            const ab = App.merged.abilities?.[id] || App.base.abilities?.[id];
+            const desc = String(ab?.shortDesc || App.base.textAbilitiesShort?.[id] || ab?.desc || '').toLowerCase();
+            if (dq && !desc.includes(dq)) return false;
+            return !q || toId(name).includes(q) || toId(desc).includes(q);
+          });
+
           if (meta) meta.textContent = `Abilities: ${poolNames.length} matches · ↑/↓ Tab/Enter`;
           const renderAb = name => {
             const id = toId(name), ab = App.merged.abilities?.[id] || App.base.abilities?.[id];
@@ -1738,8 +1773,15 @@
           }).join('')}</div></li>`;
           const monTypes = new Set(mon?.types || []);
           const ids = q ? [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])] : (mon ? getLearnsetIds(mon.id) : [...new Set([...Object.keys(App.base.moves || {}), ...Object.keys(App.merged.moves || {})])]);
+          const dq = getDescQuery();
           const rows = ids.map(id => ({ id, m: resolveLearnedMove(id, mon) }))
-            .filter(({ id, m }) => m && (!q || id.includes(q) || toId(m.name).includes(q) || toId(m.type).includes(q) || toId(m.shortDesc).includes(q)))
+            .filter(({ id, m }) => {
+              if (!m) return false;
+              const desc = String(m.shortDesc || '').toLowerCase();
+              if (dq && !desc.includes(dq)) return false;
+              return !q || id.includes(q) || toId(m.name).includes(q) || toId(m.type).includes(q) || toId(desc).includes(q);
+            })
+
             .sort((a, b) => {
               if (!App.sortKey) return (getMoveSortRank(a.id, a.m, monTypes) - getMoveSortRank(b.id, b.m, monTypes)) || a.m.name.localeCompare(b.m.name);
               if (App.sortKey === 'name') return a.m.name.localeCompare(b.m.name) * App.sortDir;
@@ -1975,7 +2017,23 @@
         } else { parseTeamImport(txt); renderAll(); }
       });
 
-      document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => { App.focus = btn.dataset.tab; App.sortKey = ''; App.sortDir = -1; App.kbIndex = 0; renderResultsChart(); }));
+          const descInp = document.getElementById('descSearchInput');
+      if (descInp) {
+        descInp.addEventListener('input', () => {
+          App.kbIndex = 0;
+          renderResultsChart();
+        });
+      }
+      document.querySelectorAll('#resultsTabs .nav-btn').forEach(btn => btn.addEventListener('click', () => {
+        App.focus = btn.dataset.tab;
+        App.sortKey = '';
+        App.sortDir = -1;
+        App.kbIndex = 0;
+        if (descInp) descInp.style.display = App.focus === 'pokemon' ? 'none' : '';
+        renderResultsChart();
+      }));
+      if (descInp) descInp.style.display = App.focus === 'pokemon' ? 'none' : '';
+
       document.getElementById('teamNameInput').value = App.teamName;
       document.getElementById('teamNameInput').addEventListener('input', e => { App.teamName = e.target.value; saveTeamToStorage(); });
       document.getElementById('teamImportToggleBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatTeamExport(); d.classList.toggle('open'); });
