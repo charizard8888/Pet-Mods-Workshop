@@ -1537,10 +1537,11 @@
         const [kind, val] = String(entryStr || '').split('|');
         const slot = App.slots[App.activeSlot];
         if (!slot || !kind || !val) return;
-        if (kind === 'type' || kind === 'tier') {
+        if (kind === 'type' || kind === 'tier' || (App.focus === 'pokemon' && (kind === 'ability' || kind === 'move'))) {
           addSearchFilter(kind, val);
           return;
         }
+
         if (kind === 'pokemon') {
           const id = toId(val), mon = App.merged.dex[id];
           slot.speciesId = id; slot.pokemon = mon?.name || val; slot.teraType = mon?.types?.[0] || 'Normal';
@@ -1611,6 +1612,14 @@
           if (q) {
             const matchTypes = ALL_TYPES.filter(t => t.toLowerCase().includes(q));
             const matchTiers = TIER_ORDER.filter(t => t !== 'Untiered' && t.toLowerCase().includes(q));
+            const matchAbilities = (App.merged.abilityPool || [])
+              .filter(name => name.toLowerCase().includes(q) || (qCompact && toId(name).includes(qCompact)))
+              .slice(0, 8);
+            const moveEntries = Object.values(App.merged.moves || {});
+            const matchMoves = moveEntries
+              .filter(m => m && m.name && (m.name.toLowerCase().includes(q) || (qCompact && toId(m.name).includes(qCompact))))
+              .slice(0, 8);
+
             if (matchTypes.length) {
               extraSectionsHtml += `<li class="result"><h3>Types</h3></li>` + matchTypes.map(t =>
                 `<li class="result"><a data-entry="type|${escHtml(t)}"><span>${escHtml(t)}</span>${renderTypeIconHtml(t)}<span class="filter-pill-btn">Filter</span></a></li>`
@@ -1621,7 +1630,18 @@
                 `<li class="result"><a data-entry="tier|${escHtml(t)}"><span>${escHtml(t)}</span><span class="filter-pill-btn">Filter</span></a></li>`
               ).join('');
             }
+            if (matchAbilities.length) {
+              extraSectionsHtml += `<li class="result"><h3>Abilities</h3></li>` + matchAbilities.map(ab =>
+                `<li class="result"><a data-entry="ability|${escHtml(ab)}"><span>${escHtml(ab)}</span><span class="filter-pill-btn">Filter</span></a></li>`
+              ).join('');
+            }
+            if (matchMoves.length) {
+              extraSectionsHtml += `<li class="result"><h3>Moves</h3></li>` + matchMoves.map(mv =>
+                `<li class="result"><a data-entry="move|${escHtml(mv.name)}"><span>${escHtml(mv.name)}</span><span class="filter-pill-btn">Filter</span></a></li>`
+              ).join('');
+            }
           }
+
 
           if (meta) meta.textContent = `Pokémon: ${list.length} matches · 3-click sort (Max→Min→Reset)`;
           const prefixList = q && !App.sortKey ? list.filter(m => prefixRank(m.name, q, qCompact) < 2) : list;
