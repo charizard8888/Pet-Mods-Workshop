@@ -680,6 +680,20 @@
     .stat-delta-tip.visible { display: block; }
     .stat-delta-tip.up { color: #6ee794; }
     .stat-delta-tip.down { color: #ff7b7b; }
+    .type-orig-tip {
+      position: fixed;
+      z-index: 994;
+      display: none;
+      pointer-events: none;
+      padding: 4px 6px;
+      background: #15181c;
+      border: 1px solid #485460;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78);
+      line-height: 0;
+    }
+    .type-orig-tip.visible { display: inline-flex; align-items: center; gap: 3px; }
+    table.poke-chart tbody tr.data-row td.type-changed { cursor: pointer; }
+
 
     .code-hover-head { color: #ffcc66; font-weight: bold; margin-bottom: 2px; letter-spacing: 0.8px; }
     .code-hover-head.modded { color: #6ee794; }
@@ -2029,9 +2043,33 @@
         document.body.appendChild(statDeltaTipEl);
       }
 
+      let typeOrigTipEl = document.getElementById('typeOrigTip');
+      if (!typeOrigTipEl) {
+        typeOrigTipEl = document.createElement('div');
+        typeOrigTipEl.id = 'typeOrigTip';
+        typeOrigTipEl.className = 'type-orig-tip';
+        typeOrigTipEl.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(typeOrigTipEl);
+      }
+
       function hideStatDeltaTip() {
         statDeltaTipEl?.classList.remove('visible');
       }
+
+      function hideOrigTypeTip() {
+        typeOrigTipEl?.classList.remove('visible');
+      }
+
+      function showOrigTypeTip(typesCsv, e) {
+        const types = String(typesCsv || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (!typeOrigTipEl || !types.length) return;
+        hideAllHovers();
+        hideStatDeltaTip();
+        typeOrigTipEl.innerHTML = types.map(renderTypeIconHtml).join('');
+        typeOrigTipEl.classList.add('visible');
+        placeHoverBox(typeOrigTipEl, e.clientX, e.clientY, false);
+      }
+
 
       function showStatDeltaTip(diffNum, e) {
         if (!statDeltaTipEl || !diffNum) return;
@@ -2103,6 +2141,12 @@
           td.addEventListener('mousemove', e => placeHoverBox(statDeltaTipEl, e.clientX, e.clientY, false), { passive: true });
           td.addEventListener('mouseleave', hideStatDeltaTip);
         });
+        root.querySelectorAll('td.type-changed[data-orig-types]').forEach(td => {
+          td.addEventListener('mouseenter', e => showOrigTypeTip(td.dataset.origTypes, e));
+          td.addEventListener('mousemove', e => placeHoverBox(typeOrigTipEl, e.clientX, e.clientY, false), { passive: true });
+          td.addEventListener('mouseleave', hideOrigTypeTip);
+        });
+
 
         root.querySelectorAll('.mp-move-hover').forEach(el => {
           const onEnter = e => showMoveHover(el.dataset.moveId, e);
@@ -2127,7 +2171,7 @@
           if (!next) hideAllHovers();
         }
       });
-      window.addEventListener('scroll', hideAllHovers, { passive: true });
+      window.addEventListener('scroll', () => { hideAllHovers(); hideStatDeltaTip(); hideOrigTypeTip(); }, { passive: true });
 
       function syncInfoFromEntry(entryStr) {
 
@@ -2350,7 +2394,8 @@
               <td class="numcol">${escHtml(getModSinglesTierName(m))}</td>
               <td class="iconcol"><img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(m.name)}" loading="lazy" onerror="if(this.src!=='${escHtml(fallbackSrc)}'){this.src='${escHtml(fallbackSrc)}';}else{this.style.visibility='hidden';}"></td>
               <td class="pokemonnamecol">${formatDisplayNameHtml(m.name)}</td>
-              <td class="typecol ${diff.typeChanged ? 'type-changed' : ''}">${(m.types || []).map(renderTypeIconHtml).join('')}</td>
+              <td class="typecol ${diff.typeChanged ? 'type-changed' : ''}"${diff.typeChanged && baseMon?.types?.length ? ` data-orig-types="${escHtml(baseMon.types.join(','))}"` : ''}>${(m.types || []).map(renderTypeIconHtml).join('')}</td>
+
 
               ${abCellHtml(0, abPrimary, 'abilitycol')}
               ${abCellHtml(1, abSecondary, 'abilitycol-sec')}
