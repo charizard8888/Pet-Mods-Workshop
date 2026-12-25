@@ -631,7 +631,6 @@
           <button type="button" class="nav-btn" data-tab="ability">Abilities</button>
           <button type="button" class="nav-btn" data-tab="move">Moves</button>
                  <input type="text" id="descSearchInput" class="desc-search-input" placeholder="Search descs: STAB, priority, switches out, raises, custom" autocomplete="off" />
-          <button type="button" class="nav-btn" id="descCustomBtn">Custom</button>
         </div>
 
 
@@ -1173,6 +1172,8 @@
                 bundle[exp] = parsed;
                 if (exp === 'Moves') Object.keys(parsed).forEach(k => bundle.ModMoveIds.add(toId(k)));
                 if (exp === 'Abilities') Object.keys(parsed).forEach(k => bundle.ModAbilityIds.add(toId(k)));
+                if (exp === 'Items') Object.keys(parsed).forEach(k => (bundle.ModItemIds ||= new Set()).add(toId(k)));
+
               }
 
             } catch {}
@@ -1366,12 +1367,23 @@
           }
         }
 
+        const modItemIds = new Set();
+        if (!App.vanillaOnly && App.selectedMods.length) {
+          for (const modMeta of App.selectedMods) {
+            const b = App.modCache.get(modMeta.id);
+            if (!b) continue;
+            (b.ModItemIds || []).forEach(id => modItemIds.add(id));
+            Object.keys(b.Items || {}).forEach(k => modItemIds.add(toId(k)));
+          }
+        }
+
         App.merged = {
           dex, moves, items, abilities, learnsets, formatsData,
-          moveDist, abilityDist, modMoveIds, modAbilityIds,
+          moveDist, abilityDist, modMoveIds, modAbilityIds, modItemIds,
           abilityPool: [...abilityNames].sort((a, b) => a.localeCompare(b)),
           itemPool: App.vanillaOnly ? baseItems : [...modItems, ...baseItems]
         };
+
 
 
       }
@@ -1826,32 +1838,30 @@
             (q && !App.sortKey && otherList.length ? `<li class="result"><h3>Pokémon</h3></li>` : '') +
             prefixList.slice(0, 180).map(renderMonRow).join('') +
             (otherList.length ? `<li class="result"><h3>Other Pokémon</h3></li>` + otherList.slice(0, 120).map(renderMonRow).join('') : '');
-           } else if (App.focus === 'item') {
+        } else if (App.focus === 'item') {
           const dq = getDescQuery();
           const filtered = (App.merged.itemPool || []).filter(it => {
             const desc = String(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '').toLowerCase();
             if (dq && !desc.includes(dq)) return false;
             return !q || toId(it.name).includes(q) || toId(desc).includes(q);
-          }).sort((a, b) => {
-            if (!q && !dq) {
-              const ca = isCustomOrModdedEntry(a, a.id) ? 1 : 0;
-              const cb = isCustomOrModdedEntry(b, b.id) ? 1 : 0;
-              if (cb !== ca) return cb - ca;
-            }
-            return a.name.localeCompare(b.name);
-          });
-
-
-
+          }).sort((a, b) => a.name.localeCompare(b.name));
           const specific = mon ? filtered.filter(it => isItemSpecificToMon(it, mon)) : [];
-          const specificIds = new Set(specific.map(it => it.id));
-          const popular = filtered.filter(it => !specificIds.has(it.id) && POPULAR_ITEMS.includes(it.name));
+          const usedIds = new Set(specific.map(it => it.id));
+          const modded = !App.vanillaOnly
+            ? filtered.filter(it => !usedIds.has(it.id) && (App.merged.modItemIds?.has(toId(it.id)) || Boolean(it._mod)))
+            : [];
+          modded.forEach(it => usedIds.add(it.id));
+          const popular = filtered.filter(it => !usedIds.has(it.id) && POPULAR_ITEMS.includes(it.name));
+          popular.forEach(it => usedIds.add(it.id));
+          const rest = filtered.filter(it => !usedIds.has(it.id));
           if (meta) meta.textContent = `Items: ${filtered.length} matches · ↑/↓ Tab/Enter`;
           const renderIt = it => `<li class="result"><a data-entry="item|${escHtml(it.name)}"><span class="col namecol">${escHtml(it.name)}</span><span class="col itemdesccol">${escHtml(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '')}</span></a></li>`;
           ul.innerHTML =
             (specific.length ? `<li class="result"><h3>Specific to ${escHtml(mon.name)}</h3></li>` + specific.map(renderIt).join('') : '') +
+            (modded.length ? `<li class="result"><h3>Modded Items</h3></li>` + modded.map(renderIt).join('') : '') +
             (popular.length ? `<li class="result"><h3>Popular items</h3></li>` + popular.map(renderIt).join('') : '') +
-            `<li class="result"><h3>Items</h3></li>` + filtered.slice(0, 220).map(renderIt).join('');
+            `<li class="result"><h3>Items</h3></li>` + rest.slice(0, 220).map(renderIt).join('');
+
         } else if (App.focus === 'ability') {
           const dq = getDescQuery();
           const monAbils = mon ? [...new Set(Object.values(mon.abilities || {}).filter(Boolean))] : [];
@@ -2174,18 +2184,8 @@
       });
 
       const descInp = document.getElementById('descSearchInput');
-      const descCustomBtn = document.getElementById('descCustomBtn');
       if (descInp) {
         descInp.addEventListener('input', () => {
-          App.kbIndex = 0;
-          renderResultsChart();
-        });
-      }
-      if (descCustomBtn && descInp) {
-        descCustomBtn.addEventListener('click', () => {
-          const isCustom = descInp.value.trim().toLowerCase() === 'custom';
-          descInp.value = isCustom ? '' : 'Custom';
-          descCustomBtn.classList.toggle('active', !isCustom);
           App.kbIndex = 0;
           renderResultsChart();
         });
