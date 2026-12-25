@@ -613,10 +613,69 @@
       margin-left: auto;
       white-space: nowrap;
     }
+
+    /* Zero-delay hover cards */
+    .snappy-hover-tip {
+      position: fixed;
+      z-index: 990;
+      display: none;
+      pointer-events: none;
+      background: #15181c;
+      border: 1px solid #485460;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.78);
+      padding: 5px 7px;
+      font-family: monospace;
+      font-size: 0.76rem;
+      line-height: 1.32;
+      color: #e2e8f0;
+      max-width: 310px;
+    }
+    .snappy-hover-tip.visible { display: block; }
+    .tip-poke-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-bottom: 2px; color: #cbd5e1; }
+    .tip-poke-stats { font-size: 0.74rem; white-space: nowrap; color: #8aff8a; }
+    .tip-poke-stats .stat-up { color: #6ee794; font-weight: normal; }
+    .tip-poke-stats .stat-down { color: #ff7b7b; font-weight: normal; }
+    .tip-move-top { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-bottom: 2px; }
+    .tip-move-top img.pixelated { display: inline-block; vertical-align: middle; }
+    .tip-move-meta { color: #9fb0c0; font-size: 0.72rem; margin-bottom: 2px; }
+    .tip-move-desc { color: #d4dde6; font-size: 0.73rem; line-height: 1.28; word-break: break-word; }
+    .tip-was-line { margin-top: 3px; padding-top: 2px; border-top: 1px solid rgba(159, 176, 192, 0.2); font-size: 0.71rem; color: #9fb0c0; word-break: break-word; }
+
+    .code-hover-popover {
+      display: none;
+      position: fixed;
+      z-index: 992;
+      width: 270px;
+      max-width: calc(100vw - 20px);
+      background: #15191e;
+      border: 1px solid #536273;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.78);
+      padding: 6px 8px;
+      font-family: monospace;
+      font-size: 0.75rem;
+      line-height: 1.35;
+      color: #dce6f0;
+      pointer-events: none;
+    }
+    .code-hover-popover.visible { display: block; }
+    .code-hover-head { color: #ffcc66; font-weight: bold; margin-bottom: 2px; letter-spacing: 0.8px; }
+    .code-hover-head.modded { color: #6ee794; }
+
+    .ab-custom-hover,
+    .mp-move-hover,
+    .dist-poke-hover {
+      cursor: pointer;
+    }
+
   </style>
+
 </head>
 <body>
+  <div id="snappyHoverTip" class="snappy-hover-tip" aria-hidden="true"></div>
+  <div id="codeHoverPopover" class="code-hover-popover" aria-hidden="true"></div>
+
   <div class="ps-room ps-room-light scrollable" id="room-teambuilder">
+
     <div class="top-nav-bar">
       <span class="nav-brand">PS TEAMBUILDER</span>
 
@@ -1708,19 +1767,19 @@
         const fullTitle = arr.map(x => x.name).join(', ');
         const expanded = distExpandedKeys.has(distKey);
         const shown = expanded ? arr : arr.slice(0, 8);
-        const text = shown.map(x => escHtml(x.name)).join(', ');
+        const text = shown.map(x => `<span class="dist-poke-hover" data-poke-name="${escHtml(x.name)}">${escHtml(x.name)}</span>`).join(', ');
         const rem = arr.length - shown.length;
         const btn = rem > 0
           ? `<button type="button" class="dist-more-btn" data-dist-key="${escHtml(distKey)}">+${rem} more</button>`
           : '';
         return `<span class="col distcol" title="${escHtml(fullTitle)}">${text}${btn}</span>`;
       }
+
       function formatMoveNameLabel(mvId) {
         return App.merged.moves?.[mvId]?.name || App.base.moves?.[mvId]?.name || mvId;
       }
       function renderAdditionalInfoCellHtml(mon) {
         if (App.vanillaOnly) return '<span class="col extracol"></span>';
-
         const monId = toId(mon.id || mon.name);
         const added = [...(App.merged.scriptAddedMoves?.get(monId) || [])].sort((a, b) => formatMoveNameLabel(a).localeCompare(formatMoveNameLabel(b)));
         const removed = [...(App.merged.scriptRemovedMoves?.get(monId) || [])].sort((a, b) => formatMoveNameLabel(a).localeCompare(formatMoveNameLabel(b)));
@@ -1732,7 +1791,11 @@
         const remCount = added.length - shownAdded.length;
 
         const addHtml = shownAdded.length
-          ? `<span class="mp-add">${shownAdded.map(id => escHtml(formatMoveNameLabel(id))).join(', ')}</span>`
+          ? `<span class="mp-add">${shownAdded.map(id => {
+              const label = escHtml(formatMoveNameLabel(id));
+              const cls = isModdedMoveId(id) ? 'mp-move-hover' : '';
+              return `<span class="${cls}" data-move-id="${escHtml(id)}">${label}</span>`;
+            }).join(', ')}</span>`
           : '';
         const moreBtn = remCount > 0
           ? `<button type="button" class="dist-more-btn" data-dist-key="${escHtml(key)}">+${remCount} more</button>`
@@ -1747,6 +1810,7 @@
 
         return `<span class="col extracol" title="${escHtml(title)}">${addHtml}${moreBtn}${delHtml}</span>`;
       }
+
 
       function updateInfoStrip(title, desc) {
 
@@ -1779,7 +1843,230 @@
       }
 
 
+      const hoverTipEl = document.getElementById('snappyHoverTip');
+      const hoverPopEl = document.getElementById('codeHoverPopover');
+      let lastHoverX = 0, lastHoverY = 0;
+
+      function placeHoverBox(box, x, y, alignRight = false) {
+        if (!box || !box.classList.contains('visible')) return;
+        const pad = 10;
+        const rect = box.getBoundingClientRect();
+        let left = alignRight ? (x - rect.width) : (x + pad);
+        let top = y + pad;
+        if (left + rect.width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - rect.width - 8);
+        if (left < 8) left = 8;
+        if (top + rect.height > window.innerHeight - 8) top = Math.max(8, y - rect.height - pad);
+        if (top < 8) top = 8;
+        box.style.left = `${left}px`;
+        box.style.top = `${top}px`;
+      }
+
+      function hideAllHovers() {
+        hoverTipEl?.classList.remove('visible');
+        hoverPopEl?.classList.remove('visible');
+      }
+
+      function moveAllHovers(e) {
+        lastHoverX = e.clientX;
+        lastHoverY = e.clientY;
+        if (hoverTipEl?.classList.contains('visible')) placeHoverBox(hoverTipEl, lastHoverX, lastHoverY, false);
+        if (hoverPopEl?.classList.contains('visible')) placeHoverBox(hoverPopEl, lastHoverX, lastHoverY, true);
+      }
+
+      function getMonForHover(nameOrId) {
+        const id = toId(nameOrId);
+        return (!App.vanillaOnly && App.merged.dex?.[id]) || App.base.pokedex?.[id] || null;
+      }
+
+      function getAbilityForHover(nameOrId) {
+        const id = toId(nameOrId);
+        const mergedAb = !App.vanillaOnly ? App.merged.abilities?.[id] : null;
+        const baseAb = App.base.abilities?.[id];
+        const entry = mergedAb || baseAb || null;
+        const desc = String(
+          entry?.shortDesc ||
+          (!App.vanillaOnly ? App.base.textAbilitiesShort?.[id] : '') ||
+          baseAb?.shortDesc ||
+          App.base.textAbilitiesShort?.[id] ||
+          entry?.desc ||
+          'No description.'
+        ).trim();
+        const isModded = !App.vanillaOnly && Boolean(mergedAb?._mod || (!baseAb && mergedAb));
+        const baseDesc = String(baseAb?.shortDesc || App.base.textAbilitiesShort?.[id] || baseAb?.desc || '').trim();
+        const wasLine = isModded && baseAb
+          ? (baseAb.name && baseAb.name !== entry?.name
+              ? `Was: ${baseAb.name}`
+              : (baseDesc && baseDesc !== desc ? `Was: ${baseDesc}` : ''))
+          : '';
+        return { name: entry?.name || nameOrId, desc, isModded, wasLine };
+      }
+
+      function getItemForHover(nameOrId) {
+        const id = toId(nameOrId);
+        const mergedIt = !App.vanillaOnly ? App.merged.items?.[id] : null;
+        const baseIt = App.base.items?.[id];
+        const entry = mergedIt || baseIt || null;
+        const desc = String(
+          entry?.shortDesc ||
+          (!App.vanillaOnly ? App.base.textItemsShort?.[id] : '') ||
+          baseIt?.shortDesc ||
+          App.base.textItemsShort?.[id] ||
+          entry?.desc ||
+          'No description.'
+        ).trim();
+        const isModded = !App.vanillaOnly && Boolean(mergedIt?._mod || (!baseIt && mergedIt));
+        const baseDesc = String(baseIt?.shortDesc || App.base.textItemsShort?.[id] || baseIt?.desc || '').trim();
+        const wasLine = isModded && baseIt
+          ? (baseIt.name && baseIt.name !== entry?.name
+              ? `Was: ${baseIt.name}`
+              : (baseDesc && baseDesc !== desc ? `Was: ${baseDesc}` : ''))
+          : '';
+        return { name: entry?.name || nameOrId, desc, isModded, wasLine };
+      }
+
+      function showPokeHover(monOrName, e) {
+        const m = typeof monOrName === 'string' ? getMonForHover(monOrName) : monOrName;
+        if (!hoverTipEl || !m) return;
+        hoverPopEl?.classList.remove('visible');
+        const bs = m.baseStats || {};
+        const diff = getMonDiffMeta(m);
+        const baseMon = getVanillaMon(m);
+        const typeIcons = (m.types || []).map(t => renderTypeIconHtml(t)).join(' ');
+        const abList = Object.values(m.abilities || {}).filter(Boolean);
+        const abLine = abList.join(' / ') || 'None';
+        const statParts = STAT_KEYS.map(k => {
+          const v = bs[k] ?? 0;
+          const sd = diff.statDiff?.[k];
+          const cls = sd ? (sd.diff > 0 ? 'stat-up' : 'stat-down') : '';
+          return cls ? `<span class="${cls}">${v}</span>` : `${v}`;
+        }).join('/');
+        const bst = STAT_KEYS.reduce((a, k) => a + (Number(bs[k]) || 0), 0);
+        const bstCls = diff.bstDiff > 0 ? 'stat-up' : diff.bstDiff < 0 ? 'stat-down' : '';
+        const bstHtml = bstCls ? `<span class="${bstCls}">[${bst}]</span>` : `[${bst}]`;
+
+        const wasParts = [];
+        if (baseMon) {
+          const baseTypes = baseMon.types || [];
+          if (baseTypes.join('/') !== (m.types || []).join('/')) wasParts.push(baseTypes.join('/'));
+          const baseAbs = Object.values(baseMon.abilities || {}).filter(Boolean);
+          if (baseAbs.join(' / ') !== abLine && baseAbs.length) wasParts.push(baseAbs.join(' / '));
+          const baseStatsLine = STAT_KEYS.map(k => baseMon.baseStats?.[k] ?? 0).join('/');
+          const baseBst = STAT_KEYS.reduce((a, k) => a + (Number(baseMon.baseStats?.[k]) || 0), 0);
+          if (diff.bstDiff !== 0 || Object.keys(diff.statDiff || {}).length) wasParts.push(`${baseStatsLine} [${baseBst}]`);
+        }
+        const wasHtml = wasParts.length ? `<div class="tip-was-line">Was: ${escHtml(wasParts.join(' · '))}</div>` : '';
+
+        hoverTipEl.innerHTML = `
+          <div class="tip-poke-line">${typeIcons}</div>
+          <div class="tip-poke-line">${escHtml(abLine)}</div>
+          <div class="tip-poke-stats">${statParts} ${bstHtml}</div>
+          ${wasHtml}
+        `;
+        hoverTipEl.classList.add('visible');
+        moveAllHovers(e);
+      }
+
+      function showMoveHover(moveNameOrId, e) {
+        const slot = App.slots[App.activeSlot];
+        const mon = slot?.speciesId ? getMonForHover(slot.speciesId) : null;
+        const mv = resolveLearnedMove(moveNameOrId, mon);
+        if (!hoverTipEl || !mv) return;
+        hoverPopEl?.classList.remove('visible');
+        const id = toId(mv.id || moveNameOrId);
+        const baseM = !App.vanillaOnly ? App.base.moves?.[id] : null;
+        const isModded = !App.vanillaOnly && Boolean(mv._mod || (!baseM && App.merged.moves?.[id]));
+        const baseDesc = String(baseM?.shortDesc || App.base.textMovesShort?.[id] || baseM?.desc || '').trim();
+        const wasParts = [];
+        if (isModded && baseM) {
+          if (baseM.type && baseM.type !== mv.type) wasParts.push(baseM.type);
+          if (baseM.category && baseM.category !== mv.category) wasParts.push(baseM.category);
+          if (baseM.basePower !== undefined && baseM.basePower !== mv.basePower) wasParts.push(`${baseM.basePower} BP`);
+          if (baseDesc && baseDesc !== mv.shortDesc) wasParts.push(baseDesc);
+        }
+        const wasHtml = wasParts.length ? `<div class="tip-was-line">Was: ${escHtml(wasParts.join(' · '))}</div>` : '';
+
+        const bp = typeof mv.basePower === 'number' && mv.basePower > 0 ? `${mv.basePower} BP` : '— BP';
+        const acc = mv.accuracy === true || mv.accuracy === undefined || mv.accuracy === '—' ? '— Acc' : `${mv.accuracy}% Acc`;
+        const pp = typeof mv.pp === 'number' && mv.pp > 0 ? `${mv.pp} PP` : '— PP';
+        hoverTipEl.innerHTML = `
+          <div class="tip-move-top">${renderTypeIconHtml(mv.type)}${renderCategoryIconHtml(mv.category)}</div>
+          <div class="tip-move-meta">${bp} / ${acc} / ${pp}</div>
+          <div class="tip-move-desc">${escHtml(mv.shortDesc || 'No description.')}</div>
+          ${wasHtml}
+        `;
+        hoverTipEl.classList.add('visible');
+        moveAllHovers(e);
+      }
+
+      function showPopoverHover(head, desc, isModded, wasLine, e) {
+        if (!hoverPopEl || !head) return;
+        hoverTipEl?.classList.remove('visible');
+        const wasHtml = wasLine ? `<div class="tip-was-line">${escHtml(wasLine)}</div>` : '';
+        hoverPopEl.innerHTML = `
+          <div class="code-hover-head${isModded ? ' modded' : ''}">${escHtml(head)}</div>
+          <div>${escHtml(desc || 'No description.')}</div>
+          ${wasHtml}
+        `;
+        hoverPopEl.classList.add('visible');
+        moveAllHovers(e);
+      }
+
+      function isCustomAbilityName(abName) {
+        if (App.vanillaOnly || !abName) return false;
+        const id = toId(abName);
+        if (!id) return false;
+        if (App.merged.modAbilityIds?.has(id)) return true;
+        const mAb = App.merged.abilities?.[id];
+        return Boolean(mAb?._mod || (!App.base.abilities?.[id] && mAb));
+      }
+
+      function isModdedMoveId(mvId) {
+        if (App.vanillaOnly || !mvId) return false;
+        const id = toId(mvId);
+        if (!id) return false;
+        if (App.merged.modMoveIds?.has(id)) return true;
+        const mMv = App.merged.moves?.[id];
+        return Boolean(mMv?._mod || (!App.base.moves?.[id] && mMv));
+      }
+
+      function bindScopedHovers(root) {
+        if (!root) return;
+        root.querySelectorAll('.ab-custom-hover').forEach(el => {
+          const onEnter = e => {
+            const ab = getAbilityForHover(el.dataset.abName);
+            showPopoverHover(ab.name, ab.desc, ab.isModded, ab.wasLine, e);
+          };
+          el.addEventListener('mouseenter', onEnter);
+          el.addEventListener('mousemove', moveAllHovers, { passive: true });
+          el.addEventListener('mouseleave', hideAllHovers);
+        });
+        root.querySelectorAll('.mp-move-hover').forEach(el => {
+          const onEnter = e => showMoveHover(el.dataset.moveId, e);
+          el.addEventListener('mouseenter', onEnter);
+          el.addEventListener('mousemove', moveAllHovers, { passive: true });
+          el.addEventListener('mouseleave', hideAllHovers);
+        });
+        root.querySelectorAll('.dist-poke-hover').forEach(el => {
+          const onEnter = e => showPokeHover(el.dataset.pokeName, e);
+          el.addEventListener('mouseenter', onEnter);
+          el.addEventListener('mousemove', moveAllHovers, { passive: true });
+          el.addEventListener('mouseleave', hideAllHovers);
+        });
+      }
+
+      document.addEventListener('mousemove', moveAllHovers, { passive: true });
+
+      document.addEventListener('mousemove', moveAllHovers, { passive: true });
+      document.addEventListener('mouseout', e => {
+        if (e.target.closest?.('[data-hover-poke], [data-hover-move], [data-hover-ability], [data-hover-item]')) {
+          const next = e.relatedTarget?.closest?.('[data-hover-poke], [data-hover-move], [data-hover-ability], [data-hover-item]');
+          if (!next) hideAllHovers();
+        }
+      });
+      window.addEventListener('scroll', hideAllHovers, { passive: true });
+
       function syncInfoFromEntry(entryStr) {
+
         const [kind, val] = String(entryStr || '').split('|');
         const slot = App.slots[App.activeSlot], mon = slot?.speciesId ? App.merged.dex[slot.speciesId] : null;
         if (!kind || !val) return;
@@ -1960,10 +2247,13 @@
             const iconSrc = getMonIconUrl(m), fallbackSrc = `${VANILLA_ICON_BASE}/${getIconSlug(m.name, m.id)}.png`;
 
             const abCellHtml = (slot, val, extraCls) => {
-              const cls = [extraCls, diff.abDiff[slot] ? 'ab-changed' : ''].filter(Boolean).join(' ');
+              const isCustomAb = isCustomAbilityName(val);
+              const cls = [extraCls, diff.abDiff[slot] ? 'ab-changed' : '', isCustomAb ? 'ab-custom-hover' : ''].filter(Boolean).join(' ');
               const title = diff.abDiff[slot] || val;
-              return `<td class="${cls}" title="${escHtml(title)}">${escHtml(val)}</td>`;
+              const dataAttr = isCustomAb ? ` data-ab-name="${escHtml(val)}"` : '';
+              return `<td class="${cls}" title="${escHtml(title)}"${dataAttr}>${escHtml(val)}</td>`;
             };
+
             const statCellsHtml = STAT_KEYS.map(k => {
               const sd = diff.statDiff[k];
               const cls = ['stat-cell', sd ? (sd.diff > 0 ? 'stat-up' : 'stat-down') : ''].filter(Boolean).join(' ');
@@ -1976,6 +2266,8 @@
             const extraCellHtml = renderAdditionalInfoCellHtml(m).replace(/^<span\b/, '<td').replace(/<\/span>$/, '</td>').replace('class="col extracol"', 'class="extra-cell"');
 
             return `<tr class="data-row" data-entry="pokemon|${escHtml(m.name)}">
+
+
               <td class="numcol">${escHtml(getModSinglesTierName(m))}</td>
               <td class="iconcol"><img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(m.name)}" loading="lazy" onerror="if(this.src!=='${escHtml(fallbackSrc)}'){this.src='${escHtml(fallbackSrc)}';}else{this.style.visibility='hidden';}"></td>
               <td class="pokemonnamecol">${formatDisplayNameHtml(m.name)}</td>
@@ -2049,6 +2341,7 @@
             tr.addEventListener('mouseenter', () => { App.kbIndex = i; rows.forEach((x, xi) => x.classList.toggle('kb-active', xi === i)); syncInfoFromEntry(tr.dataset.entry); });
             tr.addEventListener('click', e => { if (e.target.closest('.dist-more-btn')) return; applyResultSelection(tr.dataset.entry); });
           });
+          bindScopedHovers(wrap);
           if (rows[App.kbIndex]) syncInfoFromEntry(rows[App.kbIndex].dataset.entry);
           return;
         }
@@ -2076,6 +2369,7 @@
           const rest = filtered.filter(it => !usedIds.has(it.id));
           if (meta) meta.textContent = `Items: ${filtered.length} matches · ↑/↓ Tab/Enter`;
           const renderIt = it => `<li class="result"><a data-entry="item|${escHtml(it.name)}"><span class="col namecol">${escHtml(it.name)}</span><span class="col itemdesccol">${escHtml(it.shortDesc || App.base.textItemsShort?.[it.id] || it.desc || '')}</span></a></li>`;
+
           ul.innerHTML =
             (specific.length ? `<li class="result"><h3>Specific to ${escHtml(mon.name)}</h3></li>` + specific.map(renderIt).join('') : '') +
             (modded.length ? `<li class="result"><h3>Modded Items</h3></li>` + modded.map(renderIt).join('') : '') +
@@ -2109,6 +2403,7 @@
             const showDist = !App.vanillaOnly && App.merged.modAbilityIds?.has(id);
             const distHtml = showDist ? formatDistCellHtml(`ab:${id}`, App.merged.abilityDist?.get(id) || []) : '';
             return `<li class="result"><a data-entry="ability|${escHtml(label)}"><span class="col abilitynamecol" title="${escHtml(label)}">${escHtml(label)}</span><span class="col abilitydesccol">${escHtml(ab?.shortDesc || App.base.textAbilitiesShort?.[id] || ab?.desc || '')}</span>${distHtml}</a></li>`;
+
           };
           ul.innerHTML = (monAbils.length ? `<li class="result"><h3>${escHtml(mon.name)} abilities</h3></li>` + monAbils.map(renderAb).join('') : '') + `<li class="result"><h3>Abilities</h3></li>` + poolNames.slice(0, 240).map(renderAb).join('');
 
@@ -2196,15 +2491,16 @@
           });
         });
 
+        bindScopedHovers(ul);
         if (anchors[App.kbIndex]) syncInfoFromEntry(anchors[App.kbIndex].dataset.entry);
       }
-
       function renderTeamBar() {
         const bar = document.getElementById('teamBar'), dex = App.merged.dex;
         bar.innerHTML = App.slots.map((s, idx) => {
           const mon = dex[toId(s.pokemon || s.speciesId)], label = mon?.name || s.pokemon || s.nickname || `Slot ${idx + 1}`;
           const iconSrc = mon ? getMonIconUrl(mon) : `${VANILLA_ICON_BASE}/substitute.png`, fallback = `${VANILLA_ICON_BASE}/${getIconSlug(label, label)}.png`;
           return `<button type="button" class="pokemon ${idx === App.activeSlot ? 'cur' : ''}" data-slot="${idx}"><img class="box-icon" src="${escHtml(iconSrc)}" alt="${escHtml(label)}" onerror="if(this.src!=='${escHtml(fallback)}'){this.src='${escHtml(fallback)}';}else{this.style.visibility='hidden';}"><span>${escHtml(label)}</span></button>`;
+
         }).join('');
               bar.querySelectorAll('button.pokemon').forEach(btn => btn.addEventListener('click', () => {
           App.activeSlot = Number(btn.dataset.slot);
@@ -2280,6 +2576,9 @@
 
           inp.addEventListener('focus', syncDescBoxForField);
           inp.addEventListener('click', syncDescBoxForField);
+          // Hover tooltips intentionally disabled on slot inputs
+
+
 
           inp.addEventListener('input', () => { App.browseAllTab = false; App.chipArmedForBackspace = false; if (field === 'pokemon') { slot.pokemon = inp.value; slot.speciesId = toId(inp.value); } else if (field === 'item') slot.item = inp.value; else if (field === 'ability') slot.ability = inp.value; else if (field.startsWith('move')) slot.moves[Number(field.slice(4)) - 1] = inp.value; App.kbIndex = 0; saveTeamToStorage(); renderResultsChart(); });
 
