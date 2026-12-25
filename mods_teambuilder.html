@@ -282,81 +282,117 @@
     }
     .tb-filter-chip.selected-chip { background: #3b2323; border-color: #e07a7a; color: #ffd4d4; }
 
-    /* Compact EV / IV / Nature panel */
+    /* Cheat Codes-style EV / IV / Nature spread panel */
     .setstats-inline {
-      background: #131715;
-      border: 1px solid #36493d;
-      padding: 4px 7px;
+      background: #131619;
+      border: 1px solid #262c32;
+      padding: 5px 6px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      justify-content: space-between;
+      gap: 3px;
+      min-width: 0;
     }
     .statrow-head {
-      display: grid;
-      grid-template-columns: 32px 1fr 46px 36px 38px;
-      gap: 4px;
-      font-size: 0.72rem;
-      color: #89a894;
-      padding-bottom: 1px;
-      border-bottom: 1px solid #25332b;
-      text-align: right;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.68rem;
+      color: #aab7c4;
+      margin-bottom: 1px;
     }
-    .statrow-head span:first-child { text-align: left; }
-    .statrow-head span:nth-child(2) { text-align: center; }
     .statrow {
       display: grid;
-      grid-template-columns: 32px 1fr 46px 36px 38px;
-      gap: 4px;
+      grid-template-columns: 28px 40px minmax(0, 1fr) 16px 16px 32px 34px;
       align-items: center;
-      font-size: 0.78rem;
-      line-height: 1.15;
-    }
-    .statrow label { color: #cfe2d6; font-weight: bold; }
-    .stat-bar-slider-wrap { position: relative; display: flex; align-items: center; height: 12px; }
-    .statgraph { display: block; width: 100%; height: 6px; background: #0e110f; border: 1px solid #26332b; overflow: hidden; }
-    .statgraph > span { display: block; height: 100%; }
-    .ev-slider {
-      position: absolute;
-      inset: 0;
+      gap: 4px;
       width: 100%;
-      height: 12px;
+      font-size: 0.72rem;
+      line-height: 1.2;
+    }
+    .statrow label { font-size: 0.68rem; font-weight: bold; color: #cfd8e3; }
+    .ev-inp {
+      width: 40px;
+      padding: 1px 3px;
+      font-size: 0.68rem;
+      text-align: right;
+      background: #1d2126;
+      border: 1px solid #404a54;
+      color: #e4ebf2;
+      font-family: monospace;
+      border-radius: 2px;
+    }
+    .ev-slider {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 11px;
       margin: 0;
-      opacity: 0.01;
+      padding: 0;
+      accent-color: #6fcf8b;
       cursor: pointer;
     }
-    .stat-bar-slider-wrap:hover .ev-slider, .ev-slider:focus { opacity: 0.85; accent-color: #6fcf8b; }
-    .ev-inp, .iv-inp {
-      width: 100%;
-      padding: 1px 3px;
-      font-size: 0.76rem;
+    .ib-nat-btn {
+      padding: 0;
+      width: 16px;
+      height: 16px;
+      font-size: 0.66rem;
+      line-height: 1;
       text-align: center;
-      background: #181d1a;
-      border: 1px solid #43594c;
-      color: #e8f5ec;
+      background: #1d2126;
+      color: #e4ebf2;
+      border: 1px solid #404a54;
+      border-radius: 2px;
       font-family: monospace;
+      cursor: pointer;
     }
-    .iv-inp.iv-zero { color: #ffcc66; border-color: #7c6228; }
+    .ib-nat-btn.active-nature {
+      background: #233b2b;
+      border-color: #6fcf8b;
+      color: #8aff8a;
+    }
+    .iv-inp {
+      width: 32px;
+      padding: 1px 2px;
+      font-size: 0.68rem;
+      text-align: center;
+      background: #1d2126;
+      border: 1px solid #404a54;
+      color: #e4ebf2;
+      font-family: monospace;
+      border-radius: 2px;
+    }
+    .iv-inp.iv-zero { color: #ffcc66; border-color: #6e5c32; }
+    .stat-final-val {
+      text-align: right;
+      font-weight: bold;
+      color: #e8f5ec;
+      font-size: 0.72rem;
+    }
     .stats-foot {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 5px;
-      margin-top: 3px;
+      margin-top: 2px;
       padding-top: 3px;
-      border-top: 1px solid #25332b;
-      font-size: 0.76rem;
+      border-top: 1px solid #262c32;
+      font-size: 0.72rem;
     }
     .ev-rem.ok { color: #8ce3a4; font-weight: bold; }
     .ev-rem.over { color: #ff7b7b; font-weight: bold; }
     .stats-foot select {
-      background: #181d1a;
-      color: #e8f5ec;
-      border: 1px solid #43594c;
+      background: #1d2126;
+      color: #e4ebf2;
+      border: 1px solid #404a54;
+      border-radius: 2px;
       padding: 2px 5px;
       font-family: monospace;
-      font-size: 0.76rem;
+      font-size: 0.72rem;
     }
+
 
     /* Details Popover & Import/Export Drawer */
     .details-popover {
@@ -2946,12 +2982,35 @@
         const [plusStat, minusStat] = NATURES[slot.nature] || [null, null];
         const evUsed = STAT_KEYS.reduce((a, k) => a + (Number(slot.evs[k]) || 0), 0), evLeft = 508 - evUsed;
         const bigSpriteUrl = mon ? getMonBigSpriteUrl(mon) : '', fallbackHome = mon ? `${HOME_SPRITE_BASE}/${getIconSlug(mon.name, mon.id)}.png` : '';
+        const formatEvBox = (val, statKey) => {
+          const v = Number(val) || 0;
+          if (plusStat === statKey) return `${v}+`;
+          if (minusStat === statKey) return `${v}-`;
+          return String(v);
+        };
+        const resolveNatureFromMarks = (nextPlus, nextMinus) => {
+          if (!nextPlus && !nextMinus) return 'Hardy';
+          const exact = Object.entries(NATURES).find(([, [p, m]]) => p === nextPlus && m === nextMinus);
+          if (exact) return exact[0];
+          if (nextPlus) {
+            const byPlus = Object.entries(NATURES).find(([, [p]]) => p === nextPlus);
+            if (byPlus) return byPlus[0];
+          }
+          if (nextMinus) {
+            const byMinus = Object.entries(NATURES).find(([, [, m]]) => m === nextMinus);
+            if (byMinus) return byMinus[0];
+          }
+          return 'Hardy';
+        };
         const statRowsHtml = STAT_KEYS.map(k => {
-          const evVal = Number(slot.evs[k]) || 0, ivVal = Number(slot.ivs[k] ?? 31), natMark = plusStat === k ? '+' : (minusStat === k ? '-' : '');
+          const evVal = Number(slot.evs[k]) || 0;
+          const ivVal = Number(slot.ivs[k] ?? 31);
           const actual = mon ? calcActualStat(k, baseStats[k], ivVal, evVal, slot.level, slot.nature) : '—';
-          const pct = mon ? Math.min(100, Math.max(8, (actual / 240) * 100)) : 20, hue = mon ? Math.min(140, Math.max(0, Math.round((actual / 180) * 120))) : 120;
-          return `<span class="statrow"><label>${STAT_LABELS[k]}</label><span class="stat-bar-slider-wrap"><span class="statgraph"><span style="width:${pct}%;background:hsl(${hue},50%,52%)"></span></span><input type="range" class="ev-slider" data-ev-slider="${k}" min="0" max="252" step="4" value="${evVal}" /></span><input type="text" class="ev-inp" data-ev="${k}" value="${evVal > 0 ? evVal + natMark : natMark}" placeholder="EV" /><input type="number" class="iv-inp ${ivVal === 0 ? 'iv-zero' : ''}" data-iv="${k}" min="0" max="31" value="${ivVal}" title="IV" /><span style="text-align:right;font-weight:bold;color:#e8f5ec;">${actual}</span></span>`;
+          const plusCls = plusStat === k ? ' active-nature' : '';
+          const minusCls = minusStat === k ? ' active-nature' : '';
+          return `<span class="statrow" data-stat="${k}"><label>${STAT_LABELS[k]}</label><input type="text" class="ev-inp" data-ev="${k}" value="${escHtml(formatEvBox(evVal, k))}" /><input type="range" class="ev-slider" data-ev-slider="${k}" min="0" max="252" step="4" value="${evVal}" /><button type="button" class="ib-nat-btn nat-plus${plusCls}" data-nat-plus="${k}">+</button><button type="button" class="ib-nat-btn nat-minus${minusCls}" data-nat-minus="${k}">-</button><input type="text" class="iv-inp ${ivVal === 0 ? 'iv-zero' : ''}" data-iv="${k}" value="${ivVal}" /><span class="stat-final-val">${actual}</span></span>`;
         }).join('');
+
 
         const chipsHtml = App.searchFilters.map((f, i) =>
           `<span class="tb-filter-chip ${App.chipArmedForBackspace && i === App.searchFilters.length - 1 ? 'selected-chip' : ''}" data-chip-idx="${i}">${escHtml(f.value)} ×</span>`
@@ -2969,7 +3028,8 @@
                            <div class="setrow setrow-inputs"><div class="setcell setcell-item"><label>Item</label><input type="text" class="textbox chartinput" data-field="item" value="${escHtml(slot.item)}" autocomplete="off" /></div><div class="setcell setcell-ability"><label>Ability</label><input type="text" class="textbox chartinput" data-field="ability" value="${escHtml(slot.ability)}" autocomplete="off" /></div></div>
 </div>
             <div class="setcol setcol-moves">${[0,1,2,3].map(i => `<div class="setcell">${i===0?'<label>Moves</label>':''}<input type="text" class="textbox chartinput" data-field="move${i+1}" value="${escHtml(slot.moves[i] || '')}" autocomplete="off" /></div>`).join('')}</div>
-            <div class="setcol setcol-stats"><div class="setcell"><label>Stats (EV / IV)</label><div class="setstats-inline"><div class="statrow-head"><span>Stat</span><span>Bar</span><span>EV</span><span>IV</span><span>Final</span></div>${statRowsHtml}<div class="stats-foot"><span class="ev-rem ${evLeft < 0 ? 'over' : (evLeft === 0 ? 'ok' : '')}">Left: ${evLeft}</span><select id="natureSelect">${Object.entries(NATURES).map(([n, [p, m]]) => `<option value="${n}" ${slot.nature===n?'selected':''}>${n}${p?` (+${p.toUpperCase()}, -${m.toUpperCase()})`:''}</option>`).join('')}</select></div></div></div></div>
+            <div class="setcol setcol-stats"><div class="setcell"><label>Stats (EV / IV)</label><div class="setstats-inline"><div class="statrow-head"><span>EVs / IVs</span><span class="ev-rem ${evLeft < 0 ? 'over' : (evLeft === 0 ? 'ok' : '')}">Left: ${evLeft}</span></div>${statRowsHtml}<div class="stats-foot"><select id="natureSelect">${Object.entries(NATURES).map(([n, [p, m]]) => `<option value="${n}" data-full="${escHtml(n + (p ? ` (+${STAT_LABELS[p]}, -${STAT_LABELS[m]})` : ' (Neutral)'))}" ${slot.nature===n?'selected':''}>${escHtml(slot.nature===n ? n : (n + (p ? ` (+${STAT_LABELS[p]}, -${STAT_LABELS[m]})` : ' (Neutral)')))}</option>`).join('')}</select></div></div></div></div>
+
           </div>
         </li>`;
 
@@ -3026,10 +3086,55 @@
           });
         });
 
-        chart.querySelectorAll('.ev-inp').forEach(inp => inp.addEventListener('change', () => { const k = inp.dataset.ev, raw = String(inp.value || '').trim(); if (raw.endsWith('+')) { const hit = Object.entries(NATURES).find(([, [p]]) => p === k); if (hit) slot.nature = hit[0]; } else if (raw.endsWith('-')) { const hit = Object.entries(NATURES).find(([, [, m]]) => m === k); if (hit) slot.nature = hit[0]; } const num = Math.min(252, Math.max(0, Number((raw.match(/\d+/) || [0])[0]))); const other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0); slot.evs[k] = Math.min(num, Math.max(0, 508 - other)); saveTeamToStorage(); renderTeamChart(); }));
-        chart.querySelectorAll('.ev-slider').forEach(sl => sl.addEventListener('input', () => { const k = sl.dataset.evSlider, other = STAT_KEYS.filter(x => x !== k).reduce((a, x) => a + (Number(slot.evs[x]) || 0), 0); slot.evs[k] = Math.min(Number(sl.value) || 0, Math.min(252, Math.max(0, 508 - other))); saveTeamToStorage(); renderTeamChart(); }));
-        chart.querySelectorAll('.iv-inp').forEach(inp => inp.addEventListener('input', () => { slot.ivs[inp.dataset.iv] = Math.min(31, Math.max(0, Number(inp.value) || 0)); saveTeamToStorage(); renderTeamChart(); }));
-        document.getElementById('natureSelect').addEventListener('change', e => { slot.nature = e.target.value; saveTeamToStorage(); renderTeamChart(); });
+        const natSel = document.getElementById('natureSelect');
+        const syncNatureLabels = (expand) => {
+          if (!natSel) return;
+          Array.from(natSel.options).forEach(opt => {
+            opt.textContent = expand ? (opt.dataset.full || opt.value) : opt.value;
+          });
+        };
+        syncNatureLabels(document.activeElement === natSel);
+        chart.querySelectorAll('.ev-inp').forEach(inp => inp.addEventListener('change', () => {
+          const k = inp.dataset.ev, raw = String(inp.value || '').trim();
+          const curPlus = NATURES[slot.nature]?.[0] || null;
+          const curMinus = NATURES[slot.nature]?.[1] || null;
+          if (raw.includes('+') || raw.includes('-')) {
+            let nextPlus = curPlus, nextMinus = curMinus;
+            if (raw.includes('+')) { nextPlus = k; if (nextMinus === k) nextMinus = null; }
+            if (raw.includes('-')) { nextMinus = k; if (nextPlus === k) nextPlus = null; }
+            slot.nature = resolveNatureFromMarks(nextPlus, nextMinus);
+          }
+          const num = Math.min(252, Math.max(0, Number((raw.match(/\d+/) || [0])[0])));
+          slot.evs[k] = num;
+          saveTeamToStorage(); renderTeamChart();
+        }));
+        chart.querySelectorAll('.ev-slider').forEach(sl => sl.addEventListener('input', () => {
+          const k = sl.dataset.evSlider;
+          slot.evs[k] = Math.min(252, Math.max(0, Number(sl.value) || 0));
+          saveTeamToStorage(); renderTeamChart();
+        }));
+        chart.querySelectorAll('[data-nat-plus]').forEach(btn => btn.addEventListener('click', () => {
+          const k = btn.dataset.natPlus;
+          const curMinus = NATURES[slot.nature]?.[1] || null;
+          const targetMinus = curMinus && curMinus !== k ? curMinus : (k === 'atk' ? 'spa' : 'atk');
+          slot.nature = resolveNatureFromMarks(k, targetMinus);
+          saveTeamToStorage(); renderTeamChart();
+        }));
+        chart.querySelectorAll('[data-nat-minus]').forEach(btn => btn.addEventListener('click', () => {
+          const k = btn.dataset.natMinus;
+          const curPlus = NATURES[slot.nature]?.[0] || null;
+          const targetPlus = curPlus && curPlus !== k ? curPlus : (k === 'atk' ? 'spe' : 'spa');
+          slot.nature = resolveNatureFromMarks(targetPlus, k);
+          saveTeamToStorage(); renderTeamChart();
+        }));
+        chart.querySelectorAll('.iv-inp').forEach(inp => inp.addEventListener('change', () => {
+          const num = parseInt(String(inp.value || '').trim(), 10);
+          slot.ivs[inp.dataset.iv] = isNaN(num) ? 31 : Math.min(31, Math.max(0, num));
+          saveTeamToStorage(); renderTeamChart();
+        }));
+        natSel.addEventListener('focus', () => syncNatureLabels(true));
+        natSel.addEventListener('blur', () => syncNatureLabels(false));
+        natSel.addEventListener('change', e => { slot.nature = e.target.value; syncNatureLabels(false); saveTeamToStorage(); renderTeamChart(); });
         document.getElementById('copySetBtn').addEventListener('click', e => copyTextWithFlash(formatSlotExport(slot), e.currentTarget));
         document.getElementById('importSetBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatSlotExport(slot); d.classList.toggle('open'); });
         document.getElementById('moveSetBtn').addEventListener('click', () => { const next = (App.activeSlot + 1) % 6; [App.slots[App.activeSlot], App.slots[next]] = [App.slots[next], App.slots[App.activeSlot]]; App.activeSlot = next; saveTeamToStorage(); renderAll(); });
