@@ -539,10 +539,13 @@
     .abilitycol-sec { width: 112px; font-size: 0.8rem; color: #b5c3ba; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .abilitycol-hid { width: 112px; font-size: 0.8rem; color: #cdd5db; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ab-changed { color: #6ee794; font-weight: normal; }
+    .ab-modded { color: #ffd166; font-weight: normal; }
+    .ab-mod-added { background: rgba(110, 231, 148, 0.22); color: #ffd166; font-weight: normal; }
     .stat-up { color: #6ee794; font-weight: normal; }
     .stat-down { color: #ff7b7b; font-weight: normal; }
     .bstcol.stat-up, .bstcol.stat-down { font-weight: normal; }
     .type-changed { background: rgba(110, 231, 148, 0.22); }
+
 
 
     .poke-table-wrap { max-height: 520px; overflow-y: auto; background: #1b2025; }
@@ -596,6 +599,9 @@
     table.poke-chart tbody tr.data-row td.stat-down,
     table.poke-chart tbody tr.data-row td.bst-cell.stat-down { color: #ff7b7b; font-weight: normal; }
     table.poke-chart tbody tr.data-row td.ab-changed { color: #6ee794; font-weight: normal; }
+    table.poke-chart tbody tr.data-row td.ab-modded { color: #ffd166; font-weight: normal; }
+    table.poke-chart tbody tr.data-row td.ab-mod-added { background: rgba(110, 231, 148, 0.22); color: #ffd166; font-weight: normal; }
+
 
 
     .statcol { width: 42px; text-align: right; font-size: 0.8rem; line-height: 1.15; }
@@ -2246,13 +2252,27 @@
             const diff = getMonDiffMeta(m);
             const iconSrc = getMonIconUrl(m), fallbackSrc = `${VANILLA_ICON_BASE}/${getIconSlug(m.name, m.id)}.png`;
 
+            const baseMon = getVanillaMon(m);
+            const baseAbilityIds = new Set(
+              Object.values(baseMon?.abilities || {}).filter(Boolean).map(toId)
+            );
             const abCellHtml = (slot, val, extraCls) => {
+              const abId = toId(val);
               const isCustomAb = isCustomAbilityName(val);
-              const cls = [extraCls, diff.abDiff[slot] ? 'ab-changed' : '', isCustomAb ? 'ab-custom-hover' : ''].filter(Boolean).join(' ');
+              const isModdedAbility = !App.vanillaOnly && Boolean(abId) && Boolean(App.merged.modAbilityIds?.has(abId));
+              const hadInVanilla = !baseMon || baseAbilityIds.has(abId);
+              const isAddedModAbility = isModdedAbility && !hadInVanilla;
+
+              const cls = [
+                extraCls,
+                isAddedModAbility ? 'ab-mod-added' : (isModdedAbility ? 'ab-modded' : (diff.abDiff[slot] ? 'ab-changed' : '')),
+                isCustomAb ? 'ab-custom-hover' : ''
+              ].filter(Boolean).join(' ');
               const title = diff.abDiff[slot] || val;
               const dataAttr = isCustomAb ? ` data-ab-name="${escHtml(val)}"` : '';
               return `<td class="${cls}" title="${escHtml(title)}"${dataAttr}>${escHtml(val)}</td>`;
             };
+
 
             const statCellsHtml = STAT_KEYS.map(k => {
               const sd = diff.statDiff[k];
