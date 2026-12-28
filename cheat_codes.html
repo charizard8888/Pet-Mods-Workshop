@@ -2129,13 +2129,13 @@
       const isSpecial = (bs.spa || 0) > (bs.atk || 0);
       const primaryOff = isSpecial ? 'spa' : 'atk';
       const evs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
-      evs[primaryOff] = 252;
+      evs[primaryOff] = 32;
       if ((bs.spe || 0) >= 85) {
-        evs.spe = 252;
-        evs.spd = 4;
+        evs.spe = 32;
+        evs.spd = 2;
       } else {
-        evs.hp = 252;
-        evs[isSpecial ? 'def' : 'spd'] = 4;
+        evs.hp = 32;
+        evs[isSpecial ? 'def' : 'spd'] = 2;
       }
       const nature = isSpecial ? 'Timid' : ((bs.spe || 0) >= 90 ? 'Jolly' : 'Adamant');
       return { evs, nature };
@@ -3000,7 +3000,7 @@
           <div class="ib-ev-row" data-stat="${k}">
             <span class="ib-stat-lbl">${PAD_STAT_LABELS[k]}</span>
             <input type="text" class="ib-ev-num" value="${escapeHtml(formatBuilderEvBox(val, k, bState.nature))}">
-            <input type="range" class="ib-ev-slider" min="0" max="252" step="4" value="${val}">
+            <input type="range" class="ib-ev-slider" min="0" max="32" step="1" value="${val}">
             <button type="button" class="ib-nat-btn nat-plus" title="+${PAD_STAT_LABELS[k]}">+</button>
             <button type="button" class="ib-nat-btn nat-minus" title="-${PAD_STAT_LABELS[k]}">-</button>
             <input type="text" class="ib-iv-num${ivVal === 0 ? ' iv-zero' : ''}" value="${ivVal}">
@@ -3087,7 +3087,7 @@
 
       function syncBuilderUi(shouldEmit = true) {
         const used = PAD_STAT_KEYS.reduce((a, k) => a + (bState.evs[k] || 0), 0);
-        const rem = 508 - used;
+        const rem = 66 - used;
         remEl.textContent = `Left: ${rem}`;
         remEl.classList.toggle('over', rem < 0);
         remEl.classList.toggle('ok', rem === 0);
@@ -3179,7 +3179,7 @@
         function setEvNum(raw) {
           let n = parseInt(raw, 10);
           if (isNaN(n) || n < 0) n = 0;
-          if (n > 252) n = 252;
+          if (n > 32) n = 32;
           bState.evs[k] = n;
         }
 
