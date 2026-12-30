@@ -4501,6 +4501,89 @@
           ScriptLearnsetEdits: { add: {}, del: {} }
         };
 
+         const scParseMegaForme = (id, mon) => {
+          const raw = String(mon?.name || '').trim();
+          if (!raw) return null;
+          let baseRaw = '', variant = '';
+          let m = raw.match(/^Mega\s+(.+?)(?:\s+([XYZ]))?$/i);
+          if (m) { baseRaw = m[1].trim(); variant = (m[2] || '').toUpperCase(); }
+          else {
+            m = raw.match(/^(.+?)[-\s]Mega(?:[-\s]([XYZ]))?$/i);
+            if (m) { baseRaw = m[1].trim(); variant = (m[2] || '').toUpperCase(); }
+          }
+          if (!baseRaw) return null;
+          const baseId = toId(baseRaw);
+          if (!baseId || baseId === id) return null;
+          const baseDex = (scGetBundle().Pokedex || {})[baseId] || App.base.pokedex?.[baseId] || null;
+          const baseName = baseDex?.name || baseRaw;
+          const forme = variant ? `Mega-${variant}` : 'Mega';
+          return { id, baseId, baseName, baseDex, forme, megaName: `${baseName}-${forme}` };
+        };
+
+        const scDetectZMove = item => {
+          const desc = String(item?.shortDesc || item?.desc || '').trim();
+          if (!desc) return null;
+          const m = desc.match(/If held by ([^,]+?) with ([^,]+?), it can use ([^.]+)\./i);
+          if (!m) return null;
+          return {
+            itemUser: m[1].trim(),
+            zMoveFrom: m[2].trim(),
+            zMove: m[3].trim()
+          };
+        };
+
+        const scCollectMegaStoneMap = bundle => {
+          const stoneMap = new Map();
+          const ensureStone = (stoneName, desc = '') => {
+            const sid = toId(stoneName);
+            if (!sid) return null;
+            if (!stoneMap.has(sid)) {
+              stoneMap.set(sid, { name: stoneName, desc, megaStone: {}, itemUser: new Set() });
+            }
+            return stoneMap.get(sid);
+          };
+
+          for (const [id, it] of Object.entries(bundle.Items || {})) {
+            const desc = String(it?.shortDesc || it?.desc || '').trim();
+            const isStone = /mega\s*evolve/i.test(desc) || Boolean(it?.megaStone) || /ite(?:\s+[xyz])?$/i.test(it?.name || '');
+            if (!isStone) continue;
+            const entry = ensureStone(it.name || id, desc);
+            if (isPlainObject(it?.megaStone)) {
+              Object.entries(it.megaStone).forEach(([k, v]) => { entry.megaStone[k] = v; });
+            }
+            (it?.itemUser || []).forEach(u => entry.itemUser.add(u));
+          }
+
+          for (const [id, mon] of Object.entries(bundle.Pokedex || {})) {
+            if (mon?.inherit) continue;
+            const info = scParseMegaForme(id, mon);
+            if (!info) continue;
+            const descLow = s => String(s || '').toLowerCase();
+            let matched = null;
+            for (const entry of stoneMap.values()) {
+              const eLow = descLow(entry.desc);
+              const nLow = toId(entry.name);
+              if (
+                eLow.includes(descLow(info.megaName)) ||
+                eLow.includes(descLow(mon.name)) ||
+                Object.values(entry.megaStone).some(v => toId(v) === id) ||
+                (nLow.startsWith(info.baseId) && nLow.includes('ite'))
+              ) {
+                matched = entry;
+                break;
+              }
+            }
+            if (!matched) {
+              const stem = info.baseName.replace(/[^a-zA-Z0-9]/g, '');
+              const defStone = /[aeiou]$/i.test(stem) ? `${stem}te` : `${stem}ite`;
+              matched = ensureStone(defStone, `If held by ${info.baseName}, allows Mega Evolution into ${info.megaName}.`);
+            }
+            matched.megaStone[info.baseName] = info.megaName;
+            matched.itemUser.add(info.baseName);
+          }
+          return stoneMap;
+        };
+
         const scGenPokedex = () => {
           const b = scGetBundle();
           let dexNum = parseInt(SC_STATE.pokedexStartDex, 10);
@@ -4508,9 +4591,49 @@
           const fbW = parseFloat(SC_STATE.pokedexDefaultWeight) || 50;
           const hasColorMap = Boolean(sVal('sh_color'));
           const hasSizeMap = Boolean(sVal('sh_size'));
-          const lines = ["export const Pokedex: {[speciesid: string]: ModdedSpeciesData} = {"];
+          const stoneMap = scCollectMegaStoneMap(b);
+
+          const megaByEntryId = new Map();
+          const megasByBaseId = new Map();
+          const requiredItemByMegaId = new Map();
+
           for (const [id, mon] of Object.entries(b.Pokedex || {})) {
+            if (mon?.inherit) continue;
+            const info = scParseMegaForme(id, mon);
+            if (!info) continue;
+            megaByEntryId.set(id, info);
+            if (!megasByBaseId.has(info.baseId)) megasByBaseId.set(info.baseId, []);
+            megasByBaseId.get(info.baseId).push(info);
+            for (const st of stoneMap.values()) {
+              if (Object.values(st.megaStone).some(v => toId(v) === id)) {
+                requiredItemByMegaId.set(id, st.name);
+                break;
+              }
+            }
+          }
+
+          const lines = ["export const Pokedex: {[speciesid: string]: ModdedSpeciesData} = {"];
+          const emitted = new Set();
+
+          for (const [baseId, megaList] of megasByBaseId.entries()) {
+            if (!(b.Pokedex || {})[baseId] && App.base.pokedex?.[baseId]) {
+              emitted.add(baseId);
+              const baseMon = App.base.pokedex[baseId];
+              const otherFormes = [...new Set([...(baseMon.otherFormes || []), ...megaList.map(m => m.megaName)])];
+              const formeOrder = [baseMon.name, ...otherFormes];
+              lines.push(`\t${baseId}: {`);
+              lines.push(`\t\tinherit: true,`);
+              lines.push(`\t\totherFormes: [${otherFormes.map(f => `"${scEscDq(f)}"`).join(', ')}],`);
+              lines.push(`\t\tformeOrder: [${formeOrder.map(f => `"${scEscDq(f)}"`).join(', ')}],`);
+              lines.push(`\t},`);
+            }
+          }
+
+          for (const [id, mon] of Object.entries(b.Pokedex || {})) {
+            if (emitted.has(id)) continue;
             const base = App.base.pokedex?.[id];
+            const megaInfo = megaByEntryId.get(id) || null;
+            const childMegas = megasByBaseId.get(id) || [];
             const colorVal = hasColorMap ? String(mon.color || '').trim() : '';
             const sizeVal = hasSizeMap ? String(mon.size || '').trim() : '';
             lines.push(`\t${id}: {`);
@@ -4530,9 +4653,30 @@
                 if (mon.abilities.H) p.push(`H: "${scEscDq(mon.abilities.H)}"`);
                 if (p.length) lines.push(`\t\tabilities: {${p.join(', ')}},`);
               }
+              if (sizeVal) lines.push(`\t\theightm: ${isNaN(Number(sizeVal)) ? `"${scEscDq(sizeVal)}"` : Number(sizeVal)},`);
               if (mon.weightkg !== undefined && mon.weightkg !== base.weightkg) lines.push(`\t\tweightkg: ${mon.weightkg},`);
               if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
-              if (sizeVal) lines.push(`\t\tsize: "${scEscDq(sizeVal)}",`);
+              if (childMegas.length) {
+                const otherFormes = [...new Set([...(base.otherFormes || []), ...childMegas.map(m => m.megaName)])];
+                const formeOrder = [base.name, ...otherFormes];
+                lines.push(`\t\totherFormes: [${otherFormes.map(f => `"${scEscDq(f)}"`).join(', ')}],`);
+                lines.push(`\t\tformeOrder: [${formeOrder.map(f => `"${scEscDq(f)}"`).join(', ')}],`);
+              }
+            } else if (megaInfo) {
+              lines.push(`\t\tnum: ${megaInfo.baseDex?.num || dexNum++},`);
+              lines.push(`\t\tname: "${scEscDq(megaInfo.megaName)}",`);
+              lines.push(`\t\tbaseSpecies: "${scEscDq(megaInfo.baseName)}",`);
+              lines.push(`\t\tforme: "${scEscDq(megaInfo.forme)}",`);
+              lines.push(`\t\ttypes: [${(mon.types?.length ? mon.types : (megaInfo.baseDex?.types || ['Normal'])).map(t => `"${scEscDq(t)}"`).join(', ')}],`);
+              const s = mon.baseStats || {};
+              lines.push(`\t\tbaseStats: {hp: ${s.hp || 50}, atk: ${s.atk || 50}, def: ${s.def || 50}, spa: ${s.spa || 50}, spd: ${s.spd || 50}, spe: ${s.spe || 50}},`);
+              const ab = mon.abilities?.[0] || mon.abilities?.[1] || mon.abilities?.H || 'Pressure';
+              lines.push(`\t\tabilities: {0: "${scEscDq(ab)}"},`);
+              if (sizeVal) lines.push(`\t\theightm: ${isNaN(Number(sizeVal)) ? `"${scEscDq(sizeVal)}"` : Number(sizeVal)},`);
+              lines.push(`\t\tweightkg: ${mon.weightkg ?? megaInfo.baseDex?.weightkg ?? fbW},`);
+              if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
+              const reqStone = requiredItemByMegaId.get(id);
+              if (reqStone) lines.push(`\t\trequiredItem: "${scEscDq(reqStone)}",`);
             } else {
               lines.push(`\t\tnum: ${dexNum++},`);
               lines.push(`\t\tname: "${scEscDq(mon.name || id)}",`);
@@ -4544,9 +4688,15 @@
               if (mon.abilities?.[1]) p.push(`1: "${scEscDq(mon.abilities[1])}"`);
               if (mon.abilities?.H) p.push(`H: "${scEscDq(mon.abilities.H)}"`);
               lines.push(`\t\tabilities: {${p.join(', ')}},`);
+              if (sizeVal) lines.push(`\t\theightm: ${isNaN(Number(sizeVal)) ? `"${scEscDq(sizeVal)}"` : Number(sizeVal)},`);
               lines.push(`\t\tweightkg: ${mon.weightkg ?? fbW},`);
               if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
-              if (sizeVal) lines.push(`\t\tsize: "${scEscDq(sizeVal)}",`);
+              if (childMegas.length) {
+                const otherFormes = childMegas.map(m => m.megaName);
+                const formeOrder = [mon.name || id, ...otherFormes];
+                lines.push(`\t\totherFormes: [${otherFormes.map(f => `"${scEscDq(f)}"`).join(', ')}],`);
+                lines.push(`\t\tformeOrder: [${formeOrder.map(f => `"${scEscDq(f)}"`).join(', ')}],`);
+              }
             }
             lines.push(`\t},`);
           }
@@ -4658,24 +4808,62 @@
           return lines.join('\n');
         };
 
-        const scGenItems = () => {
+         const scGenItems = () => {
           const b = scGetBundle();
           const fbFling = parseInt(SC_STATE.itemsDefaultFling, 10) || 30;
+          const stoneMap = scCollectMegaStoneMap(b);
           const lines = ["export const Items: {[itemid: string]: ModdedItemData} = {"];
+          const emitted = new Set();
+
           for (const [id, it] of Object.entries(b.Items || {})) {
+            emitted.add(id);
             const base = App.base.items?.[id];
+            const megaEntry = stoneMap.get(id);
+            const zMove = scDetectZMove(it);
             lines.push(`\t${id}: {`);
             if (base) lines.push(`\t\tinherit: true,`);
-            else {
-              lines.push(`\t\tname: "${scEscDq(it.name || id)}",`);
+            else lines.push(`\t\tname: "${scEscDq(it.name || id)}",`);
+
+            if (megaEntry && Object.keys(megaEntry.megaStone).length) {
+              const pairs = Object.entries(megaEntry.megaStone).map(([k, v]) => `"${scEscDq(k)}": "${scEscDq(v)}"`).join(', ');
+              const users = [...megaEntry.itemUser].map(u => `"${scEscDq(u)}"`).join(', ');
+              lines.push(`\t\tmegaStone: { ${pairs} },`);
+              lines.push(`\t\titemUser: [${users}],`);
+              lines.push(`\t\tonTakeItem(item, source) {`);
+              lines.push(`\t\t\treturn !item.megaStone?.[source.baseSpecies.baseSpecies];`);
+              lines.push(`\t\t},`);
+            } else if (zMove) {
+              lines.push(`\t\tonTakeItem: false,`);
+              lines.push(`\t\tzMove: "${scEscDq(zMove.zMove)}",`);
+              lines.push(`\t\tzMoveFrom: "${scEscDq(zMove.zMoveFrom)}",`);
+              lines.push(`\t\titemUser: ["${scEscDq(zMove.itemUser)}"],`);
+            } else if (!base) {
               lines.push(`\t\tfling: {`, `\t\t\tbasePower: ${fbFling},`, `\t\t},`);
             }
             if (it.shortDesc) lines.push(`\t\tshortDesc: "${scEscDq(it.shortDesc)}",`);
             lines.push(`\t},`);
           }
+
+          for (const [sid, entry] of stoneMap.entries()) {
+            if (emitted.has(sid) || !Object.keys(entry.megaStone).length) continue;
+            const pairs = Object.entries(entry.megaStone).map(([k, v]) => `"${scEscDq(k)}": "${scEscDq(v)}"`).join(', ');
+            const users = [...entry.itemUser].map(u => `"${scEscDq(u)}"`).join(', ');
+            lines.push(`\t${sid}: {`);
+            lines.push(`\t\tname: "${scEscDq(entry.name)}",`);
+            lines.push(`\t\tmegaStone: { ${pairs} },`);
+            lines.push(`\t\titemUser: [${users}],`);
+            lines.push(`\t\tonTakeItem(item, source) {`);
+            lines.push(`\t\t\treturn !item.megaStone?.[source.baseSpecies.baseSpecies];`);
+            lines.push(`\t\t},`);
+            if (entry.desc) lines.push(`\t\tshortDesc: "${scEscDq(entry.desc)}",`);
+            lines.push(`\t},`);
+          }
+
           lines.push('};');
           return lines.join('\n');
         };
+
+
 
         const scGenLearnsets = () => {
           const b = scGetBundle();
