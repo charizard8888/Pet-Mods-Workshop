@@ -4490,9 +4490,13 @@
           let dexNum = parseInt(SC_STATE.pokedexStartDex, 10);
           if (isNaN(dexNum)) dexNum = 750001;
           const fbW = parseFloat(SC_STATE.pokedexDefaultWeight) || 50;
+          const hasColorMap = Boolean(sVal('sh_color'));
+          const hasSizeMap = Boolean(sVal('sh_size'));
           const lines = ["export const Pokedex: {[speciesid: string]: ModdedSpeciesData} = {"];
           for (const [id, mon] of Object.entries(b.Pokedex || {})) {
             const base = App.base.pokedex?.[id];
+            const colorVal = hasColorMap ? String(mon.color || '').trim() : '';
+            const sizeVal = hasSizeMap ? String(mon.size || '').trim() : '';
             lines.push(`\t${id}: {`);
             if (mon.inherit && base) {
               lines.push(`\t\tinherit: true,`);
@@ -4511,7 +4515,8 @@
                 if (p.length) lines.push(`\t\tabilities: {${p.join(', ')}},`);
               }
               if (mon.weightkg !== undefined && mon.weightkg !== base.weightkg) lines.push(`\t\tweightkg: ${mon.weightkg},`);
-              if (mon.color) lines.push(`\t\tcolor: "${scEscDq(mon.color)}",`);
+              if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
+              if (sizeVal) lines.push(`\t\tsize: "${scEscDq(sizeVal)}",`);
             } else {
               lines.push(`\t\tnum: ${dexNum++},`);
               lines.push(`\t\tname: "${scEscDq(mon.name || id)}",`);
@@ -4524,12 +4529,65 @@
               if (mon.abilities?.H) p.push(`H: "${scEscDq(mon.abilities.H)}"`);
               lines.push(`\t\tabilities: {${p.join(', ')}},`);
               lines.push(`\t\tweightkg: ${mon.weightkg ?? fbW},`);
-              if (mon.color) lines.push(`\t\tcolor: "${scEscDq(mon.color)}",`);
+              if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
+              if (sizeVal) lines.push(`\t\tsize: "${scEscDq(sizeVal)}",`);
             }
             lines.push(`\t},`);
           }
           lines.push('};');
           return lines.join('\n');
+        };
+
+        const scInferMoveComments = (move, isStatus) => {
+          const text = String(move?.shortDesc || move?.desc || '').trim();
+          if (!text) return [];
+          const low = text.toLowerCase();
+          const out = [];
+          const drain = low.match(/(?:recovers?|heals?|drains?)\s+(\d+)%\s+of\s+(?:the\s+)?damage\s+dealt/);
+          if (drain) {
+            const pct = Number(drain[1]);
+            out.push(`// drain: ${pct === 50 ? '[1, 2]' : pct === 75 ? '[3, 4]' : pct === 25 ? '[1, 4]' : `[${pct}, 100]`},`);
+          }
+          const heal = low.match(/(?:user\s+)?(?:recovers?|heals?|restores?)\s+(\d+)%\s+of\s+(?:their\s+|its\s+)?max(?:imum)?\s+hp/);
+          if (heal) {
+            const pct = Number(heal[1]);
+            out.push(`// heal: ${pct === 50 ? '[1, 2]' : pct === 25 ? '[1, 4]' : pct === 33 ? '[1, 3]' : `[${pct}, 100]`},`);
+          }
+          const recoil = low.match(/(?:takes?|receives?)\s+(\d+)%\s+(?:of\s+(?:the\s+)?damage\s+dealt\s+as\s+)?recoil|(\d+)%\s+recoil/);
+          if (recoil) {
+            const pct = Number(recoil[1] || recoil[2]);
+            out.push(`// recoil: ${pct === 25 ? '[1, 4]' : pct === 33 ? '[1, 3]' : pct === 50 ? '[1, 2]' : `[${pct}, 100]`},`);
+          } else if (/\brecoil\b/.test(low)) {
+            out.push(`// recoil: [1, 3],`);
+          }
+          if (/\bhits\s+(?:twice|2\s+times)\b/.test(low)) out.push(`// multihit: 2,`);
+          else if (/\bhits\s+3\s+times\b/.test(low)) out.push(`// multihit: 3,`);
+          else if (/\bhits\s+2\s*[-–to]+\s*5\s+times\b/.test(low)) out.push(`// multihit: [2, 5],`);
+          const chanceRe = /(\d+)%\s+chance\s+to\s+([^.;]+)/gi;
+          let cm;
+          while ((cm = chanceRe.exec(text)) !== null) {
+            const chance = Number(cm[1]);
+            const clause = cm[2].trim().toLowerCase();
+            const st = /\bburn|brn\b/.test(clause) ? "status: 'brn'"
+              : /\bfreeze|frz\b/.test(clause) ? "status: 'frz'"
+              : /\bparalyze|par\b/.test(clause) ? "status: 'par'"
+              : /\btoxic\b/.test(clause) ? "status: 'tox'"
+              : /\bpoison|psn\b/.test(clause) ? "status: 'psn'"
+              : /\bsleep|slp\b/.test(clause) ? "status: 'slp'"
+              : /\bflinch\b/.test(clause) ? "volatileStatus: 'flinch'"
+              : /\bconfus/.test(clause) ? "volatileStatus: 'confusion'"
+              : '';
+            if (st) out.push(`// secondary: { chance: ${chance}, ${st} },`);
+          }
+          if (isStatus && !out.length) {
+            const st = /\bburn|brn\b/.test(low) ? "status: 'brn'"
+              : /\btoxic\b/.test(low) ? "status: 'tox'"
+              : /\bpoison|psn\b/.test(low) ? "status: 'psn'"
+              : /\bparalyze|par\b/.test(low) ? "status: 'par'"
+              : '';
+            if (st) out.push(`// ${st},`);
+          }
+          return [...new Set(out)];
         };
 
         const scGenMoves = () => {
@@ -4543,6 +4601,7 @@
             const acc = m.accuracy === true || !m.accuracy ? 'true' : (String(m.accuracy).match(/\d+/)?.[0] || '100');
             const pp = Number(m.pp) || 10;
             const flags = isStatus ? '{protect: 1, mirror: 1, metronome: 1}' : (cat.toLowerCase() === 'physical' ? '{contact: 1, protect: 1, mirror: 1, metronome: 1}' : '{protect: 1, mirror: 1, metronome: 1}');
+            const inferred = scInferMoveComments(m, isStatus);
             lines.push(`\t${id}: {`);
             if (base) lines.push(`\t\tinherit: true,`);
             else lines.push(`\t\tname: "${scEscDq(m.name || id)}",`);
@@ -4554,6 +4613,7 @@
             lines.push(`\t\tshortDesc: "${scEscDq(m.shortDesc || '')}",`);
             lines.push(`\t\tpriority: 0,`);
             lines.push(`\t\tflags: ${flags},`);
+            inferred.forEach(cl => lines.push(`\t\t${cl}`));
             lines.push(`\t\t/* onPrepareHit(target, pokemon, move) {`);
             lines.push(`\t\t\tthis.attrLastMove('[still]');`);
             lines.push(`\t\t\tthis.add('-anim', pokemon, "", target);`);
@@ -4748,9 +4808,10 @@
             <textarea class="code-output-box" id="scOutputBox" spellcheck="false">${escHtml(SC_STATE.codes[file])}</textarea>
           `;
 
-          const outBox = document.getElementById('scOutputBox');
+                const outBox = document.getElementById('scOutputBox');
           outBox?.addEventListener('input', () => { SC_STATE.codes[file] = outBox.value; });
-          document.getElementById('scGenBtn')?.addEventListener('click', () => {
+
+          const syncLiveInputs = () => {
             if (file === 'pokedex') {
               SC_STATE.pokedexStartDex = sVal('sc_dexStart') || '750001';
               SC_STATE.pokedexDefaultWeight = sVal('sc_weight') || '50';
@@ -4772,6 +4833,14 @@
             }
             SC_STATE.codes[file] = scGenerateFile(file);
             if (outBox) outBox.value = SC_STATE.codes[file];
+          };
+
+          mountEl.querySelectorAll('.code-gen-controls input').forEach(inp => {
+            inp.addEventListener('input', syncLiveInputs);
+          });
+
+          document.getElementById('scGenBtn')?.addEventListener('click', () => {
+            syncLiveInputs();
             const st = document.getElementById('sheetCodeStatus');
             if (st) st.textContent = `Generated ${labelName}.`;
           });
@@ -4780,11 +4849,33 @@
           });
         };
 
+        const ensureSheetCodeLoaded = async (force = false) => {
+          const st = document.getElementById('sheetCodeStatus');
+          if (!force && SC_STATE.bundle) {
+            renderSheetCodeView();
+            return;
+          }
+          if (st) st.textContent = 'Loading sheet data for code generation...';
+          try {
+            SC_STATE.bundle = await buildSheetModBundle();
+            SC_STATE.codes = {};
+            renderSheetCodeView();
+            if (st) st.textContent = `Loaded ${Object.keys(SC_STATE.bundle.Pokedex).length} mons, ${Object.keys(SC_STATE.bundle.Moves).length} moves, ${Object.keys(SC_STATE.bundle.Abilities).length} abilities, ${Object.keys(SC_STATE.bundle.Items).length} items.`;
+          } catch (err) {
+            renderSheetCodeView();
+            if (st) st.textContent = `Load failed: ${err.message}`;
+          }
+        };
+
         document.querySelectorAll('#sheetCodeFileTabs [data-code-file]').forEach(btn => {
           btn.addEventListener('click', () => {
             SC_STATE.activeFile = btn.dataset.codeFile;
             renderSheetCodeView();
           });
+        });
+
+        document.querySelectorAll('[data-sheet-tab="sheetCodePane"], [data-sheet-jump="sheetCodePane"]').forEach(btn => {
+          btn.addEventListener('click', () => { ensureSheetCodeLoaded(false); });
         });
 
         document.getElementById('sheetCodeLoadBtn')?.addEventListener('click', async () => {
