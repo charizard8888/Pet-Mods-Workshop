@@ -147,6 +147,78 @@
     .assign-opt { padding: 5px 8px; font-size: 0.82rem; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
     .assign-opt:hover { background: #262626; color: #fff; }
 
+    .code-file-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #2b2b2b;
+    }
+    .code-gen-controls {
+      background: #141414;
+      border: 1px solid #2d2d2d;
+      padding: 10px 12px;
+      margin: 8px 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      align-items: center;
+      font-size: 0.85rem;
+    }
+    .code-gen-controls input[type="text"] {
+      background: #101010;
+      color: #f0f0f0;
+      border: 1px solid #3c3c3c;
+      padding: 4px 7px;
+      font-family: monospace;
+      font-size: 0.84rem;
+      width: 190px;
+    }
+    .code-gen-controls input.wide-input { width: 320px; max-width: 100%; }
+    .code-gen-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    .code-output-box {
+      width: 100%;
+      height: 410px;
+      background: #0e1013;
+      color: #d8e6f8;
+      border: 1px solid #38414f;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      resize: vertical;
+      tab-size: 2;
+    }
+    .code-output-small {
+      width: 100%;
+      height: 60px;
+      background: #0e1013;
+      color: #d8e6f8;
+      border: 1px solid #38414f;
+      padding: 8px 10px;
+      font-family: monospace;
+      font-size: 0.82rem;
+      resize: vertical;
+    }
+    .code-sub-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 0 6px 0;
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #ffcc66;
+    }
+
+
 
     /* Sticky Top Mod & Navigation Bar */
     .top-nav-bar {
@@ -1202,13 +1274,29 @@
         </div>
       </div>
 
-
       <div id="sheetCodePane" class="sheet-sub-pane">
         <div class="panel-box">
-          <strong style="color:#fff;">Spreadsheet Code Generator</strong>
-          <div style="color:#a8a8a8;margin-top:6px;">Ready for your Spreadsheet Code specification.</div>
+          <div class="team-pad-bar">
+            <div class="team-pad-left">
+              <strong style="color:#fff;">Spreadsheet Code Generator</strong>
+              <button type="button" class="nav-btn" id="sheetCodeLoadBtn">Load Sheet for Code</button>
+            </div>
+            <span class="status-pill" id="sheetCodeStatus">Click Load Sheet for Code or pick a file tab.</span>
+          </div>
+          <div class="code-file-tabs" id="sheetCodeFileTabs">
+            <button type="button" class="nav-btn active" data-code-file="formats">formats.ts</button>
+            <button type="button" class="nav-btn" data-code-file="pokedex">pokedex.ts</button>
+            <button type="button" class="nav-btn" data-code-file="formats_data">formats-data.ts</button>
+            <button type="button" class="nav-btn" data-code-file="moves">moves.ts</button>
+            <button type="button" class="nav-btn" data-code-file="scripts">scripts.ts</button>
+            <button type="button" class="nav-btn" data-code-file="learnsets">learnsets.ts</button>
+            <button type="button" class="nav-btn" data-code-file="items">items.ts</button>
+            <button type="button" class="nav-btn" data-code-file="abilities">abilities.ts</button>
+          </div>
+          <div id="sheetCodeMount"></div>
         </div>
       </div>
+
     </div>
   </div>
   <div class="assign-popover" id="sheetAssignPopover"></div>
@@ -4368,9 +4456,354 @@
           }
         });
 
-        refreshSheetComboSelect();
+              refreshSheetComboSelect();
+
+        // ==================== SPREADSHEET CODE GENERATOR ====================
+        const SC_STATE = {
+          activeFile: 'formats',
+          bundle: null,
+          pokedexStartDex: '750001',
+          pokedexDefaultWeight: '50',
+          itemsDefaultFling: '30',
+          learnsetsDefaultSource: '9L1',
+          scriptsDefaultSource: '9L1',
+          scriptsCustomTier: 'placeholder',
+          formatsDataTier: 'PetMod',
+          formatsDataDoublesTier: 'DPetMod',
+          formatsFolderName: 'placeholder',
+          formatsModName: 'Placeholder Mod',
+          formatsDesc: 'The example modfolder.',
+          formatsAllowedTier: '',
+          codes: {},
+          formatsImportLine: ''
+        };
+
+        const scEscDq = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ').trim();
+        const scEscSq = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\r?\n/g, ' ').trim();
+        const scGetBundle = () => SC_STATE.bundle || App.modCache.get(SHEET_MOD_ID) || {
+          Pokedex: {}, Moves: {}, Items: {}, Abilities: {}, Learnsets: {}, FormatsData: {},
+          ScriptLearnsetEdits: { add: {}, del: {} }
+        };
+
+        const scGenPokedex = () => {
+          const b = scGetBundle();
+          let dexNum = parseInt(SC_STATE.pokedexStartDex, 10);
+          if (isNaN(dexNum)) dexNum = 750001;
+          const fbW = parseFloat(SC_STATE.pokedexDefaultWeight) || 50;
+          const lines = ["export const Pokedex: {[speciesid: string]: ModdedSpeciesData} = {"];
+          for (const [id, mon] of Object.entries(b.Pokedex || {})) {
+            const base = App.base.pokedex?.[id];
+            lines.push(`\t${id}: {`);
+            if (mon.inherit && base) {
+              lines.push(`\t\tinherit: true,`);
+              if (mon.types?.length && JSON.stringify(mon.types) !== JSON.stringify(base.types || [])) {
+                lines.push(`\t\ttypes: [${mon.types.map(t => `"${scEscDq(t)}"`).join(', ')}],`);
+              }
+              const s = mon.baseStats || {}, bs = base.baseStats || {};
+              if (s.hp !== bs.hp || s.atk !== bs.atk || s.def !== bs.def || s.spa !== bs.spa || s.spd !== bs.spd || s.spe !== bs.spe) {
+                lines.push(`\t\tbaseStats: {hp: ${s.hp ?? bs.hp}, atk: ${s.atk ?? bs.atk}, def: ${s.def ?? bs.def}, spa: ${s.spa ?? bs.spa}, spd: ${s.spd ?? bs.spd}, spe: ${s.spe ?? bs.spe}},`);
+              }
+              if (mon.abilities && Object.keys(mon.abilities).length && JSON.stringify(mon.abilities) !== JSON.stringify(base.abilities || {})) {
+                const p = [];
+                if (mon.abilities[0]) p.push(`0: "${scEscDq(mon.abilities[0])}"`);
+                if (mon.abilities[1]) p.push(`1: "${scEscDq(mon.abilities[1])}"`);
+                if (mon.abilities.H) p.push(`H: "${scEscDq(mon.abilities.H)}"`);
+                if (p.length) lines.push(`\t\tabilities: {${p.join(', ')}},`);
+              }
+              if (mon.weightkg !== undefined && mon.weightkg !== base.weightkg) lines.push(`\t\tweightkg: ${mon.weightkg},`);
+              if (mon.color) lines.push(`\t\tcolor: "${scEscDq(mon.color)}",`);
+            } else {
+              lines.push(`\t\tnum: ${dexNum++},`);
+              lines.push(`\t\tname: "${scEscDq(mon.name || id)}",`);
+              lines.push(`\t\ttypes: [${(mon.types?.length ? mon.types : ['Normal']).map(t => `"${scEscDq(t)}"`).join(', ')}],`);
+              const s = mon.baseStats || {};
+              lines.push(`\t\tbaseStats: {hp: ${s.hp || 50}, atk: ${s.atk || 50}, def: ${s.def || 50}, spa: ${s.spa || 50}, spd: ${s.spd || 50}, spe: ${s.spe || 50}},`);
+              const p = [];
+              if (mon.abilities?.[0]) p.push(`0: "${scEscDq(mon.abilities[0])}"`);
+              if (mon.abilities?.[1]) p.push(`1: "${scEscDq(mon.abilities[1])}"`);
+              if (mon.abilities?.H) p.push(`H: "${scEscDq(mon.abilities.H)}"`);
+              lines.push(`\t\tabilities: {${p.join(', ')}},`);
+              lines.push(`\t\tweightkg: ${mon.weightkg ?? fbW},`);
+              if (mon.color) lines.push(`\t\tcolor: "${scEscDq(mon.color)}",`);
+            }
+            lines.push(`\t},`);
+          }
+          lines.push('};');
+          return lines.join('\n');
+        };
+
+        const scGenMoves = () => {
+          const b = scGetBundle();
+          const lines = ["export const Moves: {[moveid: string]: ModdedMoveData} = {"];
+          for (const [id, m] of Object.entries(b.Moves || {})) {
+            const base = App.base.moves?.[id];
+            const cat = m.category || 'Status';
+            const isStatus = String(cat).toLowerCase() === 'status';
+            const bp = isStatus ? 0 : (Number(m.basePower) || 0);
+            const acc = m.accuracy === true || !m.accuracy ? 'true' : (String(m.accuracy).match(/\d+/)?.[0] || '100');
+            const pp = Number(m.pp) || 10;
+            const flags = isStatus ? '{protect: 1, mirror: 1, metronome: 1}' : (cat.toLowerCase() === 'physical' ? '{contact: 1, protect: 1, mirror: 1, metronome: 1}' : '{protect: 1, mirror: 1, metronome: 1}');
+            lines.push(`\t${id}: {`);
+            if (base) lines.push(`\t\tinherit: true,`);
+            else lines.push(`\t\tname: "${scEscDq(m.name || id)}",`);
+            lines.push(`\t\ttype: "${scEscDq(m.type || 'Normal')}",`);
+            lines.push(`\t\tcategory: "${scEscDq(cat)}",`);
+            lines.push(`\t\tbasePower: ${bp},`);
+            lines.push(`\t\taccuracy: ${acc},`);
+            lines.push(`\t\tpp: ${pp},`);
+            lines.push(`\t\tshortDesc: "${scEscDq(m.shortDesc || '')}",`);
+            lines.push(`\t\tpriority: 0,`);
+            lines.push(`\t\tflags: ${flags},`);
+            lines.push(`\t\t/* onPrepareHit(target, pokemon, move) {`);
+            lines.push(`\t\t\tthis.attrLastMove('[still]');`);
+            lines.push(`\t\t\tthis.add('-anim', pokemon, "", target);`);
+            lines.push(`\t\t}, */`);
+            lines.push(`\t\tsecondary: null,`);
+            lines.push(`\t\ttarget: "normal",`);
+            lines.push(`\t},`);
+          }
+          lines.push('};');
+          return lines.join('\n');
+        };
+
+        const scGenAbilities = () => {
+          const b = scGetBundle();
+          const lines = ["export const Abilities: {[k: string]: ModdedAbilityData} = {"];
+          for (const [id, a] of Object.entries(b.Abilities || {})) {
+            const base = App.base.abilities?.[id];
+            lines.push(`\t${id}: {`);
+            if (base) lines.push(`\t\tinherit: true,`);
+            else lines.push(`\t\tname: "${scEscDq(a.name || id)}",`);
+            if (a.shortDesc) lines.push(`\t\tshortDesc: "${scEscDq(a.shortDesc)}",`);
+            lines.push(`\t\tflags: {},`);
+            lines.push(`\t},`);
+          }
+          lines.push('};');
+          return lines.join('\n');
+        };
+
+        const scGenItems = () => {
+          const b = scGetBundle();
+          const fbFling = parseInt(SC_STATE.itemsDefaultFling, 10) || 30;
+          const lines = ["export const Items: {[itemid: string]: ModdedItemData} = {"];
+          for (const [id, it] of Object.entries(b.Items || {})) {
+            const base = App.base.items?.[id];
+            lines.push(`\t${id}: {`);
+            if (base) lines.push(`\t\tinherit: true,`);
+            else {
+              lines.push(`\t\tname: "${scEscDq(it.name || id)}",`);
+              lines.push(`\t\tfling: {`, `\t\t\tbasePower: ${fbFling},`, `\t\t},`);
+            }
+            if (it.shortDesc) lines.push(`\t\tshortDesc: "${scEscDq(it.shortDesc)}",`);
+            lines.push(`\t},`);
+          }
+          lines.push('};');
+          return lines.join('\n');
+        };
+
+        const scGenLearnsets = () => {
+          const b = scGetBundle();
+          const tag = SC_STATE.learnsetsDefaultSource || '9L1';
+          const lines = ["export const Learnsets: {[speciesid: string]: ModdedLearnsetData} = {"];
+          for (const [id, lsObj] of Object.entries(b.Learnsets || {})) {
+            const moves = Object.keys(lsObj?.learnset || {}).sort();
+            if (!moves.length) continue;
+            lines.push(`\t${id}: {`, `\t\tlearnset: {`);
+            moves.forEach(mv => lines.push(`\t\t\t${mv}: ["${scEscDq(tag)}"],`));
+            lines.push(`\t\t},`, `\t},`);
+          }
+          lines.push('};');
+          return lines.join('\n');
+        };
+
+        const scGenFormatsData = () => {
+          const b = scGetBundle();
+          const fbTier = SC_STATE.formatsDataTier || 'PetMod';
+          const fbDTier = SC_STATE.formatsDataDoublesTier || 'DPetMod';
+          const lines = ["export const FormatsData: {[k: string]: ModdedSpeciesFormatsData} = {"];
+          for (const [id, fd] of Object.entries(b.FormatsData || {})) {
+            const tier = fd?.tier || fbTier;
+            const dTier = fd?.doublesTier || fbDTier;
+            lines.push(`\t${id}: {`, `\t\ttier: "${scEscDq(tier)}",`, `\t\tdoublesTier: "${scEscDq(dTier)}",`, `\t},`);
+          }
+          lines.push('};');
+          return lines.join('\n');
+        };
+
+        const scGenScripts = () => {
+          const b = scGetBundle();
+          const tag = SC_STATE.scriptsDefaultSource || '9L1';
+          const customTier = SC_STATE.scriptsCustomTier || 'placeholder';
+          const edits = b.ScriptLearnsetEdits || { add: {}, del: {} };
+          const monIds = [...new Set([...Object.keys(edits.add || {}), ...Object.keys(edits.del || {})])].sort();
+          const lines = [
+            "import {Dex} from '../../../sim/dex';",
+            "export const Scripts: {[k: string]: ModdedBattleScriptsData} = {",
+            "\tgen: 9,",
+            "\tteambuilderConfig: {",
+            "\t\t// for micrometas to only show custom tiers",
+            "\t\texcludeStandardTiers: true,",
+            "\t\t// only to specify the order of custom tiers",
+            `\t\tcustomTiers: ['${scEscSq(customTier)}'],`,
+            "\t},\t",
+            "\t",
+            "\tinit() {"
+          ];
+          if (!monIds.length) {
+            lines.push("\t\t// No learnset additions or removals found for existing Pokémon.");
+          } else {
+            for (const monId of monIds) {
+              const displayName = b.Pokedex?.[monId]?.name || App.base.pokedex?.[monId]?.name || monId;
+              lines.push(`\t\t// ${displayName}`);
+              (edits.add?.[monId] || []).forEach(mv => {
+                lines.push(`\t\tthis.modData('Learnsets', '${scEscSq(monId)}').learnset.${toId(mv)} = ['${scEscSq(tag)}'];`);
+              });
+              (edits.del?.[monId] || []).forEach(mv => {
+                lines.push(`\t\tdelete this.modData('Learnsets', '${scEscSq(monId)}').learnset.${toId(mv)};`);
+              });
+            }
+          }
+          lines.push("\t},", "};");
+          return lines.join('\n');
+        };
+
+        const scGenFormats = () => {
+          const modName = SC_STATE.formatsModName || 'Placeholder Mod';
+          const folder = SC_STATE.formatsFolderName || 'placeholder';
+          const desc = SC_STATE.formatsDesc || 'The example modfolder.';
+          const allowed = SC_STATE.formatsAllowedTier || '';
+          return [
+            "import { FormatData } from '../../../sim/dex-formats';",
+            "",
+            "export const Formats: FormatData[] = [",
+            "\t{",
+            `\t\tname: "${scEscDq(modName)}",`,
+            `\t\tmod: '${scEscSq(folder)}',`,
+            `\t\tdesc: \`${desc}\`,`,
+            "\t\truleset: ['Standard', 'Data Mod'],",
+            "\t\t// teambuilderFormat: 'National Dex', // (uncomment this line if your mod is natdex)",
+            "\t\tonValidateTeam(team, format) {",
+            "\t\t\tlet speciesTable = {};",
+            `\t\t\tlet allowedTiers = ['${scEscSq(allowed)}'];`,
+            "\t\t\tfor (const set of team) {",
+            "\t\t\t\tlet template = this.dex.species.get(set.species);",
+            "\t\t\t\tif (!allowedTiers.includes(template.tier)) {",
+            `\t\t\t\t\treturn [set.species + ' is not legal in ${scEscSq(modName)}.'];`,
+            "\t\t\t\t}",
+            "\t\t\t}",
+            "\t\t},",
+            "\t}",
+            "];"
+          ].join('\n');
+        };
+
+        const scGenerateFile = file => {
+          if (file === 'pokedex') return scGenPokedex();
+          if (file === 'moves') return scGenMoves();
+          if (file === 'abilities') return scGenAbilities();
+          if (file === 'items') return scGenItems();
+          if (file === 'learnsets') return scGenLearnsets();
+          if (file === 'formats_data') return scGenFormatsData();
+          if (file === 'scripts') return scGenScripts();
+          return scGenFormats();
+        };
+
+        const renderSheetCodeView = () => {
+          const file = SC_STATE.activeFile;
+          const mountEl = document.getElementById('sheetCodeMount');
+          if (!mountEl) return;
+          document.querySelectorAll('#sheetCodeFileTabs [data-code-file]').forEach(b => {
+            b.classList.toggle('active', b.dataset.codeFile === file);
+          });
+          if (!SC_STATE.codes[file]) SC_STATE.codes[file] = scGenerateFile(file);
+
+          let controls = '';
+          if (file === 'pokedex') {
+            controls = `<label>Start Dex #: <input type="text" id="sc_dexStart" value="${escHtml(SC_STATE.pokedexStartDex)}"></label>
+              <label>Default Weight (kg): <input type="text" id="sc_weight" value="${escHtml(SC_STATE.pokedexDefaultWeight)}"></label>`;
+          } else if (file === 'items') {
+            controls = `<label>Default Fling BP: <input type="text" id="sc_fling" value="${escHtml(SC_STATE.itemsDefaultFling)}"></label>`;
+          } else if (file === 'learnsets') {
+            controls = `<label>Learn Source: <input type="text" id="sc_lsSrc" value="${escHtml(SC_STATE.learnsetsDefaultSource)}"></label>`;
+          } else if (file === 'scripts') {
+            controls = `<label>Added Move Source: <input type="text" id="sc_scSrc" value="${escHtml(SC_STATE.scriptsDefaultSource)}"></label>
+              <label>Custom Tier: <input type="text" id="sc_scTier" value="${escHtml(SC_STATE.scriptsCustomTier)}"></label>`;
+          } else if (file === 'formats_data') {
+            controls = `<label>Default Tier: <input type="text" id="sc_fdTier" value="${escHtml(SC_STATE.formatsDataTier)}"></label>
+              <label>Doubles Tier: <input type="text" id="sc_fdDTier" value="${escHtml(SC_STATE.formatsDataDoublesTier)}"></label>`;
+          } else if (file === 'formats') {
+            controls = `<label>Name: <input type="text" id="sc_fName" value="${escHtml(SC_STATE.formatsModName)}"></label>
+              <label>Mod Folder: <input type="text" id="sc_fMod" value="${escHtml(SC_STATE.formatsFolderName)}"></label>
+              <label>Allowed Tier: <input type="text" id="sc_fTier" value="${escHtml(SC_STATE.formatsAllowedTier)}"></label>
+              <label>Desc: <input type="text" class="wide-input" id="sc_fDesc" value="${escHtml(SC_STATE.formatsDesc)}"></label>`;
+          }
+
+          const labelName = file === 'formats_data' ? 'formats-data.ts' : `${file}.ts`;
+          mountEl.innerHTML = `
+            ${controls ? `<div class="code-gen-controls">${controls}</div>` : ''}
+            <div class="code-gen-actions">
+              <button type="button" class="nav-btn" id="scGenBtn">Generate ${labelName}</button>
+              <button type="button" class="nav-btn" id="scCopyBtn">Click to Copy</button>
+            </div>
+            <textarea class="code-output-box" id="scOutputBox" spellcheck="false">${escHtml(SC_STATE.codes[file])}</textarea>
+          `;
+
+          const outBox = document.getElementById('scOutputBox');
+          outBox?.addEventListener('input', () => { SC_STATE.codes[file] = outBox.value; });
+          document.getElementById('scGenBtn')?.addEventListener('click', () => {
+            if (file === 'pokedex') {
+              SC_STATE.pokedexStartDex = sVal('sc_dexStart') || '750001';
+              SC_STATE.pokedexDefaultWeight = sVal('sc_weight') || '50';
+            } else if (file === 'items') {
+              SC_STATE.itemsDefaultFling = sVal('sc_fling') || '30';
+            } else if (file === 'learnsets') {
+              SC_STATE.learnsetsDefaultSource = sVal('sc_lsSrc') || '9L1';
+            } else if (file === 'scripts') {
+              SC_STATE.scriptsDefaultSource = sVal('sc_scSrc') || '9L1';
+              SC_STATE.scriptsCustomTier = sVal('sc_scTier') || 'placeholder';
+            } else if (file === 'formats_data') {
+              SC_STATE.formatsDataTier = sVal('sc_fdTier') || 'PetMod';
+              SC_STATE.formatsDataDoublesTier = sVal('sc_fdDTier') || 'DPetMod';
+            } else if (file === 'formats') {
+              SC_STATE.formatsModName = sVal('sc_fName') || 'Placeholder Mod';
+              SC_STATE.formatsFolderName = sVal('sc_fMod') || 'placeholder';
+              SC_STATE.formatsAllowedTier = sVal('sc_fTier');
+              SC_STATE.formatsDesc = sVal('sc_fDesc') || 'The example modfolder.';
+            }
+            SC_STATE.codes[file] = scGenerateFile(file);
+            if (outBox) outBox.value = SC_STATE.codes[file];
+            const st = document.getElementById('sheetCodeStatus');
+            if (st) st.textContent = `Generated ${labelName}.`;
+          });
+          document.getElementById('scCopyBtn')?.addEventListener('click', e => {
+            if (outBox) copyTextWithFlash(outBox.value, e.currentTarget);
+          });
+        };
+
+        document.querySelectorAll('#sheetCodeFileTabs [data-code-file]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            SC_STATE.activeFile = btn.dataset.codeFile;
+            renderSheetCodeView();
+          });
+        });
+
+        document.getElementById('sheetCodeLoadBtn')?.addEventListener('click', async () => {
+          const st = document.getElementById('sheetCodeStatus');
+          if (st) st.textContent = 'Loading sheet data for code generation...';
+          try {
+            SC_STATE.bundle = await buildSheetModBundle();
+            SC_STATE.codes = {};
+            renderSheetCodeView();
+            if (st) st.textContent = `Loaded ${Object.keys(SC_STATE.bundle.Pokedex).length} mons, ${Object.keys(SC_STATE.bundle.Moves).length} moves, ${Object.keys(SC_STATE.bundle.Abilities).length} abilities, ${Object.keys(SC_STATE.bundle.Items).length} items.`;
+          } catch (err) {
+            if (st) st.textContent = `Load failed: ${err.message}`;
+          }
+        });
+
+        renderSheetCodeView();
 
       })();
+
 
       loadTeamFromStorage();
       document.getElementById('teamNameInput').value = App.teamName;
