@@ -183,6 +183,14 @@
       align-items: center;
       margin: 8px 0;
     }
+    .code-regen-notice {
+      font-size: 0.82rem;
+      color: #ffcc66;
+      background: #241e14;
+      border: 1px solid #665229;
+      padding: 4px 8px;
+    }
+
     .ts-code-editor {
       display: grid;
       grid-template-columns: 54px minmax(0, 1fr);
@@ -4364,21 +4372,7 @@
 
         const SHEET_COMBOS_KEY = 'petmods_dex_saved_combos_v1';
         const SHEET_BUILTIN_COMBOS = {
-          Deltamon: {
-            name: 'Deltamon',
-            sheetUrl: 'https://docs.google.com/spreadsheets/d/1BEBnhDP6YXtgm3b-lXv4wIK7_mC847meN7O31AIAqVw/edit?gid=911103197#gid=911103197',
-            tabs: { pokemon: 'Pokedex', moves: 'New Moves', abilities: 'New Abilities', items: 'New Items' },
-            fields: {
-              sh_pokemon: 'Name', sh_sprites: 'Sprite', sh_type1: 'Type 1', sh_type2: 'Type 2',
-              sh_ability1: 'Ability A', sh_ability2: 'Ability B', sh_ability3: 'Hidden Ability',
-              sh_hp: 'HP', sh_atk: 'Atk', sh_def: 'Def', sh_spa: 'SpA', sh_spd: 'SpD', sh_spe: 'Spe',
-              sh_learnset: 'Movepool', sh_movename: 'Move Name', sh_move_type: 'Type', sh_bp: 'Power',
-              sh_pp: 'Base PP', sh_acc: 'Accuracy', sh_category: 'Category', sh_target: 'Target',
-              sh_flags: 'Properties', sh_move_effect: 'Effect', sh_move_learnedby: 'Learned By',
-              sh_abilityname: 'Name', sh_ability_effect: 'Effect', sh_ability_learnedby: 'Learned By',
-              sh_item_name: 'Name', sh_item_effect: 'Effect', sh_item_fling: 'Fling Power'
-            }
-          }
+         
         };
 
         const getSheetCombos = () => {
@@ -5127,12 +5121,14 @@
           SC_STATE.formatsImportLine = importLine;
           const makeGutter = txt => String(txt || '').split('\n').map((_, i) => i + 1).join('\n');
 
-          mountEl.innerHTML = `
+                mountEl.innerHTML = `
             ${controls ? `<div class="code-gen-controls">${controls}</div>` : ''}
             <div class="code-gen-actions">
               <button type="button" class="nav-btn" id="scGenBtn">Generate ${labelName}</button>
               <button type="button" class="nav-btn" id="scCopyBtn">Click to Copy</button>
+              <span id="scGenNoticeSlot" style="display:inline-flex;gap:6px;align-items:center;"></span>
             </div>
+
             <div class="ts-code-editor">
               <div class="ts-gutter" id="scOutGutter">${makeGutter(SC_STATE.codes[file])}</div>
               <div class="ts-code-stage" id="scOutStage">
@@ -5230,11 +5226,35 @@
             inp.addEventListener('input', syncLiveInputs);
           });
 
-          document.getElementById('scGenBtn')?.addEventListener('click', () => {
+          let regenArmed = false;
+          const noticeSlot = document.getElementById('scGenNoticeSlot');
+          const runRegenerate = () => {
+            regenArmed = false;
+            if (noticeSlot) noticeSlot.innerHTML = '';
             syncLiveInputs();
             const st = document.getElementById('sheetCodeStatus');
-            if (st) st.textContent = `Generated ${labelName}.`;
+            if (st) st.textContent = `Regenerated ${labelName} (manual edits cleared).`;
+          };
+          const armRegenNotice = () => {
+            if (!noticeSlot) return runRegenerate();
+            regenArmed = true;
+            noticeSlot.innerHTML = `<span class="code-regen-notice">Regenerating ${escHtml(labelName)} will clear your edits.</span><button type="button" class="nav-btn danger-confirm" id="scConfirmGenBtn">Confirm</button><button type="button" class="nav-btn" id="scCancelGenBtn">Cancel</button>`;
+            document.getElementById('scConfirmGenBtn')?.addEventListener('click', runRegenerate);
+            document.getElementById('scCancelGenBtn')?.addEventListener('click', () => {
+              regenArmed = false;
+              noticeSlot.innerHTML = '';
+            });
+          };
+          document.getElementById('scGenBtn')?.addEventListener('click', () => {
+            const curVal = document.getElementById('scOutputTa')?.value ?? SC_STATE.codes[file] ?? '';
+            const freshVal = scGenerateFile(file);
+            if (!regenArmed && curVal !== freshVal) {
+              armRegenNotice();
+              return;
+            }
+            runRegenerate();
           });
+
           document.getElementById('scCopyBtn')?.addEventListener('click', e => {
             copyTextWithFlash(outTa?.value ?? SC_STATE.codes[file] ?? '', e.currentTarget);
           });
