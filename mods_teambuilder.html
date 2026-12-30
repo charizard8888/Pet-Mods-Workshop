@@ -183,30 +183,45 @@
       align-items: center;
       margin: 8px 0;
     }
-    .code-output-box {
+    .ts-code-viewer {
       width: 100%;
-      height: 410px;
+      max-height: 520px;
+      overflow: auto;
       background: #0e1013;
-      color: #d8e6f8;
       border: 1px solid #38414f;
-      padding: 10px;
-      font-family: monospace;
-      font-size: 0.84rem;
-      line-height: 1.45;
-      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 15px;
+      line-height: 1.55;
       tab-size: 2;
     }
-    .code-output-small {
-      width: 100%;
-      height: 60px;
-      background: #0e1013;
-      color: #d8e6f8;
-      border: 1px solid #38414f;
-      padding: 8px 10px;
-      font-family: monospace;
-      font-size: 0.82rem;
-      resize: vertical;
+    .ts-code-viewer.compact { max-height: 92px; }
+    .ts-code-line {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
+      padding: 0 12px 0 0;
     }
+    .ts-code-line:hover { background: rgba(255, 255, 255, 0.035); }
+    .ts-line-num {
+      user-select: none;
+      text-align: right;
+      padding: 0 12px 0 8px;
+      color: #6b7788;
+      border-right: 1px solid #232a33;
+      background: #0b0d10;
+    }
+    .ts-line-src {
+      padding: 0 0 0 12px;
+      color: #d8e6f8;
+      white-space: pre;
+    }
+    .ts-kw { color: #c792ea; }
+    .ts-type { color: #82aaff; }
+    .ts-fn { color: #82aaff; }
+    .ts-str { color: #c3e88d; }
+    .ts-num { color: #f78c6c; }
+    .ts-cmt { color: #67768a; font-style: italic; }
+    .ts-prop { color: #f07178; }
+
     .code-sub-label {
       display: flex;
       justify-content: space-between;
@@ -4727,11 +4742,13 @@
           return lines.join('\n');
         };
 
-        const scGenFormats = () => {
-          const modName = SC_STATE.formatsModName || 'Placeholder Mod';
-          const folder = SC_STATE.formatsFolderName || 'placeholder';
-          const desc = SC_STATE.formatsDesc || 'The example modfolder.';
-          const allowed = SC_STATE.formatsAllowedTier || '';
+            const scGenFormats = () => {
+          const modName = SC_STATE.formatsModName || '[Gen 9] Pet Mod Name';
+          const folder = SC_STATE.formatsFolderName || 'mods_folder_name_here';
+          const desc = SC_STATE.formatsDesc || 'A format where DESCRIBE!';
+          const threadLink = SC_STATE.formatsThreadLink || 'PasteLinkHere';
+          const sheetLink = (document.getElementById('sheetUrlInput')?.value || '').trim() || 'PasteLinkHere';
+          const allowed = SC_STATE.formatsAllowedTier || 'Tier Name';
           return [
             "import { FormatData } from '../../../sim/dex-formats';",
             "",
@@ -4739,23 +4756,71 @@
             "\t{",
             `\t\tname: "${scEscDq(modName)}",`,
             `\t\tmod: '${scEscSq(folder)}',`,
-            `\t\tdesc: \`${desc}\`,`,
-            "\t\truleset: ['Standard', 'Data Mod'],",
-            "\t\t// teambuilderFormat: 'National Dex', // (uncomment this line if your mod is natdex)",
+            `\t\tdesc: "${scEscDq(desc)}",`,
+            "\t\tthreads: [",
+            `\t\t\t\`&bullet; <a href= "${scEscDq(threadLink)}"> Pet Mod Thread</a>\`,`,
+            `\t\t\t\`&bullet; <a href= "${scEscDq(sheetLink)}"> Pet Mod Spreadsheet</a>\`,`,
+            "\t\t],",
+            "\t\truleset: ['Standard NatDex', 'Terastal Clause', 'Data Mod', 'Mega Data Mod', 'Species Clause', 'Sleep Clause Mod', 'Evasion Clause', 'OHKO Clause'],",
+            "\t\tbanlist: [",
+            "\t\t\t'Arena Trap', 'Shadow Tag', 'Moody', 'King\\'s Rock', 'Quick Claw', 'Razor Fang',",
+            "\t\t\t'Shed Tail', 'Baton Pass', 'Assist', 'Last Respects', 'Prismatic Omega Petal'",
+            "\t\t],",
+            "\t\tteambuilderFormat: 'National Dex',",
             "\t\tonValidateTeam(team, format) {",
             "\t\t\tlet speciesTable = {};",
             `\t\t\tlet allowedTiers = ['${scEscSq(allowed)}'];`,
             "\t\t\tfor (const set of team) {",
             "\t\t\t\tlet template = this.dex.species.get(set.species);",
             "\t\t\t\tif (!allowedTiers.includes(template.tier)) {",
-            `\t\t\t\t\treturn [set.species + ' is not legal in ${scEscSq(modName)}.'];`,
+            `\t\t\t\t\treturn [set.species + ' is not a legal species in this Pet Mod!'];`,
             "\t\t\t\t}",
             "\t\t\t}",
             "\t\t},",
-            "\t}",
+            "\t},",
             "];"
           ].join('\n');
         };
+
+        const scGenFormatsImportLine = () => {
+          const folder = SC_STATE.formatsFolderName || 'mods_folder_name_here';
+          const pascal = folder.replace(/[^a-zA-Z0-9]+/g, ' ').trim().split(/\s+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('');
+          const alias = `gen9${pascal || 'PetMod'}`;
+          return `import { Formats as ${alias} } from '../data/mods/${scEscSq(folder)}/formats';`;
+        };
+
+        const scHighlightLine = rawLine => {
+          const trimmed = rawLine.trimStart();
+          if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
+            return `<span class="ts-cmt">${escHtml(rawLine)}</span>`;
+          }
+          const tokens = [];
+          const tokenRe = /(`[^`]*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:import|from|export|const|let|var|for|of|if|return|function)\b|\b(?:FormatData|ModdedSpeciesData|ModdedMoveData|ModdedAbilityData|ModdedItemData|ModdedLearnsetData|ModdedSpeciesFormatsData|ModdedBattleScriptsData)\b|\b\d+(?:\.\d+)?\b|([A-Za-z_$][\w$]*)(?=\s*\())/g;
+          let last = 0, m;
+          while ((m = tokenRe.exec(rawLine)) !== null) {
+            if (m.index > last) tokens.push(escHtml(rawLine.slice(last, m.index)));
+            const lex = m[0];
+            if (lex.startsWith('"') || lex.startsWith("'") || lex.startsWith('`')) {
+              tokens.push(`<span class="ts-str">${escHtml(lex)}</span>`);
+            } else if (/^\d/.test(lex)) {
+              tokens.push(`<span class="ts-num">${escHtml(lex)}</span>`);
+            } else if (/^(?:import|from|export|const|let|var|for|of|if|return|function)$/.test(lex)) {
+              tokens.push(`<span class="ts-kw">${escHtml(lex)}</span>`);
+            } else if (/FormatData|Modded\w+Data/.test(lex)) {
+              tokens.push(`<span class="ts-type">${escHtml(lex)}</span>`);
+            } else {
+              tokens.push(`<span class="ts-fn">${escHtml(lex)}</span>`);
+            }
+            last = tokenRe.lastIndex;
+          }
+          if (last < rawLine.length) tokens.push(escHtml(rawLine.slice(last)));
+          return tokens.join('');
+        };
+
+        const scRenderCodeLines = codeText => String(codeText || '').split('\n').map((line, i) =>
+          `<div class="ts-code-line"><span class="ts-line-num">${i + 1}</span><span class="ts-line-src">${scHighlightLine(line)}</span></div>`
+        ).join('');
+
 
         const scGenerateFile = file => {
           if (file === 'pokedex') return scGenPokedex();
@@ -4791,25 +4856,34 @@
           } else if (file === 'formats_data') {
             controls = `<label>Default Tier: <input type="text" id="sc_fdTier" value="${escHtml(SC_STATE.formatsDataTier)}"></label>
               <label>Doubles Tier: <input type="text" id="sc_fdDTier" value="${escHtml(SC_STATE.formatsDataDoublesTier)}"></label>`;
-          } else if (file === 'formats') {
-            controls = `<label>Name: <input type="text" id="sc_fName" value="${escHtml(SC_STATE.formatsModName)}"></label>
-              <label>Mod Folder: <input type="text" id="sc_fMod" value="${escHtml(SC_STATE.formatsFolderName)}"></label>
-              <label>Allowed Tier: <input type="text" id="sc_fTier" value="${escHtml(SC_STATE.formatsAllowedTier)}"></label>
-              <label>Desc: <input type="text" class="wide-input" id="sc_fDesc" value="${escHtml(SC_STATE.formatsDesc)}"></label>`;
+              } else if (file === 'formats') {
+            controls = `<label>Mods Folder Name: <input type="text" id="sc_fMod" value="${escHtml(SC_STATE.formatsFolderName)}"></label>
+              <label>Pet Mod Name: <input type="text" id="sc_fName" value="${escHtml(SC_STATE.formatsModName)}"></label>
+              <label>Allowed Tier Name: <input type="text" id="sc_fTier" value="${escHtml(SC_STATE.formatsAllowedTier)}"></label>
+              <label>One-Line Description: <input type="text" class="wide-input" id="sc_fDesc" value="${escHtml(SC_STATE.formatsDesc)}"></label>
+              <label>Pet Mod Thread Link: <input type="text" class="wide-input" id="sc_fThread" value="${escHtml(SC_STATE.formatsThreadLink || 'PasteLinkHere')}"></label>`;
           }
 
           const labelName = file === 'formats_data' ? 'formats-data.ts' : `${file}.ts`;
+          const importLine = file === 'formats' ? scGenFormatsImportLine() : '';
           mountEl.innerHTML = `
             ${controls ? `<div class="code-gen-controls">${controls}</div>` : ''}
             <div class="code-gen-actions">
               <button type="button" class="nav-btn" id="scGenBtn">Generate ${labelName}</button>
               <button type="button" class="nav-btn" id="scCopyBtn">Click to Copy</button>
             </div>
-            <textarea class="code-output-box" id="scOutputBox" spellcheck="false">${escHtml(SC_STATE.codes[file])}</textarea>
+            <div class="ts-code-viewer" id="scOutputViewer">${scRenderCodeLines(SC_STATE.codes[file])}</div>
+            ${file === 'formats' ? `
+              <div class="code-sub-label">
+                <span>config/formats.ts Import Line:</span>
+                <button type="button" class="nav-btn" id="scCopyImportBtn">Click to Copy Import Line</button>
+              </div>
+              <div class="ts-code-viewer compact" id="scImportViewer">${scRenderCodeLines(importLine)}</div>
+            ` : ''}
           `;
 
-                const outBox = document.getElementById('scOutputBox');
-          outBox?.addEventListener('input', () => { SC_STATE.codes[file] = outBox.value; });
+          const outViewer = document.getElementById('scOutputViewer');
+          const impViewer = document.getElementById('scImportViewer');
 
           const syncLiveInputs = () => {
             if (file === 'pokedex') {
@@ -4826,13 +4900,15 @@
               SC_STATE.formatsDataTier = sVal('sc_fdTier') || 'PetMod';
               SC_STATE.formatsDataDoublesTier = sVal('sc_fdDTier') || 'DPetMod';
             } else if (file === 'formats') {
-              SC_STATE.formatsModName = sVal('sc_fName') || 'Placeholder Mod';
-              SC_STATE.formatsFolderName = sVal('sc_fMod') || 'placeholder';
+              SC_STATE.formatsFolderName = sVal('sc_fMod') || 'mods_folder_name_here';
+              SC_STATE.formatsModName = sVal('sc_fName') || '[Gen 9] Pet Mod Name';
               SC_STATE.formatsAllowedTier = sVal('sc_fTier');
-              SC_STATE.formatsDesc = sVal('sc_fDesc') || 'The example modfolder.';
+              SC_STATE.formatsDesc = sVal('sc_fDesc') || 'A format where DESCRIBE!';
+              SC_STATE.formatsThreadLink = sVal('sc_fThread') || 'PasteLinkHere';
             }
             SC_STATE.codes[file] = scGenerateFile(file);
-            if (outBox) outBox.value = SC_STATE.codes[file];
+            if (outViewer) outViewer.innerHTML = scRenderCodeLines(SC_STATE.codes[file]);
+            if (impViewer && file === 'formats') impViewer.innerHTML = scRenderCodeLines(scGenFormatsImportLine());
           };
 
           mountEl.querySelectorAll('.code-gen-controls input').forEach(inp => {
@@ -4845,7 +4921,10 @@
             if (st) st.textContent = `Generated ${labelName}.`;
           });
           document.getElementById('scCopyBtn')?.addEventListener('click', e => {
-            if (outBox) copyTextWithFlash(outBox.value, e.currentTarget);
+            copyTextWithFlash(SC_STATE.codes[file] || '', e.currentTarget);
+          });
+          document.getElementById('scCopyImportBtn')?.addEventListener('click', e => {
+            copyTextWithFlash(scGenFormatsImportLine(), e.currentTarget);
           });
         };
 
