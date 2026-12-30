@@ -190,10 +190,11 @@
       background: #0e1013;
       border: 1px solid #38414f;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 15px;
-      line-height: 1.55;
+      font-size: 14px;
+      line-height: 1.45;
       tab-size: 2;
     }
+
     .ts-code-viewer.compact { max-height: 92px; }
     .ts-code-line {
       display: grid;
@@ -4817,9 +4818,24 @@
           return tokens.join('');
         };
 
-        const scRenderCodeLines = codeText => String(codeText || '').split('\n').map((line, i) =>
-          `<div class="ts-code-line"><span class="ts-line-num">${i + 1}</span><span class="ts-line-src">${scHighlightLine(line)}</span></div>`
-        ).join('');
+        const scRenderCodeLines = codeText => {
+          let inBlockComment = false;
+          return String(codeText || '').split('\n').map((line, i) => {
+            let srcHtml;
+            if (inBlockComment) {
+              srcHtml = `<span class="ts-cmt">${escHtml(line)}</span>`;
+              if (line.includes('*/')) inBlockComment = false;
+            } else {
+              srcHtml = scHighlightLine(line);
+              const openIdx = line.indexOf('/*');
+              if (openIdx !== -1 && line.indexOf('*/', openIdx + 2) === -1) {
+                inBlockComment = true;
+              }
+            }
+            return `<div class="ts-code-line"><span class="ts-line-num">${i + 1}</span><span class="ts-line-src">${srcHtml}</span></div>`;
+          }).join('');
+        };
+
 
 
         const scGenerateFile = file => {
