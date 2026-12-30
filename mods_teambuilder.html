@@ -1190,10 +1190,18 @@
 
       <div id="sheetTeambuilderPane" class="sheet-sub-pane">
         <div class="panel-box">
-          <strong style="color:#fff;">Spreadsheet Teambuilder</strong>
-          <div style="color:#a8a8a8;margin-top:6px;">Ready for your Spreadsheet Teambuilder specification.</div>
+          <div class="team-pad-bar">
+            <div class="team-pad-left">
+              <strong style="color:#fff;">Spreadsheet Teambuilder</strong>
+              <button type="button" class="nav-btn" id="sheetLoadTbBtn">Load Sheet into Teambuilder</button>
+              <button type="button" class="nav-btn" id="sheetClearTbBtn">Clear Sheet Mod</button>
+            </div>
+            <span class="status-pill" id="sheetTbStatus">Uses already-fetched vanilla base data.</span>
+          </div>
+          <div id="sheetTbMount"></div>
         </div>
       </div>
+
 
       <div id="sheetCodePane" class="sheet-sub-pane">
         <div class="panel-box">
@@ -3964,6 +3972,227 @@
             if (status) status.textContent = `Could not fetch "${spec}" (${err.message}).`;
           }
         }));
+        const SHEET_MOD_ID = 'spreadsheet-mod';
+        const sVal = id => (document.getElementById(id)?.value || '').trim();
+        const sColIdx = str => {
+          const clean = String(str || '').trim().toUpperCase();
+          if (!/^[A-Z]{1,2}$/.test(clean)) return -1;
+          let idx = 0;
+          for (let i = 0; i < clean.length; i++) idx = idx * 26 + (clean.charCodeAt(i) - 64);
+          return idx - 1;
+        };
+
+
+
+        const parseGvizRows = text => {
+          const s = text.indexOf('{'), e = text.lastIndexOf('}');
+          if (s === -1 || e === -1) return [];
+          const payload = JSON.parse(text.slice(s, e + 1));
+          const table = payload.table || {};
+          let headers = (table.cols || []).map(c => String(c.label || '').trim());
+          let startRow = 0;
+          if (headers.every(h => !h)) {
+            for (let r = 0; r < (table.rows || []).length; r++) {
+              const vals = (table.rows[r].c || []).map(c => c ? String(c.f ?? c.v ?? '').trim() : '');
+              if (vals.filter(Boolean).length >= 2) { headers = vals; startRow = r + 1; break; }
+            }
+          }
+          const out = [];
+          for (let r = startRow; r < (table.rows || []).length; r++) {
+            const cells = table.rows[r].c || [];
+            const row = { __rawCells: [] };
+            let any = false;
+            headers.forEach((h, i) => {
+              const v = String(cells[i] ? (cells[i].f ?? cells[i].v ?? '') : '').trim();
+              row.__rawCells[i] = v;
+              if (v) any = true;
+              if (h) row[h] = v;
+            });
+            if (any) out.push(row);
+          }
+          return out;
+        };
+
+        const pickCell = (row, mappedHdr, fallbackAliases = []) => {
+          const candidates = [mappedHdr, ...fallbackAliases].filter(Boolean);
+          const entries = Object.entries(row).filter(([k]) => k !== '__rawCells');
+          for (const cand of candidates) {
+            const nc = toId(cand);
+            const hit = entries.find(([k, v]) => toId(k) === nc && String(v || '').trim() !== '');
+            if (hit) return String(hit[1]).trim();
+            if (/^[A-Z]{1,2}$/i.test(cand.trim())) {
+              const idx = sColIdx(cand);
+              if (idx >= 0 && row.__rawCells?.[idx]) return String(row.__rawCells[idx]).trim();
+            }
+
+          }
+          return '';
+        };
+
+        const buildSheetModBundle = async () => {
+          if (!App.ready) await loadVanillaData(false);
+          const parsed = parseUrl(document.getElementById('sheetUrlInput')?.value);
+          const bundle = {
+            Pokedex: {}, Moves: {}, Items: {}, Abilities: {}, Learnsets: {}, FormatsData: {},
+            ModMoveIds: new Set(), ModAbilityIds: new Set(), ModItemIds: new Set(),
+            ScriptLearnsetEdits: { add: {}, del: {} }
+          };
+          const fetchSpecs = async key => {
+            const specs = (document.getElementById(`s_tab_${key}`)?.value || '').split(',').map(x => x.trim()).filter(Boolean);
+            if (!parsed || !specs.length) return [];
+            const rows = [];
+            for (const spec of specs) {
+              const params = new URLSearchParams({ tqx: 'out:json' });
+              const gm = spec.match(/^gid\s*:\s*(\d+)$/i);
+              if (gm) params.set('gid', gm[1]); else params.set('sheet', spec);
+              const res = await fetch(`https://docs.google.com/spreadsheets/d/${parsed.sheetId}/gviz/tq?${params}`);
+              if (res.ok) rows.push(...parseGvizRows(await res.text()));
+            }
+            return rows;
+          };
+
+          const [pokeRows, moveRows, abRows, itemRows] = await Promise.all([
+            fetchSpecs('pokemon'), fetchSpecs('moves'), fetchSpecs('abilities'), fetchSpecs('items')
+          ]);
+
+             for (const r of pokeRows) {
+            const name = pickCell(r, sVal('sh_pokemon'), ['Name', 'Pokemon', 'Fusion Name']);
+            if (!name) continue;
+            const id = toId(name);
+            const baseMon = App.base.pokedex?.[id] || null;
+            const tComb = pickCell(r, sVal('sh_types_combined'), ['Types']);
+            const t1 = pickCell(r, sVal('sh_type1'), ['Type 1', 'Type']);
+            const t2 = pickCell(r, sVal('sh_type2'), ['Type 2']);
+            const types = tComb ? tComb.split(/[/,|]+/).map(x => x.trim()).filter(Boolean) : [t1, t2].filter(Boolean);
+            const a1 = pickCell(r, sVal('sh_ability1'), ['Ability 1', 'Ability']);
+            const a2 = pickCell(r, sVal('sh_ability2'), ['Ability 2']);
+            const a3 = pickCell(r, sVal('sh_ability3'), ['Hidden Ability', 'HA']);
+            const abComb = pickCell(r, sVal('sh_abilities_combined'), ['Abilities']);
+            const abilities = {};
+            if (abComb) {
+              const parts = abComb.split(/[/,|]+/).map(x => x.trim()).filter(Boolean);
+              if (parts[0]) abilities[0] = parts[0];
+              if (parts[1]) abilities[1] = parts[1];
+              if (parts[2]) abilities.H = parts[2];
+            } else {
+              if (a1) abilities[0] = a1;
+              if (a2) abilities[1] = a2;
+              if (a3) abilities.H = a3;
+            }
+            const numOr = (v, fb) => { const m = String(v || '').match(/-?\d+/); return m ? Number(m[0]) : fb; };
+            const baseStats = {
+              hp: numOr(pickCell(r, sVal('sh_hp'), ['HP']), baseMon?.baseStats?.hp ?? 80),
+              atk: numOr(pickCell(r, sVal('sh_atk'), ['Atk']), baseMon?.baseStats?.atk ?? 80),
+              def: numOr(pickCell(r, sVal('sh_def'), ['Def']), baseMon?.baseStats?.def ?? 80),
+              spa: numOr(pickCell(r, sVal('sh_spa'), ['SpA']), baseMon?.baseStats?.spa ?? 80),
+              spd: numOr(pickCell(r, sVal('sh_spd'), ['SpD']), baseMon?.baseStats?.spd ?? 80),
+              spe: numOr(pickCell(r, sVal('sh_spe'), ['Spe']), baseMon?.baseStats?.spe ?? 80)
+            };
+            const color = pickCell(r, sVal('sh_color'), ['Color', 'Colour']);
+            const size = pickCell(r, sVal('sh_size'), ['Size']);
+            const tier = pickCell(r, sVal('sh_tier'), ['Tier']) || 'SheetMod';
+            const weightRaw = pickCell(r, sVal('sh_weight'), ['Weight']);
+            const weightNum = parseFloat(String(weightRaw || '').match(/(\d+(?:\.\d+)?)/)?.[1] || '');
+            bundle.Pokedex[id] = {
+              ...(baseMon ? { inherit: true } : {}),
+              name,
+              types: types.length ? types : (baseMon?.types || ['Normal']),
+              abilities: Object.keys(abilities).length ? abilities : (baseMon?.abilities || {}),
+              baseStats,
+              ...(color ? { color } : {}),
+              ...(size ? { size } : {}),
+              ...(!isNaN(weightNum) ? { weightkg: weightNum } : {})
+            };
+            bundle.FormatsData[id] = { tier, doublesTier: `D${tier}` };
+
+            const addMoves = splitListItems(pickCell(r, sVal('sh_movepool_add'), ['Added Moves']));
+            const remMoves = splitListItems(pickCell(r, sVal('sh_movepool_rem'), ['Removed Moves']));
+            const poolMoves = splitListItems(pickCell(r, sVal('sh_learnset'), ['Movepool', 'Learnset']));
+            if (baseMon) {
+              if (addMoves.length) bundle.ScriptLearnsetEdits.add[id] = addMoves.map(toId);
+              if (remMoves.length) bundle.ScriptLearnsetEdits.del[id] = remMoves.map(toId);
+            } else if (poolMoves.length || addMoves.length) {
+              const ls = {};
+              [...poolMoves, ...addMoves].forEach(m => { ls[toId(m)] = ['9L1']; });
+              bundle.Learnsets[id] = { learnset: ls };
+            }
+          }
+
+          for (const r of moveRows) {
+            const name = pickCell(r, sVal('sh_movename'), ['Move Name', 'Name', 'Move']);
+            if (!name) continue;
+            const id = toId(name);
+            bundle.ModMoveIds.add(id);
+            bundle.Moves[id] = {
+              ...(App.base.moves?.[id] ? { inherit: true } : {}),
+              name,
+              type: pickCell(r, sVal('sh_move_type'), ['Type']) || 'Normal',
+              category: pickCell(r, sVal('sh_category'), ['Category']) || 'Status',
+              basePower: Number(String(pickCell(r, sVal('sh_bp'), ['BP', 'Power']) || '0').match(/-?\d+/)?.[0] || 0),
+              accuracy: pickCell(r, sVal('sh_acc'), ['Acc', 'Accuracy']) || true,
+              pp: Number(String(pickCell(r, sVal('sh_pp'), ['PP']) || '10').match(/\d+/)?.[0] || 10),
+              shortDesc: pickCell(r, sVal('sh_move_effect'), ['Effect', 'shortDesc'])
+            };
+          }
+
+          for (const r of abRows) {
+            const name = pickCell(r, sVal('sh_abilityname'), ['Ability Name', 'Name']);
+            if (!name) continue;
+            const id = toId(name);
+            bundle.ModAbilityIds.add(id);
+            bundle.Abilities[id] = {
+              ...(App.base.abilities?.[id] ? { inherit: true } : {}),
+              name,
+              shortDesc: pickCell(r, sVal('sh_ability_effect'), ['Effect', 'shortDesc'])
+            };
+          }
+
+          for (const r of itemRows) {
+            const name = pickCell(r, sVal('sh_item_name'), ['Item', 'Item Name', 'Name']);
+            if (!name) continue;
+            const id = toId(name);
+            bundle.ModItemIds.add(id);
+            bundle.Items[id] = {
+              ...(App.base.items?.[id] ? { inherit: true } : {}),
+              name,
+              shortDesc: pickCell(r, sVal('sh_item_effect'), ['Effect', 'shortDesc'])
+            };
+          }
+          return bundle;
+        };
+
+
+        document.getElementById('sheetLoadTbBtn')?.addEventListener('click', async () => {
+          const tbStatus = document.getElementById('sheetTbStatus');
+          if (tbStatus) tbStatus.textContent = 'Building spreadsheet mod against vanilla data...';
+          try {
+            const bundle = await buildSheetModBundle();
+            App.modCache.set(SHEET_MOD_ID, bundle);
+            if (!App.selectedMods.some(m => m.id === SHEET_MOD_ID)) {
+              App.selectedMods.push({ id: SHEET_MOD_ID, name: 'Spreadsheet Mod', rawBase: '', isCustom: true });
+            }
+            App.vanillaOnly = false;
+            rebuildMergedData();
+            renderAll();
+            document.querySelectorAll('.mode-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'modeCodedBuilder'));
+            document.querySelectorAll('.app-mode-pane').forEach(p => p.classList.toggle('active', p.id === 'modeCodedBuilder'));
+            window.scrollTo(0, 0);
+            if (tbStatus) tbStatus.textContent = `Loaded ${Object.keys(bundle.Pokedex).length} mons into Teambuilder.`;
+          } catch (err) {
+            if (tbStatus) tbStatus.textContent = `Load failed: ${err.message}`;
+          }
+        });
+
+        document.getElementById('sheetClearTbBtn')?.addEventListener('click', () => {
+          App.modCache.delete(SHEET_MOD_ID);
+          App.selectedMods = App.selectedMods.filter(m => m.id !== SHEET_MOD_ID);
+          if (!App.selectedMods.length) App.vanillaOnly = true;
+          rebuildMergedData();
+          renderAll();
+          const tbStatus = document.getElementById('sheetTbStatus');
+          if (tbStatus) tbStatus.textContent = 'Cleared Spreadsheet Mod; reverted to vanilla/coded mods.';
+        });
+
 
         const SHEET_COMBOS_KEY = 'petmods_dex_saved_combos_v1';
         const SHEET_BUILTIN_COMBOS = {
