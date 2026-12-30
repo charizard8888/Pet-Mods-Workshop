@@ -1537,10 +1537,10 @@
       ]);
 
       function parseScalarFallback(block, key) {
-        const pickStr = k => block.match(new RegExp(`\\b${k}\\s*:\\s*(?:"([^"]*)"|'([^']*)'|\`([^\`]*)\`)`))?.[1]
-          ?? block.match(new RegExp(`\\b${k}\\s*:\\s*'([^']*)'`))?.[1]
-          ?? block.match(new RegExp(`\\b${k}\\s*:\\s*\`([^\`]*)\``))?.[1]
-          ?? '';
+        const pickStr = k => {
+          const m = block.match(new RegExp(`\\b${k}\\s*:\\s*(?:"([^"]*)"|'([^']*)'|\`([^\`]*)\`)`));
+          return (m && (m[1] ?? m[2] ?? m[3])) || '';
+        };
         const pickNum = k => {
           const m = block.match(new RegExp(`\\b${k}\\s*:\\s*(-?\\d+(?:\\.\\d+)?)`));
           return m ? Number(m[1]) : undefined;
@@ -3981,6 +3981,14 @@
           for (let i = 0; i < clean.length; i++) idx = idx * 26 + (clean.charCodeAt(i) - 64);
           return idx - 1;
         };
+        const sSplitList = str => {
+          if (!str) return [];
+          return String(str)
+            .split(/[,|\n;/]+/)
+            .map(s => s.replace(/\s*\([^)]*\)/g, '').trim())
+            .filter(s => s && s !== '-' && s.toLowerCase() !== 'none' && s.toLowerCase() !== 'n/a');
+        };
+
 
 
 
@@ -4105,9 +4113,10 @@
             };
             bundle.FormatsData[id] = { tier, doublesTier: `D${tier}` };
 
-            const addMoves = splitListItems(pickCell(r, sVal('sh_movepool_add'), ['Added Moves']));
-            const remMoves = splitListItems(pickCell(r, sVal('sh_movepool_rem'), ['Removed Moves']));
-            const poolMoves = splitListItems(pickCell(r, sVal('sh_learnset'), ['Movepool', 'Learnset']));
+            const addMoves = sSplitList(pickCell(r, sVal('sh_movepool_add'), ['Added Moves']));
+            const remMoves = sSplitList(pickCell(r, sVal('sh_movepool_rem'), ['Removed Moves']));
+            const poolMoves = sSplitList(pickCell(r, sVal('sh_learnset'), ['Movepool', 'Learnset']));
+
             if (baseMon) {
               if (addMoves.length) bundle.ScriptLearnsetEdits.add[id] = addMoves.map(toId);
               if (remMoves.length) bundle.ScriptLearnsetEdits.del[id] = remMoves.map(toId);
@@ -4172,8 +4181,10 @@
               App.selectedMods.push({ id: SHEET_MOD_ID, name: 'Spreadsheet Mod', rawBase: '', isCustom: true });
             }
             App.vanillaOnly = false;
+            document.getElementById('vanillaMonsBtn')?.classList.remove('active');
             rebuildMergedData();
             renderAll();
+
             document.querySelectorAll('.mode-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === 'modeCodedBuilder'));
             document.querySelectorAll('.app-mode-pane').forEach(p => p.classList.toggle('active', p.id === 'modeCodedBuilder'));
             window.scrollTo(0, 0);
