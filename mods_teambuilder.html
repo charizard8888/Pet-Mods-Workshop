@@ -4682,13 +4682,14 @@
             }
           }
 
-          for (const [id, mon] of Object.entries(b.Pokedex || {})) {
+              for (const [id, mon] of Object.entries(b.Pokedex || {})) {
             if (emitted.has(id)) continue;
             const base = App.base.pokedex?.[id];
             const megaInfo = megaByEntryId.get(id) || null;
             const childMegas = megasByBaseId.get(id) || [];
             const colorVal = hasColorMap ? String(mon.color || '').trim() : '';
             const sizeVal = hasSizeMap ? String(mon.size || '').trim() : '';
+            const heightMatch = sizeVal ? sizeVal.match(/-?\d+(?:\.\d+)?/) : null;
             lines.push(`\t${id}: {`);
             if (mon.inherit && base) {
               lines.push(`\t\tinherit: true,`);
@@ -4706,7 +4707,7 @@
                 if (mon.abilities.H) p.push(`H: "${scEscDq(mon.abilities.H)}"`);
                 if (p.length) lines.push(`\t\tabilities: {${p.join(', ')}},`);
               }
-              if (sizeVal) lines.push(`\t\theightm: ${isNaN(Number(sizeVal)) ? `"${scEscDq(sizeVal)}"` : Number(sizeVal)},`);
+              if (heightMatch) lines.push(`\t\theightm: ${Number(heightMatch[0])},`);
               if (mon.weightkg !== undefined && mon.weightkg !== base.weightkg) lines.push(`\t\tweightkg: ${mon.weightkg},`);
               if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
               if (childMegas.length) {
@@ -4725,7 +4726,7 @@
               lines.push(`\t\tbaseStats: {hp: ${s.hp || 50}, atk: ${s.atk || 50}, def: ${s.def || 50}, spa: ${s.spa || 50}, spd: ${s.spd || 50}, spe: ${s.spe || 50}},`);
               const ab = mon.abilities?.[0] || mon.abilities?.[1] || mon.abilities?.H || 'Pressure';
               lines.push(`\t\tabilities: {0: "${scEscDq(ab)}"},`);
-              if (sizeVal) lines.push(`\t\theightm: ${isNaN(Number(sizeVal)) ? `"${scEscDq(sizeVal)}"` : Number(sizeVal)},`);
+              if (heightMatch) lines.push(`\t\theightm: ${Number(heightMatch[0])},`);
               lines.push(`\t\tweightkg: ${mon.weightkg ?? megaInfo.baseDex?.weightkg ?? fbW},`);
               if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
               const reqStone = requiredItemByMegaId.get(id);
@@ -4741,7 +4742,7 @@
               if (mon.abilities?.[1]) p.push(`1: "${scEscDq(mon.abilities[1])}"`);
               if (mon.abilities?.H) p.push(`H: "${scEscDq(mon.abilities.H)}"`);
               lines.push(`\t\tabilities: {${p.join(', ')}},`);
-              if (sizeVal) lines.push(`\t\theightm: ${isNaN(Number(sizeVal)) ? `"${scEscDq(sizeVal)}"` : Number(sizeVal)},`);
+              if (heightMatch) lines.push(`\t\theightm: ${Number(heightMatch[0])},`);
               lines.push(`\t\tweightkg: ${mon.weightkg ?? fbW},`);
               if (colorVal) lines.push(`\t\tcolor: "${scEscDq(colorVal)}",`);
               if (childMegas.length) {
@@ -4756,6 +4757,7 @@
           lines.push('};');
           return lines.join('\n');
         };
+
 
         const scInferMoveComments = (move, isStatus) => {
           const text = String(move?.shortDesc || move?.desc || '').trim();
