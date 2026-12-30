@@ -20,6 +20,36 @@
     }
 
     /* Sticky Top Mod & Navigation Bar */
+    .mode-tabs-bar {
+      position: sticky;
+      top: 0;
+      z-index: 950;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      background: #121212;
+      border: 1px solid #2f2f2f;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+    .mode-tab-btn {
+      background: #1e1e1e;
+      color: #dcdcdc;
+      border: 1px solid #3c3c3c;
+      padding: 6px 14px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .mode-tab-btn:hover { background: #2a2a2a; border-color: #6b6b6b; color: #fff; }
+    .mode-tab-btn.active { background: #0c0c0c; border-color: #888; color: #fff; }
+    .app-mode-pane { display: none; width: 100%; min-width: 0; }
+    .app-mode-pane.active { display: block; }
+    .app-mode-pane .top-nav-bar { top: 48px; }
+
+    /* Sticky Top Mod & Navigation Bar */
     .top-nav-bar {
       position: sticky;
       top: 0;
@@ -876,7 +906,14 @@
   <div id="snappyHoverTip" class="snappy-hover-tip" aria-hidden="true"></div>
   <div id="codeHoverPopover" class="code-hover-popover" aria-hidden="true"></div>
 
+  <div class="mode-tabs-bar" role="tablist" aria-label="Builder Modes">
+    <button type="button" class="mode-tab-btn active" data-mode="modeCodedBuilder">Coded Mod Teambuilder</button>
+    <button type="button" class="mode-tab-btn" data-mode="modeSpreadsheetMod">Spreadsheet Mod</button>
+  </div>
+
+  <div id="modeCodedBuilder" class="app-mode-pane active">
   <div class="ps-room ps-room-light scrollable" id="room-teambuilder">
+
 
     <div class="top-nav-bar">
       <span class="nav-brand">Pet Mods!!!</span>
@@ -3462,11 +3499,25 @@
       document.getElementById('copyTeamPasteBtn').addEventListener('click', e => copyTextWithFlash(formatTeamExport(), e.currentTarget));
       document.getElementById('backToListBtn').addEventListener('click', () => { const d = document.getElementById('importDrawer'); document.getElementById('importTextarea').value = formatTeamExport(); d.classList.toggle('open'); });
 
+      document.querySelectorAll('.mode-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const modeId = btn.dataset.mode;
+          hideAllHovers();
+          hideStatDeltaTip();
+          hideOrigTypeTip();
+          document.getElementById('movesColPopover')?.classList.remove('open');
+          document.querySelectorAll('.mode-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === modeId));
+          document.querySelectorAll('.app-mode-pane').forEach(p => p.classList.toggle('active', p.id === modeId));
+          window.scrollTo(0, 0);
+        });
+      });
+
       loadTeamFromStorage();
       document.getElementById('teamNameInput').value = App.teamName;
       renderAll();
       fetchDh2ModFolders(false);
       loadVanillaData(false);
+
     })();
   </script>
 </body>
