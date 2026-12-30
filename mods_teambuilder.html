@@ -1120,12 +1120,27 @@
             <div class="team-pad-left">
               <input type="text" class="teamnameedit" id="sheetUrlInput" style="min-width:340px;" value="https://docs.google.com/spreadsheets/d/19BfZgIlF9Z-nDgMFB4xbzSo_sDmsxJmZLyBXhl5X5RA/edit?gid=0#gid=0" placeholder="Paste Google Sheets URL..." />
               <button type="button" class="nav-btn" id="sheetDiscoverTabsBtn">Discover Tabs</button>
-              <button type="button" class="nav-btn" id="sheetSaveMappingBtn">Save Mapping</button>
             </div>
             <span class="status-pill" id="sheetMapStatus">Assign tabs or discover headers (all tabs optional).</span>
           </div>
+          <div class="source-row" style="margin-top:8px;">
+            <label>Combo Name:
+              <input type="text" id="sheetComboNameInput" placeholder="Ex: Deltamon" />
+            </label>
+            <button type="button" class="nav-btn" id="sheetSaveComboBtn">Save Combo</button>
+            <label>Saved Combos:
+              <select id="sheetComboSelect" class="textbox" style="padding:5px 8px;min-width:170px;">
+                <option value="">-- Select Saved Combo --</option>
+              </select>
+            </label>
+            <button type="button" class="nav-btn" id="sheetDeleteComboBtn">Delete</button>
+            <button type="button" class="nav-btn" id="sheetExportJsonBtn">Export JSON</button>
+            <button type="button" class="nav-btn" id="sheetImportJsonBtn">Import JSON</button>
+          </div>
+          <textarea id="sheetComboIoBox" class="pokemonedit" style="display:none;height:78px;margin-top:6px;" placeholder="Paste exported JSON here and click Import JSON..."></textarea>
           <div class="source-drawer" id="sheetTabsDrawer"></div>
         </div>
+
 
         <div class="sheet-section">
           <div class="sheet-section-head">
@@ -3950,16 +3965,171 @@
           }
         }));
 
-        document.getElementById('sheetSaveMappingBtn')?.addEventListener('click', () => {
+        const SHEET_COMBOS_KEY = 'petmods_dex_saved_combos_v1';
+        const SHEET_BUILTIN_COMBOS = {
+          Deltamon: {
+            name: 'Deltamon',
+            sheetUrl: 'https://docs.google.com/spreadsheets/d/1BEBnhDP6YXtgm3b-lXv4wIK7_mC847meN7O31AIAqVw/edit?gid=911103197#gid=911103197',
+            tabs: { pokemon: 'Pokedex', moves: 'New Moves', abilities: 'New Abilities', items: 'New Items' },
+            fields: {
+              sh_pokemon: 'Name', sh_sprites: 'Sprite', sh_type1: 'Type 1', sh_type2: 'Type 2',
+              sh_ability1: 'Ability A', sh_ability2: 'Ability B', sh_ability3: 'Hidden Ability',
+              sh_hp: 'HP', sh_atk: 'Atk', sh_def: 'Def', sh_spa: 'SpA', sh_spd: 'SpD', sh_spe: 'Spe',
+              sh_learnset: 'Movepool', sh_movename: 'Move Name', sh_move_type: 'Type', sh_bp: 'Power',
+              sh_pp: 'Base PP', sh_acc: 'Accuracy', sh_category: 'Category', sh_target: 'Target',
+              sh_flags: 'Properties', sh_move_effect: 'Effect', sh_move_learnedby: 'Learned By',
+              sh_abilityname: 'Name', sh_ability_effect: 'Effect', sh_ability_learnedby: 'Learned By',
+              sh_item_name: 'Name', sh_item_effect: 'Effect', sh_item_fling: 'Fling Power'
+            }
+          }
+        };
+
+        const getSheetCombos = () => {
+          let stored = {};
           try {
-            const payload = { url: document.getElementById('sheetUrlInput')?.value || '', tabs: {}, fields: {} };
-            ['pokemon', 'moves', 'abilities', 'items'].forEach(k => { payload.tabs[k] = document.getElementById(`s_tab_${k}`)?.value || ''; });
-            Object.values(SHEET_SECTIONS).flatMap(d => d.fields).forEach(f => { payload.fields[f.id] = document.getElementById(f.id)?.value || ''; });
-            localStorage.setItem('ps_multimod_sheet_mapping_v1', JSON.stringify(payload));
-            const status = document.getElementById('sheetMapStatus');
-            if (status) status.textContent = 'Saved mapping to localStorage.';
+            const raw = localStorage.getItem(SHEET_COMBOS_KEY);
+            const parsed = raw ? JSON.parse(raw) : {};
+            if (parsed && typeof parsed === 'object') stored = parsed;
           } catch {}
+          return { ...SHEET_BUILTIN_COMBOS, ...stored };
+        };
+
+        const collectSheetCombo = name => {
+          const tabs = {};
+          const fields = {};
+          ['pokemon', 'moves', 'abilities', 'items'].forEach(k => {
+            tabs[k] = (document.getElementById(`s_tab_${k}`)?.value || '').trim();
+          });
+          Object.values(SHEET_SECTIONS).flatMap(d => d.fields).forEach(f => {
+            fields[f.id] = (document.getElementById(f.id)?.value || '').trim();
+          });
+          return { name: String(name || '').trim(), sheetUrl: (document.getElementById('sheetUrlInput')?.value || '').trim(), tabs, fields };
+        };
+
+        const applySheetCombo = combo => {
+          if (!combo || typeof combo !== 'object') return;
+          const urlInp = document.getElementById('sheetUrlInput');
+          if (urlInp && typeof combo.sheetUrl === 'string') urlInp.value = combo.sheetUrl;
+          ['pokemon', 'moves', 'abilities', 'items'].forEach(k => {
+            const el = document.getElementById(`s_tab_${k}`);
+            if (el) el.value = combo.tabs?.[k] || '';
+          });
+          Object.entries(SHEET_SECTIONS).forEach(([sec, def]) => {
+            def.fields.forEach(f => {
+              const el = document.getElementById(f.id);
+              const val = combo.fields?.[f.id] ?? combo.mapping?.[f.id.replace(/^sh_/, 'hdr_')] ?? '';
+              if (el) {
+                el.value = val;
+                const badge = document.getElementById(`sbadge_${f.id}`);
+                if (badge) {
+                  badge.textContent = val ? 'Mapped' : 'Blank';
+                  badge.className = val ? 'slot-badge mapped' : 'slot-badge';
+                }
+              }
+            });
+            setSmartWidths(document.getElementById(`smap_${sec}`), def.fields);
+          });
+          setSmartWidths(document.getElementById('sheetTabsTable'), [
+            { id: 's_tab_pokemon', label: 'Pokémon Tab' },
+            { id: 's_tab_moves', label: 'Moves Tab' },
+            { id: 's_tab_abilities', label: 'Abilities Tab' },
+            { id: 's_tab_items', label: 'Items Tab' }
+          ]);
+          const nameInp = document.getElementById('sheetComboNameInput');
+          if (nameInp && combo.name) nameInp.value = combo.name;
+          syncAssignedButtons();
+        };
+
+        const refreshSheetComboSelect = (selectedName = '') => {
+          const sel = document.getElementById('sheetComboSelect');
+          if (!sel) return;
+          const combos = getSheetCombos();
+          const names = Object.keys(combos);
+          sel.innerHTML = `<option value="">-- Select Saved Combo --</option>` + names.map(n => `<option value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+          if (selectedName && combos[selectedName]) sel.value = selectedName;
+        };
+
+        document.getElementById('sheetSaveComboBtn')?.addEventListener('click', () => {
+          const status = document.getElementById('sheetMapStatus');
+          const name = (document.getElementById('sheetComboNameInput')?.value || document.getElementById('sheetComboSelect')?.value || '').trim();
+          if (!name) { if (status) status.textContent = 'Enter a combo name first.'; return; }
+          const combos = getSheetCombos();
+          combos[name] = collectSheetCombo(name);
+          try { localStorage.setItem(SHEET_COMBOS_KEY, JSON.stringify(combos)); } catch {}
+          refreshSheetComboSelect(name);
+          if (status) status.textContent = `Saved combo "${name}".`;
         });
+
+        document.getElementById('sheetComboSelect')?.addEventListener('change', e => {
+          const name = e.target.value;
+          if (!name) return;
+          const combo = getSheetCombos()[name];
+          if (!combo) return;
+          applySheetCombo(combo);
+          const status = document.getElementById('sheetMapStatus');
+          if (status) status.textContent = `Loaded combo "${name}".`;
+        });
+
+        document.getElementById('sheetDeleteComboBtn')?.addEventListener('click', () => {
+          const status = document.getElementById('sheetMapStatus');
+          const name = (document.getElementById('sheetComboSelect')?.value || document.getElementById('sheetComboNameInput')?.value || '').trim();
+          if (!name) return;
+          const combos = getSheetCombos();
+          delete combos[name];
+          try { localStorage.setItem(SHEET_COMBOS_KEY, JSON.stringify(combos)); } catch {}
+          refreshSheetComboSelect('');
+          if (status) status.textContent = `Deleted combo "${name}".`;
+        });
+
+        document.getElementById('sheetExportJsonBtn')?.addEventListener('click', () => {
+          const name = (document.getElementById('sheetComboNameInput')?.value || document.getElementById('sheetComboSelect')?.value || 'Saved Mod Combo').trim();
+          const combos = getSheetCombos();
+          const payload = combos[name] ? { [name]: combos[name] } : { [name]: collectSheetCombo(name) };
+          const box = document.getElementById('sheetComboIoBox');
+          if (!box) return;
+          box.style.display = 'block';
+          box.value = JSON.stringify(payload, null, 2);
+          box.focus();
+          box.select();
+          navigator.clipboard?.writeText(box.value).catch(() => {});
+          const status = document.getElementById('sheetMapStatus');
+          if (status) status.textContent = `Exported JSON for "${name}".`;
+        });
+
+        document.getElementById('sheetImportJsonBtn')?.addEventListener('click', () => {
+          const box = document.getElementById('sheetComboIoBox');
+          const status = document.getElementById('sheetMapStatus');
+          if (!box) return;
+          box.style.display = 'block';
+          const raw = box.value.trim();
+          if (!raw) { if (status) status.textContent = 'Paste JSON into the box first.'; return; }
+          try {
+            const parsed = JSON.parse(raw);
+            const combos = getSheetCombos();
+            let lastName = '';
+            if (parsed && typeof parsed === 'object' && (parsed.fields || parsed.mapping)) {
+              lastName = String(parsed.name || document.getElementById('sheetComboNameInput')?.value || 'Imported Combo').trim();
+              combos[lastName] = { ...parsed, name: lastName };
+            } else if (parsed && typeof parsed === 'object') {
+              for (const [k, v] of Object.entries(parsed)) {
+                if (v && typeof v === 'object') {
+                  lastName = String(v.name || k).trim();
+                  combos[lastName] = { ...v, name: lastName };
+                }
+              }
+            }
+            if (!lastName) return;
+            try { localStorage.setItem(SHEET_COMBOS_KEY, JSON.stringify(combos)); } catch {}
+            refreshSheetComboSelect(lastName);
+            applySheetCombo(combos[lastName]);
+            if (status) status.textContent = `Imported combo "${lastName}".`;
+          } catch (err) {
+            if (status) status.textContent = `Invalid JSON: ${err.message}`;
+          }
+        });
+
+        refreshSheetComboSelect();
+
       })();
 
       loadTeamFromStorage();
