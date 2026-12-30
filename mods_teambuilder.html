@@ -49,6 +49,105 @@
     .app-mode-pane.active { display: block; }
     .app-mode-pane .top-nav-bar { top: 48px; }
 
+    .sheet-sub-bar {
+      position: sticky;
+      top: 48px;
+      z-index: 900;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      background: #141414;
+      border: 1px solid #2f2f2f;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    }
+    .sheet-sub-pane { display: none; }
+    .sheet-sub-pane.active { display: block; }
+    .sheet-section {
+      background: #151515;
+      border: 1px solid #2d2d2d;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sheet-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      border-bottom: 1px solid #262626;
+      padding-bottom: 8px;
+    }
+    .sec-title { font-size: 0.95rem; font-weight: bold; color: #ffcc66; }
+    .sec-meta { font-size: 0.8rem; color: #9a9a9a; font-weight: normal; }
+    .sub-block { display: flex; flex-direction: column; gap: 5px; }
+    .sub-label { font-size: 0.76rem; color: #a8a8a8; text-transform: uppercase; letter-spacing: 0.4px; }
+    .sheet-scroll { width: 100%; overflow-x: auto; border: 1px solid #303030; background: #101010; }
+    .preview-block { display: none; }
+    .preview-block.open { display: flex; }
+    table.fetched-sheet-table, table.sheet-map-table {
+      border-collapse: collapse;
+      width: max-content;
+      min-width: 100%;
+      table-layout: fixed;
+      font-size: 0.84rem;
+    }
+    table.fetched-sheet-table tr.col-letter-row th {
+      background: #161616; color: #888; border: 1px solid #262626; padding: 3px 8px; text-align: center; font-size: 0.74rem;
+    }
+    table.fetched-sheet-table th.row-idx-hdr, table.fetched-sheet-table td.row-idx-cell,
+    table.sheet-map-table th.row-idx-hdr, table.sheet-map-table td.row-idx-cell {
+      width: 40px; text-align: center; background: #181818; color: #888; border: 1px solid #2a2a2a; user-select: none;
+    }
+    table.fetched-sheet-table tr.hdr-row th {
+      background: #1f1f1f; color: #f2f2f2; border: 1px solid #383838; padding: 6px 9px; text-align: left;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+    }
+    table.fetched-sheet-table tr.hdr-row th:hover { background: #2b2b2b; color: #ffcc66; }
+    table.fetched-sheet-table tr.hdr-row th.bound { border-bottom: 2px solid #6fcf8b; color: #d8ffdf; }
+    table.fetched-sheet-table tbody td {
+      background: #111111; color: #d4d4d4; border: 1px solid #242424; padding: 6px 9px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    table.sheet-map-table thead th {
+      background: #1d1d1d; color: #e0e0e0; border: 1px solid #303030; padding: 6px 9px; text-align: left;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    table.sheet-map-table tbody td { border: 1px solid #2b2b2b; background: #121212; vertical-align: top; }
+    table.sheet-map-table tbody td input {
+      width: 100%; height: 34px; padding: 5px 8px; background: transparent; color: #f0f0f0; border: none; font-family: inherit; font-size: 0.85rem;
+    }
+    .slot-badge { display: block; padding: 2px 8px 4px 8px; font-size: 0.7rem; color: #777; border-top: 1px solid #1f1f1f; }
+    .slot-badge.auto { color: #ffcc66; }
+    .slot-badge.mapped { color: #8ce3a4; }
+    .nav-btn.assigned { background: rgba(111, 207, 139, 0.14); border-color: rgba(111, 207, 139, 0.45); color: #bfe8ca; }
+    .sheet-ready-footer {
+      margin-top: 10px;
+      padding: 10px 14px;
+      background: #161a18;
+      border: 1px solid #345240;
+      color: #d8ffdf;
+      font-size: 0.88rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .assign-popover {
+      position: fixed; z-index: 999; display: none; min-width: 210px; max-height: 300px; overflow-y: auto;
+      background: #141414; border: 1px solid #555; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.85); padding: 4px;
+    }
+    .assign-popover.open { display: block; }
+    .assign-opt { padding: 5px 8px; font-size: 0.82rem; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+    .assign-opt:hover { background: #262626; color: #fff; }
+
+
     /* Sticky Top Mod & Navigation Bar */
     .top-nav-bar {
       position: sticky;
@@ -1002,9 +1101,94 @@
 
         <div class="results-hint" id="resultsMeta">↑/↓ navigate · Tab/Enter select · Esc close</div>
       </div>
-      <ul class="utilichart" id="utilichart" data-move-idx="0"></ul>
+<ul class="utilichart" id="utilichart" data-move-idx="0"></ul>
     </div>
   </div>
+  </div>
+
+  <div id="modeSpreadsheetMod" class="app-mode-pane">
+    <div class="sheet-sub-bar" role="tablist" aria-label="Spreadsheet Mod Views">
+      <button type="button" class="nav-btn active" data-sheet-tab="sheetMappingPane">Mapping</button>
+      <button type="button" class="nav-btn" data-sheet-tab="sheetTeambuilderPane">Teambuilder</button>
+      <button type="button" class="nav-btn" data-sheet-tab="sheetCodePane">Code</button>
+    </div>
+
+    <div id="room-spreadsheet-mod" style="padding: 0 14px 32px 14px;">
+      <div id="sheetMappingPane" class="sheet-sub-pane active">
+        <div class="panel-box">
+          <div class="team-pad-bar">
+            <div class="team-pad-left">
+              <input type="text" class="teamnameedit" id="sheetUrlInput" style="min-width:340px;" value="https://docs.google.com/spreadsheets/d/19BfZgIlF9Z-nDgMFB4xbzSo_sDmsxJmZLyBXhl5X5RA/edit?gid=0#gid=0" placeholder="Paste Google Sheets URL..." />
+              <button type="button" class="nav-btn" id="sheetDiscoverTabsBtn">Discover Tabs</button>
+              <button type="button" class="nav-btn" id="sheetSaveMappingBtn">Save Mapping</button>
+            </div>
+            <span class="status-pill" id="sheetMapStatus">Assign tabs or discover headers (all tabs optional).</span>
+          </div>
+          <div class="source-drawer" id="sheetTabsDrawer"></div>
+        </div>
+
+        <div class="sheet-section">
+          <div class="sheet-section-head">
+            <span class="sec-title">Tab Names <span class="sec-meta">(optional)</span></span>
+          </div>
+          <div class="sheet-scroll">
+            <table class="sheet-map-table" id="sheetTabsTable">
+              <colgroup>
+                <col style="width:40px;" />
+                <col data-col-for="s_tab_pokemon" />
+                <col data-col-for="s_tab_moves" />
+                <col data-col-for="s_tab_abilities" />
+                <col data-col-for="s_tab_items" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="row-idx-hdr">#</th>
+                  <th>Pokémon Tab</th>
+                  <th>Moves Tab</th>
+                  <th>Abilities Tab</th>
+                  <th>Items Tab</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="row-idx-cell">1</td>
+                  <td><input id="s_tab_pokemon" type="text" placeholder="Pokedex, Megas" /></td>
+                  <td><input id="s_tab_moves" type="text" placeholder="Moves" /></td>
+                  <td><input id="s_tab_abilities" type="text" placeholder="Abilities" /></td>
+                  <td><input id="s_tab_items" type="text" placeholder="Items" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="sheetSectionsMount"></div>
+
+        <div class="sheet-ready-footer">
+          <span>You can use Teambuilder or Code now.</span>
+          <span style="display:flex;gap:8px;">
+            <button type="button" class="nav-btn" data-sheet-jump="sheetTeambuilderPane">Open Teambuilder</button>
+            <button type="button" class="nav-btn" data-sheet-jump="sheetCodePane">Open Code</button>
+          </span>
+        </div>
+      </div>
+
+      <div id="sheetTeambuilderPane" class="sheet-sub-pane">
+        <div class="panel-box">
+          <strong style="color:#fff;">Spreadsheet Teambuilder</strong>
+          <div style="color:#a8a8a8;margin-top:6px;">Ready for your Spreadsheet Teambuilder specification.</div>
+        </div>
+      </div>
+
+      <div id="sheetCodePane" class="sheet-sub-pane">
+        <div class="panel-box">
+          <strong style="color:#fff;">Spreadsheet Code Generator</strong>
+          <div style="color:#a8a8a8;margin-top:6px;">Ready for your Spreadsheet Code specification.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="assign-popover" id="sheetAssignPopover"></div>
   <script>
     (() => {
       const TESTING_JSON_URL = 'https://raw.githubusercontent.com/charizard8888/Testing/main/data';
@@ -3512,11 +3696,278 @@
         });
       });
 
+      (() => {
+        const SHEET_CELL_CAP = 60;
+        const SHEET_SECTIONS = {
+          pokemon: {
+            title: 'Pokémon Headers',
+            fields: [
+              { id: 'sh_pokemon', label: 'Name', aliases: ['Name', 'Pokemon', 'Pokémon', 'Fusion Name', 'Species'] },
+              { id: 'sh_sprites', label: 'Sprite', aliases: ['Sprite', 'Sprites'] },
+              { id: 'sh_types_combined', label: 'Types (/ sep)', aliases: ['Types', 'Typing'] },
+              { id: 'sh_type1', label: 'Type 1', aliases: ['Type 1', 'Primary', 'Type'] },
+              { id: 'sh_type2', label: 'Type 2', aliases: ['Type 2', 'Secondary'] },
+              { id: 'sh_abilities_combined', label: 'Abilities (/ sep)', aliases: ['Abilities'] },
+              { id: 'sh_ability1', label: 'Ability 1', aliases: ['Ability 1', 'Ability', 'Primary'] },
+              { id: 'sh_ability2', label: 'Ability 2', aliases: ['Ability 2', 'Secondary'] },
+              { id: 'sh_ability3', label: 'Hidden Ability', aliases: ['Hidden Ability', 'HA'] },
+              { id: 'sh_stats_combined', label: 'Stats', aliases: ['Stats', 'Base Stats'] },
+              { id: 'sh_hp', label: 'HP', aliases: ['HP'] },
+              { id: 'sh_atk', label: 'Atk', aliases: ['Atk', 'Attack'] },
+              { id: 'sh_def', label: 'Def', aliases: ['Def', 'Defense'] },
+              { id: 'sh_spa', label: 'SpA', aliases: ['SpA', 'Sp. Atk'] },
+              { id: 'sh_spd', label: 'SpD', aliases: ['SpD', 'Sp. Def'] },
+              { id: 'sh_spe', label: 'Spe', aliases: ['Spe', 'Speed'] },
+              { id: 'sh_weight', label: 'Weight', aliases: ['Weight', 'Weight (kg)'] },
+              { id: 'sh_color', label: 'Color', aliases: ['Color', 'Colour'] },
+              { id: 'sh_size', label: 'Size', aliases: ['Size', 'Height'] },
+              { id: 'sh_tier', label: 'Tier', aliases: ['Tier', 'NatDex Tier'] },
+              { id: 'sh_prevo', label: 'Pre-Evo', aliases: ['Pre-Evolution', 'Prevo'] },
+              { id: 'sh_evos', label: 'Evo(s)', aliases: ['Evolution(s)', 'Evolutions', 'Evos'] },
+              { id: 'sh_learnset', label: 'Movepool', aliases: ['Movepool', 'Learnset'] },
+              { id: 'sh_movepool_add', label: 'Added Moves', aliases: ['Added Moves', 'Additions'] },
+              { id: 'sh_movepool_rem', label: 'Removed Moves', aliases: ['Removed Moves', 'Removals'] }
+            ]
+          },
+          moves: {
+            title: 'Custom Moves Headers',
+            fields: [
+              { id: 'sh_movename', label: 'Move Name', aliases: ['Move Name', 'Name', 'Move'] },
+              { id: 'sh_move_type', label: 'Type', aliases: ['Type'] },
+              { id: 'sh_category', label: 'Category', aliases: ['Category', 'Cat'] },
+              { id: 'sh_bp', label: 'BP', aliases: ['BP', 'Power', 'Base Power'] },
+              { id: 'sh_acc', label: 'Acc', aliases: ['Acc', 'Accuracy'] },
+              { id: 'sh_pp', label: 'PP', aliases: ['PP', 'Base PP'] },
+              { id: 'sh_target', label: 'Target', aliases: ['Target'] },
+              { id: 'sh_priority', label: 'Priority', aliases: ['Priority'] },
+              { id: 'sh_flags', label: 'Flags', aliases: ['Flags'] },
+              { id: 'sh_move_effect', label: 'Effect', aliases: ['Effect', 'shortDesc', 'Description'] },
+              { id: 'sh_move_learnedby', label: 'Learned By', aliases: ['Learned By', 'Distribution'] }
+            ]
+          },
+          abilities: {
+            title: 'Custom Abilities Headers',
+            fields: [
+              { id: 'sh_abilityname', label: 'Ability Name', aliases: ['Ability Name', 'Name', 'Ability'] },
+              { id: 'sh_ability_effect', label: 'Effect', aliases: ['Effect', 'shortDesc', 'Description'] },
+              { id: 'sh_ability_learnedby', label: 'Learned By', aliases: ['Learned By', 'Distribution'] }
+            ]
+          },
+          items: {
+            title: 'Custom Items Headers',
+            fields: [
+              { id: 'sh_item_name', label: 'Item Name', aliases: ['Item', 'Item Name', 'Name'] },
+              { id: 'sh_item_effect', label: 'Effect', aliases: ['Effect', 'Description', 'shortDesc'] },
+              { id: 'sh_item_fling', label: 'Fling Power', aliases: ['Fling Power', 'Fling'] }
+            ]
+          }
+        };
+        const SHEET_STATE = { previews: {} };
+        const cap60 = s => { const t = String(s ?? ''); return t.length > SHEET_CELL_CAP ? t.slice(0, SHEET_CELL_CAP) + '…' : t; };
+        const colLetter = i => { let n = i + 1, o = ''; while (n > 0) { const r = (n - 1) % 26; o = String.fromCharCode(65 + r) + o; n = Math.floor((n - 1) / 26); } return o; };
+        const setSmartWidths = (tableEl, fields) => {
+          if (!tableEl) return;
+          fields.forEach(f => {
+            const col = tableEl.querySelector(`col[data-col-for="${f.id}"]`);
+            const inp = document.getElementById(f.id);
+            if (!col || !inp) return;
+            const chars = Math.max(f.label.length, (inp.placeholder || '').length, Math.min(24, (inp.value || '').length));
+            col.style.width = `${Math.round(Math.max(82, Math.min(240, chars * 8.4 + 28)) * 1.05)}px`;
+          });
+        };
+
+        const mount = document.getElementById('sheetSectionsMount');
+        if (mount) {
+          mount.innerHTML = Object.entries(SHEET_SECTIONS).map(([sec, def]) => `
+            <div class="sheet-section" data-sheet-sec="${sec}">
+              <div class="sheet-section-head">
+                <span class="sec-title">${escHtml(def.title)}</span>
+                <button type="button" class="nav-btn" data-sheet-discover-hdr="${sec}">Discover Headers</button>
+                <span class="sec-meta" id="smeta_${sec}"></span>
+              </div>
+              <div class="sub-block">
+                <span class="sub-label">Your Mapping</span>
+                <div class="sheet-scroll">
+                  <table class="sheet-map-table" id="smap_${sec}">
+                    <colgroup><col style="width:40px;" />${def.fields.map(f => `<col data-col-for="${f.id}" />`).join('')}</colgroup>
+                    <thead><tr><th class="row-idx-hdr">#</th>${def.fields.map(f => `<th>${escHtml(f.label)}</th>`).join('')}</tr></thead>
+                    <tbody><tr><td class="row-idx-cell">1</td>${def.fields.map(f => `<td><input id="${f.id}" type="text" placeholder="${escHtml(f.label)}" /><span class="slot-badge" id="sbadge_${f.id}">Blank</span></td>`).join('')}</tr></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="sub-block preview-block" id="spreview_${sec}">
+                <span class="sub-label">Fetched Sheet Preview (Rows 1–3)</span>
+                <div class="sheet-scroll" id="spscroll_${sec}"></div>
+              </div>
+            </div>
+          `).join('');
+
+          setSmartWidths(document.getElementById('sheetTabsTable'), [
+            { id: 's_tab_pokemon', label: 'Pokémon Tab' },
+            { id: 's_tab_moves', label: 'Moves Tab' },
+            { id: 's_tab_abilities', label: 'Abilities Tab' },
+            { id: 's_tab_items', label: 'Items Tab' }
+          ]);
+          Object.entries(SHEET_SECTIONS).forEach(([sec, def]) => setSmartWidths(document.getElementById(`smap_${sec}`), def.fields));
+        }
+
+        const switchSheetSubTab = tabId => {
+          document.querySelectorAll('[data-sheet-tab]').forEach(b => b.classList.toggle('active', b.dataset.sheetTab === tabId));
+          document.querySelectorAll('.sheet-sub-pane').forEach(p => p.classList.toggle('active', p.id === tabId));
+          window.scrollTo(0, 0);
+        };
+        document.querySelectorAll('[data-sheet-tab]').forEach(btn => btn.addEventListener('click', () => switchSheetSubTab(btn.dataset.sheetTab)));
+        document.querySelectorAll('[data-sheet-jump]').forEach(btn => btn.addEventListener('click', () => switchSheetSubTab(btn.dataset.sheetJump)));
+
+        const parseUrl = raw => {
+          const idM = String(raw || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+          const gidM = String(raw || '').match(/[?#&]gid=(\d+)/);
+          return idM ? { sheetId: idM[1], gid: gidM ? gidM[1] : null } : null;
+        };
+
+        const syncAssignedButtons = () => {
+          document.querySelectorAll('#sheetTabsDrawer [data-assign-stab]').forEach(btn => {
+            const toks = (document.getElementById(btn.dataset.assignStab)?.value || '').split(',').map(x => x.trim().toLowerCase());
+            btn.classList.toggle('assigned', toks.includes(btn.dataset.tok.toLowerCase()));
+          });
+        };
+
+        document.getElementById('sheetDiscoverTabsBtn')?.addEventListener('click', async () => {
+          const parsed = parseUrl(document.getElementById('sheetUrlInput')?.value);
+          const drawer = document.getElementById('sheetTabsDrawer');
+          const status = document.getElementById('sheetMapStatus');
+          if (!parsed || !drawer) return;
+          if (status) status.textContent = 'Discovering tabs...';
+          const found = [], seen = new Set();
+          const add = (name, gid) => { const k = gid || name.toLowerCase(); if (k && !seen.has(k)) { seen.add(k); found.push({ name: name || `gid:${gid}`, gid, token: name || `gid:${gid}` }); } };
+          for (const ep of ['htmlview', 'pubhtml']) {
+            try {
+              const r = await fetch(`https://docs.google.com/spreadsheets/d/${parsed.sheetId}/${ep}`);
+              if (!r.ok) continue;
+              const html = await r.text();
+              const re = /items\.push\(\s*\{[\s\S]*?name\s*:\s*(['"])((?:\\.|(?!\1).)*)\1[\s\S]*?gid\s*:\s*(['"]?)(\d+)\3/g;
+              let m; while ((m = re.exec(html)) !== null) add(m[2], m[4]);
+              if (found.length) break;
+            } catch {}
+          }
+          if (!found.length && parsed.gid) add('', parsed.gid);
+          drawer.innerHTML = found.map(t => `<div class="source-row" style="justify-content:space-between;">
+            <span><strong>${escHtml(t.name)}</strong> ${t.gid ? `<span style="color:#888;">(gid:${escHtml(t.gid)})</span>` : ''}</span>
+            <span style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button type="button" class="nav-btn" data-assign-stab="s_tab_pokemon" data-tok="${escHtml(t.token)}">→ Pokémon</button>
+              <button type="button" class="nav-btn" data-assign-stab="s_tab_moves" data-tok="${escHtml(t.token)}">→ Moves</button>
+              <button type="button" class="nav-btn" data-assign-stab="s_tab_abilities" data-tok="${escHtml(t.token)}">→ Abilities</button>
+              <button type="button" class="nav-btn" data-assign-stab="s_tab_items" data-tok="${escHtml(t.token)}">→ Items</button>
+            </span>
+          </div>`).join('');
+          drawer.classList.add('open');
+          drawer.querySelectorAll('[data-assign-stab]').forEach(btn => btn.addEventListener('click', () => {
+            const inp = document.getElementById(btn.dataset.assignStab);
+            if (inp) inp.value = btn.dataset.tok;
+            syncAssignedButtons();
+          }));
+          syncAssignedButtons();
+          if (status) status.textContent = `Found ${found.length} tab(s).`;
+        });
+
+        const pop = document.getElementById('sheetAssignPopover');
+        document.addEventListener('click', e => {
+          if (!e.target.closest?.('#sheetAssignPopover, tr.hdr-row th[data-shdr]')) pop?.classList.remove('open');
+        });
+
+        document.querySelectorAll('[data-sheet-discover-hdr]').forEach(btn => btn.addEventListener('click', async () => {
+          const sec = btn.dataset.sheetDiscoverHdr;
+          const parsed = parseUrl(document.getElementById('sheetUrlInput')?.value);
+          const spec = (document.getElementById(`s_tab_${sec}`)?.value || '').split(',')[0].trim();
+          const status = document.getElementById('sheetMapStatus');
+          if (!parsed || !spec) { if (status) status.textContent = `No ${sec} tab set — skipped (non-blocking).`; return; }
+          try {
+            const params = new URLSearchParams({ tqx: 'out:json' });
+            const gm = spec.match(/^gid\s*:\s*(\d+)$/i);
+            if (gm) params.set('gid', gm[1]); else params.set('sheet', spec);
+            const res = await fetch(`https://docs.google.com/spreadsheets/d/${parsed.sheetId}/gviz/tq?${params}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const text = await res.text();
+            const payload = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+            const table = payload.table || {};
+            let headers = (table.cols || []).map(c => String(c.label || '').trim());
+            let startRow = 0;
+            if (headers.every(h => !h)) {
+              for (let r = 0; r < (table.rows || []).length; r++) {
+                const vals = (table.rows[r].c || []).map(c => c ? String(c.f ?? c.v ?? '').trim() : '');
+                if (vals.filter(Boolean).length >= 2) { headers = vals; startRow = r + 1; break; }
+              }
+            }
+            const rows = [];
+            for (let r = startRow; r < (table.rows || []).length && rows.length < 3; r++) {
+              const vals = headers.map((_, i) => String(table.rows[r].c?.[i] ? (table.rows[r].c[i].f ?? table.rows[r].c[i].v ?? '') : '').trim());
+              if (vals.some(Boolean)) rows.push(vals);
+            }
+            SHEET_STATE.previews[sec] = headers;
+            const meta = document.getElementById(`smeta_${sec}`);
+            if (meta) meta.textContent = `(${headers.length} cols)`;
+
+            const def = SHEET_SECTIONS[sec];
+            const bound = new Set();
+            def.fields.forEach(f => {
+              const inp = document.getElementById(f.id);
+              if (!inp || inp.value.trim()) return;
+              const hit = headers.find(h => f.aliases.some(a => toId(h) === toId(a))) || headers.find(h => f.aliases.some(a => toId(a).length >= 3 && toId(h).includes(toId(a))));
+              if (hit) { inp.value = hit; const b = document.getElementById(`sbadge_${f.id}`); if (b) { b.textContent = 'Suggested'; b.className = 'slot-badge auto'; } }
+            });
+            def.fields.forEach(f => { const v = toId(document.getElementById(f.id)?.value); if (v) bound.add(v); });
+            setSmartWidths(document.getElementById(`smap_${sec}`), def.fields);
+
+            const pBlock = document.getElementById(`spreview_${sec}`);
+            const pScroll = document.getElementById(`spscroll_${sec}`);
+            if (pBlock && pScroll) {
+              pScroll.innerHTML = `<table class="fetched-sheet-table"><thead>
+                <tr class="col-letter-row"><th class="row-idx-hdr"></th>${headers.map((_, i) => `<th>${colLetter(i)}</th>`).join('')}</tr>
+                <tr class="hdr-row"><th class="row-idx-hdr">#</th>${headers.map(h => `<th data-shdr="${escHtml(h)}" class="${bound.has(toId(h)) ? 'bound' : ''}" title="${escHtml(h)}">${escHtml(cap60(h) || '—')}</th>`).join('')}</tr>
+              </thead><tbody>${rows.map((r, ri) => `<tr><td class="row-idx-cell">${ri + 1}</td>${r.map(v => `<td title="${escHtml(v)}">${escHtml(cap60(v))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+              pBlock.classList.add('open');
+              pScroll.querySelectorAll('tr.hdr-row th[data-shdr]').forEach(th => th.addEventListener('click', ev => {
+                ev.stopPropagation();
+                if (!pop) return;
+                const hName = th.dataset.shdr;
+                pop.innerHTML = def.fields.map(f => `<div class="assign-opt" data-fid="${f.id}"><span>${escHtml(f.label)}</span></div>`).join('');
+                const rect = th.getBoundingClientRect();
+                pop.style.left = `${Math.max(8, rect.left)}px`;
+                pop.style.top = `${Math.min(rect.bottom + 3, window.innerHeight - 280)}px`;
+                pop.classList.add('open');
+                pop.querySelectorAll('.assign-opt').forEach(opt => opt.addEventListener('click', () => {
+                  const inp = document.getElementById(opt.dataset.fid);
+                  if (inp) { inp.value = hName; const b = document.getElementById(`sbadge_${opt.dataset.fid}`); if (b) { b.textContent = 'Mapped'; b.className = 'slot-badge mapped'; } }
+                  setSmartWidths(document.getElementById(`smap_${sec}`), def.fields);
+                  th.classList.add('bound');
+                  pop.classList.remove('open');
+                }));
+              }));
+            }
+            if (status) status.textContent = `Loaded "${spec}" preview.`;
+          } catch (err) {
+            if (status) status.textContent = `Could not fetch "${spec}" (${err.message}).`;
+          }
+        }));
+
+        document.getElementById('sheetSaveMappingBtn')?.addEventListener('click', () => {
+          try {
+            const payload = { url: document.getElementById('sheetUrlInput')?.value || '', tabs: {}, fields: {} };
+            ['pokemon', 'moves', 'abilities', 'items'].forEach(k => { payload.tabs[k] = document.getElementById(`s_tab_${k}`)?.value || ''; });
+            Object.values(SHEET_SECTIONS).flatMap(d => d.fields).forEach(f => { payload.fields[f.id] = document.getElementById(f.id)?.value || ''; });
+            localStorage.setItem('ps_multimod_sheet_mapping_v1', JSON.stringify(payload));
+            const status = document.getElementById('sheetMapStatus');
+            if (status) status.textContent = 'Saved mapping to localStorage.';
+          } catch {}
+        });
+      })();
+
       loadTeamFromStorage();
       document.getElementById('teamNameInput').value = App.teamName;
       renderAll();
       fetchDh2ModFolders(false);
       loadVanillaData(false);
+
 
     })();
   </script>
