@@ -183,19 +183,72 @@
       align-items: center;
       margin: 8px 0;
     }
-    .ts-code-viewer {
+    .ts-code-editor {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
       width: 100%;
-      max-height: 520px;
-      overflow: auto;
+      height: 520px;
       background: #0e1013;
       border: 1px solid #38414f;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 14px;
       line-height: 1.45;
       tab-size: 2;
+      overflow: hidden;
+    }
+    .ts-code-editor.compact { height: 74px; }
+    .ts-gutter {
+      padding: 8px 10px 8px 6px;
+      text-align: right;
+      color: #6b7788;
+      background: #0b0d10;
+      border-right: 1px solid #232a33;
+      user-select: none;
+      white-space: pre;
+      overflow: hidden;
+    }
+    .ts-code-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+    }
+    .ts-highlight-layer,
+    .ts-textarea {
+      margin: 0;
+      padding: 8px 12px;
+      min-width: 100%;
+      min-height: 100%;
+      width: max-content;
+      font-family: inherit;
+      font-size: inherit;
+      line-height: inherit;
+      tab-size: inherit;
+      white-space: pre;
+      border: 0;
+      box-sizing: border-box;
+    }
+    .ts-highlight-layer {
+      color: #d8e6f8;
+      pointer-events: none;
+    }
+    .ts-textarea {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      z-index: 2;
+      resize: none;
+      overflow: hidden;
+      outline: none;
+      background: transparent;
+      color: transparent;
+      caret-color: #e6eef8;
+    }
+    .ts-textarea::selection {
+      background: rgba(130, 170, 255, 0.28);
     }
 
-    .ts-code-viewer.compact { max-height: 92px; }
     .ts-code-line {
       display: grid;
       grid-template-columns: 54px minmax(0, 1fr);
@@ -5008,21 +5061,20 @@
 
         const scRenderCodeLines = codeText => {
           let inBlockComment = false;
-          return String(codeText || '').split('\n').map((line, i) => {
-            let srcHtml;
+          return String(codeText || '').split('\n').map(line => {
             if (inBlockComment) {
-              srcHtml = `<span class="ts-cmt">${escHtml(line)}</span>`;
               if (line.includes('*/')) inBlockComment = false;
-            } else {
-              srcHtml = scHighlightLine(line);
-              const openIdx = line.indexOf('/*');
-              if (openIdx !== -1 && line.indexOf('*/', openIdx + 2) === -1) {
-                inBlockComment = true;
-              }
+              return `<span class="ts-cmt">${escHtml(line)}</span>`;
             }
-            return `<div class="ts-code-line"><span class="ts-line-num">${i + 1}</span><span class="ts-line-src">${srcHtml}</span></div>`;
-          }).join('');
+            const out = scHighlightLine(line);
+            const openIdx = line.indexOf('/*');
+            if (openIdx !== -1 && line.indexOf('*/', openIdx + 2) === -1) {
+              inBlockComment = true;
+            }
+            return out;
+          }).join('\n');
         };
+
 
 
 
@@ -5068,26 +5120,82 @@
               <label>Pet Mod Thread Link: <input type="text" class="wide-input" id="sc_fThread" value="${escHtml(SC_STATE.formatsThreadLink || 'PasteLinkHere')}"></label>`;
           }
 
-          const labelName = file === 'formats_data' ? 'formats-data.ts' : `${file}.ts`;
-          const importLine = file === 'formats' ? scGenFormatsImportLine() : '';
+              const labelName = file === 'formats_data' ? 'formats-data.ts' : `${file}.ts`;
+          const importLine = SC_STATE.formatsImportLine || scGenFormatsImportLine();
+          SC_STATE.formatsImportLine = importLine;
+          const makeGutter = txt => String(txt || '').split('\n').map((_, i) => i + 1).join('\n');
+
           mountEl.innerHTML = `
             ${controls ? `<div class="code-gen-controls">${controls}</div>` : ''}
             <div class="code-gen-actions">
               <button type="button" class="nav-btn" id="scGenBtn">Generate ${labelName}</button>
               <button type="button" class="nav-btn" id="scCopyBtn">Click to Copy</button>
             </div>
-            <div class="ts-code-viewer" id="scOutputViewer">${scRenderCodeLines(SC_STATE.codes[file])}</div>
+            <div class="ts-code-editor">
+              <div class="ts-gutter" id="scOutGutter">${makeGutter(SC_STATE.codes[file])}</div>
+              <div class="ts-code-stage" id="scOutStage">
+                <div class="ts-highlight-layer" id="scOutHi">${scRenderCodeLines(SC_STATE.codes[file])}</div>
+                <textarea class="ts-textarea" id="scOutputTa" spellcheck="false">${escHtml(SC_STATE.codes[file])}</textarea>
+              </div>
+            </div>
             ${file === 'formats' ? `
               <div class="code-sub-label">
                 <span>config/formats.ts Import Line:</span>
                 <button type="button" class="nav-btn" id="scCopyImportBtn">Click to Copy Import Line</button>
               </div>
-              <div class="ts-code-viewer compact" id="scImportViewer">${scRenderCodeLines(importLine)}</div>
+              <div class="ts-code-editor compact">
+                <div class="ts-gutter" id="scImpGutter">${makeGutter(importLine)}</div>
+                <div class="ts-code-stage" id="scImpStage">
+                  <div class="ts-highlight-layer" id="scImpHi">${scRenderCodeLines(importLine)}</div>
+                  <textarea class="ts-textarea" id="scImportTa" spellcheck="false">${escHtml(importLine)}</textarea>
+                </div>
+              </div>
             ` : ''}
           `;
 
-          const outViewer = document.getElementById('scOutputViewer');
-          const impViewer = document.getElementById('scImportViewer');
+          const outTa = document.getElementById('scOutputTa');
+          const outGutter = document.getElementById('scOutGutter');
+          const outStage = document.getElementById('scOutStage');
+          const outHi = document.getElementById('scOutHi');
+          const impTa = document.getElementById('scImportTa');
+          const impGutter = document.getElementById('scImpGutter');
+          const impStage = document.getElementById('scImpStage');
+          const impHi = document.getElementById('scImpHi');
+
+          const bindTa = (ta, gutter, stage, hi, onChange) => {
+            if (!ta) return;
+            const sync = () => {
+              if (hi) hi.innerHTML = scRenderCodeLines(ta.value);
+              if (gutter) gutter.textContent = makeGutter(ta.value);
+              if (stage && hi) {
+                const maxW = Math.max(stage.clientWidth, hi.scrollWidth);
+                const maxH = Math.max(stage.clientHeight, hi.scrollHeight);
+                ta.style.width = `${maxW}px`;
+                ta.style.height = `${maxH}px`;
+              }
+            };
+            ta.addEventListener('input', () => {
+              sync();
+              onChange(ta.value);
+            });
+            stage?.addEventListener('scroll', () => {
+              if (gutter) gutter.scrollTop = stage.scrollTop;
+            }, { passive: true });
+            ta.addEventListener('keydown', e => {
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                const s = ta.selectionStart, end = ta.selectionEnd;
+                ta.value = `${ta.value.slice(0, s)}\t${ta.value.slice(end)}`;
+                ta.selectionStart = ta.selectionEnd = s + 1;
+                sync();
+                onChange(ta.value);
+              }
+            });
+            sync();
+          };
+
+          bindTa(outTa, outGutter, outStage, outHi, val => { SC_STATE.codes[file] = val; });
+          bindTa(impTa, impGutter, impStage, impHi, val => { SC_STATE.formatsImportLine = val; });
 
           const syncLiveInputs = () => {
             if (file === 'pokedex') {
@@ -5109,10 +5217,11 @@
               SC_STATE.formatsAllowedTier = sVal('sc_fTier');
               SC_STATE.formatsDesc = sVal('sc_fDesc') || 'A format where DESCRIBE!';
               SC_STATE.formatsThreadLink = sVal('sc_fThread') || 'PasteLinkHere';
+              SC_STATE.formatsImportLine = scGenFormatsImportLine();
             }
             SC_STATE.codes[file] = scGenerateFile(file);
-            if (outViewer) outViewer.innerHTML = scRenderCodeLines(SC_STATE.codes[file]);
-            if (impViewer && file === 'formats') impViewer.innerHTML = scRenderCodeLines(scGenFormatsImportLine());
+            if (outTa) { outTa.value = SC_STATE.codes[file]; outTa.dispatchEvent(new Event('input')); }
+            if (impTa && file === 'formats') { impTa.value = SC_STATE.formatsImportLine; impTa.dispatchEvent(new Event('input')); }
           };
 
           mountEl.querySelectorAll('.code-gen-controls input').forEach(inp => {
@@ -5125,12 +5234,13 @@
             if (st) st.textContent = `Generated ${labelName}.`;
           });
           document.getElementById('scCopyBtn')?.addEventListener('click', e => {
-            copyTextWithFlash(SC_STATE.codes[file] || '', e.currentTarget);
+            copyTextWithFlash(outTa?.value ?? SC_STATE.codes[file] ?? '', e.currentTarget);
           });
           document.getElementById('scCopyImportBtn')?.addEventListener('click', e => {
-            copyTextWithFlash(scGenFormatsImportLine(), e.currentTarget);
+            copyTextWithFlash(impTa?.value ?? SC_STATE.formatsImportLine ?? '', e.currentTarget);
           });
         };
+
 
         const ensureSheetCodeLoaded = async (force = false) => {
           const st = document.getElementById('sheetCodeStatus');
