@@ -1267,7 +1267,7 @@
         <div class="panel-box">
           <div class="team-pad-bar">
             <div class="team-pad-left">
-              <input type="text" class="teamnameedit" id="sheetUrlInput" style="min-width:340px;" value="https://docs.google.com/spreadsheets/d/19BfZgIlF9Z-nDgMFB4xbzSo_sDmsxJmZLyBXhl5X5RA/edit?gid=0#gid=0" placeholder="Paste Google Sheets URL..." />
+              <input type="text" class="teamnameedit" id="sheetUrlInput" style="min-width:340px;" value="" placeholder="Paste Google Sheets URL (Anyone can view)" />
               <button type="button" class="nav-btn" id="sheetDiscoverTabsBtn">Discover Tabs</button>
             </div>
             <span class="status-pill" id="sheetMapStatus">Assign tabs or discover headers (all tabs optional).</span>
@@ -1284,9 +1284,11 @@
             </label>
             <button type="button" class="nav-btn" id="sheetDeleteComboBtn">Delete</button>
             <button type="button" class="nav-btn" id="sheetExportJsonBtn">Export JSON</button>
-            <button type="button" class="nav-btn" id="sheetImportJsonBtn">Import JSON</button>
+                      <button type="button" class="nav-btn" id="sheetImportJsonBtn">Import JSON</button>
+            <button type="button" class="nav-btn" id="sheetLoadJsonBtn" style="display:none;">Load JSON</button>
           </div>
-          <textarea id="sheetComboIoBox" class="pokemonedit" style="display:none;height:78px;margin-top:6px;" placeholder="Paste exported JSON here and click Import JSON..."></textarea>
+          <textarea id="sheetComboIoBox" class="pokemonedit" style="display:none;height:78px;margin-top:6px;" placeholder="Paste exported JSON here, then click Load JSON..."></textarea>
+
           <div class="source-drawer" id="sheetTabsDrawer"></div>
         </div>
 
@@ -4370,7 +4372,7 @@
         });
 
 
-        const SHEET_COMBOS_KEY = 'petmods_dex_saved_combos_v1';
+        const SHEET_COMBOS_KEY = 'petmods_dex_saved_combos_v2';
         const SHEET_BUILTIN_COMBOS = {
          
         };
@@ -4472,12 +4474,14 @@
           if (status) status.textContent = `Deleted combo "${name}".`;
         });
 
-        document.getElementById('sheetExportJsonBtn')?.addEventListener('click', () => {
+              document.getElementById('sheetExportJsonBtn')?.addEventListener('click', () => {
           const name = (document.getElementById('sheetComboNameInput')?.value || document.getElementById('sheetComboSelect')?.value || 'Saved Mod Combo').trim();
           const combos = getSheetCombos();
           const payload = combos[name] ? { [name]: combos[name] } : { [name]: collectSheetCombo(name) };
           const box = document.getElementById('sheetComboIoBox');
+          const loadBtn = document.getElementById('sheetLoadJsonBtn');
           if (!box) return;
+          if (loadBtn) loadBtn.style.display = 'none';
           box.style.display = 'block';
           box.value = JSON.stringify(payload, null, 2);
           box.focus();
@@ -4489,9 +4493,20 @@
 
         document.getElementById('sheetImportJsonBtn')?.addEventListener('click', () => {
           const box = document.getElementById('sheetComboIoBox');
+          const loadBtn = document.getElementById('sheetLoadJsonBtn');
           const status = document.getElementById('sheetMapStatus');
           if (!box) return;
           box.style.display = 'block';
+          if (loadBtn) loadBtn.style.display = 'inline-block';
+          box.focus();
+          if (status) status.textContent = 'Paste JSON into the box below, then click Load JSON.';
+        });
+
+        document.getElementById('sheetLoadJsonBtn')?.addEventListener('click', () => {
+          const box = document.getElementById('sheetComboIoBox');
+          const loadBtn = document.getElementById('sheetLoadJsonBtn');
+          const status = document.getElementById('sheetMapStatus');
+          if (!box) return;
           const raw = box.value.trim();
           if (!raw) { if (status) status.textContent = 'Paste JSON into the box first.'; return; }
           try {
@@ -4509,15 +4524,18 @@
                 }
               }
             }
-            if (!lastName) return;
+            if (!lastName) { if (status) status.textContent = 'No valid combo found in JSON.'; return; }
             try { localStorage.setItem(SHEET_COMBOS_KEY, JSON.stringify(combos)); } catch {}
             refreshSheetComboSelect(lastName);
             applySheetCombo(combos[lastName]);
-            if (status) status.textContent = `Imported combo "${lastName}".`;
+            if (loadBtn) loadBtn.style.display = 'none';
+            box.style.display = 'none';
+            if (status) status.textContent = `Loaded combo "${lastName}".`;
           } catch (err) {
             if (status) status.textContent = `Invalid JSON: ${err.message}`;
           }
         });
+
 
               refreshSheetComboSelect();
 
@@ -5002,7 +5020,7 @@
             "\t\truleset: ['Standard NatDex', 'Terastal Clause', 'Data Mod', 'Mega Data Mod', 'Species Clause', 'Sleep Clause Mod', 'Evasion Clause', 'OHKO Clause'],",
             "\t\tbanlist: [",
             "\t\t\t'Arena Trap', 'Shadow Tag', 'Moody', 'King\\'s Rock', 'Quick Claw', 'Razor Fang',",
-            "\t\t\t'Shed Tail', 'Baton Pass', 'Assist', 'Last Respects', 'Prismatic Omega Petal'",
+            "\t\t\t'Shed Tail', 'Baton Pass', 'Assist', 'Last Respects'",
             "\t\t],",
             "\t\tteambuilderFormat: 'National Dex',",
             "\t\tonValidateTeam(team, format) {",
