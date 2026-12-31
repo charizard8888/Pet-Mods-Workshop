@@ -1234,10 +1234,6 @@
       </div>
     </div>
 
-    <div class="info-strip" id="infoStrip">
-      <span class="info-strip-title" id="infoStripTitle">Info</span>
-      <span id="infoStripDesc" style="flex:1 1 320px;">Focus Pokémon, Item, Ability, or Move to inspect shortDesc and select with ↑/↓ + Tab/Enter.</span>
-    </div>
 
     <div class="teambuilder-results" id="resultsPane">
       <div class="results-head">
@@ -2548,13 +2544,7 @@
         return `<span class="col extracol" title="${escHtml(title)}">${addHtml}${moreBtn}${delHtml}</span>`;
       }
 
-
-      function updateInfoStrip(title, desc) {
-
-        const t = document.getElementById('infoStripTitle'), d = document.getElementById('infoStripDesc');
-        if (t) t.textContent = title || 'Info';
-        if (d) d.textContent = desc || 'No shortDesc available.';
-      }
+function updateInfoStrip() {}
       function getActiveFilterQuery() {
         if (App.browseAllTab) return '';
         const slot = App.slots[App.activeSlot];
