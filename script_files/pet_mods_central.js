@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pet Mods Central
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.15
+// @version      1.0.17
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, /dt cards, and Showdown Tools
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
@@ -34,7 +34,37 @@
 		},
 	];
 
+		const CODING_TOOL_LINKS = [
+		{
+			label: 'Universal Code Finder',
+			url: 'https://charizard8888.github.io/Pet-Mods-Workshop/codefinder.html',
+		},
+		{
+			label: 'Spreadsheet to Code',
+			url: 'https://www.smogon.com/forums/threads/solomods-megathread.3711007/post-11206840',
+		},
+	];
+
+	const PET_MODS_TOOL_LINKS = [
+		{
+			label: 'Universal Damage Calc',
+			url: 'https://charizard8888.github.io/universal-damage-calc/',
+		},
+		{
+			label: 'Fusion Evolution',
+			url: 'https://charizard8888.github.io/Pet-Mods-Workshop/fusionevoworkshopdarkmode.html',
+		},
+		{
+			label: 'Cheat Codes',
+			url: 'https://charizard8888.github.io/Pet-Mods-Workshop/cheat_codes.html',
+		},
+	];
+
+	const renderToolLinkBtn = (item, bg, border, color) =>
+		`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" style="display:block;width:100%;box-sizing:border-box;text-decoration:none;background:${bg};color:${color};border:1px solid ${border};border-radius:4px;padding:8px 10px;font-family:monospace;font-size:0.85rem;font-weight:bold;">${esc(item.label)} <span style="float:right;opacity:0.7;">↗</span></a>`;
+
 	const fallbackDh2Mods = [
+
 		'toho', 'deltamon', 'megasforallyou', 'roulettemons', 'gen9crossoverchaos',
 		'gen9fe', 'gen9dlc1', 'gen9dlc2', 'gen9prevo', 'stereotypes', 'feuu',
 		'clover', 'vgc', 'cap',
@@ -58,18 +88,33 @@
 		return s;
 	};
 
-	const resolveSprIco = (rawSpr, rawBase) => {
+		const resolveSprIco = (rawSpr, rawBase) => {
 		const u = normUrl(rawSpr);
 		if (u) {
-			if (/\/front$/i.test(u)) return { spr: u, ico: u.replace(/\/front$/i, '/icons') };
-			if (/\/icons$/i.test(u)) return { spr: u.replace(/\/icons$/i, '/front'), ico: u };
-			if (/\/sprites$/i.test(u)) return { spr: u + '/front', ico: u + '/icons' };
-			return { spr: u + '/front', ico: u + '/sprites/icons' };
+			if (/\/front$/i.test(u)) {
+				const root = u.replace(/\/front$/i, '');
+				return { spr: u, backSpr: root + '/back', ico: root + '/icons' };
+			}
+			if (/\/back$/i.test(u)) {
+				const root = u.replace(/\/back$/i, '');
+				return { spr: root + '/front', backSpr: u, ico: root + '/icons' };
+			}
+			if (/\/icons$/i.test(u)) {
+				const root = u.replace(/\/icons$/i, '');
+				return { spr: root + '/front', backSpr: root + '/back', ico: u };
+			}
+			if (/\/sprites$/i.test(u)) {
+				return { spr: u + '/front', backSpr: u + '/back', ico: u + '/icons' };
+			}
+			return { spr: u + '/front', backSpr: u + '/back', ico: u + '/sprites/icons' };
 		}
 		const b = normUrl(rawBase);
-		if (b) return { spr: null, ico: b + '/sprites/icons' };
-		return { spr: null, ico: null };
+		if (b) return { spr: null, backSpr: b + '/sprites/back', ico: b + '/sprites/icons' };
+		return { spr: null, backSpr: null, ico: null };
 	};
+
+	const isBackSpriteUrl = url => /\/sprites\/[^/?#]*back[^/?#]*\//i.test(String(url || ''));
+
 
 	const weightBp = w => {
 		const n = Number(w);
@@ -289,6 +334,7 @@
 			'icejaw': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
 			'pechanerd': 'https://cdn.wallpapersafari.com/93/32/u6oZqA.jpg',
             'iforgetwhyimhere': 'https://raw.githubusercontent.com/Pet-Mods/ps-dragon-heaven/refs/heads/prep/config/avatars/iforgetwhyimhere.png',
+            'anaconja': 'https://i.postimg.cc/RVsYk5Gy/image.webp',
 		};
 
 		const toAvKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -1367,7 +1413,16 @@
 
 		const ID = 'smg-sc-box';
 
+		const SC_OPEN_KEY = 'smg_sc_open_v1';
+		const setScOpenState = open => {
+			try { localStorage.setItem(SC_OPEN_KEY, open ? '1' : '0'); } catch (e) {}
+		};
+		const getScOpenState = () => {
+			try { return localStorage.getItem(SC_OPEN_KEY) === '1'; } catch (e) { return false; }
+		};
+
 		function closeSlateCompiler() {
+			setScOpenState(false);
 			if (typeof window.__smgScClean === 'function') {
 				try { window.__smgScClean(); } catch (e) {}
 				window.__smgScClean = null;
@@ -1377,12 +1432,14 @@
 			if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
 		}
 
+
 		function openSlateCompiler() {
 			if (!document.body) return;
 			if (document.getElementById(ID)) {
 				if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
 				return;
 			}
+			setScOpenState(true);
 
 			const MOD_TYPES = ['Normal Slate', 'Open Slate', 'Random Tandem'];
 			const threadKey = 'smg-sc:' + (location.pathname.replace(/\/page-\d+\/?$/i, '') || location.href);
@@ -2358,7 +2415,9 @@
 				openSlateCompiler();
 			}
 		};
+		if (getScOpenState()) setTimeout(openSlateCompiler, 0);
 	};
+
 
     const initVoteCounter = () => {
 		if (window.__smgVtInitialized) return;
@@ -2366,7 +2425,16 @@
 
 		const ID = 'smg-vt-box';
 
+		const VT_OPEN_KEY = 'smg_vt_open_v1';
+		const setVtOpenState = open => {
+			try { localStorage.setItem(VT_OPEN_KEY, open ? '1' : '0'); } catch (e) {}
+		};
+		const getVtOpenState = () => {
+			try { return localStorage.getItem(VT_OPEN_KEY) === '1'; } catch (e) { return false; }
+		};
+
 		function closeVoteCounter() {
+			setVtOpenState(false);
 			if (window.__smgVtClickCleanup) {
 				try { window.__smgVtClickCleanup(); } catch (e) {}
 				window.__smgVtClickCleanup = null;
@@ -2376,12 +2444,15 @@
 			if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
 		}
 
-		function openVoteCounter() {
+
+				function openVoteCounter() {
 			if (!document.body) return;
 			if (document.getElementById(ID)) {
 				if (typeof window._thmSyncToggle === 'function') window._thmSyncToggle();
 				return;
 			}
+			setVtOpenState(true);
+
 
 			const MOD_TYPES = ['Normal Slate', 'Open Slate', 'Random Tandem'];
 			const threadKey = 'smg-vt-p:' + (location.pathname.replace(/\/page-\d+\/?$/i, '') || location.href);
@@ -2780,7 +2851,7 @@
 				}
 				return dp[bl];
 			}
-			const NOISE_KEYS = ['submission', 'submissions', 'vote', 'votes', 'myvote', 'myvotes', 'myfinalvote', 'finalvote', 'herearemyvotes', 'hereitgoes', 'heresmyvotes', 'adjustment', 'adjustement', 'adjustments', 'adjustements', 'noadjustmentneeded', 'noadjustment', 'none', 'na', 'abstain'];
+			const NOISE_KEYS = ['submission', '24', '48', '72', 'submissions', 'vote', 'votes', 'myvote', 'myvotes', 'myfinalvote', 'finalvote', 'herearemyvotes', 'hereitgoes', 'heresmyvotes', 'adjustment', 'adjustement', 'adjustments', 'adjustements', 'noadjustmentneeded', 'noadjustment', 'none', 'na', 'abstain'];
 			function isNoise(raw) {
 				const plain = String(raw || '').replace(/:[a-z0-9_\s/-]+:/gi, '').trim();
 				if (/^(?:\d+\s*)?(?:hours?|hrs?|days?|minutes?|mins?)\s+(?:left\s+)?to\s+vote\.?$/i.test(plain)) return true;
@@ -3461,7 +3532,9 @@
 				openVoteCounter();
 			}
 		};
+		if (getVtOpenState()) setTimeout(openVoteCounter, 0);
 	};
+
 
     const initModsDex = () => {
 		if (window.__smgDmInitialized) return;
@@ -4382,6 +4455,7 @@
 			const ids = new Set();
 			const alteredBaseIds = new Set();
 			const sprMap = new Map();
+			const backSprMap = new Map();
 			const icoMap = new Map();
 			const baseSpeciesMap = new Map();
 			const customMoveIds = new Set();
@@ -4427,7 +4501,10 @@
 
 				const resolved = resolveSprIco(mod.spr, mod.base);
 				const modSpr = resolved.spr;
-				const modIco = resolved.ico || (modSpr ? modSpr + '/icons' : null);
+				const modBackSpr = resolved.backSpr;
+				const modIco = resolved.ico || (modSpr ? modSpr.replace(/\/front$/i, '/icons') : null);
+
+
 
 				for (const item of data.dex) {
 					const { id, rawKey, name, baseSpecies, forme, inherit, types, statVals, abils, weightkg } = item;
@@ -4463,7 +4540,9 @@
 
 					ids.add(id);
 					if (modSpr) sprMap.set(id, `${modSpr}/${id}.png`);
+					if (modBackSpr) backSprMap.set(id, `${modBackSpr}/${id}.png`);
 					if (modIco) icoMap.set(id, `${modIco}/${id}.png`);
+
 					if (window.BattlePokedex) window.BattlePokedex[id] = Object.assign({}, window.BattlePokedex[id] || {}, entry);
 					applyPetmodTier(id);
 				}
@@ -5188,7 +5267,8 @@
 					const m = el.src.match(/\/sprites\/[^/]+\/([a-z0-9-]+)\.(?:png|gif)/i);
 					if (m) {
 						const id = toId(m[1]);
-						const u = sprMap.get(id);
+						const useBack = isBackSpriteUrl(el.src);
+						const u = useBack ? (backSprMap.get(id) || sprMap.get(id)) : sprMap.get(id);
 						if (u && el.dataset.thmSpr !== u) {
 							el.dataset.thmSpr = u;
 							el.src = u;
@@ -5196,6 +5276,7 @@
 					}
 					return;
 				}
+
 
 				const bg = el.style && (el.style.backgroundImage || el.style.background || '');
 				if (bg && bg.includes('pokemonicons-sheet.png')) {
@@ -5209,18 +5290,19 @@
 					}
 					return;
 				}
-
 				if (bg && bg.includes('play.pokemonshowdown.com/sprites/')) {
 					const m = bg.match(/\/sprites\/[^/]+\/([a-z0-9-]+)\.(?:png|gif)/i);
 					if (m) {
 						const id = toId(m[1]);
-						const u = sprMap.get(id);
+						const useBack = isBackSpriteUrl(bg);
+						const u = useBack ? (backSprMap.get(id) || sprMap.get(id)) : sprMap.get(id);
 						if (u && el.dataset.thmSpr !== u) {
 							el.dataset.thmSpr = u;
 							el.style.backgroundImage = `url('${u}')`;
 						}
 					}
 				}
+
 			};
 
 			const scanTree = root => {
@@ -5248,14 +5330,16 @@
 
 			if (window.Dex && typeof window.Dex.getSpriteData === 'function' && !window.Dex._thmMin) {
 				const orig = window.Dex.getSpriteData.bind(window.Dex);
-				window.Dex.getSpriteData = function (p, f, o) {
+								window.Dex.getSpriteData = function (p, f, o) {
 					const out = orig(p, f, o);
 					const raw = typeof p === 'string' ? p : (p && (p.speciesid || p.id || p.name) || '');
 					const id = toId(raw);
-					const u = sprMap.get(id);
+					const useBack = f === false || (typeof f === 'string' && /back/i.test(f));
+					const u = useBack ? (backSprMap.get(id) || sprMap.get(id)) : sprMap.get(id);
 					if (u && out) out.url = u;
 					return out;
 				};
+
 				window.Dex._thmMin = true;
 			}
 
@@ -5382,7 +5466,11 @@
 			pill.style.borderColor = isOn ? '#7cb342' : '#525b6b';
 		};
 
-		window._thmSyncToggle = syncMainToggleState;
+				window._thmSyncToggle = () => {
+			syncMainToggleState();
+			mountMobileToggle();
+		};
+
 
 		const applyOverlayView = view => {
 			activeView = view;
@@ -5390,19 +5478,26 @@
 			const clientEl = document.getElementById('thmClientView');
 			const smogonEl = document.getElementById('thmSmogonView');
 			const toolsEl = document.getElementById('thmToolsView');
+			const codingEl = document.getElementById('thmCodingView');
+			const pmToolsEl = document.getElementById('thmPmToolsView');
 			const backBtn = document.getElementById('thmBackHomeBtn');
 			const titleEl = document.getElementById('thmOverlayTitle');
 			if (homeEl) homeEl.style.display = view === 'home' ? 'grid' : 'none';
 			if (clientEl) clientEl.style.display = view === 'client' ? 'block' : 'none';
 			if (smogonEl) smogonEl.style.display = view === 'smogon' ? 'grid' : 'none';
 			if (toolsEl) toolsEl.style.display = view === 'tools' ? 'grid' : 'none';
-			if (backBtn) backBtn.style.display = (view === 'client' || view === 'smogon' || view === 'tools') ? 'inline-block' : 'none';
+			if (codingEl) codingEl.style.display = view === 'coding' ? 'grid' : 'none';
+			if (pmToolsEl) pmToolsEl.style.display = view === 'pmtools' ? 'grid' : 'none';
+			if (backBtn) backBtn.style.display = (view === 'client' || view === 'smogon' || view === 'tools' || view === 'coding' || view === 'pmtools') ? 'inline-block' : 'none';
 			if (titleEl) {
 				if (view === 'client') titleEl.textContent = 'Custom Client Support';
 				else if (view === 'smogon') titleEl.textContent = 'Smogon Section';
 				else if (view === 'tools') titleEl.textContent = 'Showdown Tools';
+				else if (view === 'coding') titleEl.textContent = 'Coding Tools';
+				else if (view === 'pmtools') titleEl.textContent = 'Pet Mods Tools';
 				else titleEl.textContent = 'Pet Mods Central';
 			}
+
 			if (view === 'client') {
 				renderCheckboxes();
 			} else if (view === 'tools') {
@@ -5429,9 +5524,18 @@
 						<button id="thmOpenClientBtn" type="button" style="width:100%;background:#223347;color:#cfe7ff;border:1px solid #537399;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Custom Client Support</button>
 						<button id="thmOpenDexBtn" type="button" style="width:100%;background:#2b303a;color:#e6b85c;border:1px solid #665c3b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Pet Mods Dex</button>
 						<button id="thmOpenSmogonBtn" type="button" style="width:100%;background:#23332a;color:#9ff2b5;border:1px solid #4e7d62;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Smogon Section</button>
-						<button id="thmOpenToolsBtn" type="button" style="width:100%;background:#2a2638;color:#d6c2ff;border:1px solid #63538c;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Showdown Tools</button>
+												<button id="thmOpenToolsBtn" type="button" style="width:100%;background:#2a2638;color:#d6c2ff;border:1px solid #63538c;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Showdown Tools</button>
+						<button id="thmOpenCodingBtn" type="button" style="width:100%;background:#1e3236;color:#9ee8f0;border:1px solid #3f7c85;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Coding Tools</button>
+						<button id="thmOpenPmToolsBtn" type="button" style="width:100%;background:#35291e;color:#ffd09e;border:1px solid #8c643b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;">Pet Mods Tools</button>
+					</div>
+					<div id="thmCodingView" style="display:none;gap:8px;">
+						${CODING_TOOL_LINKS.map(item => renderToolLinkBtn(item, '#1e3236', '#3f7c85', '#9ee8f0')).join('')}
+					</div>
+					<div id="thmPmToolsView" style="display:none;gap:8px;">
+						${PET_MODS_TOOL_LINKS.map(item => renderToolLinkBtn(item, '#35291e', '#8c643b', '#ffd09e')).join('')}
 					</div>
 					<div id="thmToolsView" style="display:none;gap:8px;">
+
 						<button id="thmToggleIdeaVisBtn" type="button" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:#222834;color:#e6e8ec;border:1px solid #525b6b;border-radius:4px;padding:8px 10px;cursor:pointer;font-family:monospace;font-size:0.85rem;font-weight:bold;text-align:left;"></button>
 					</div>
 					<div id="thmSmogonView" style="display:none;gap:8px;">
@@ -5475,9 +5579,16 @@
 				document.getElementById('thmOpenSmogonBtn').onclick = () => {
 					applyOverlayView('smogon');
 				};
-				document.getElementById('thmOpenToolsBtn').onclick = () => {
+								document.getElementById('thmOpenToolsBtn').onclick = () => {
 					applyOverlayView('tools');
 				};
+				document.getElementById('thmOpenCodingBtn').onclick = () => {
+					applyOverlayView('coding');
+				};
+				document.getElementById('thmOpenPmToolsBtn').onclick = () => {
+					applyOverlayView('pmtools');
+				};
+
 				document.getElementById('thmToggleIdeaVisBtn').onclick = () => {
 					if (typeof window.__thmIdeaVisToggle === 'function') {
 						window.__thmIdeaVisToggle();
@@ -5580,56 +5691,143 @@
 			}
 			syncMainToggleState();
 		};
-
 		const mountNextToHome = () => {
 			if (document.getElementById('thmHeaderPetMods')) {
 				syncMainToggleState();
 				return;
 			}
-			const candidates = [...document.querySelectorAll('.header .button, .tabbar .button, .header a, .tabbar a, button, a')];
-			const homeEl = candidates.find(el => {
-				const txt = String(el.textContent || '').trim().toLowerCase();
-				const href = String(el.getAttribute && el.getAttribute('href') || '').toLowerCase();
-				return txt === 'home' || href === '/' || href === '#home';
-			});
+
+			const posKey = 'thm_toggle_btn_pos_v1';
+			let savedPos = null;
+			try {
+				savedPos = JSON.parse(localStorage.getItem(posKey) || 'null');
+			} catch (_) {}
+
+			const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+			const hasPos = savedPos && typeof savedPos.left === 'number' && typeof savedPos.top === 'number';
 
 			const btn = document.createElement('button');
 			btn.id = 'thmHeaderPetMods';
 			btn.type = 'button';
-			btn.className = 'button thm-header-petmods';
-			btn.title = 'Toggle Pet Mods (Alt+M)';
-			btn.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-left:6px;padding:3px 8px;background:#2d323b;color:#f0f2f5;border:1px solid #525b6b;border-radius:4px;font-family:Verdana,Helvetica,Arial,sans-serif;font-size:11px;font-weight:bold;cursor:pointer;vertical-align:middle;line-height:1.2;';
-			btn.innerHTML = '<span class="thmSwTrack" style="display:inline-flex;align-items:center;width:24px;height:12px;border-radius:12px;background:#4a505c;padding:1px;transition:background 0.15s ease;"><span class="thmSwThumb" style="display:block;width:10px;height:10px;border-radius:50%;background:#d0d5dd;transform:translateX(0px);transition:transform 0.15s ease,background 0.15s ease;"></span></span><span>Pet Mods</span>';
+			btn.className = 'thm-header-petmods';
+			btn.title = 'Drag to move • Click to toggle Pet Mods (Alt+M)';
+			btn.style.cssText =
+				'position:fixed;' +
+				(hasPos
+					? `left:${clamp(savedPos.left, 4, window.innerWidth - 96)}px;top:${clamp(savedPos.top, 4, window.innerHeight - 30)}px;`
+					: 'top:10px;right:12px;') +
+				'z-index:999998;display:inline-flex;align-items:center;gap:5px;padding:3px 7px;' +
+				'background:rgba(32,36,44,0.78);color:#e6e8ec;border:1px solid rgba(110,120,138,0.45);' +
+				'border-radius:999px;font-family:Verdana,Helvetica,Arial,sans-serif;font-size:10px;font-weight:600;' +
+				'cursor:grab;user-select:none;backdrop-filter:blur(3px);opacity:0.78;line-height:1.2;' +
+				'box-shadow:0 2px 8px rgba(0,0,0,0.3);transition:opacity 0.15s ease,background 0.15s ease;';
+			btn.innerHTML = '<span class="thmSwTrack" style="display:inline-flex;align-items:center;width:22px;height:11px;border-radius:11px;background:#4a505c;padding:1px;transition:background 0.15s ease;"><span class="thmSwThumb" style="display:block;width:9px;height:9px;border-radius:50%;background:#d0d5dd;transform:translateX(0px);transition:transform 0.15s ease,background 0.15s ease;"></span></span><span>Pet Mods</span>';
+
+			btn.addEventListener('mouseenter', () => { btn.style.opacity = '1'; });
+			btn.addEventListener('mouseleave', () => { btn.style.opacity = '0.78'; });
+
+			let dragging = false;
+			let moved = false;
+			let startX = 0;
+			let startY = 0;
+			let dx = 0;
+			let dy = 0;
+
+			btn.addEventListener('mousedown', e => {
+				if (e.button !== 0) return;
+				dragging = true;
+				moved = false;
+				const r = btn.getBoundingClientRect();
+				startX = e.clientX;
+				startY = e.clientY;
+				dx = e.clientX - r.left;
+				dy = e.clientY - r.top;
+				btn.style.cursor = 'grabbing';
+				btn.style.right = 'auto';
+				btn.style.left = r.left + 'px';
+				btn.style.top = r.top + 'px';
+				e.preventDefault();
+			});
+
+			document.addEventListener('mousemove', e => {
+				if (!dragging) return;
+				if (Math.abs(e.clientX - startX) > 3 || Math.abs(e.clientY - startY) > 3) {
+					moved = true;
+				}
+				const maxX = Math.max(4, window.innerWidth - btn.offsetWidth - 4);
+				const maxY = Math.max(4, window.innerHeight - btn.offsetHeight - 4);
+				btn.style.left = clamp(e.clientX - dx, 4, maxX) + 'px';
+				btn.style.top = clamp(e.clientY - dy, 4, maxY) + 'px';
+			});
+
+			document.addEventListener('mouseup', () => {
+				if (!dragging) return;
+				dragging = false;
+				btn.style.cursor = 'grab';
+				if (moved) {
+					const r = btn.getBoundingClientRect();
+					try {
+						localStorage.setItem(posKey, JSON.stringify({
+							left: Math.round(r.left),
+							top: Math.round(r.top),
+						}));
+					} catch (_) {}
+				}
+			});
+
 			btn.onclick = e => {
 				e.preventDefault();
 				e.stopPropagation();
+				if (moved) {
+					moved = false;
+					return;
+				}
 				toggleOverlayWithoutRefresh();
 			};
 
-			if (homeEl && homeEl.parentNode) {
-				homeEl.insertAdjacentElement('afterend', btn);
-			} else {
-				const bar = document.querySelector('.header, .tabbar');
-				if (bar) {
-					bar.appendChild(btn);
-				} else {
-					btn.style.position = 'fixed';
-					btn.style.top = '10px';
-					btn.style.left = '80px';
-					btn.style.zIndex = '999998';
-					document.body.appendChild(btn);
-				}
-			}
+			document.body.appendChild(btn);
 			syncMainToggleState();
+		};
+
+
+		const mountMobileToggle = () => {
+			const isMobile = window.matchMedia('(max-width: 768px)').matches || ('ontouchstart' in window);
+			let mob = document.getElementById('thmMobilePetModsBtn');
+			if (!isMobile) {
+				if (mob) mob.remove();
+				return;
+			}
+			if (!mob) {
+				mob = document.createElement('button');
+				mob.id = 'thmMobilePetModsBtn';
+				mob.type = 'button';
+				mob.textContent = 'PM';
+				mob.title = 'Toggle Pet Mods';
+				mob.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:2147483647;width:44px;height:44px;border-radius:999px;background:#2d323b;color:#ffcc66;border:1px solid #7cb342;font-family:monospace;font-size:12px;font-weight:bold;box-shadow:0 4px 14px rgba(0,0,0,0.55);cursor:pointer;touch-action:manipulation;';
+				mob.onclick = e => {
+					e.preventDefault();
+					e.stopPropagation();
+					toggleOverlayWithoutRefresh();
+				};
+				document.body.appendChild(mob);
+			}
+			const box = document.getElementById('thmOverlayBox');
+			const active = (box && box.style.display !== 'none') || !!document.getElementById('smg-dm-box') || !!document.getElementById('smg-sc-box') || !!document.getElementById('smg-vt-box');
+			mob.style.background = active ? '#3b4a2e' : '#2d323b';
+			mob.style.color = active ? '#e8ffcf' : '#ffcc66';
 		};
 
 		window._thmOpenMenu = () => ensureOverlay({ keepChecks: true, view: 'home' });
 		window._thmToggleMenu = toggleOverlayWithoutRefresh;
 
 		mountNextToHome();
+		mountMobileToggle();
+		window.addEventListener('resize', mountMobileToggle);
 		const hdrObs = new MutationObserver(() => {
 			mountNextToHome();
+			mountMobileToggle();
 		});
+
 		hdrObs.observe(document.body, { childList: true, subtree: true });
 
 		if (!window._thmMenuShortcutBound) {
