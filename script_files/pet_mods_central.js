@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         Pet Mods Central
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.17
+// @version      1.0.18
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, /dt cards, and Showdown Tools
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
 // @match        https://*.psim.us/*
 // @match        https://petmodsdh.com/*
+// @match        *://petmodsdh.com/*
+// @match        *://*.petmodsdh.com/*
 // @match        https://smogon.com/*
 // @match        https://www.smogon.com/*
 // @match        https://replay.pokemonshowdown.com/*
