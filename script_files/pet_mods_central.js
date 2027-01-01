@@ -7,8 +7,6 @@
 // @match        http://play.pokemonshowdown.com/*
 // @match        https://*.psim.us/*
 // @match        https://petmodsdh.com/*
-// @match        *://petmodsdh.com/*
-// @match        *://*.petmodsdh.com/*
 // @match        https://smogon.com/*
 // @match        https://www.smogon.com/*
 // @match        https://replay.pokemonshowdown.com/*
@@ -416,10 +414,357 @@
 			}
 		});
 		avObs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['src', 'style'] });
-		window._thmAvObs = avObs;
+				window._thmAvObs = avObs;
+	};
+
+	const initRandomTandemNativeTooltip = () => {
+		if (window.__rtNativeInitialized) return;
+		window.__rtNativeInitialized = true;
+
+		const SETS_URL = 'https://raw.githubusercontent.com/scoopapa/DH2/refs/heads/main/data/mods/randomtandem/pokedex.ts';
+
+		const getPrettyName = (kind, raw) => {
+			const id = toId(raw);
+			if (!id) return String(raw || '').trim();
+			const dex = window.Dex || window.BattleDex;
+			try {
+				if (kind === 'ability') {
+					const entry = dex?.abilities?.get?.(id) || window.BattleAbilities?.[id];
+					if (entry?.name) return entry.name;
+				} else if (kind === 'item') {
+					const entry = dex?.items?.get?.(id) || window.BattleItems?.[id];
+					if (entry?.name) return entry.name;
+				} else if (kind === 'move') {
+					const entry = dex?.moves?.get?.(id) || window.BattleMovedex?.[id];
+					if (entry?.name) return entry.name;
+				}
+			} catch (_) {}
+			return String(raw || '')
+				.trim()
+				.replace(/([a-z])([A-Z])/g, '$1 $2')
+				.replace(/[-_]+/g, ' ')
+				.replace(/\b\w/g, c => c.toUpperCase());
+		};
+
+		const extractStringList = (block, key) => {
+			const out = [];
+			const arrRe = new RegExp(`\\b${key}\\s*:\\s*\\[([\\s\\S]*?)\\]`, 'i');
+			const arrMatch = block.match(arrRe);
+			if (arrMatch) {
+				const strRe = /['"`]([^'"`]+)['"`]/g;
+				let m;
+				while ((m = strRe.exec(arrMatch[1])) !== null) out.push(m[1].trim());
+				return out;
+			}
+			const strMatch = block.match(new RegExp(`\\b${key}\\s*:\\s*['"\`]([^'"\`]+)['"\`]`, 'i'));
+			if (strMatch) out.push(strMatch[1].trim());
+			return out;
+		};
+
+		const findMatching = (text, openIdx, openCh, closeCh) => {
+			let depth = 0, quote = '';
+			for (let i = openIdx; i < text.length; i++) {
+				const ch = text[i];
+				if (quote) {
+					if (ch === '\\') { i++; continue; }
+					if (ch === quote) quote = '';
+					continue;
+				}
+				if (ch === "'" || ch === '"' || ch === '`') { quote = ch; continue; }
+				if (ch === openCh) depth++;
+				else if (ch === closeCh && --depth === 0) return i;
+			}
+			return -1;
+		};
+
+		const parsePokedexTs = text => {
+			const map = Object.create(null);
+			const ensure = id => (map[id] ||= { abilities: new Set(), items: new Set(), moves: new Set(), tera: new Set(), natures: new Set() });
+
+
+			const monsRe = /\bmons\s*:\s*\[/g;
+			let m;
+			while ((m = monsRe.exec(text)) !== null) {
+				const arrStart = monsRe.lastIndex - 1;
+				const arrEnd = findMatching(text, arrStart, '[', ']');
+				if (arrEnd === -1) continue;
+				const monsBody = text.slice(arrStart + 1, arrEnd);
+
+				let i = 0;
+				while (i < monsBody.length) {
+					const tupleStart = monsBody.indexOf('[', i);
+					if (tupleStart === -1) break;
+					const tupleEnd = findMatching(monsBody, tupleStart, '[', ']');
+					if (tupleEnd === -1) break;
+					const tupleBody = monsBody.slice(tupleStart + 1, tupleEnd);
+
+					const objStart = tupleBody.indexOf('{');
+					if (objStart !== -1) {
+						const objEnd = findMatching(tupleBody, objStart, '{', '}');
+						if (objEnd !== -1) {
+							const objText = tupleBody.slice(objStart + 1, objEnd);
+							const sid = toId(extractStringList(objText, 'species')[0] || '');
+							if (sid) {
+								const bucket = ensure(sid);
+								extractStringList(objText, 'ability').forEach(a => bucket.abilities.add(getPrettyName('ability', a)));
+								extractStringList(objText, 'item').forEach(it => bucket.items.add(getPrettyName('item', it)));
+								extractStringList(objText, 'teraType').forEach(t => bucket.tera.add(getPrettyName('tera', t)));
+                                extractStringList(objText, 'nature').forEach(n => bucket.natures.add(getPrettyName('nature', n)));
+
+
+								const afterObj = tupleBody.slice(objEnd + 1);
+								const moveArrRe = /\[([\s\S]*?)\]/g;
+								let mm;
+								while ((mm = moveArrRe.exec(afterObj)) !== null) {
+									const strRe = /['"`]([^'"`]+)['"`]/g;
+									let sm;
+									while ((sm = strRe.exec(mm[1])) !== null) {
+										bucket.moves.add(getPrettyName('move', sm[1].trim()));
+									}
+								}
+							}
+						}
+					}
+					i = tupleEnd + 1;
+				}
+				monsRe.lastIndex = arrEnd + 1;
+			}
+
+			const out = Object.create(null);
+			for (const [id, sets] of Object.entries(map)) {
+				out[id] = {
+					abilities: [...sets.abilities].join(', '),
+					items: [...sets.items].join(', '),
+					moves: [...sets.moves].join(', '),
+					tera: [...sets.tera].join(', '),
+                    natures: [...sets.natures].join(', '),
+				};
+			}
+			return out;
+		};
+
+		let remoteSets = Object.create(null);
+		let setsLoaded = false;
+		let hoveredSid = '';
+		let hoveredTarget = null;
+		let hoveredIsHead = false;
+		let rafId = 0;
+		let isAppending = false;
+
+		const getHeadIdsForSide = side => {
+			const ids = new Set();
+			for (let slot = 0; slot < 3; slot++) {
+				const icon = document.querySelector(`.teamicons [data-tooltip="pokemon|${side}|${slot}"]`);
+				const lbl = icon?.getAttribute('aria-label') || '';
+				if (lbl) ids.add(toId(lbl.replace(/\s*\(active\)\s*/i, '')));
+			}
+			return ids;
+		};
+
+		const isHeadTarget = (el, sid) => {
+			if (!el) return false;
+			const tip = el.getAttribute?.('data-tooltip') || '';
+			const pm = tip.match(/^pokemon\|(\d)\|(\d+)$/);
+			if (pm) return Number(pm[2]) < 3;
+			const am = tip.match(/^activepokemon\|(\d)\|(\d+)$/);
+			if (am) {
+				const side = am[1];
+				const activeIcons = document.querySelectorAll(`.teamicons [data-tooltip^="pokemon|${side}|"][aria-label*="(active)"]`);
+				const activeIcon = activeIcons[Number(am[2])] || activeIcons[0];
+				const activeTip = activeIcon?.getAttribute('data-tooltip') || '';
+				const slotMatch = activeTip.match(/^pokemon\|\d\|(\d+)$/);
+				if (slotMatch && Number(slotMatch[1]) < 3) return true;
+				if (sid && getHeadIdsForSide(side).has(sid)) return true;
+			}
+			return false;
+		};
+
+		const getSpeciesFromTarget = el => {
+			if (!el) return '';
+			const tip = el.getAttribute?.('data-tooltip') || '';
+			const pm = tip.match(/^pokemon\|(\d)\|(\d+)$/);
+			if (pm) {
+				const icon = document.querySelector(`.teamicons [data-tooltip="pokemon|${pm[1]}|${pm[2]}"]`);
+				const lbl = icon?.getAttribute('aria-label') || '';
+				if (lbl) return toId(lbl.replace(/\s*\(active\)\s*/i, ''));
+			}
+			const am = tip.match(/^activepokemon\|(\d)\|(\d+)$/);
+			if (am) {
+				const side = am[1];
+				const activeIcons = document.querySelectorAll(`.teamicons [data-tooltip^="pokemon|${side}|"][aria-label*="(active)"]`);
+				const activeIcon = activeIcons[Number(am[2])] || activeIcons[0];
+				if (activeIcon) return toId(activeIcon.getAttribute('aria-label').replace(/\s*\(active\)\s*/i, ''));
+			}
+			const aria = el.getAttribute?.('aria-label') || '';
+			if (aria) return toId(aria.replace(/\s*\(active\)\s*/i, ''));
+			return toId((el.textContent || '').replace(/\s*\d+\/\d+.*$/, ''));
+		};
+
+		const getCardSpecies = card => {
+			const h2 = card.querySelector('h2, strong');
+			if (!h2?.textContent) return '';
+			return toId(h2.textContent.replace(/[♀♂].*$/, '').trim());
+		};
+
+		const isAnyFoeIcon = el => /^pokemon\|1\|\d+$/.test(el?.getAttribute?.('data-tooltip') || '');
+		const isActiveMonTarget = el => /^activepokemon\|/.test(el?.getAttribute?.('data-tooltip') || '');
+
+		const getBottomStartPx = target => {
+			if (!target?.isConnected) return null;
+			if (isAnyFoeIcon(target)) {
+				const rightbar = target.closest('.rightbar');
+				const icons = rightbar ? [...rightbar.querySelectorAll('.picon')] : [];
+				const bottom = icons.reduce((max, el) => Math.max(max, el.getBoundingClientRect().bottom), 0);
+				return (bottom || target.getBoundingClientRect().bottom) + 90;
+			}
+			if (isActiveMonTarget(target)) {
+				const side = (target.getAttribute('data-tooltip') || '').split('|')[1];
+				const statbar = document.querySelector(side === '1' ? '.statbar.lstatbar, .statbar.rstatbar' : '.statbar');
+				const tRect = target.getBoundingClientRect();
+				const sBottom = statbar ? statbar.getBoundingClientRect().bottom : 0;
+				return Math.max(tRect.bottom, sBottom) + 90;
+			}
+			return null;
+		};
+
+		const placeFromBottom = (wrap, target) => {
+			const startY = getBottomStartPx(target);
+			if (startY == null) return;
+			const pad = 8;
+			const wRect = wrap.getBoundingClientRect();
+			const maxTop = Math.max(pad, window.innerHeight - Math.min(wRect.height || 220, 260) - pad);
+			const desiredTop = Math.min(startY, maxTop);
+			let desiredLeft = parseFloat(wrap.style.left);
+			if (!Number.isFinite(desiredLeft)) desiredLeft = wRect.left;
+			desiredLeft = Math.max(pad, Math.min(window.innerWidth - (wRect.width || 240) - pad, desiredLeft));
+			wrap.style.top = `${Math.round(desiredTop)}px`;
+			wrap.style.left = `${Math.round(desiredLeft)}px`;
+		};
+
+		const clearNative = card => {
+			card.querySelectorAll('.rt-native').forEach(n => n.remove());
+			delete card.dataset.rtSig;
+		};
+
+		const appendNative = () => {
+			if (isAppending) return;
+			isAppending = true;
+			try {
+				const wrap = document.getElementById('tooltipwrapper');
+				if (!wrap) return;
+				const card = wrap.querySelector('.tooltipinner .tooltip, .tooltip');
+				if (!card || !card.textContent?.trim()) return;
+
+				const cardSid = getCardSpecies(card);
+				const sid = cardSid || hoveredSid;
+				const headOnSide =
+					hoveredIsHead ||
+					getHeadIdsForSide('0').has(sid) ||
+					getHeadIdsForSide('1').has(sid);
+
+				if (headOnSide) {
+					clearNative(card);
+					return;
+				}
+
+				const data = setsLoaded ? remoteSets[sid] : null;
+				if (!data) {
+					clearNative(card);
+					return;
+				}
+
+				const sig = `${sid}|${data.abilities}|${data.items}|${data.moves}|${data.tera}|${data.natures}`;
+
+				if (card.dataset.rtSig !== sig || !card.querySelector('.rt-native')) {
+					card.dataset.rtSig = sig;
+					card.querySelectorAll('.rt-native').forEach(n => n.remove());
+
+const natureLine = data.natures
+	? data.natures.split(',').map(n => n.trim()).filter(Boolean).map(n => `${n} Nature`).join(', ')
+	: '';
+const rows = [
+	data.abilities && `<div>Abilities: ${esc(data.abilities)}</div>`,
+	data.items && `<div>Items: ${esc(data.items)}</div>`,
+	data.moves && `<div>Moves: ${esc(data.moves)}</div>`,
+	data.tera && `<div>Tera: ${esc(data.tera)}</div>`,
+	natureLine && `<div>${esc(natureLine)}</div>`,
+].filter(Boolean);
+
+
+					if (!rows.length) return;
+
+					const section = document.createElement('div');
+					section.className = 'rt-native';
+					section.style.cssText = 'border-top:1px solid #888;margin-top:4px;padding-top:3px;font-size:11px;line-height:1.35;';
+					section.innerHTML = rows.join('');
+					card.appendChild(section);
+				}
+
+				requestAnimationFrame(() => {
+					placeFromBottom(wrap, hoveredTarget);
+					setTimeout(() => placeFromBottom(wrap, hoveredTarget), 30);
+				});
+			} finally {
+				isAppending = false;
+			}
+		};
+
+		const scheduleAppend = () => {
+			cancelAnimationFrame(rafId);
+			rafId = requestAnimationFrame(() => {
+				appendNative();
+				setTimeout(appendNative, 15);
+			});
+		};
+
+		const onPointerOver = e => {
+			const t = e.target?.closest?.('.picon[data-tooltip^="pokemon|"], [data-tooltip^="activepokemon|"], button[name="chooseSwitch"]');
+			if (!t) {
+				if (!e.target?.closest?.('#tooltipwrapper')) {
+					hoveredSid = '';
+					hoveredTarget = null;
+					hoveredIsHead = false;
+				}
+				return;
+			}
+			hoveredTarget = t;
+			hoveredSid = getSpeciesFromTarget(t);
+			hoveredIsHead = isHeadTarget(t, hoveredSid);
+			scheduleAppend();
+		};
+
+		document.addEventListener('pointerover', onPointerOver, true);
+
+		const tipWrap = document.getElementById('tooltipwrapper') || document.body;
+		const obs = new MutationObserver(mutations => {
+			const onlyOurs = mutations.every(m =>
+				[...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('rt-native'))
+			);
+			if (onlyOurs) return;
+			scheduleAppend();
+		});
+		obs.observe(tipWrap, { childList: true, subtree: true });
+
+		fetch(SETS_URL, { cache: 'no-store' })
+			.then(r => r.text())
+			.then(text => {
+				remoteSets = parsePokedexTs(text);
+				setsLoaded = true;
+				scheduleAppend();
+			})
+			.catch(() => {});
+
+		window.__rtNativeCleanup = () => {
+			cancelAnimationFrame(rafId);
+			obs.disconnect();
+			document.removeEventListener('pointerover', onPointerOver, true);
+			document.querySelectorAll('.rt-native').forEach(n => n.remove());
+			window.__rtNativeInitialized = false;
+		};
 	};
 
 	const initIdeaVisualiser = () => {
+
 		if (window.__pmCodeDtV19) return;
 		window.__pmCodeDtV19 = true;
 
@@ -4296,7 +4641,9 @@
 		}
 		const vanillaDex = window._thmVanillaDex || {};
 		setupCustomAvatars();
+		initRandomTandemNativeTooltip();
 		initIdeaVisualiser();
+
 		initModsDex();
 		initSlateCompiler();
 		initVoteCounter();
@@ -5254,8 +5601,9 @@
 				if (el.matches && el.matches('[data-entry^="ability|"]')) injectAbilityDesc(el);
 				if (el.querySelectorAll) el.querySelectorAll('[data-entry^="ability|"]').forEach(injectAbilityDesc);
 
-				if (el.id === 'tooltipwrapper' || (el.closest && el.closest('#tooltipwrapper'))) {
+								if (!el.classList?.contains('rt-native') && (el.id === 'tooltipwrapper' || (el.closest && el.closest('#tooltipwrapper')))) {
 					const activeBtn = document.querySelector('.movebutton:hover,[data-tooltip^="move|"]:hover,[data-move]:hover,[data-tooltip^="switchpokemon"]:hover');
+
 					if (activeBtn) {
 						const tipAttr = activeBtn.getAttribute('data-tooltip') || '';
 						const trig = tipAttr.startsWith('switchpokemon')
@@ -5706,6 +6054,14 @@
 			} catch (_) {}
 
 			const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+			const homeEl = [...document.querySelectorAll('.header .button, .tabbar .button, .header a, .tabbar a, button, a')].find(el => {
+				const txt = String(el.textContent || '').trim().toLowerCase();
+				const href = String(el.getAttribute && el.getAttribute('href') || '').toLowerCase();
+				return txt === 'home' || href === '/' || href === '#home';
+			});
+			const homeRect = homeEl && homeEl.getBoundingClientRect ? homeEl.getBoundingClientRect() : null;
+			const defLeft = homeRect && homeRect.width ? Math.round(homeRect.right + 14) : 230;
+			const defTop = homeRect && homeRect.height ? Math.round(homeRect.top + (homeRect.height - 22) / 2) : 6;
 			const hasPos = savedPos && typeof savedPos.left === 'number' && typeof savedPos.top === 'number';
 
 			const btn = document.createElement('button');
@@ -5715,9 +6071,8 @@
 			btn.title = 'Drag to move • Click to toggle Pet Mods (Alt+M)';
 			btn.style.cssText =
 				'position:fixed;' +
-				(hasPos
-					? `left:${clamp(savedPos.left, 4, window.innerWidth - 96)}px;top:${clamp(savedPos.top, 4, window.innerHeight - 30)}px;`
-					: 'top:10px;right:12px;') +
+				`left:${clamp(hasPos ? savedPos.left : defLeft, 4, window.innerWidth - 96)}px;` +
+				`top:${clamp(hasPos ? savedPos.top : defTop, 4, window.innerHeight - 30)}px;` +
 				'z-index:999998;display:inline-flex;align-items:center;gap:5px;padding:3px 7px;' +
 				'background:rgba(32,36,44,0.78);color:#e6e8ec;border:1px solid rgba(110,120,138,0.45);' +
 				'border-radius:999px;font-family:Verdana,Helvetica,Arial,sans-serif;font-size:10px;font-weight:600;' +
