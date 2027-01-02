@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Pet Mods Central
 // @namespace    https://pokemonshowdown.com/
-// @version      1.0.18
+// @version      1.0.19
 // @description  Loads custom Pet Mods / DH2 mods into Pokémon Showdown teambuilder, search, tooltips, /dt cards, and Showdown Tools
 // @match        https://play.pokemonshowdown.com/*
 // @match        http://play.pokemonshowdown.com/*
@@ -418,7 +418,7 @@
 	};
 
 	const initRandomTandemNativeTooltip = () => {
-		if (window.__rtNativeInitialized) return;
+		window.__rtNativeCleanup?.();
 		window.__rtNativeInitialized = true;
 
 		const SETS_URL = 'https://raw.githubusercontent.com/scoopapa/DH2/refs/heads/main/data/mods/randomtandem/pokedex.ts';
@@ -429,21 +429,60 @@
 			const dex = window.Dex || window.BattleDex;
 			try {
 				if (kind === 'ability') {
-					const entry = dex?.abilities?.get?.(id) || window.BattleAbilities?.[id];
-					if (entry?.name) return entry.name;
+					const e = dex?.abilities?.get?.(id) || window.BattleAbilities?.[id];
+					if (e?.name) return e.name;
 				} else if (kind === 'item') {
-					const entry = dex?.items?.get?.(id) || window.BattleItems?.[id];
-					if (entry?.name) return entry.name;
+					const e = dex?.items?.get?.(id) || window.BattleItems?.[id];
+					if (e?.name) return e.name;
 				} else if (kind === 'move') {
-					const entry = dex?.moves?.get?.(id) || window.BattleMovedex?.[id];
-					if (entry?.name) return entry.name;
+					const e = dex?.moves?.get?.(id) || window.BattleMovedex?.[id];
+					if (e?.name) return e.name;
+				} else if (kind === 'species') {
+					const e = dex?.species?.get?.(id) || window.BattlePokedex?.[id];
+					if (e?.name) return e.name;
 				}
 			} catch (_) {}
-			return String(raw || '')
-				.trim()
-				.replace(/([a-z])([A-Z])/g, '$1 $2')
-				.replace(/[-_]+/g, ' ')
-				.replace(/\b\w/g, c => c.toUpperCase());
+			return String(raw || '').trim().replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+		};
+
+		const NAT_MOD = {
+			adamant: ['atk', 'spa'], modest: ['spa', 'atk'], jolly: ['spe', 'spa'], timid: ['spe', 'atk'],
+			bold: ['def', 'atk'], impish: ['def', 'spa'], calm: ['spd', 'atk'], careful: ['spd', 'spa'],
+			brave: ['atk', 'spe'], relaxed: ['def', 'spe'], quiet: ['spa', 'spe'], sassy: ['spd', 'spe'],
+			lonely: ['atk', 'def'], naughty: ['atk', 'spd'], mild: ['spa', 'def'], rash: ['spa', 'spd'],
+			gentle: ['spd', 'def'], hasty: ['spe', 'def'], naive: ['spe', 'spd'],
+		};
+
+		const calcStatsLine = (sid, naturesArr, itemsArr) => {
+			const sp = window.Dex?.species?.get?.(sid) || window.BattlePokedex?.[sid];
+			const bs = sp?.baseStats;
+			if (!bs) return '';
+			const hp = sid === 'shedinja' ? 1 : Math.floor((2 * bs.hp + 31 + Math.floor(84 / 4)) * 100 / 100) + 110;
+			const calcStat = (k, base) => {
+				const baseVal = Math.floor((2 * base + 31 + Math.floor(84 / 4)) * 100 / 100) + 5;
+				const mods = naturesArr.map(n => {
+					const m = NAT_MOD[toId(n)];
+					return !m ? 1 : m[0] === k ? 1.1 : m[1] === k ? 0.9 : 1;
+				});
+				const lo = Math.floor(baseVal * Math.min(...mods));
+				const hi = Math.floor(baseVal * Math.max(...mods));
+				return lo === hi ? `${lo}` : `${lo}-${hi}`;
+			};
+			const atk = calcStat('atk', bs.atk);
+			const def = calcStat('def', bs.def);
+			const spa = calcStat('spa', bs.spa);
+			const spd = calcStat('spd', bs.spd);
+			const speRaw = calcStat('spe', bs.spe);
+			const hasScarf = itemsArr.some(it => toId(it) === 'choicescarf');
+			const speHi = Math.floor(
+				(Math.floor((2 * bs.spe + 31 + Math.floor(84 / 4)) * 100 / 100) + 5) *
+				Math.max(...naturesArr.map(n => {
+					const m = NAT_MOD[toId(n)];
+					return !m ? 1 : m[0] === 'spe' ? 1.1 : m[1] === 'spe' ? 0.9 : 1;
+				}))
+			);
+			const speStr = hasScarf ? `${speRaw} (${Math.floor(speHi * 1.5)} Scarf)` : speRaw;
+			return `${hp} HP / ${atk} Atk / ${def} Def / ${spa} SpA / ${spd} SpD / ${speStr} Spe`;
 		};
 
 		const extractStringList = (block, key) => {
@@ -478,78 +517,86 @@
 		};
 
 		const parsePokedexTs = text => {
-			const map = Object.create(null);
-			const ensure = id => (map[id] ||= { abilities: new Set(), items: new Set(), moves: new Set(), tera: new Set(), natures: new Set() });
-
-
-			const monsRe = /\bmons\s*:\s*\[/g;
-			let m;
-			while ((m = monsRe.exec(text)) !== null) {
-				const arrStart = monsRe.lastIndex - 1;
-				const arrEnd = findMatching(text, arrStart, '[', ']');
+			const byHead = Object.create(null);
+			const byTandem = Object.create(null);
+			const keyRe = /(?:^|[\s,{])["']?([a-z0-9_-]+)["']?\s*:\s*\{/gi;
+			let km;
+			while ((km = keyRe.exec(text)) !== null) {
+				const headId = toId(km[1]);
+				if (!headId) continue;
+				const objStart = text.indexOf('{', km.index);
+				if (objStart === -1) continue;
+				const objEnd = findMatching(text, objStart, '{', '}');
+				if (objEnd === -1) continue;
+				const headBody = text.slice(objStart + 1, objEnd);
+				const monsMatch = headBody.match(/\bmons\s*:\s*\[/);
+				if (!monsMatch) continue;
+				const arrStart = headBody.indexOf('[', monsMatch.index);
+				const arrEnd = findMatching(headBody, arrStart, '[', ']');
 				if (arrEnd === -1) continue;
-				const monsBody = text.slice(arrStart + 1, arrEnd);
+				const monsBody = headBody.slice(arrStart + 1, arrEnd);
+				const headBucket = byHead[headId] || (byHead[headId] = Object.create(null));
 
 				let i = 0;
 				while (i < monsBody.length) {
-					const tupleStart = monsBody.indexOf('[', i);
-					if (tupleStart === -1) break;
-					const tupleEnd = findMatching(monsBody, tupleStart, '[', ']');
-					if (tupleEnd === -1) break;
-					const tupleBody = monsBody.slice(tupleStart + 1, tupleEnd);
-
-					const objStart = tupleBody.indexOf('{');
-					if (objStart !== -1) {
-						const objEnd = findMatching(tupleBody, objStart, '{', '}');
-						if (objEnd !== -1) {
-							const objText = tupleBody.slice(objStart + 1, objEnd);
-							const sid = toId(extractStringList(objText, 'species')[0] || '');
+					const tStart = monsBody.indexOf('[', i);
+					if (tStart === -1) break;
+					const tEnd = findMatching(monsBody, tStart, '[', ']');
+					if (tEnd === -1) break;
+					const tBody = monsBody.slice(tStart + 1, tEnd);
+					const oStart = tBody.indexOf('{');
+					if (oStart !== -1) {
+						const oEnd = findMatching(tBody, oStart, '{', '}');
+						if (oEnd !== -1) {
+							const oText = tBody.slice(oStart + 1, oEnd);
+							const sid = toId(extractStringList(oText, 'species')[0] || '');
 							if (sid) {
-								const bucket = ensure(sid);
-								extractStringList(objText, 'ability').forEach(a => bucket.abilities.add(getPrettyName('ability', a)));
-								extractStringList(objText, 'item').forEach(it => bucket.items.add(getPrettyName('item', it)));
-								extractStringList(objText, 'teraType').forEach(t => bucket.tera.add(getPrettyName('tera', t)));
-                                extractStringList(objText, 'nature').forEach(n => bucket.natures.add(getPrettyName('nature', n)));
-
-
-								const afterObj = tupleBody.slice(objEnd + 1);
+								const bucket = headBucket[sid] || (headBucket[sid] = {
+									abilities: new Set(), items: new Set(), moves: new Set(), tera: new Set(), natures: new Set(),
+								});
+								extractStringList(oText, 'ability').forEach(a => bucket.abilities.add(getPrettyName('ability', a)));
+								extractStringList(oText, 'item').forEach(it => bucket.items.add(getPrettyName('item', it)));
+								extractStringList(oText, 'teraType').forEach(t => bucket.tera.add(getPrettyName('tera', t)));
+								extractStringList(oText, 'nature').forEach(n => bucket.natures.add(getPrettyName('nature', n)));
+								const afterObj = tBody.slice(oEnd + 1);
 								const moveArrRe = /\[([\s\S]*?)\]/g;
 								let mm;
 								while ((mm = moveArrRe.exec(afterObj)) !== null) {
 									const strRe = /['"`]([^'"`]+)['"`]/g;
 									let sm;
-									while ((sm = strRe.exec(mm[1])) !== null) {
-										bucket.moves.add(getPrettyName('move', sm[1].trim()));
-									}
+									while ((sm = strRe.exec(mm[1])) !== null) bucket.moves.add(getPrettyName('move', sm[1].trim()));
 								}
 							}
 						}
 					}
-					i = tupleEnd + 1;
+					i = tEnd + 1;
 				}
-				monsRe.lastIndex = arrEnd + 1;
 			}
 
-			const out = Object.create(null);
-			for (const [id, sets] of Object.entries(map)) {
-				out[id] = {
-					abilities: [...sets.abilities].join(', '),
-					items: [...sets.items].join(', '),
-					moves: [...sets.moves].join(', '),
-					tera: [...sets.tera].join(', '),
-                    natures: [...sets.natures].join(', '),
+			const finalize = (sid, b) => {
+				const natArr = [...b.natures];
+				const itemArr = [...b.items];
+				return {
+					stats: calcStatsLine(sid, natArr, itemArr),
+					abilities: [...b.abilities].join(', '),
+					items: itemArr.join(', '),
+					moves: [...b.moves].join(', '),
+					tera: [...b.tera],
+					natures: natArr.map(n => (/\bnature$/i.test(n) ? n : `${n} Nature`)).join(', '),
 				};
+			};
+
+			for (const [headId, tMap] of Object.entries(byHead)) {
+				for (const [sid, b] of Object.entries(tMap)) {
+					(byTandem[sid] || (byTandem[sid] = [])).push({ headId, data: finalize(sid, b) });
+				}
 			}
-			return out;
+			return { byHead, byTandem };
 		};
 
-		let remoteSets = Object.create(null);
+		let dexIndex = { byHead: Object.create(null), byTandem: Object.create(null) };
 		let setsLoaded = false;
-		let hoveredSid = '';
-		let hoveredTarget = null;
-		let hoveredIsHead = false;
-		let rafId = 0;
-		let isAppending = false;
+		let hoveredSid = '', hoveredTarget = null, hoveredIsHead = false, hoveredSide = '1', altExpanded = false, rafId = 0, isAppending = false;
 
 		const getHeadIdsForSide = side => {
 			const ids = new Set();
@@ -577,6 +624,12 @@
 				if (sid && getHeadIdsForSide(side).has(sid)) return true;
 			}
 			return false;
+		};
+
+		const getSideFromTarget = el => {
+			const tip = el?.getAttribute?.('data-tooltip') || '';
+			const m = tip.match(/^(?:pokemon|activepokemon)\|(\d)\|/);
+			return m ? m[1] : '1';
 		};
 
 		const getSpeciesFromTarget = el => {
@@ -632,13 +685,36 @@
 			if (startY == null) return;
 			const pad = 8;
 			const wRect = wrap.getBoundingClientRect();
-			const maxTop = Math.max(pad, window.innerHeight - Math.min(wRect.height || 220, 260) - pad);
+			const maxTop = Math.max(pad, window.innerHeight - Math.min(wRect.height || 220, 380) - pad);
 			const desiredTop = Math.min(startY, maxTop);
-			let desiredLeft = parseFloat(wrap.style.left);
-			if (!Number.isFinite(desiredLeft)) desiredLeft = wRect.left;
+			const iconRightOffset = isAnyFoeIcon(target) ? target.getBoundingClientRect().right + 24 : parseFloat(wrap.style.left);
+			let desiredLeft = Number.isFinite(iconRightOffset) ? iconRightOffset : wRect.left;
 			desiredLeft = Math.max(pad, Math.min(window.innerWidth - (wRect.width || 240) - pad, desiredLeft));
 			wrap.style.top = `${Math.round(desiredTop)}px`;
 			wrap.style.left = `${Math.round(desiredLeft)}px`;
+		};
+
+		const renderTeraIcons = teraArr =>
+			(teraArr || []).map(t => {
+				const clean = String(t || '').trim().replace(/\s+/g, '');
+				const url = `https://play.pokemonshowdown.com/sprites/types/${encodeURIComponent(clean)}.png`;
+				return `<img src="${url}" alt="${esc(t)}" width="32" height="14" style="vertical-align:middle;margin-right:2px;">`;
+			}).join('');
+
+		const renderSetBlock = (headId, d) => {
+			const teraIcons = renderTeraIcons(d.tera);
+			const teraLine = (teraIcons || d.natures)
+				? `<div>${teraIcons ? `Tera: ${teraIcons}` : ''}${d.natures ? `<span style="${teraIcons ? 'margin-left:6px;' : ''}vertical-align:middle;">${esc(d.natures)}</span>` : ''}</div>`
+				: '';
+			const rows = [
+				`<div><b>Head: ${esc(getPrettyName('species', headId))}</b></div>`,
+				d.stats && `<div>${esc(d.stats)}</div>`,
+				d.abilities && `<div>Abilities: ${esc(d.abilities)}</div>`,
+				d.items && `<div>Items: ${esc(d.items)}</div>`,
+				d.moves && `<div>Moves: ${esc(d.moves)}</div>`,
+				teraLine,
+			].filter(Boolean);
+			return `<div>${rows.join('')}</div>`;
 		};
 
 		const clearNative = card => {
@@ -654,52 +730,32 @@
 				if (!wrap) return;
 				const card = wrap.querySelector('.tooltipinner .tooltip, .tooltip');
 				if (!card || !card.textContent?.trim()) return;
-
-				const cardSid = getCardSpecies(card);
-				const sid = cardSid || hoveredSid;
-				const headOnSide =
-					hoveredIsHead ||
-					getHeadIdsForSide('0').has(sid) ||
-					getHeadIdsForSide('1').has(sid);
-
-				if (headOnSide) {
-					clearNative(card);
-					return;
-				}
-
-				const data = setsLoaded ? remoteSets[sid] : null;
-				if (!data) {
-					clearNative(card);
-					return;
-				}
-
-				const sig = `${sid}|${data.abilities}|${data.items}|${data.moves}|${data.tera}|${data.natures}`;
-
+				const sid = getCardSpecies(card) || hoveredSid;
+				if (!setsLoaded) return;
+				const headOnSide = hoveredIsHead || getHeadIdsForSide('0').has(sid) || getHeadIdsForSide('1').has(sid);
+				if (headOnSide) { clearNative(card); return; }
+				const pools = dexIndex.byTandem[sid] || [];
+				if (!pools.length) { clearNative(card); return; }
+				const sideHeads = getHeadIdsForSide(hoveredSide);
+				const otherHeads = getHeadIdsForSide(hoveredSide === '1' ? '0' : '1');
+				const primary = pools.find(p => sideHeads.has(p.headId)) || pools.find(p => otherHeads.has(p.headId)) || pools[0];
+				const others = pools.filter(p => p.headId !== primary.headId);
+				const sig = `${sid}|${primary.headId}|${others.map(o => o.headId).join(',')}|${altExpanded ? 1 : 0}`;
 				if (card.dataset.rtSig !== sig || !card.querySelector('.rt-native')) {
 					card.dataset.rtSig = sig;
 					card.querySelectorAll('.rt-native').forEach(n => n.remove());
-
-const natureLine = data.natures
-	? data.natures.split(',').map(n => n.trim()).filter(Boolean).map(n => `${n} Nature`).join(', ')
-	: '';
-const rows = [
-	data.abilities && `<div>Abilities: ${esc(data.abilities)}</div>`,
-	data.items && `<div>Items: ${esc(data.items)}</div>`,
-	data.moves && `<div>Moves: ${esc(data.moves)}</div>`,
-	data.tera && `<div>Tera: ${esc(data.tera)}</div>`,
-	natureLine && `<div>${esc(natureLine)}</div>`,
-].filter(Boolean);
-
-
-					if (!rows.length) return;
-
 					const section = document.createElement('div');
 					section.className = 'rt-native';
-					section.style.cssText = 'border-top:1px solid #888;margin-top:4px;padding-top:3px;font-size:11px;line-height:1.35;';
-					section.innerHTML = rows.join('');
+					section.style.cssText = 'border-top:1px solid #888;margin-top:4px;padding-top:3px;font-size:11px;line-height:1.35;max-width:340px;';
+					let html = renderSetBlock(primary.headId, primary.data);
+					if (others.length) {
+						const altNames = others.map(o => esc(getPrettyName('species', o.headId))).join(', ');
+						const altBody = others.map(o => `<div style="border-top:1px solid #888;margin-top:4px;padding-top:3px;">${renderSetBlock(o.headId, o.data)}</div>`).join('');
+						html += `<details class="rt-other-pools" style="margin-top:4px;"${altExpanded ? ' open' : ''}><summary style="cursor:pointer;">Other Heads (${altNames})</summary>${altBody}</details>`;
+					}
+					section.innerHTML = html;
 					card.appendChild(section);
 				}
-
 				requestAnimationFrame(() => {
 					placeFromBottom(wrap, hoveredTarget);
 					setTimeout(() => placeFromBottom(wrap, hoveredTarget), 30);
@@ -721,25 +777,37 @@ const rows = [
 			const t = e.target?.closest?.('.picon[data-tooltip^="pokemon|"], [data-tooltip^="activepokemon|"], button[name="chooseSwitch"]');
 			if (!t) {
 				if (!e.target?.closest?.('#tooltipwrapper')) {
-					hoveredSid = '';
-					hoveredTarget = null;
-					hoveredIsHead = false;
+					hoveredSid = ''; hoveredTarget = null; hoveredIsHead = false; altExpanded = false;
 				}
 				return;
 			}
+			if (t !== hoveredTarget) altExpanded = false;
 			hoveredTarget = t;
+			hoveredSide = getSideFromTarget(t);
 			hoveredSid = getSpeciesFromTarget(t);
 			hoveredIsHead = isHeadTarget(t, hoveredSid);
 			scheduleAppend();
 		};
 
+		const onPointerDown = e => {
+			if (e.button !== 0) return;
+			const wrap = document.getElementById('tooltipwrapper');
+			const det = wrap?.querySelector?.('details.rt-other-pools');
+			if (!det || !hoveredTarget) return;
+			if (e.target?.closest?.('button[name="chooseSwitch"], button[name="chooseMove"]')) return;
+			e.preventDefault();
+			e.stopPropagation();
+			altExpanded = !altExpanded;
+			det.open = altExpanded;
+			requestAnimationFrame(() => placeFromBottom(wrap, hoveredTarget));
+		};
+
 		document.addEventListener('pointerover', onPointerOver, true);
+		document.addEventListener('pointerdown', onPointerDown, true);
 
 		const tipWrap = document.getElementById('tooltipwrapper') || document.body;
 		const obs = new MutationObserver(mutations => {
-			const onlyOurs = mutations.every(m =>
-				[...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('rt-native'))
-			);
+			const onlyOurs = mutations.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.nodeType === 1 && n.classList?.contains('rt-native')));
 			if (onlyOurs) return;
 			scheduleAppend();
 		});
@@ -748,7 +816,8 @@ const rows = [
 		fetch(SETS_URL, { cache: 'no-store' })
 			.then(r => r.text())
 			.then(text => {
-				remoteSets = parsePokedexTs(text);
+				dexIndex = parsePokedexTs(text);
+				window.__rtDexIndex = dexIndex;
 				setsLoaded = true;
 				scheduleAppend();
 			})
@@ -758,10 +827,13 @@ const rows = [
 			cancelAnimationFrame(rafId);
 			obs.disconnect();
 			document.removeEventListener('pointerover', onPointerOver, true);
+			document.removeEventListener('pointerdown', onPointerDown, true);
 			document.querySelectorAll('.rt-native').forEach(n => n.remove());
 			window.__rtNativeInitialized = false;
 		};
 	};
+
+
 
 	const initIdeaVisualiser = () => {
 
